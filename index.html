@@ -2731,24 +2731,24 @@
       transform: translateY(-50%);
       width: 30px;
       height: 30px;
+      padding: 0;
       border-radius: 50%;
-      border: 1px solid #CBD5E1;
-      background: #F8FAFC;
-      color: #1E3A8A;
-      font-size: 1.25rem;
-      font-weight: 700;
-      line-height: 1;
+      border: none;
+      background: #2563EB;
+      color: #FFFFFF;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease, transform 0.18s ease, border-color 0.16s ease;
+      transition: background 0.16s ease, transform 0.18s ease;
+    }
+    #mi-ai-plus-btn svg {
+      display: block;
     }
     #mi-ai-plus-btn:hover,
     #mi-ai-plus-btn.open {
-      background: #2563EB;
+      background: #1D4ED8;
       color: #FFFFFF;
-      border-color: #2563EB;
     }
     #mi-ai-plus-btn.open {
       transform: translateY(-50%) rotate(45deg);
@@ -13373,7 +13373,7 @@
           <form class="mi-ai-input-row" id="mi-ai-form">
             <div class="mi-ai-input-box">
               <input type="text" id="mi-ai-input" placeholder="Ask about Moola Andaju, AE, TA, division, BESCOM..." autocomplete="off" />
-              <button type="button" id="mi-ai-plus-btn" title="Upload File or Tools" aria-label="More options">+</button>
+              <button type="button" id="mi-ai-plus-btn" title="Upload File or Tools" aria-label="More options"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
               <div id="mi-ai-plus-menu" class="mi-ai-plus-menu" role="menu">
                 <button type="button" class="mi-ai-plus-item" id="mi-ai-opt-analysis" role="menuitem">
                   <span class="mi-ai-plus-icon" style="background:#DBEAFE;color:#1D4ED8;">📊</span>
