@@ -2712,6 +2712,142 @@
         opacity: 0;
       }
     }
+    /* MI AI "+" Upload / Tools Menu inside Input Box */
+    .mi-ai-input-box {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .mi-ai-input-box #mi-ai-input {
+      width: 100%;
+      padding-right: 42px !important;
+    }
+    #mi-ai-plus-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #1E3A8A;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.18s ease, border-color 0.16s ease;
+    }
+    #mi-ai-plus-btn:hover,
+    #mi-ai-plus-btn.open {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #2563EB;
+    }
+    #mi-ai-plus-btn.open {
+      transform: translateY(-50%) rotate(45deg);
+    }
+    .mi-ai-plus-menu {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      width: 235px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 14px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 30;
+    }
+    .mi-ai-plus-menu.open {
+      display: flex;
+    }
+    .mi-ai-plus-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease;
+      font-family: inherit;
+    }
+    .mi-ai-plus-item:hover {
+      background: #EFF6FF;
+    }
+    .mi-ai-plus-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.98rem;
+      flex-shrink: 0;
+    }
+    .mi-ai-plus-item-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.2;
+    }
+    .mi-ai-plus-item-sub {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #64748B;
+      margin-top: 1px;
+    }
+    .mi-ai-file-chip-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #1E3A8A;
+    }
+    .mi-ai-file-chip-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mi-ai-file-clear-btn {
+      border: none;
+      background: #DBEAFE;
+      color: #1E3A8A;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mi-ai-file-clear-btn:hover {
+      background: #DC2626;
+      color: #FFFFFF;
+    }
     .mi-ai-live-dot {
       width: 11px;
       height: 11px;
@@ -3156,6 +3292,7 @@
     }
   </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@600;700;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 </head>
 <body>
 
@@ -13231,8 +13368,29 @@
         </div>
 
         <div class="mi-ai-footer-wrap">
+          <div id="mi-ai-file-chip-bar" class="mi-ai-file-chip-bar"></div>
+          <input type="file" id="mi-ai-file-input" accept=".xls,.xlsx,.doc,.docx" style="display:none;" />
           <form class="mi-ai-input-row" id="mi-ai-form">
-            <input type="text" id="mi-ai-input" placeholder="Ask about Moola Andaju, AE, TA, division, BESCOM..." autocomplete="off" />
+            <div class="mi-ai-input-box">
+              <input type="text" id="mi-ai-input" placeholder="Ask about Moola Andaju, AE, TA, division, BESCOM..." autocomplete="off" />
+              <button type="button" id="mi-ai-plus-btn" title="Upload File or Tools" aria-label="More options">+</button>
+              <div id="mi-ai-plus-menu" class="mi-ai-plus-menu" role="menu">
+                <button type="button" class="mi-ai-plus-item" id="mi-ai-opt-analysis" role="menuitem">
+                  <span class="mi-ai-plus-icon" style="background:#DBEAFE;color:#1D4ED8;">📊</span>
+                  <span>
+                    <div class="mi-ai-plus-item-title">Data Analysis</div>
+                    <div class="mi-ai-plus-item-sub">Upload .xls, .xlsx, .doc, .docx</div>
+                  </span>
+                </button>
+                <button type="button" class="mi-ai-plus-item" id="mi-ai-opt-nudi" role="menuitem">
+                  <span class="mi-ai-plus-icon" style="background:#DCFCE7;color:#15803D;">🔤</span>
+                  <span>
+                    <div class="mi-ai-plus-item-title">Nudi Converter</div>
+                    <div class="mi-ai-plus-item-sub">Unicode Converter (Opens site ↗)</div>
+                  </span>
+                </button>
+              </div>
+            </div>
             <button type="submit" id="mi-ai-send" title="Send">${SEND_SVG}</button>
           </form>
           <div class="mi-ai-footnote">
@@ -13271,26 +13429,502 @@
         bodyEl.scrollTop = bodyEl.scrollHeight;
       }
 
+      // Session-only uploaded file store (auto-clears on page reload)
+      let uploadedDocState = null;
+      const plusBtnEl = document.getElementById("mi-ai-plus-btn");
+      const plusMenuEl = document.getElementById("mi-ai-plus-menu");
+      const fileInputEl = document.getElementById("mi-ai-file-input");
+      const fileChipBarEl = document.getElementById("mi-ai-file-chip-bar");
+
+      function closePlusMenu() {
+        plusBtnEl?.classList.remove("open");
+        plusMenuEl?.classList.remove("open");
+      }
+
+      function renderUploadedFileChip() {
+        if (!fileChipBarEl) return;
+        if (!uploadedDocState) {
+          fileChipBarEl.style.display = "none";
+          fileChipBarEl.innerHTML = "";
+          if (inputEl) inputEl.placeholder = "Ask about Moola Andaju, AE, TA, division, BESCOM...";
+          return;
+        }
+        const icon = uploadedDocState.kind === "excel" ? "📊" : "📄";
+        fileChipBarEl.style.display = "flex";
+        fileChipBarEl.innerHTML = `
+          <span class="mi-ai-file-chip-info" title="${esc(uploadedDocState.fileName)}">
+            <span>${icon}</span>
+            <span><b>${esc(uploadedDocState.fileName)}</b> • ${esc(uploadedDocState.shortMeta)}</span>
+          </span>
+          <button type="button" class="mi-ai-file-clear-btn" id="mi-ai-clear-file-btn" title="Remove file and return to MMR mode">✕ Remove</button>
+        `;
+        if (inputEl) inputEl.placeholder = `Ask anything about ${uploadedDocState.fileName}...`;
+        document.getElementById("mi-ai-clear-file-btn")?.addEventListener("click", () => {
+          uploadedDocState = null;
+          renderUploadedFileChip();
+          appendMessage("bot", `Removed uploaded file. Back to live <b>MMR South Zone</b> data mode.`);
+        });
+      }
+
+      function parseNumericCell(val) {
+        const s = String(val ?? "").replace(/[₹,\s]/g, "").trim();
+        if (!s || !/^-?\d+(?:\.\d+)?$/.test(s)) return NaN;
+        const n = parseFloat(s);
+        return isFinite(n) ? n : NaN;
+      }
+
+      function parseUploadedExcel(arrayBuf, fileName) {
+        if (typeof XLSX === "undefined") throw new Error("Excel parser is still loading. Please try again.");
+        const wb = XLSX.read(arrayBuf, { type: "array", cellDates: true });
+        const sheets = [];
+        let grandRows = 0;
+
+        wb.SheetNames.forEach((sName) => {
+          const ws = wb.Sheets[sName];
+          const rawAoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
+          const nonEmpty = rawAoa
+            .map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "").replace(/\s+/g, " ").trim()) : []))
+            .filter((r) => r.some((c) => c !== ""));
+
+          if (!nonEmpty.length) return;
+
+          // Detect best header row within first 10 non-empty rows
+          let headerIdx = 0;
+          let bestScore = -1;
+          for (let i = 0; i < Math.min(10, nonEmpty.length); i++) {
+            const row = nonEmpty[i];
+            const filled = row.filter((c) => c !== "");
+            const textCells = filled.filter((c) => isNaN(parseNumericCell(c)));
+            const score = filled.length * 2 + textCells.length;
+            if (filled.length >= 2 && score > bestScore) {
+              bestScore = score;
+              headerIdx = i;
+            }
+          }
+
+          const preHeaderNotes = nonEmpty
+            .slice(0, headerIdx)
+            .map((r) => r.filter(Boolean).join(" | "))
+            .filter(Boolean);
+
+          const rawHdrs = nonEmpty[headerIdx];
+          const maxCols = Math.max(rawHdrs.length, ...nonEmpty.slice(headerIdx + 1, headerIdx + 40).map((r) => r.length));
+          const headers = [];
+          for (let c = 0; c < maxCols; c++) {
+            headers.push(rawHdrs[c] || `Col_${c + 1}`);
+          }
+
+          const dataRows = nonEmpty.slice(headerIdx + 1).map((r) => {
+            const padded = [];
+            for (let c = 0; c < maxCols; c++) padded.push(r[c] ?? "");
+            return padded;
+          });
+          grandRows += dataRows.length;
+
+          // Pre-compute exact numeric & categorical stats per column
+          const colStats = headers.map((hdr, cIdx) => {
+            let nonBlank = 0;
+            let numCount = 0, sum = 0, min = Infinity, max = -Infinity;
+            const freq = new Map();
+
+            dataRows.forEach((r) => {
+              const v = r[cIdx];
+              if (!v) return;
+              nonBlank++;
+              const num = parseNumericCell(v);
+              if (!isNaN(num)) {
+                numCount++;
+                sum += num;
+                if (num < min) min = num;
+                if (num > max) max = num;
+              }
+              freq.set(v, (freq.get(v) || 0) + 1);
+            });
+
+            const isNumeric = nonBlank > 0 && (numCount / nonBlank) >= 0.6;
+            if (isNumeric) {
+              return {
+                header: hdr,
+                colIdx: cIdx,
+                type: "numeric",
+                count: numCount,
+                sum: Number(sum.toFixed(2)),
+                avg: Number((sum / numCount).toFixed(2)),
+                min: Number(min.toFixed(2)),
+                max: Number(max.toFixed(2))
+              };
+            }
+            const topVals = Array.from(freq.entries())
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 12)
+              .map(([k, cnt]) => `${k} (${cnt})`);
+            return {
+              header: hdr,
+              colIdx: cIdx,
+              type: "text",
+              nonBlank,
+              uniqueCount: freq.size,
+              topVals
+            };
+          });
+
+          sheets.push({
+            name: sName,
+            preHeaderNotes,
+            headers,
+            totalRows: dataRows.length,
+            dataRows,
+            colStats
+          });
+        });
+
+        return {
+          kind: "excel",
+          fileName,
+          sheets,
+          totalRows: grandRows,
+          shortMeta: `${sheets.length} sheet${sheets.length === 1 ? "" : "s"}, ${grandRows.toLocaleString("en-IN")} rows`
+        };
+      }
+
+      function extractLegacyDocText(arrayBuf) {
+        const bytes = new Uint8Array(arrayBuf);
+        const headAscii = new TextDecoder("utf-8", { fatal: false }).decode(bytes.slice(0, 300)).trim();
+
+        // Case A: RTF saved with .doc extension
+        if (headAscii.startsWith("{\\rtf")) {
+          const full = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+          return full
+            .replace(/\\par[d]?/g, "\n")
+            .replace(/\\tab/g, " | ")
+            .replace(/\\'([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+            .replace(/\\[a-z]+-?\d* ?/gi, "")
+            .replace(/[{}]/g, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+        }
+
+        // Case B: HTML/XML saved with .doc extension
+        if (/^(?:<!doctype|<html|<meta|<\?xml)/i.test(headAscii)) {
+          const full = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+          const doc = new DOMParser().parseFromString(full, "text/html");
+          doc.querySelectorAll("script,style").forEach((el) => el.remove());
+          return (doc.body?.innerText || doc.body?.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+        }
+
+        // Case C: Binary OLE2 .doc — extract readable UTF-16LE (supports Kannada + English) & ASCII text runs
+        const chunks = [];
+        const isGoodCode = (c) =>
+          (c >= 32 && c <= 126) || c === 9 || c === 10 || c === 13 || (c >= 0x0C80 && c <= 0x0CFF);
+        let cur = "";
+        for (let i = 0; i + 1 < bytes.length; i += 2) {
+          const code = bytes[i] | (bytes[i + 1] << 8);
+          if (isGoodCode(code)) {
+            cur += String.fromCharCode(code);
+          } else {
+            if (cur.trim().length >= 8) chunks.push(cur.trim());
+            cur = "";
+          }
+        }
+        if (cur.trim().length >= 8) chunks.push(cur.trim());
+
+        const noiseRe = /^(?:Root Entry|WordDocument|1Table|0Table|SummaryInformation|DocumentSummaryInformation|CompObj|Microsoft|Times New Roman|Calibri|Cambria|Normal|Heading|Default Paragraph|Hyperlink|bjbj|MSO)/i;
+        let cleaned = chunks
+          .filter((t) => !noiseRe.test(t) && /[a-zA-Z\u0C80-\u0CFF]{3,}/.test(t))
+          .join("\n");
+
+        if (cleaned.length < 40) {
+          // Fallback to 1-byte ASCII scan
+          let asc = "";
+          const ascChunks = [];
+          for (let i = 0; i < bytes.length; i++) {
+            const b = bytes[i];
+            if ((b >= 32 && b <= 126) || b === 9 || b === 10 || b === 13) asc += String.fromCharCode(b);
+            else {
+              if (asc.trim().length >= 12) ascChunks.push(asc.trim());
+              asc = "";
+            }
+          }
+          cleaned = ascChunks.filter((t) => !noiseRe.test(t) && /[a-zA-Z]{4,}/.test(t)).join("\n");
+        }
+        return cleaned.replace(/\n{3,}/g, "\n\n").trim();
+      }
+
+      async function parseUploadedWord(arrayBuf, fileName, ext) {
+        let fullText = "";
+        let tableCount = 0;
+        let isLegacyDoc = ext === "doc";
+
+        if (ext === "docx") {
+          if (typeof mammoth === "undefined") throw new Error("Word (.docx) reader failed to load. Please refresh and try again.");
+          const htmlRes = await mammoth.convertToHtml({ arrayBuffer: arrayBuf });
+          const doc = new DOMParser().parseFromString(htmlRes.value || "", "text/html");
+          const lines = [];
+          doc.body.childNodes.forEach((node) => {
+            if (node.nodeName === "TABLE") {
+              tableCount++;
+              lines.push(`\n[TABLE ${tableCount}]`);
+              node.querySelectorAll("tr").forEach((tr) => {
+                const cells = Array.from(tr.querySelectorAll("th,td")).map((td) => td.textContent.replace(/\s+/g, " ").trim());
+                if (cells.some(Boolean)) lines.push(cells.join(" | "));
+              });
+              lines.push(`[/TABLE ${tableCount}]\n`);
+            } else {
+              const txt = (node.textContent || "").replace(/\s+/g, " ").trim();
+              if (txt) lines.push(txt);
+            }
+          });
+          fullText = lines.join("\n").trim();
+          if (!fullText) {
+            const rawRes = await mammoth.extractRawText({ arrayBuffer: arrayBuf });
+            fullText = String(rawRes.value || "").trim();
+          }
+        } else {
+          fullText = extractLegacyDocText(arrayBuf);
+        }
+
+        const paragraphs = fullText.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+        const wordCount = fullText ? fullText.split(/\s+/).length : 0;
+
+        return {
+          kind: "word",
+          isLegacyDoc,
+          fileName,
+          fullText,
+          paragraphs,
+          wordCount,
+          tableCount,
+          shortMeta: `${wordCount.toLocaleString("en-IN")} words${tableCount ? `, ${tableCount} table${tableCount === 1 ? "" : "s"}` : ""}`
+        };
+      }
+
+      function buildUploadedFileContext(rawQuery, docState) {
+        const qTokens = String(rawQuery || "")
+          .toLowerCase()
+          .split(/[\s,.;:!?()/\-]+/)
+          .filter((t) => t.length >= 2 && !["the","and","for","with","from","what","which","show","give","tell","how","many","much","are","was","were","this","that","about","all","can","you","please","pls","total","sum","count","list","find","file","data","sheet","excel","word","doc"].includes(t));
+
+        const sections = [
+          `UPLOADED FILE FOR DATA ANALYSIS (SESSION-ONLY — PRIORITIZE THIS DATA):`,
+          `FILE NAME: ${docState.fileName} | TYPE: ${docState.kind.toUpperCase()} | SUMMARY: ${docState.shortMeta}`
+        ];
+
+        if (docState.kind === "excel") {
+          const MAX_CHAR_BUDGET = 42000;
+          let usedChars = 0;
+
+          docState.sheets.forEach((sh) => {
+            const statLines = sh.colStats.map((st) => {
+              if (st.type === "numeric") {
+                return `  - ${st.header} [Numeric]: Count=${st.count}, Sum=${st.sum}, Avg=${st.avg}, Min=${st.min}, Max=${st.max}`;
+              }
+              return `  - ${st.header} [Text]: NonEmpty=${st.nonBlank}, Unique=${st.uniqueCount}${st.topVals.length ? ` | Top: ${st.topVals.join(", ")}` : ""}`;
+            });
+
+            sections.push(
+              `\nSHEET: "${sh.name}" (${sh.totalRows} data rows, ${sh.headers.length} columns)`,
+              sh.preHeaderNotes.length ? `SHEET TITLE/NOTES: ${sh.preHeaderNotes.join(" // ")}` : "",
+              `COLUMNS: ${sh.headers.join(" | ")}`,
+              `EXACT JS-COMPUTED COLUMN STATS:\n${statLines.join("\n")}`
+            );
+
+            // If user query has specific keywords, compute exact matched-row totals + include matching rows
+            if (qTokens.length && sh.dataRows.length) {
+              const matched = [];
+              sh.dataRows.forEach((r, idx) => {
+                const rowStr = r.join(" ").toLowerCase();
+                let score = 0;
+                qTokens.forEach((t) => { if (rowStr.includes(t)) score++; });
+                if (score > 0) matched.push({ idx, r, score });
+              });
+
+              if (matched.length > 0 && matched.length < sh.dataRows.length) {
+                matched.sort((a, b) => b.score - a.score || a.idx - b.idx);
+                const topScore = matched[0].score;
+                const strictMatches = topScore > 1 ? matched.filter((m) => m.score === topScore) : matched;
+                const evalSet = strictMatches.length ? strictMatches : matched;
+
+                const subTotals = sh.colStats
+                  .filter((st) => st.type === "numeric")
+                  .map((st) => {
+                    let s = 0, c = 0;
+                    evalSet.forEach((m) => {
+                      const n = parseNumericCell(m.r[st.colIdx]);
+                      if (!isNaN(n)) { s += n; c++; }
+                    });
+                    return c ? `${st.header}: Sum=${Number(s.toFixed(2))} (Avg=${Number((s / c).toFixed(2))})` : null;
+                  })
+                  .filter(Boolean);
+
+                const matchLines = evalSet.slice(0, 80).map((m) => `R${m.idx + 1}: ${m.r.join(" | ")}`);
+                const matchBlock = `\nQUERY-MATCHED ROWS IN "${sh.name}" (${evalSet.length} matching rows):\n${subTotals.length ? `MATCHED SUBSET NUMERIC TOTALS: ${subTotals.join(" | ")}\n` : ""}${matchLines.join("\n")}`;
+                sections.push(matchBlock);
+                usedChars += matchBlock.length;
+              }
+            }
+          });
+
+          // Include raw rows from sheets up to remaining character budget
+          docState.sheets.forEach((sh) => {
+            if (usedChars >= MAX_CHAR_BUDGET || !sh.dataRows.length) return;
+            const lines = [];
+            for (let i = 0; i < sh.dataRows.length; i++) {
+              const line = `R${i + 1}: ${sh.dataRows[i].join(" | ")}`;
+              if (usedChars + line.length + 2 > MAX_CHAR_BUDGET) break;
+              lines.push(line);
+              usedChars += line.length + 1;
+            }
+            if (lines.length) {
+              sections.push(`\nRAW DATA FROM "${sh.name}" (Showing ${lines.length} of ${sh.totalRows} rows | Columns: ${sh.headers.join(" | ")}):\n${lines.join("\n")}`);
+            }
+          });
+        } else {
+          // Word (.docx / .doc)
+          const MAX_DOC_CHARS = 42000;
+          if (docState.isLegacyDoc) {
+            sections.push(`NOTE: This was a legacy binary .doc file; text was extracted best-effort in browser.`);
+          }
+          if (docState.fullText.length <= MAX_DOC_CHARS) {
+            sections.push(`\nFULL DOCUMENT CONTENT:\n${docState.fullText || "(No readable text extracted)"}`);
+          } else {
+            const intro = docState.fullText.slice(0, 12000);
+            const scoredParas = docState.paragraphs
+              .map((p, idx) => {
+                const low = p.toLowerCase();
+                let sc = 0;
+                qTokens.forEach((t) => { if (low.includes(t)) sc++; });
+                return { idx, p, sc };
+              })
+              .filter((x) => x.sc > 0)
+              .sort((a, b) => b.sc - a.sc || a.idx - b.idx);
+
+            let extra = "";
+            for (const item of scoredParas) {
+              if (extra.length + item.p.length > 26000) break;
+              extra += `[P${item.idx + 1}] ${item.p}\n`;
+            }
+            sections.push(
+              `\nDOCUMENT OPENING:\n${intro}`,
+              extra ? `\nMOST RELEVANT MATCHING SECTIONS:\n${extra}` : `\nDOCUMENT CONTINUATION:\n${docState.fullText.slice(12000, 38000)}`
+            );
+          }
+        }
+
+        return sections.filter(Boolean).join("\n");
+      }
+
+      async function handleUploadedFileSelect(file) {
+        if (!file) return;
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        if (!["xls", "xlsx", "doc", "docx"].includes(ext)) {
+          appendMessage("bot", `Please upload a valid <b>.xls</b>, <b>.xlsx</b>, <b>.doc</b>, or <b>.docx</b> file.`);
+          return;
+        }
+        if (sugEl) sugEl.style.display = "none";
+        appendMessage("user", `Uploaded file for Data Analysis: ${file.name}`);
+
+        const loadingRow = document.createElement("div");
+        loadingRow.className = "mi-ai-msg-row bot";
+        loadingRow.innerHTML = `
+          <div class="mi-ai-avatar">${BOT_SVG.replace('class="mi-ai-bot-svg"', 'width="16" height="16"')}</div>
+          <div class="mi-ai-bubble" style="color:#64748B;">Reading <b>${esc(file.name)}</b>...</div>
+        `;
+        bodyEl.appendChild(loadingRow);
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+
+        try {
+          const buf = await file.arrayBuffer();
+          const parsed = (ext === "xls" || ext === "xlsx")
+            ? parseUploadedExcel(buf, file.name)
+            : await parseUploadedWord(buf, file.name, ext);
+
+          uploadedDocState = parsed;
+          renderUploadedFileChip();
+          loadingRow.remove();
+
+          if (parsed.kind === "excel") {
+            const sheetBullets = parsed.sheets.slice(0, 6).map((sh) => {
+              const numCols = sh.colStats.filter((c) => c.type === "numeric").length;
+              return `• <b>${esc(sh.name)}</b>: ${sh.totalRows.toLocaleString("en-IN")} rows, ${sh.headers.length} columns (${numCols} numeric)`;
+            }).join("<br>");
+            appendMessage("bot", `
+              <div><b>Ready to analyze:</b> ${esc(parsed.fileName)}</div>
+              <div style="font-size:0.78rem;color:#334155;margin-top:5px;">${sheetBullets || "Empty workbook"}</div>
+              <div style="font-size:0.76rem;color:#475569;margin-top:6px;">Ask any question — totals, averages, comparisons, filtering, trends, or summaries. (Clears automatically when page reloads.)</div>
+            `);
+          } else {
+            const legacyWarn = parsed.isLegacyDoc && parsed.wordCount < 25
+              ? `<div style="font-size:0.74rem;color:#B45309;margin-top:5px;">Note: Legacy binary <b>.doc</b> files can have limited browser text extraction. For 100% accuracy, save as <b>.docx</b> and re-upload.</div>`
+              : "";
+            appendMessage("bot", `
+              <div><b>Ready to analyze:</b> ${esc(parsed.fileName)}</div>
+              <div style="font-size:0.78rem;color:#334155;margin-top:4px;">Extracted <b>${parsed.wordCount.toLocaleString("en-IN")} words</b>${parsed.tableCount ? ` and <b>${parsed.tableCount} table(s)</b>` : ""}.</div>
+              ${legacyWarn}
+              <div style="font-size:0.76rem;color:#475569;margin-top:6px;">Ask me to summarize, extract key points, check numbers, or answer any question from this document.</div>
+            `);
+          }
+          inputEl?.focus();
+        } catch (err) {
+          loadingRow.remove();
+          appendMessage("bot", `Could not read <b>${esc(file.name)}</b>: ${esc(err?.message || "Unsupported or corrupted file")}.`);
+        }
+      }
+
+      plusBtnEl?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = plusMenuEl?.classList.toggle("open");
+        plusBtnEl.classList.toggle("open", Boolean(isOpen));
+      });
+
+      document.getElementById("mi-ai-opt-analysis")?.addEventListener("click", () => {
+        closePlusMenu();
+        if (fileInputEl) {
+          fileInputEl.value = "";
+          fileInputEl.click();
+        }
+      });
+
+      document.getElementById("mi-ai-opt-nudi")?.addEventListener("click", () => {
+        closePlusMenu();
+        window.open("https://nudi-to-unicode-converter.onrender.com", "_blank", "noopener,noreferrer");
+      });
+
+      fileInputEl?.addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (f) handleUploadedFileSelect(f);
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".mi-ai-input-box")) closePlusMenu();
+      });
+
       async function handleAsk(question) {
         const q = String(question || "").trim();
         if (!q) return;
+        closePlusMenu();
         if (sugEl) sugEl.style.display = "none";
         appendMessage("user", q);
+
+        const isExplicitMmr = /\b(mmr|dabs|cabs|bescom|south\s*zone)\b/i.test(q);
+        const useUploadedDoc = Boolean(uploadedDocState) && !isExplicitMmr;
 
         const typingRow = document.createElement("div");
         typingRow.className = "mi-ai-msg-row bot";
         typingRow.innerHTML = `
           <div class="mi-ai-avatar">${BOT_SVG.replace('class="mi-ai-bot-svg"', 'width="16" height="16"')}</div>
-          <div class="mi-ai-bubble" style="color:#64748B;">Filtering live MI data...</div>
+          <div class="mi-ai-bubble" style="color:#64748B;">${useUploadedDoc ? `Analyzing ${esc(uploadedDocState.fileName)}...` : "Filtering live MI data..."}</div>
         `;
         bodyEl.appendChild(typingRow);
         bodyEl.scrollTop = bodyEl.scrollHeight;
 
         const ds = getAiDataset();
-        const mmr = parseMmrQueryFilters(q, ds);
+        const mmr = useUploadedDoc ? null : parseMmrQueryFilters(q, ds);
 
         try {
-          const context = buildLiveContextForGemini(q, mmr);
+          const context = useUploadedDoc
+            ? buildUploadedFileContext(q, uploadedDocState)
+            : buildLiveContextForGemini(q, mmr);
+
           const resp = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -13302,12 +13936,16 @@
 
           typingRow.remove();
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: data.reply });
-          const actionBtns = attachGeminiActionButtons(q, data.reply, mmr);
+          const actionBtns = useUploadedDoc ? "" : attachGeminiActionButtons(q, data.reply, mmr);
           appendMessage("bot", formatAiMarkdown(data.reply) + actionBtns);
         } catch (err) {
           console.warn("Gemini API fallback to local engine:", err);
           typingRow.remove();
-          appendMessage("bot", buildLocalFallbackReply(q, mmr));
+          if (useUploadedDoc) {
+            appendMessage("bot", `Gemini API is temporarily unavailable to analyze <b>${esc(uploadedDocState.fileName)}</b>. Please try asking again in a few seconds.`);
+          } else {
+            appendMessage("bot", buildLocalFallbackReply(q, mmr));
+          }
         }
       }
 
