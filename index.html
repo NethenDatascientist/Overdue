@@ -2971,6 +2971,198 @@
     .sidebar-res-btn:hover .sidebar-res-arrow {
       color: #2563EB;
     }
+    /* Top Status Bar: "How this website works" Trigger + Architecture Modal */
+    .how-works-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      padding: 3px 6px 3px 12px;
+      border-radius: 999px;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+    }
+    .how-works-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #1E3A8A;
+      white-space: nowrap;
+    }
+    #how-it-works-btn {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+      transition: transform 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+    #how-it-works-btn:hover {
+      background: #1E40AF;
+      transform: translateY(-1px);
+    }
+
+    #arch-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #arch-modal-backdrop.open {
+      display: flex;
+    }
+    .arch-modal-card {
+      width: min(1040px, 96vw);
+      max-height: 90vh;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .arch-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+      color: #FFFFFF;
+    }
+    .arch-modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+    .arch-modal-sub {
+      font-size: 0.76rem;
+      color: #BFDBFE;
+      margin-top: 2px;
+    }
+    #arch-modal-close {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #arch-modal-close:hover {
+      background: #DC2626;
+      border-color: #DC2626;
+    }
+    .arch-modal-body {
+      padding: 18px 20px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .arch-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .arch-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 780px) {
+      .arch-row-2, .arch-row-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .arch-node {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+    .arch-node-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 6px;
+    }
+    .arch-badge {
+      margin-left: auto;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .arch-node-title {
+      font-size: 0.90rem;
+      font-weight: 800;
+      color: #0F172A;
+    }
+    .arch-node-desc {
+      font-size: 0.77rem;
+      line-height: 1.48;
+      color: #334155;
+    }
+    .arch-arrow-down {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #1E3A8A;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .arch-arrow-pill {
+      background: #DBEAFE;
+      border: 1px solid #93C5FD;
+      color: #1E3A8A;
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+    .arch-ascii-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre;
+      border: 1px solid #334155;
+    }
+    .arch-lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #0F172A;
+    }
     .mi-ai-live-dot {
       width: 11px;
       height: 11px;
@@ -3726,11 +3918,10 @@
         <span class="mi-status-pill" id="status-source-pill">Loading...</span>
         <span><b>Last Synced:</b> <span id="status-time-label">-</span> IST</span>
          <span class="portal-meta-strip">
-   <span class="portal-meta-pill"><b>Languages:</b> HTML5, CSS3 & JS</span>
-   <span class="portal-meta-pill"><b>Web Host:</b> Vercel</span>
-   <span class="portal-meta-pill"><b>Cloud DB:</b> Google Firebase</span>
-   <span class="portal-meta-pill"><b>Repo:</b> GitHub</span>
-   <span class="portal-meta-pill"><b>Auto Resync:</b> Gemini Pro Task (6:00 AM)</span>
+   <div class="how-works-wrap">
+        <span class="how-works-label">How this website works</span>
+        <button type="button" id="how-it-works-btn">Click here</button>
+      </div>
  </span>
       </div>
 
@@ -4509,6 +4700,152 @@
         layer.remove();
       }, flyStartDelay + 1750);
     }
+    // "How This Website Works" Architecture Graph Popup
+    (function initHowItWorksModal() {
+      const btn = document.getElementById("how-it-works-btn");
+      if (!btn || document.getElementById("arch-modal-backdrop")) return;
+
+      const backdrop = document.createElement("div");
+      backdrop.id = "arch-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="arch-modal-card" role="dialog" aria-modal="true" aria-labelledby="arch-modal-heading">
+          <div class="arch-modal-header">
+            <div>
+              <div class="arch-modal-title" id="arch-modal-heading">How This Website Works — End-to-End Architecture</div>
+              <div class="arch-modal-sub">Minor Irrigation &amp; Ground Water Development Department • South Zone, Bengaluru</div>
+            </div>
+            <button type="button" id="arch-modal-close">✕ Close</button>
+          </div>
+
+          <div class="arch-modal-body">
+            <!-- TIER 1: DATA SOURCE & REPOSITORY -->
+            <div class="arch-row-2">
+              <div class="arch-node" style="border-top: 3.5px solid #0F9D58;">
+                <div class="arch-node-head">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="#0F9D58"/><path d="M14 2v5h5" fill="#87CEAC"/><rect x="7" y="10.5" width="10" height="7.5" rx="1" stroke="#FFFFFF" stroke-width="1.3"/><line x1="7" y1="14.2" x2="17" y2="14.2" stroke="#FFFFFF" stroke-width="1.2"/><line x1="11.2" y1="10.5" x2="11.2" y2="18" stroke="#FFFFFF" stroke-width="1.2"/></svg>
+                  <span class="arch-node-title">1. Google Sheets (21 Scheme Tabs)</span>
+                  <span class="arch-badge" style="background:#DCFCE7;color:#166534;">Live Source</span>
+                </div>
+                <div class="arch-node-desc">
+                  Master MMR departmental workbook covering all 21 scheme heads (SCP, TSP, LIS, APB, MOT, PV, etc.). Syncs via <b>Manual Sync</b> button or scheduled <b>6:00 AM Daily Auto-Sync (Gemini Pro Task)</b>.
+                </div>
+              </div>
+
+              <div class="arch-node" style="border-top: 3.5px solid #0F172A;">
+                <div class="arch-node-head">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.52.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.96-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.07 1.61 1.08 1.61 1.08.94 1.61 2.46 1.14 3.06.87.1-.68.37-1.14.67-1.4-2.33-.26-4.78-1.16-4.78-5.18 0-1.14.41-2.08 1.08-2.81-.11-.26-.47-1.33.1-2.77 0 0 .88-.28 2.89 1.07A10.1 10.1 0 0 1 12 6.57c.89 0 1.79.12 2.63.36 2-1.35 2.88-1.07 2.88-1.07.57 1.44.21 2.51.1 2.77.67.73 1.08 1.67 1.08 2.81 0 4.03-2.46 4.91-4.8 5.17.38.33.71.97.71 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.72.5A10.51 10.51 0 0 0 22.5 12c0-5.8-4.7-10.5-10.5-10.5Z"/></svg>
+                  <span class="arch-node-title">GitHub Repository (CI/CD Source)</span>
+                  <span class="arch-badge" style="background:#E2E8F0;color:#0F172A;">Version Control</span>
+                </div>
+                <div class="arch-node-desc">
+                  Stores <b>index.html</b> (frontend UI &amp; JS engines) plus serverless endpoints <b>/api/chat.js</b> and <b>/api/visit.js</b>. Every commit automatically triggers a live Vercel rebuild in ~30 seconds.
+                </div>
+              </div>
+            </div>
+
+            <div class="arch-arrow-down">
+              <span class="arch-arrow-pill">▼ Manual Sync / 6:00 AM Auto-Sync writes compressed snapshot &nbsp;|&nbsp; GitHub Push triggers Vercel Deploy ▼</span>
+            </div>
+
+            <!-- TIER 2: FIREBASE REALTIME DATABASE -->
+            <div class="arch-node" style="border-top: 3.5px solid #F59E0B;">
+              <div class="arch-node-head">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5.4 17.6L8.2 3.4c.14-.72 1.12-.84 1.43-.18L12.1 8.5l2.5-3.2c.44-.56 1.32-.33 1.44.37l2.56 11.93L12.2 21.5c-.26.15-.58.15-.84 0L5.4 17.6Z" fill="#FFA000"/><path d="M5.4 17.6l9.4-9.15-2.7-5.23c-.31-.66-1.29-.54-1.43.18L5.4 17.6Z" fill="#F57C00"/><path d="M18.6 17.6L16.04 5.67c-.12-.7-1-.93-1.44-.37L5.4 17.6l5.96 3.9c.26.15.58.15.84 0l6.4-3.9Z" fill="#FFCA28"/></svg>
+                <span class="arch-node-title">2. Google Firebase Realtime Database (Cloud Cache + Telemetry Store)</span>
+                <span class="arch-badge" style="background:#FEF3C7;color:#92400E;">&lt; 1s Instant Load</span>
+              </div>
+              <div class="arch-node-desc">
+                Caches the full 21-sheet JSON snapshot so ~7,830 works open immediately without waiting 30–40 seconds for Google Sheets API cold starts. Also stores visitor session logs (<b>mi_visit_logs</b>) for private admin monitoring.
+              </div>
+            </div>
+
+            <div class="arch-arrow-down">
+              <span class="arch-arrow-pill">▼ Served via Vercel Edge CDN &amp; Serverless Functions (/api/*) ▼</span>
+            </div>
+
+            <!-- TIER 3: VERCEL + 3 EXECUTION BRANCHES -->
+            <div class="arch-node" style="border-top: 3.5px solid #2563EB; background:#F1F5F9;">
+              <div class="arch-node-head" style="margin-bottom:10px;">
+                <svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0F172A"/><path d="M12 6.2L18.4 17.2H5.6L12 6.2Z" fill="#FFFFFF"/></svg>
+                <span class="arch-node-title">3. Vercel Hosting &amp; Three-Branch Execution Pipeline</span>
+                <span class="arch-badge" style="background:#DBEAFE;color:#1E40AF;">Production Edge</span>
+              </div>
+
+              <div class="arch-row-3">
+                <!-- Branch A -->
+                <div class="arch-node" style="border-top: 3px solid #EAB308;">
+                  <div class="arch-node-head">
+                    <svg width="20" height="20" viewBox="0 0 24 24"><rect width="24" height="24" rx="4.5" fill="#F7DF1E"/><text x="12.5" y="17.5" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="900" font-size="11.5" fill="#0F172A">JS</text></svg>
+                    <span class="arch-node-title">index.html (Frontend Core)</span>
+                  </div>
+                  <div class="arch-node-desc">
+                    • Renders Dashboard, Ageing Tree, 30/31-Col <b>DABS</b> &amp; 28-Col <b>CABS</b>.<br>
+                    • <b>Local JS Math Engine:</b> Exact sums, Kolar package grouping, RRR counts.<br>
+                    • <b>Client Libraries:</b> <b>SheetJS</b> (styled .xlsx), Print <b>.pdf</b>, and <b>Mammoth.js</b> (.docx reader).
+                  </div>
+                </div>
+
+                <!-- Branch B -->
+                <div class="arch-node" style="border-top: 3px solid #6366F1;">
+                  <div class="arch-node-head">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="archGemGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2563EB"/><stop offset="55%" stop-color="#6366F1"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><path d="M12 1.5C12.8 7.4 16.6 11.2 22.5 12C16.6 12.8 12.8 16.6 12 22.5C11.2 16.6 7.4 12.8 1.5 12C7.4 11.2 11.2 7.4 12 1.5Z" fill="url(#archGemGrad)"/></svg>
+                    <span class="arch-node-title">/api/chat.js ──► Google AI Studio</span>
+                  </div>
+                  <div class="arch-node-desc">
+                    • Keeps <b>GEMINI_API_KEY</b> (from Google AI Studio) hidden on Vercel's server.<br>
+                    • Receives JS-verified totals &amp; rows, runs <b>Google Gemini API</b> for English/Kannada Q&amp;A &amp; uploaded file analysis (with local JS fallback if offline).
+                  </div>
+                </div>
+
+                <!-- Branch C -->
+                <div class="arch-node" style="border-top: 3px solid #0D9488;">
+                  <div class="arch-node-head">
+                    <span style="font-size:1.1rem;">🛡️</span>
+                    <span class="arch-node-title">/api/visit.js ──► Telemetry</span>
+                  </div>
+                  <div class="arch-node-desc">
+                    • Reads visitor IP, city/region &amp; ISP via Vercel edge headers.<br>
+                    • Combines with OS, screen, touch &amp; active time-on-page metrics and writes back to <b>Firebase</b> for the private admin viewer (<b>?logs=1</b>).
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ASCII ARROW BLUEPRINT -->
+            <div class="arch-ascii-box">Google Sheets (21 Scheme Tabs — Master MMR Workbook)
+       │  (Manual Sync Button OR Scheduled 6:00 AM Auto-Sync via Gemini Pro Task)
+       ▼
+Firebase Realtime Database (Fast JSON Snapshot Cache + Visitor Logs)
+       │
+       ▼
+Vercel Hosting (Auto-Deployed from GitHub Repo)
+       ├──► index.html      ──► UI, 6-Bucket Tree, DABS/CABS, Local JS Math, SheetJS (.xlsx), Mammoth (.docx) &amp; PDF
+       ├──► /api/chat.js    ──► Google AI Studio (Secret API Key) ──► Google Gemini API (EN/ಕನ್ನಡ Q&amp;A + File Analysis)
+       └──► /api/visit.js   ──► Edge IP / ISP Lookup ──► Saved back to Firebase (?logs=1 Admin Monitor)</div>
+
+            <!-- LANGUAGE BREAKDOWN BAR -->
+            <div class="arch-lang-bar">
+              <span>Codebase Breakdown:</span>
+              <span>🟨 JavaScript (ES6+ &amp; Node.js): <b>~83%</b></span>
+              <span>🟦 CSS3 (Grid, Print &amp; GPU Animations): <b>~13%</b></span>
+              <span>🟧 HTML5 + Inline Vector SVGs: <b>~4%</b></span>
+              <span>🌐 Languages: <b>English &amp; ಕನ್ನಡ</b></span>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      const closeModal = () => backdrop.classList.remove("open");
+      btn.addEventListener("click", () => backdrop.classList.add("open"));
+      document.getElementById("arch-modal-close")?.addEventListener("click", closeModal);
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
+      });
+    })();
     function checkDismissOverlay() {
       if (STATE.dataReady && STATE.videoEnded) {
         dismissOverlayAndRender(false);
