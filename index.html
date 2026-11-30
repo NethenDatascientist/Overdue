@@ -13897,7 +13897,26 @@
       document.addEventListener("click", (e) => {
         if (!e.target.closest(".mi-ai-input-box")) closePlusMenu();
       });
-
+      function fixStrayDevanagariInKannada(text) {
+        return String(text || "").split("\n").map((line) => {
+          if (!/[\u0C80-\u0CFF]/.test(line) || !/[\u0900-\u097F]/.test(line)) return line;
+          return line.replace(/[\u0900-\u097F]/g, (ch) => {
+            const cp = ch.charCodeAt(0);
+            const isMappable =
+              (cp >= 0x0902 && cp <= 0x0903) ||
+              (cp >= 0x0905 && cp <= 0x090C) ||
+              (cp >= 0x090E && cp <= 0x0910) ||
+              (cp >= 0x0912 && cp <= 0x0928) ||
+              (cp >= 0x092A && cp <= 0x0933) ||
+              (cp >= 0x0935 && cp <= 0x0939) ||
+              (cp >= 0x093E && cp <= 0x0944) ||
+              (cp >= 0x0946 && cp <= 0x0948) ||
+              (cp >= 0x094A && cp <= 0x094D) ||
+              (cp >= 0x0966 && cp <= 0x096F);
+            return isMappable ? String.fromCharCode(cp + 0x0380) : ch;
+          });
+        }).join("\n");
+      }
       async function handleAsk(question) {
         const q = String(question || "").trim();
         if (!q) return;
@@ -13933,6 +13952,7 @@
 
           const data = await resp.json();
           if (!resp.ok || !data.reply) throw new Error(data?.error || "API unavailable");
+          data.reply = fixStrayDevanagariInKannada(data.reply);
 
           typingRow.remove();
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: data.reply });
