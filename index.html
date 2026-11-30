@@ -9545,7 +9545,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
 
       // Touch capability (navigator.maxTouchPoints)
       const touchPts = Number(navigator.maxTouchPoints || 0);
-      const touchInfo = touchPts > 0 ? `Touch (${touchPts} pts)` : "No Touch (Mouse)";
+      const hasTouchEvent = ("ontouchstart" in window) || (typeof DocumentTouch !== "undefined" && document instanceof DocumentTouch);
+      const isCoarsePointer = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      const isFinePointer = Boolean(window.matchMedia && window.matchMedia("(pointer: fine)").matches);
+      let touchInfo = "No Touch (Mouse)";
+      if (touchPts > 0) {
+        touchInfo = isFinePointer ? `Touch + Mouse (${touchPts} pts)` : `Touch (${touchPts} pts)`;
+      } else if (hasTouchEvent || isCoarsePointer) {
+        touchInfo = "Touch (Detected)";
+      }
 
       let gpu = "-";
       try {
@@ -9624,6 +9632,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
 
       const markActive = () => { interacted = true; };
       document.addEventListener("click", () => { clickCount++; interacted = true; }, { passive: true });
+      document.addEventListener("touchstart", () => { interacted = true; }, { passive: true, once: true });
       document.addEventListener("keydown", markActive, { passive: true });
       window.addEventListener("scroll", markActive, { passive: true, once: true });
 
@@ -9654,38 +9663,28 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
         } catch (_) {}
       };
 
+      const onHideOrLeave = () => {
+        if (visibleSince) {
+          activeMs += Date.now() - visibleSince;
+          visibleSince = null;
+        }
+        flushEngagement(true);
+      };
+
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") {
-          if (visibleSince) {
-            activeMs += Date.now() - visibleSince;
-            visibleSince = null;
-          }
-          flushEngagement(true);
-        } else {
-          visibleSince = Date.now();
-        }
+        if (document.visibilityState === "hidden") onHideOrLeave();
+        else visibleSince = Date.now();
       });
 
-      window.addEventListener("pagehide", () => {
-        if (visibleSince) {
-          activeMs += Date.now() - visibleSince;
-          visibleSince = null;
-        }
-        flushEngagement(true);
-      });
+      window.addEventListener("pagehide", onHideOrLeave);
+      window.addEventListener("beforeunload", onHideOrLeave);
 
-      window.addEventListener("beforeunload", () => {
-        if (visibleSince) {
-          activeMs += Date.now() - visibleSince;
-          visibleSince = null;
-        }
-        flushEngagement(true);
-      });
-
-      // Periodic heartbeat every 30s while tab is visible
+      // Quick mobile pings at 5s and 15s, then every 20s while visible
+      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false); }, 5000);
+      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false); }, 15000);
       setInterval(() => {
         if (document.visibilityState === "visible") flushEngagement(false);
-      }, 30000);
+      }, 20000);
     }
 
     async function logCurrentVisit() {
