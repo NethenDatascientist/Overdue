@@ -3048,22 +3048,25 @@
       white-space: nowrap;
     }
     #how-it-works-btn {
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 4px;
-      border: 1px solid #2563EB;
-      background: #2563EB;
+      border: 1px solid #1E3A8A;
+      background: linear-gradient(180deg, #1E40AF 0%, #1E3A8A 100%);
       color: #FFFFFF;
       font-family: inherit;
       font-size: 0.72rem;
       font-weight: 700;
       line-height: 1.25;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 3px 8px rgba(30, 58, 138, 0.22);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
       white-space: nowrap;
     }
     #how-it-works-btn:hover {
-      background: #1D4ED8;
+      background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
       border-color: #1D4ED8;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(30, 58, 138, 0.36);
     }
 
     /* Dedicated MI AI Bot Section inside Architecture Modal */
@@ -3112,10 +3115,6 @@
       font-size: 0.75rem;
       color: #1E293B;
       line-height: 1.45;
-    }
-    #how-it-works-btn:hover {
-      background: #1E40AF;
-      transform: translateY(-1px);
     }
 
     #arch-modal-backdrop {
