@@ -3321,24 +3321,26 @@
       font-weight: 700;
       color: #0F172A;
     }
-    /* MI AI Bot Speech-Bubble Guidance Callout (MMR Complete Abstract) */
+    /* Compact Auto-Closing MI AI Speech Bubble (MMR Meeting Abstract) */
     #mi-ai-mmr-callout {
       position: fixed;
       left: 50%;
-      bottom: 66px;
-      transform: translate(-50%, 14px) scale(0.95);
-      width: min(450px, 92vw);
+      bottom: 62px;
+      transform: translate(-50%, 10px) scale(0.96);
+      width: min(395px, 90vw);
       z-index: 9998;
-      background: #FFFFFF;
-      border: 1.5px solid #93C5FD;
-      border-radius: 16px;
-      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.24), 0 0 0 4px rgba(59, 130, 246, 0.12);
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+      border: 1.5px solid #60A5FA;
+      border-radius: 12px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
       font-family: 'Inter', system-ui, sans-serif;
-      color: #0F172A;
+      color: #F8FAFC;
+      overflow: visible;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.26s ease, transform 0.30s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s ease;
+      cursor: pointer;
     }
     #mi-ai-mmr-callout.open {
       opacity: 1;
@@ -3346,136 +3348,124 @@
       pointer-events: auto;
       transform: translate(-50%, 0) scale(1);
     }
-    /* Downward speech-bubble pointer arrow pointing to Ask MI AI button */
     #mi-ai-mmr-callout::after {
       content: "";
       position: absolute;
       left: 50%;
-      bottom: -8px;
-      width: 15px;
-      height: 15px;
-      background: #F8FAFC;
-      border-right: 1.5px solid #93C5FD;
-      border-bottom: 1.5px solid #93C5FD;
+      bottom: -7px;
+      width: 12px;
+      height: 12px;
+      background: #1E3A8A;
+      border-right: 1.5px solid #60A5FA;
+      border-bottom: 1.5px solid #60A5FA;
       transform: translateX(-50%) rotate(45deg);
     }
-    .mi-callout-head {
+    .mi-callout-mini-inner {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 14px;
-      border-radius: 14px 14px 0 0;
-      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
-      color: #FFFFFF;
-    }
-    .mi-callout-head-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      font-weight: 800;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 11px 11px;
     }
     .mi-callout-dot {
       width: 8px;
       height: 8px;
+      margin-top: 5px;
       border-radius: 50%;
       background: #10B981;
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
       flex-shrink: 0;
     }
+    .mi-callout-mini-text {
+      flex: 1;
+      font-size: 0.76rem;
+      line-height: 1.42;
+      color: #E2E8F0;
+    }
+    .mi-callout-mini-text b {
+      color: #FFFFFF;
+    }
+    .mi-callout-kw {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 4px;
+      background: rgba(147, 197, 253, 0.22);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      color: #BFDBFE;
+      font-weight: 800;
+      font-size: 0.70rem;
+      letter-spacing: 0.3px;
+    }
     .mi-callout-close {
       border: none;
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      font-size: 0.78rem;
+      font-size: 0.68rem;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.15s ease;
+      flex-shrink: 0;
     }
     .mi-callout-close:hover {
       background: #DC2626;
     }
-    .mi-callout-body {
-      padding: 13px 15px 11px;
-      font-size: 0.79rem;
-      line-height: 1.5;
-      color: #1E293B;
+    .mi-callout-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      border-radius: 0 0 11px 11px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.14);
     }
-    .mi-callout-lead {
-      font-weight: 700;
-      color: #0F172A;
-      margin-bottom: 9px;
+    .mi-callout-progress-bar {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #34D399 0%, #60A5FA 100%);
+      transform-origin: left center;
     }
-    .mi-callout-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+    #mi-ai-mmr-callout.open .mi-callout-progress-bar {
+      animation: miCalloutShrink 6.5s linear forwards;
     }
-    .mi-callout-list li {
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 0.76rem;
-      color: #334155;
+    #mi-ai-mmr-callout.open:hover .mi-callout-progress-bar {
+      animation-play-state: paused;
     }
-    .mi-callout-kw {
-      display: inline-block;
-      padding: 1px 6px;
-      border-radius: 5px;
-      background: #DBEAFE;
-      color: #1E40AF;
-      font-weight: 800;
-      font-size: 0.72rem;
-      letter-spacing: 0.3px;
+    @keyframes miCalloutShrink {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
     }
-    .mi-callout-foot {
-      position: relative;
-      z-index: 1;
-      display: flex;
+    /* Subtle Permanent MI AI Strip on MMR Meeting Abstract */
+    .mmr-ai-inline-strip {
+      display: inline-flex;
       align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      padding: 9px 14px 11px;
-      background: #F8FAFC;
-      border-top: 1px solid #E2E8F0;
-      border-radius: 0 0 14px 14px;
-    }
-    .mi-callout-btn-sec {
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid #CBD5E1;
-      background: #FFFFFF;
-      color: #334155;
-      font-family: inherit;
-      font-size: 0.75rem;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      color: #1E3A8A;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .mi-callout-btn-sec:hover {
-      background: #F1F5F9;
+    .mmr-ai-inline-strip:hover {
+      background: #DBEAFE;
+      border-color: #2563EB;
     }
-    .mi-callout-btn-pri {
-      padding: 6px 13px;
-      border-radius: 8px;
-      border: none;
-      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    .mmr-ai-inline-strip .kw {
+      padding: 0 4px;
+      border-radius: 3px;
+      background: #1E3A8A;
       color: #FFFFFF;
-      font-family: inherit;
-      font-size: 0.75rem;
+      font-size: 0.68rem;
       font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
     }
     .mi-callout-btn-pri:hover {
       background: #1E40AF;
@@ -4588,6 +4578,10 @@
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
           <div id="p4-meta-info" style="font-size:0.84rem;font-weight:700;color:#0F172A;"></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="mmr-ai-inline-strip" onclick="document.getElementById('mi-ai-launcher')?.click()" title="Open MI AI Bot for complex filtering & exports">
+           <span>🤖</span>
+           <span>Complex filters? Ask <b>MI AI Bot</b> (<span class="kw">DABS</span> / <span class="kw">CABS</span>)</span>
+         </button>
          <button type="button" id="p4-dl-xlsx-btn" class="btn-primary" style="width:auto;padding:0.5rem 1rem;">Download Formatted Excel (.xlsx)</button>
          <button type="button" id="p4-dl-pdf-btn" class="btn-primary" style="width:auto;padding:0.5rem 1rem;">Download PDF (.pdf)</button>
        </div>
@@ -5233,97 +5227,108 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
       const bubble = document.createElement("div");
       bubble.id = "mi-ai-mmr-callout";
-      bubble.setAttribute("role", "dialog");
+      bubble.setAttribute("role", "status");
       bubble.setAttribute("aria-label", "MI AI Bot MMR Guidance");
       bubble.innerHTML = `
-        <div class="mi-callout-head">
-          <div class="mi-callout-head-left">
-            <span class="mi-callout-dot"></span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="10" rx="2"/>
-              <circle cx="12" cy="5" r="2"/>
-              <path d="M12 7v4"/>
-              <line x1="8" y1="16" x2="8" y2="16"/>
-              <line x1="16" y1="16" x2="16" y2="16"/>
-            </svg>
-            <span>MI AI Bot • MMR Abstract Guide</span>
+        <div class="mi-callout-mini-inner">
+          <span class="mi-callout-dot"></span>
+          <div class="mi-callout-mini-text">
+            <b>MI AI Bot</b> controls this sheet — type <span class="kw">DABS</span> (abstract) or <span class="kw">CABS</span> (detailed list) in chat for complex filters, exclusions &amp; exports.
           </div>
           <button type="button" class="mi-callout-close" id="mi-callout-close-btn" title="Close">✕</button>
         </div>
-
-        <div class="mi-callout-body">
-          <div class="mi-callout-lead">
-            Every function here can also be run directly inside MI AI Bot.
-          </div>
-          <ul class="mi-callout-list">
-            <li>Use this page for <b>basic filtering</b>, and ask <b>MI AI Bot</b> for <b>complex multi-condition queries</b> with exclusions & exports.</li>
-            <li>Use <span class="mi-callout-kw">DABS</span> followed by Division / Mathakshethra options for value based abstract and <span class="mi-callout-kw">CABS</span> for Complete Works Detailed Abstracts in chat.</li>
-          </ul>
-        </div>
-
-        <div class="mi-callout-foot">
-          <button type="button" class="mi-callout-btn-sec" id="mi-callout-ok-btn">Got it</button>
-          <button type="button" class="mi-callout-btn-pri" id="mi-callout-open-ai-btn">Ask MI AI Bot →</button>
-        </div>
+        <div class="mi-callout-progress"><div class="mi-callout-progress-bar"></div></div>
       `;
       document.body.appendChild(bubble);
 
       let showTimer = null;
+      let autoHideTimer = null;
       let watchTimer = null;
       let mmrTriggerBtn = null;
       let openedSnapshot = "";
+      let remainingMs = 6500;
+      let timerStartedAt = 0;
 
       function getMmrPageSnapshot() {
         const st = (typeof STATE !== "undefined" && STATE) ? STATE : {};
         return [
           st.activePage || "",
-          st.currentPage || "",
-          st.page || "",
-          st.view || "",
-          st.currentView || "",
-          st.mode || "",
-          st.activeTab || "",
-          st.sheet || "",
           mmrTriggerBtn ? (mmrTriggerBtn.textContent || "").trim() : "",
-          mmrTriggerBtn ? String(mmrTriggerBtn.classList.contains("active")) : "",
           window.location.hash || ""
         ].join("|");
       }
 
       function hideCallout() {
         clearTimeout(showTimer);
+        clearTimeout(autoHideTimer);
         clearInterval(watchTimer);
+        autoHideTimer = null;
         watchTimer = null;
         bubble.classList.remove("open");
         document.getElementById("mi-ai-launcher")?.classList.remove("mi-ai-speaking");
       }
 
+      function startAutoHide(ms) {
+        clearTimeout(autoHideTimer);
+        remainingMs = ms;
+        timerStartedAt = Date.now();
+        autoHideTimer = setTimeout(hideCallout, remainingMs);
+      }
+
       function showCallout() {
         clearTimeout(showTimer);
+        clearTimeout(autoHideTimer);
         clearInterval(watchTimer);
         openedSnapshot = getMmrPageSnapshot();
+
+        // Reset progress bar animation cleanly
+        const bar = bubble.querySelector(".mi-callout-progress-bar");
+        if (bar) {
+          bar.style.animation = "none";
+          void bar.offsetWidth;
+          bar.style.animation = "";
+        }
+
         bubble.classList.add("open");
         document.getElementById("mi-ai-launcher")?.classList.add("mi-ai-speaking");
+        startAutoHide(6500);
 
-        // Auto-hide immediately if the active sheet/page changes away from MMR Meeting Abstract
         watchTimer = setInterval(() => {
           if (!bubble.classList.contains("open")) {
             clearInterval(watchTimer);
             watchTimer = null;
             return;
           }
-          if (getMmrPageSnapshot() !== openedSnapshot) {
-            hideCallout();
-          }
+          if (getMmrPageSnapshot() !== openedSnapshot) hideCallout();
         }, 250);
       }
 
-      document.getElementById("mi-callout-close-btn")?.addEventListener("click", hideCallout);
-      document.getElementById("mi-callout-ok-btn")?.addEventListener("click", hideCallout);
-      document.getElementById("mi-callout-open-ai-btn")?.addEventListener("click", () => {
+      // Pause auto-close while hovering to read, resume when mouse leaves
+      bubble.addEventListener("mouseenter", () => {
+        if (!bubble.classList.contains("open") || !autoHideTimer) return;
+        clearTimeout(autoHideTimer);
+        autoHideTimer = null;
+        remainingMs = Math.max(800, remainingMs - (Date.now() - timerStartedAt));
+      });
+      bubble.addEventListener("mouseleave", () => {
+        if (bubble.classList.contains("open")) startAutoHide(remainingMs);
+      });
+
+      // Clicking the bubble itself opens MI AI Bot; clicking ✕ just closes it
+      bubble.addEventListener("click", (e) => {
+        if (e.target.closest("#mi-callout-close-btn")) {
+          e.stopPropagation();
+          hideCallout();
+          return;
+        }
         hideCallout();
         document.getElementById("mi-ai-launcher")?.click();
       });
+
+      // Dismiss immediately when user scrolls or clicks any filter/control
+      window.addEventListener("scroll", () => {
+        if (bubble.classList.contains("open")) hideCallout();
+      }, { passive: true });
 
       document.addEventListener("click", (e) => {
         if (e.target.closest("#mi-ai-mmr-callout")) return;
@@ -5342,24 +5347,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             showTimer = setTimeout(showCallout, 260);
             return;
           }
-          if (/\bback\b|dashboard|extd\.?\s*overdue|analytics\s*view|chronic\s*overdue/i.test(txt)) {
-            hideCallout();
-            return;
-          }
-          if (bubble.classList.contains("open")) {
-            setTimeout(() => {
-              if (getMmrPageSnapshot() !== openedSnapshot) hideCallout();
-            }, 80);
-          }
         }
-      }, true);
 
-      document.addEventListener("change", () => {
-        if (bubble.classList.contains("open")) {
-          setTimeout(() => {
-            if (getMmrPageSnapshot() !== openedSnapshot) hideCallout();
-          }, 80);
-        }
+        // Any other click (dropdowns, filters, tabs, other pages) dismisses it immediately
+        if (bubble.classList.contains("open")) hideCallout();
       }, true);
 
       document.addEventListener("keydown", (e) => {
