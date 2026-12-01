@@ -6380,13 +6380,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
    const topSyncLbl = document.getElementById("top-sync-btn-label");
    if (btn) {
      btn.disabled = true;
-     btn.textContent = "Syncing 21 HOA...";
+     btn.textContent = "Syncing 21 HOA Sheets (10-15 secs.)";
    }
    if (topSyncBtn) {
      topSyncBtn.disabled = true;
      topSyncBtn.classList.add("is-syncing");
    }
-   if (topSyncLbl) topSyncLbl.textContent = "Syncing 21 HOA...";
+   if (topSyncLbl) topSyncLbl.textContent = "Syncing 21 HOA Sheets (10-15 secs.)";
       if (statusTextEl) statusTextEl.textContent = "Downloading & parsing 21 Google Worksheets...";
 
       try {
