@@ -5207,12 +5207,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
         }
       }, true);
           // Auto-dismiss if user switches away to another top-level page
-          if (/extd\.?\s*overdue|analytics\s*view|back\s*to\s*dashboard|chronic\s*overdue/i.test(txt)) {
+          // Auto-dismiss when clicking Back or switching to another top-level page
+          if (/\bback\b|extd\.?\s*overdue|analytics\s*view|chronic\s*overdue/i.test(txt)) {
             hideCallout();
             return;
           }
         }
+      }, true);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && bubble.classList.contains("open")) hideCallout();
       });
+    })();
+    function checkDismissOverlay() {
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && bubble.classList.contains("open")) hideCallout();
