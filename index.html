@@ -4948,7 +4948,7 @@
                   <span class="arch-badge" style="background:#DCFCE7;color:#166534;">Live Source</span>
                 </div>
                 <div class="arch-node-desc">
-                  Master MMR departmental workbook covering all 21 scheme heads (SCP, TSP, LIS, APB, MOT, PV, etc.). Syncs via <b>Manual Sync</b> button or scheduled <b>6:00 AM Daily Auto-Sync (Gemini Pro Task)</b>.
+                  Master MMR departmental workbook covering all 21 scheme heads (SCP, TSP, LIS, APB, MOT, PV, etc.). Syncs via <b>Manual Sync</b> button or scheduled <b>10:05 AM Daily Data Auto-Sync (GitHub Actions)</b>.
                 </div>
               </div>
 
@@ -4959,7 +4959,7 @@
                   <span class="arch-badge" style="background:#E2E8F0;color:#0F172A;">Version Control</span>
                 </div>
                 <div class="arch-node-desc">
-                  Stores <b>index.html</b> (frontend UI &amp; JS engines) plus serverless endpoints <b>/api/chat.js</b> and <b>/api/visit.js</b>. Every commit automatically triggers a live Vercel rebuild in ~30 seconds.
+                  Stores <b>index.html</b> (frontend UI &amp; JS engines) plus serverless endpoints <b>/api/chat.js</b> and <b>/api/visit.js</b>.<b>.github/workflows/daily-sync.yml</b>for automating daily data sync, executes a Bash shell script that runs Node.js script using puppeteer-core. Every commit automatically triggers a live Vercel rebuild in ~30 seconds.
                 </div>
               </div>
             </div>
