@@ -5160,18 +5160,54 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
       `;
       document.body.appendChild(bubble);
 
-      let hideTimer = null;
+      let showTimer = null;
+      let watchTimer = null;
+      let mmrTriggerBtn = null;
+      let openedSnapshot = "";
+
+      function getMmrPageSnapshot() {
+        const st = (typeof STATE !== "undefined" && STATE) ? STATE : {};
+        return [
+          st.activePage || "",
+          st.currentPage || "",
+          st.page || "",
+          st.view || "",
+          st.currentView || "",
+          st.mode || "",
+          st.activeTab || "",
+          st.sheet || "",
+          mmrTriggerBtn ? (mmrTriggerBtn.textContent || "").trim() : "",
+          mmrTriggerBtn ? String(mmrTriggerBtn.classList.contains("active")) : "",
+          window.location.hash || ""
+        ].join("|");
+      }
 
       function hideCallout() {
-        clearTimeout(hideTimer);
+        clearTimeout(showTimer);
+        clearInterval(watchTimer);
+        watchTimer = null;
         bubble.classList.remove("open");
         document.getElementById("mi-ai-launcher")?.classList.remove("mi-ai-speaking");
       }
 
       function showCallout() {
-        clearTimeout(hideTimer);
+        clearTimeout(showTimer);
+        clearInterval(watchTimer);
+        openedSnapshot = getMmrPageSnapshot();
         bubble.classList.add("open");
         document.getElementById("mi-ai-launcher")?.classList.add("mi-ai-speaking");
+
+        // Auto-hide immediately if the active sheet/page changes away from MMR Meeting Abstract
+        watchTimer = setInterval(() => {
+          if (!bubble.classList.contains("open")) {
+            clearInterval(watchTimer);
+            watchTimer = null;
+            return;
+          }
+          if (getMmrPageSnapshot() !== openedSnapshot) {
+            hideCallout();
+          }
+        }, 250);
       }
 
       document.getElementById("mi-callout-close-btn")?.addEventListener("click", hideCallout);
@@ -5192,14 +5228,29 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
         const btn = e.target.closest("button, a");
         if (btn) {
           const txt = (btn.textContent || "").trim();
-          if (/mmr\s*complete\s*abstract/i.test(txt)) {
-            setTimeout(showCallout, 260);
+          if (/mmr\s*meeting\s*abstract/i.test(txt)) {
+            mmrTriggerBtn = btn;
+            clearTimeout(showTimer);
+            showTimer = setTimeout(showCallout, 260);
             return;
           }
-          if (/\bback\b|extd\.?\s*overdue|analytics\s*view|chronic\s*overdue/i.test(txt)) {
+          if (/\bback\b|dashboard|extd\.?\s*overdue|analytics\s*view|chronic\s*overdue/i.test(txt)) {
             hideCallout();
             return;
           }
+          if (bubble.classList.contains("open")) {
+            setTimeout(() => {
+              if (getMmrPageSnapshot() !== openedSnapshot) hideCallout();
+            }, 80);
+          }
+        }
+      }, true);
+
+      document.addEventListener("change", () => {
+        if (bubble.classList.contains("open")) {
+          setTimeout(() => {
+            if (getMmrPageSnapshot() !== openedSnapshot) hideCallout();
+          }, 80);
         }
       }, true);
 
