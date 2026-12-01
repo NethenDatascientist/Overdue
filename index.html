@@ -3221,6 +3221,169 @@
       font-weight: 700;
       color: #0F172A;
     }
+    /* MI AI Bot Speech-Bubble Guidance Callout (MMR Complete Abstract) */
+    #mi-ai-mmr-callout {
+      position: fixed;
+      left: 50%;
+      bottom: 66px;
+      transform: translate(-50%, 14px) scale(0.95);
+      width: min(450px, 92vw);
+      z-index: 9998;
+      background: #FFFFFF;
+      border: 1.5px solid #93C5FD;
+      border-radius: 16px;
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.24), 0 0 0 4px rgba(59, 130, 246, 0.12);
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #0F172A;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.30s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease;
+    }
+    #mi-ai-mmr-callout.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0) scale(1);
+    }
+    /* Downward speech-bubble pointer arrow pointing to Ask MI AI button */
+    #mi-ai-mmr-callout::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -8px;
+      width: 15px;
+      height: 15px;
+      background: #F8FAFC;
+      border-right: 1.5px solid #93C5FD;
+      border-bottom: 1.5px solid #93C5FD;
+      transform: translateX(-50%) rotate(45deg);
+    }
+    .mi-callout-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 14px 14px 0 0;
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+      color: #FFFFFF;
+    }
+    .mi-callout-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .mi-callout-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
+      flex-shrink: 0;
+    }
+    .mi-callout-close {
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+    .mi-callout-close:hover {
+      background: #DC2626;
+    }
+    .mi-callout-body {
+      padding: 13px 15px 11px;
+      font-size: 0.79rem;
+      line-height: 1.5;
+      color: #1E293B;
+    }
+    .mi-callout-lead {
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 9px;
+    }
+    .mi-callout-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .mi-callout-list li {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.76rem;
+      color: #334155;
+    }
+    .mi-callout-kw {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #DBEAFE;
+      color: #1E40AF;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.3px;
+    }
+    .mi-callout-foot {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 9px 14px 11px;
+      background: #F8FAFC;
+      border-top: 1px solid #E2E8F0;
+      border-radius: 0 0 14px 14px;
+    }
+    .mi-callout-btn-sec {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mi-callout-btn-sec:hover {
+      background: #F1F5F9;
+    }
+    .mi-callout-btn-pri {
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+    .mi-callout-btn-pri:hover {
+      background: #1E40AF;
+    }
+    #mi-ai-launcher.mi-ai-speaking {
+      border-color: #93C5FD !important;
+      box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.32), 0 0 26px rgba(37, 99, 235, 0.72) !important;
+    }
     .mi-ai-live-dot {
       width: 11px;
       height: 11px;
