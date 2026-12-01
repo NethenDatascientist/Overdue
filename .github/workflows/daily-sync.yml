@@ -1,0 +1,52 @@
+name: Daily 6 AM IST Data Sync
+
+on:
+  schedule:
+    # 00:25 UTC = 5:55 AM IST (buffers minor GitHub queue delay so fresh data is ready by 6:00 AM IST)
+    - cron: '35 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync-dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync Google Sheets to Firebase
+        env:
+          DASHBOARD_URL: "https://ae-aee-overdue.vercel.app/?autosync=1"
+        run: |
+          npm init -y > /dev/null
+          npm install --no-save --silent puppeteer-core
+          CHROME_PATH=$(which google-chrome || which chromium-browser || echo "/usr/bin/google-chrome")
+          CHROME_PATH="$CHROME_PATH" node << 'EOF'
+          const puppeteer = require("puppeteer-core");
+          (async () => {
+            const browser = await puppeteer.launch({
+              executablePath: process.env.CHROME_PATH,
+              headless: "new",
+              args: ["--no-sandbox", "--disable-setuid-sandbox"]
+            });
+            const page = await browser.newPage();
+            page.on("console", (msg) => console.log("[PAGE]", msg.text()));
+            page.on("pageerror", (err) => console.error("[PAGE ERR]", err.message));
+
+            console.log("Opening:", process.env.DASHBOARD_URL);
+            await page.goto(process.env.DASHBOARD_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
+
+            await page.waitForFunction(
+              () => window.__AUTO_SYNC_STATUS === "done" || window.__AUTO_SYNC_STATUS === "error",
+              { timeout: 240000 }
+            );
+
+            const result = await page.evaluate(() => ({
+              status: window.__AUTO_SYNC_STATUS,
+              detail: window.__AUTO_SYNC_DETAIL
+            }));
+            console.log("Sync Result:", result);
+            await browser.close();
+
+            if (result.status !== "done") {
+              process.exit(1);
+            }
+          })();
+          EOF
