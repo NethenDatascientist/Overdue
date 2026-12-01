@@ -3325,14 +3325,16 @@
     #mi-ai-mmr-callout {
       position: fixed;
       left: 50%;
-      bottom: 62px;
+      bottom: 66px;
       transform: translate(-50%, 10px) scale(0.96);
-      width: min(395px, 90vw);
+      width: min(415px, 92vw);
       z-index: 9998;
-      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
-      border: 1.5px solid #60A5FA;
-      border-radius: 12px;
-      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+      background: linear-gradient(180deg, #1E3A8A 0%, #0F172A 100%);
+      border: 1px solid rgba(96, 165, 250, 0.65);
+      border-radius: 14px;
+      box-shadow:
+        0 14px 32px rgba(15, 23, 42, 0.34),
+        0 0 0 1px rgba(255, 255, 255, 0.06) inset;
       font-family: 'Inter', system-ui, sans-serif;
       color: #F8FAFC;
       overflow: visible;
@@ -3348,59 +3350,77 @@
       pointer-events: auto;
       transform: translate(-50%, 0) scale(1);
     }
+    /* Seamless downward pointer arrow (outer border + inner fill — no diamond overlap) */
+    #mi-ai-mmr-callout::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -9px;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 9px solid rgba(96, 165, 250, 0.72);
+      pointer-events: none;
+    }
     #mi-ai-mmr-callout::after {
       content: "";
       position: absolute;
       left: 50%;
-      bottom: -7px;
-      width: 12px;
-      height: 12px;
-      background: #1E3A8A;
-      border-right: 1.5px solid #60A5FA;
-      border-bottom: 1.5px solid #60A5FA;
-      transform: translateX(-50%) rotate(45deg);
+      bottom: -7.5px;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 8.5px solid #0F172A;
+      pointer-events: none;
     }
     .mi-callout-mini-inner {
       display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 9px 11px 11px;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px 10px 13px;
     }
     .mi-callout-dot {
       width: 8px;
       height: 8px;
-      margin-top: 5px;
       border-radius: 50%;
       background: #10B981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
       flex-shrink: 0;
     }
     .mi-callout-mini-text {
       flex: 1;
-      font-size: 0.76rem;
-      line-height: 1.42;
-      color: #E2E8F0;
+      font-size: 0.77rem;
+      line-height: 1.48;
+      color: #CBD5E1;
     }
     .mi-callout-mini-text b {
       color: #FFFFFF;
+      font-weight: 800;
     }
+    .mi-callout-mini-text .kw,
     .mi-callout-kw {
       display: inline-block;
-      padding: 0 5px;
-      border-radius: 4px;
-      background: rgba(147, 197, 253, 0.22);
-      border: 1px solid rgba(147, 197, 253, 0.45);
-      color: #BFDBFE;
+      padding: 0 6px;
+      margin: 0 1px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      color: #7DD3FC;
       font-weight: 800;
       font-size: 0.70rem;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.35px;
+      vertical-align: baseline;
     }
     .mi-callout-close {
-      border: none;
-      background: rgba(255, 255, 255, 0.14);
-      color: #FFFFFF;
-      width: 20px;
-      height: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #CBD5E1;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       font-size: 0.68rem;
       font-weight: 800;
@@ -3409,24 +3429,28 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
     .mi-callout-close:hover {
       background: #DC2626;
+      border-color: #DC2626;
+      color: #FFFFFF;
     }
+    /* Slim progress bar tucked cleanly along the top edge */
     .mi-callout-progress {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 3px;
-      border-radius: 0 0 11px 11px;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 2.5px;
+      border-radius: 0 0 999px 999px;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.12);
     }
     .mi-callout-progress-bar {
       width: 100%;
       height: 100%;
-      background: linear-gradient(90deg, #34D399 0%, #60A5FA 100%);
+      background: linear-gradient(90deg, #34D399 0%, #38BDF8 100%);
       transform-origin: left center;
     }
     #mi-ai-mmr-callout.open .mi-callout-progress-bar {
