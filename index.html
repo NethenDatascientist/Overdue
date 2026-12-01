@@ -5899,6 +5899,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           const targetDt = parseIndianDate(targetCell);
           const targetFormatted = targetDt ? formatDateObj(targetDt) : normalizeText(targetCell);
           const actualEmpty = isEmptyDate(actualCell);
+          const actualDt = parseIndianDate(actualCell);
+          const actualFormatted = actualDt ? formatDateObj(actualDt) : normalizeText(actualCell);
 
           const isStatusP = statusUpper === "P";
           const isStatusEts = statusUpper === "ETS";
@@ -5928,6 +5930,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             status_raw: statusRaw,
             start_date: startDateStr,
             target_date: targetFormatted,
+            actual_date: actualFormatted,
             overdue_by: overdueBy,
             hoa: hoa,
             age_bucket,
@@ -6177,7 +6180,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         getStrId(row.project_duration),
         getStrId(row.wo_date_str),
         getStrId(row.approved_year),
-        row.is_rrr ? 1 : 0
+        row.is_rrr ? 1 : 0,
+     getStrId(row.actual_date)
       ]);
 
       const rawJson = JSON.stringify({
@@ -6253,7 +6257,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           project_duration: arr[41] !== undefined ? (s[arr[41]] || "") : "",
           wo_date_str: arr[42] !== undefined ? (s[arr[42]] || "") : "",
           approved_year: arr[43] !== undefined ? (s[arr[43]] || "") : "",
-          is_rrr: arr[44] ? 1 : 0
+          is_rrr: arr[44] ? 1 : 0,
+          actual_date: arr[45] !== undefined ? (s[arr[45]] || "") : ""
         };
         if (!rowObj.od_period && rowObj.is_overdue) {
           rowObj.od_period = deriveOverduePeriodFromRow(rowObj, todayDt);
@@ -9152,6 +9157,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       "ಕಾರ್ಯದೇಶ ನೀಡಿದ ದಿನಾಂಕ",
       "ಕಾಮಗಾರಿ ಪ್ರಾರಂಭಿಸಿದ ದಿನಾಂಕ",
       "ಕಾಮಗಾರಿ ಮುಕ್ತಾಯಗೊಳಿಸಬೇಕಾದ ದಿನಾಂಕ",
+      "ಮುಕ್ತಾಯವಾದ ದಿನಾಂಕ",
       "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
       "ಒಟ್ಟಾರೆ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
       "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
@@ -9161,7 +9167,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು"
     ];
 
-    const AW_CABS_NUM_COLS = new Set([8, 14, 16, 21, 22, 23]);
+    const AW_CABS_NUM_COLS = new Set([8, 14, 16, 22, 23, 24]);
 
     function cleanAwCabsCell(v) {
       const s = String(v ?? "").trim();
@@ -9186,7 +9192,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       if (cIdx === 6) return 46;
       if (cIdx === 15) return 24;
       if (cIdx === 9) return 22;
-      if ([11, 13, 18, 19, 20].includes(cIdx)) return 14;
+      if ([11, 13, 18, 19, 20, 21].includes(cIdx)) return 14;
       return 16;
     }
 
@@ -9213,13 +9219,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         case 18: return cleanAwCabsCell(r.wo_date_str || r.wo_fy || extractFinancialYear(r.start_date));
         case 19: return cleanAwCabsCell(r.start_date);
         case 20: return cleanAwCabsCell(r.target_date);
-        case 21: return fmtAwCabsAmt(r.exp_mar26);
-        case 22: return fmtAwCabsAmt(r.total_exp);
-        case 23: return fmtAwCabsAmt(r.pending_bill);
-        case 24: return cleanAwCabsCell(r.status_raw);
-        case 25: return cleanAwCabsCell(r.approved_year || r.go_fy);
-        case 26: return cleanAwCabsCell(r.so_name);
-        case 27: return cleanAwCabsCell(r.aee_name);
+        case 21: return cleanAwCabsCell(r.actual_date);
+        case 22: return fmtAwCabsAmt(r.exp_mar26);
+        case 23: return fmtAwCabsAmt(r.total_exp);
+        case 24: return fmtAwCabsAmt(r.pending_bill);
+        case 25: return cleanAwCabsCell(r.status_raw);
+        case 26: return cleanAwCabsCell(r.approved_year || r.go_fy);
+        case 27: return cleanAwCabsCell(r.so_name);
+        case 28: return cleanAwCabsCell(r.aee_name);
         default: return "-";
       }
     }
@@ -9233,10 +9240,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       if (cIdx === 20 && r.is_overdue) {
         return `<td style="color:#DC2626;font-weight:800;">${escapeHtml(disp)}</td>`;
       }
-      if (cIdx === 24) {
+      if (cIdx === 25) {
         return `<td><b>${escapeHtml(disp)}</b></td>`;
       }
-      if ([1, 2, 3, 4, 5, 15, 26, 27].includes(cIdx)) {
+      if ([1, 2, 3, 4, 5, 15, 27, 28].includes(cIdx)) {
         return `<td class="aw-wrap-td">${escapeHtml(disp)}</td>`;
       }
       return `<td>${escapeHtml(disp)}</td>`;
@@ -9445,7 +9452,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const val = getAwCabsCellVal(r, idx, cIdx);
         const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
         if (cIdx === 6) return `<td class="aw-work-td">${escapeHtml(disp)}</td>`;
-        return `<td class="${[1, 2, 3, 4, 5, 15, 26, 27].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
+        return `<td class="${[1, 2, 3, 4, 5, 15, 27, 28].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
       }).join("")}</tr>`).join("");
 
       const printDocHtml = `<!DOCTYPE html>
@@ -12670,13 +12677,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         [18, /\b(?:w\.?o\.?\s*date|work\s*order\s*date|karyadesha)\b|ಕಾರ್ಯದೇಶ|ಕಾರ್ಯಾದೇಶ/i],
         [19, /\b(?:start\s*date|commencement|prarambha)\b|ಪ್ರಾರಂಭಿಸಿದ/i],
         [20, /\b(?:target\s*date|completion\s*date|muktaya)\b|ಮುಕ್ತಾಯಗೊಳಿಸಬೇಕಾದ/i],
-        [21, /\b(?:mar(?:ch)?\s*2026(?:\s*exp\w*)?)\b|ಮಾರ್ಚ್\s*2026/i],
-        [22, /\b(?:total\s*exp\w*|ottare\s*vech\w*)\b|ಒಟ್ಟಾರೆ\s*ವೆಚ್ಚ/i],
-        [23, /\b(?:pending\s*bills?|ba?ki\s*bill\w*)\b|ಬಾಕಿ\s*ಬಿಲ್/i],
-        [24, /\b(?:progress\s*status|status)\b/i],
-        [25, /\b(?:approved\s*year|sanction\s*year|anumodane\w*\s*varsha)\b|ಅನುಮೋದನೆಯಾದ\s*ವರ್ಷ/i],
-        [26, /\b(?:a\.?e\.?(?:\s*name)?|assistant\s*engineer|shakhadhikari)\b|ಶಾಖಾಧಿಕಾರಿ/i],
-        [27, /\b(?:a\.?e\.?e\.?(?:\s*name)?|assistant\s*executive\s*engineer)\b|ಸಹಾಯಕ\s*ಕಾರ್ಯಪಾಲಕ/i]
+        [21, /\b(?:actual\s*(?:completion\s*)?date|completed\s*date)\b|ಮುಕ್ತಾಯವಾದ\s*ದಿನಾಂಕ/i],
+        [22, /\b(?:mar(?:ch)?\s*2026(?:\s*exp\w*)?)\b|ಮಾರ್ಚ್\s*2026/i],
+        [23, /\b(?:total\s*exp\w*|ottare\s*vech\w*)\b|ಒಟ್ಟಾರೆ\s*ವೆಚ್ಚ/i],
+        [24, /\b(?:pending\s*bills?|ba?ki\s*bill\w*)\b|ಬಾಕಿ\s*ಬಿಲ್/i],
+        [25, /\b(?:progress\s*status|status)\b/i],
+        [26, /\b(?:approved\s*year|sanction\s*year|anumodane\w*\s*varsha)\b|ಅನುಮೋದನೆಯಾದ\s*ವರ್ಷ/i],
+        [27, /\b(?:a\.?e\.?(?:\s*name)?|assistant\s*engineer|shakhadhikari)\b|ಶಾಖಾಧಿಕಾರಿ/i],
+        [28, /\b(?:a\.?e\.?e\.?(?:\s*name)?|assistant\s*executive\s*engineer)\b|ಸಹಾಯಕ\s*ಕಾರ್ಯಪಾಲಕ/i]
       ];
 
       function extractHideColumnsFromQuery(qRaw, wantsDabs, dabsGroupBy) {
@@ -13619,6 +13627,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         "ಕಾರ್ಯದೇಶ ನೀಡಿದ ದಿನಾಂಕ",
         "ಕಾಮಗಾರಿ ಪ್ರಾರಂಭಿಸಿದ ದಿನಾಂಕ",
         "ಕಾಮಗಾರಿ ಮುಕ್ತಾಯಗೊಳಿಸಬೇಕಾದ ದಿನಾಂಕ",
+        "ಮುಕ್ತಾಯವಾದ ದಿನಾಂಕ",
         "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
         "ಒಟ್ಟಾರೆ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
         "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
@@ -13831,13 +13840,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             case 18: return `<td style="white-space:nowrap;">${esc(cleanAiCell(r.wo_date_str || r._woFy))}</td>`;
             case 19: return `<td style="white-space:nowrap;">${esc(cleanAiCell(r.start_date))}</td>`;
             case 20: return `<td class="${odCls}" style="white-space:nowrap;">${esc(cleanAiCell(r.target_date))}</td>`;
-            case 21: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.exp_mar26))}</td>`;
-            case 22: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.total_exp))}</td>`;
-            case 23: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.pending_bill))}</td>`;
-            case 24: return `<td><b>${esc(cleanAiCell(r.status_raw))}</b></td>`;
-            case 25: return `<td style="white-space:nowrap;">${esc(cleanAiCell(r.approved_year || r.go_fy))}</td>`;
-            case 26: return `<td>${esc(cleanAiCell(r.so_name))}</td>`;
-            case 27: return `<td>${esc(cleanAiCell(r.aee_name))}</td>`;
+            case 21: return `<td style="white-space:nowrap;">${esc(cleanAiCell(r.actual_date))}</td>`;
+            case 22: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.exp_mar26))}</td>`;
+            case 23: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.total_exp))}</td>`;
+            case 24: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.pending_bill))}</td>`;
+            case 25: return `<td><b>${esc(cleanAiCell(r.status_raw))}</b></td>`;
+            case 26: return `<td style="white-space:nowrap;">${esc(cleanAiCell(r.approved_year || r.go_fy))}</td>`;
+            case 27: return `<td>${esc(cleanAiCell(r.so_name))}</td>`;
+            case 28: return `<td>${esc(cleanAiCell(r.aee_name))}</td>`;
             default: return `<td>-</td>`;
           }
         };
@@ -14039,6 +14049,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             "ಕಾರ್ಯದೇಶ ನೀಡಿದ ದಿನಾಂಕ": cleanAiCell(r.wo_date_str || r._woFy),
             "ಕಾಮಗಾರಿ ಪ್ರಾರಂಭಿಸಿದ ದಿನಾಂಕ": cleanAiCell(r.start_date),
             "ಕಾಮಗಾರಿ ಮುಕ್ತಾಯಗೊಳಿಸಬೇಕಾದ ದಿನಾಂಕ": cleanAiCell(r.target_date),
+            "ಮುಕ್ತಾಯವಾದ ದಿನಾಂಕ": cleanAiCell(r.actual_date),
             "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)": fmtAiAmt(r.exp_mar26),
             "ಒಟ್ಟಾರೆ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)": fmtAiAmt(r.total_exp),
             "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)": fmtAiAmt(r.pending_bill),
