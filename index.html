@@ -1513,6 +1513,48 @@
       cursor: pointer;
     }
 
+    /* Slim Mozilla-style transparent scrollbars for tables, popups & dropdowns */
+    .ce-table-wrapper,
+    .odm-body,
+    .custom-select-options {
+      scrollbar-width: thin !important;
+      scrollbar-color: rgba(100, 116, 139, 0.55) transparent !important;
+    }
+    .ce-table-wrapper::-webkit-scrollbar,
+    .odm-body::-webkit-scrollbar,
+    .custom-select-options::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+      background: transparent !important;
+    }
+    .ce-table-wrapper::-webkit-scrollbar-track,
+    .odm-body::-webkit-scrollbar-track,
+    .custom-select-options::-webkit-scrollbar-track,
+    .ce-table-wrapper::-webkit-scrollbar-corner,
+    .odm-body::-webkit-scrollbar-corner,
+    .custom-select-options::-webkit-scrollbar-corner {
+      background: transparent !important;
+    }
+    .ce-table-wrapper::-webkit-scrollbar-thumb,
+    .odm-body::-webkit-scrollbar-thumb,
+    .custom-select-options::-webkit-scrollbar-thumb {
+      background-color: rgba(100, 116, 139, 0.52);
+      border-radius: 999px;
+      border: 1.5px solid transparent;
+      background-clip: content-box;
+    }
+    .ce-table-wrapper::-webkit-scrollbar-thumb:hover,
+    .odm-body::-webkit-scrollbar-thumb:hover,
+    .custom-select-options::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(71, 85, 105, 0.82);
+    }
+    .ce-table-wrapper::-webkit-scrollbar-button,
+    .odm-body::-webkit-scrollbar-button,
+    .custom-select-options::-webkit-scrollbar-button {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
     /* Hide Chrome / Edge / Firefox main page scrollbar (tables & dropdowns keep theirs) */
     html,
     body {
