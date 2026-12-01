@@ -1684,7 +1684,7 @@
        ========================================================================= */
     .filter-grid-aw-extra {
       display: grid;
-      grid-template-columns: 0.85fr 0.85fr 1.15fr 1.15fr;
+      grid-template-columns: 0.78fr 0.78fr 1.54fr 0.90fr;
       gap: 10px;
       margin-bottom: 0.65rem;
     }
@@ -4461,6 +4461,7 @@
             <div class="aw-mode-toggle">
               <button type="button" id="aw-group-div-btn" class="aw-mode-btn active-all">Division Wise</button>
               <button type="button" id="aw-group-const-btn" class="aw-mode-btn">Mathakshethra Wise</button>
+              <button type="button" id="aw-group-cabs-btn" class="aw-mode-btn">Complete Details</button>
             </div>
           </div>
           <div class="filter-card">
@@ -8724,11 +8725,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       const isConstMode = STATE.awAbstractBy === "constituency";
+      const isCabsMode = STATE.awAbstractBy === "cabs";
       const btnGrpDiv = document.getElementById("aw-group-div-btn");
       const btnGrpConst = document.getElementById("aw-group-const-btn");
+      const btnGrpCabs = document.getElementById("aw-group-cabs-btn");
       if (btnGrpDiv && btnGrpConst) {
-        btnGrpDiv.className = "aw-mode-btn" + (!isConstMode ? " active-all" : "");
+        btnGrpDiv.className = "aw-mode-btn" + (!isConstMode && !isCabsMode ? " active-all" : "");
         btnGrpConst.className = "aw-mode-btn" + (isConstMode ? " active-all" : "");
+        if (btnGrpCabs) btnGrpCabs.className = "aw-mode-btn" + (isCabsMode ? " active-all" : "");
       }
 
       const todayDt = getTodayIST().dateObj;
@@ -8872,12 +8876,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
 
       STATE.currentAllWorksTableData = tableRows;
+      STATE.currentAllWorksFilteredRows = filteredRows;
+      STATE.awCabsShowAll = false;
 
       const modeTag = STATE.allWorksOverdueOnly ? "OVERDUE WORKS ONLY" : "ALL WORKS";
-      const grpTag = isConstMode ? "Mathakshethra Wise" : "Division Wise";
+      const grpTag = isCabsMode ? "Complete Details (CABS)" : (isConstMode ? "Mathakshethra Wise" : "Division Wise");
       const titleEl = document.getElementById("p4-section-title");
       if (titleEl) {
-        if (isConstMode) {
+        if (isCabsMode) {
+          titleEl.textContent = STATE.allWorksOverdueOnly
+            ? "Complete Details (CABS) - Overdue Works List"
+            : "Complete Details (CABS) - All Works Detailed Abstract";
+        } else if (isConstMode) {
           titleEl.textContent = STATE.allWorksOverdueOnly
             ? "Mathakshethra Wise Abstract - Overdue Works Abstract"
             : "Mathakshethra Wise Abstract - Zone, Division & Constituency Abstract";
@@ -8998,7 +9008,409 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
     }
 
+    // =========================================================================
+    // PAGE 4: COMPLETE DETAILS (28-COLUMN CABS FORMAT) ENGINE
+    // =========================================================================
+    const AW_CABS_HEADERS = [
+      "ಕ್ರ.ಸಂ",
+      "ವಿಭಾಗ",
+      "ಜಿಲ್ಲೆ",
+      "ತಾಲ್ಲೂಕು",
+      "ಮತಕ್ಷೇತ್ರ",
+      "ಲೆಕ್ಕಶೀರ್ಷಿಕೆ",
+      "ಕಾಮಗಾರಿ ಹೆಸರು",
+      "S /F",
+      "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+      "ಅಚ್ಚುಕಟ್ಟು(ಸೃಷ್ಟಿಸಿದ/ ಸ್ಥಿರೀಕರಿಸಿದ) (ಹೆಕ್ಟೇರ್ ಗಳಲ್ಲಿ)",
+      "ಅನುಮೋದಿತ ಸರ್ಕಾರದ ಆದೇಶ ಸಂಖ್ಯೆ",
+      "ಸರ್ಕಾರದ ಆದೇಶ ದಿನಾಂಕ",
+      "ತಾಂತ್ರಿಕ ಮಂಜೂರಾತಿ ಸಂಖ್ಯೆ",
+      "ತಾಂತ್ರಿಕ ಮಂಜೂರಾತಿ ದಿನಾಂಕ",
+      "ಗುತ್ತಿಗೆ ಮೊತ್ತ (ಜಿ.ಎಸ್.ಟಿ ಸೇರಿದಂತೆ) (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+      "ಗುತ್ತಿಗೆದಾರರ ಹೆಸರು",
+      "ಪರಿಷ್ಕೃತ ಅಂದಾಜು ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+      "ಯೋಜನೆಗೆ ನಿಗಧಿಪಡಿಸಿದ ಕಾಲಾವಧಿ (ತಿಂಗಳು)",
+      "ಕಾರ್ಯದೇಶ ನೀಡಿದ ದಿನಾಂಕ",
+      "ಕಾಮಗಾರಿ ಪ್ರಾರಂಭಿಸಿದ ದಿನಾಂಕ",
+      "ಕಾಮಗಾರಿ ಮುಕ್ತಾಯಗೊಳಿಸಬೇಕಾದ ದಿನಾಂಕ",
+      "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+      "ಒಟ್ಟಾರೆ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+      "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+      "Progress status (cp/cf/p)",
+      "ಅನುಮೋದನೆಯಾದ ವರ್ಷ",
+      "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು",
+      "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು"
+    ];
+
+    const AW_CABS_NUM_COLS = new Set([8, 14, 16, 21, 22, 23]);
+
+    function cleanAwCabsCell(v) {
+      const s = String(v ?? "").trim();
+      if (!s || s === UNSPECIFIED_LABEL || s === UNASSIGNED_LABEL) return "-";
+      return s;
+    }
+
+    function fmtAwCabsAmt(val) {
+      const n = parseFloat(val);
+      return isNaN(n) ? "-" : Number(n.toFixed(2));
+    }
+
+    function getAwCabsVisibleColIndices() {
+      if (!Array.isArray(STATE.awCabsHiddenCols)) STATE.awCabsHiddenCols = [];
+      const hiddenSet = new Set(STATE.awCabsHiddenCols);
+      const vis = AW_CABS_HEADERS.map((_, i) => i).filter((i) => !hiddenSet.has(i));
+      return vis.length ? vis : [0];
+    }
+
+    function getAwCabsColWidth(cIdx) {
+      if (cIdx === 0 || cIdx === 7) return 7;
+      if (cIdx === 6) return 46;
+      if (cIdx === 15) return 24;
+      if (cIdx === 9) return 22;
+      if ([11, 13, 18, 19, 20].includes(cIdx)) return 14;
+      return 16;
+    }
+
+    function getAwCabsCellVal(r, idx, cIdx) {
+      switch (cIdx) {
+        case 0: return idx + 1;
+        case 1: return cleanAwCabsCell(r.division_name);
+        case 2: return cleanAwCabsCell(r.district_name);
+        case 3: return cleanAwCabsCell(r.taluk_name);
+        case 4: return cleanAwCabsCell(r.constituency_name);
+        case 5: return cleanAwCabsCell(r.hoa);
+        case 6: return cleanAwCabsCell(r.work_name);
+        case 7: return r.is_new_work ? "F" : "S";
+        case 8: return fmtAwCabsAmt(r.est_cost);
+        case 9: return cleanAwCabsCell(r.achukattu);
+        case 10: return cleanAwCabsCell(r.go_no);
+        case 11: return cleanAwCabsCell(r.go_date_str || r.go_fy);
+        case 12: return cleanAwCabsCell(r.ts_no);
+        case 13: return cleanAwCabsCell(r.ts_date);
+        case 14: return fmtAwCabsAmt(r.contract_amt);
+        case 15: return cleanAwCabsCell(r.contractor_name);
+        case 16: return fmtAwCabsAmt(r.revised_est);
+        case 17: return cleanAwCabsCell(r.project_duration);
+        case 18: return cleanAwCabsCell(r.wo_date_str || r.wo_fy || extractFinancialYear(r.start_date));
+        case 19: return cleanAwCabsCell(r.start_date);
+        case 20: return cleanAwCabsCell(r.target_date);
+        case 21: return fmtAwCabsAmt(r.exp_mar26);
+        case 22: return fmtAwCabsAmt(r.total_exp);
+        case 23: return fmtAwCabsAmt(r.pending_bill);
+        case 24: return cleanAwCabsCell(r.status_raw);
+        case 25: return cleanAwCabsCell(r.approved_year || r.go_fy);
+        case 26: return cleanAwCabsCell(r.so_name);
+        case 27: return cleanAwCabsCell(r.aee_name);
+        default: return "-";
+      }
+    }
+
+    function getAwCabsCellHtml(r, idx, cIdx) {
+      const val = getAwCabsCellVal(r, idx, cIdx);
+      const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
+      if (cIdx === 6) {
+        return `<td class="aw-wrap-td" style="text-align:left;min-width:250px;max-width:360px;">${escapeHtml(disp)}</td>`;
+      }
+      if (cIdx === 20 && r.is_overdue) {
+        return `<td style="color:#DC2626;font-weight:800;">${escapeHtml(disp)}</td>`;
+      }
+      if (cIdx === 24) {
+        return `<td><b>${escapeHtml(disp)}</b></td>`;
+      }
+      if ([1, 2, 3, 4, 5, 15, 26, 27].includes(cIdx)) {
+        return `<td class="aw-wrap-td">${escapeHtml(disp)}</td>`;
+      }
+      return `<td>${escapeHtml(disp)}</td>`;
+    }
+
+    function renderAllWorksCabsTable() {
+      const wrapEl = document.getElementById("p4-allworks-table-wrap");
+      if (!wrapEl) return;
+
+      const rows = STATE.currentAllWorksFilteredRows || [];
+      if (!rows.length) {
+        wrapEl.innerHTML = `<div class="filter-card" style="padding:12px;font-weight:700;">No matching works in the selected scope.</div>`;
+        return;
+      }
+
+      if (!Array.isArray(STATE.awCabsHiddenCols)) STATE.awCabsHiddenCols = [];
+      const visCols = getAwCabsVisibleColIndices();
+
+      let hiddenBarHtml = "";
+      if (STATE.awCabsHiddenCols.length > 0) {
+        const sortedHidden = [...STATE.awCabsHiddenCols].sort((a, b) => a - b);
+        const chipsHtml = sortedHidden
+          .map((cIdx) => `<button type="button" class="aw-hidden-chip" data-aw-cabs-show-col="${cIdx}" title="Click to show column">+ ${escapeHtml(AW_CABS_HEADERS[cIdx])}</button>`)
+          .join("");
+        hiddenBarHtml = `
+          <div class="aw-hidden-bar">
+            <span>Hidden Columns (${sortedHidden.length}):</span>
+            ${chipsHtml}
+            <button type="button" class="aw-show-all-btn" data-aw-cabs-show-all="1">Show All Columns</button>
+          </div>
+        `;
+      }
+
+      const limit = STATE.awCabsShowAll ? rows.length : Math.min(rows.length, 300);
+      const slice = rows.slice(0, limit);
+
+      const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${visCols.length}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
+      const headerRowHtml = `<tr>${visCols.map((cIdx) => `
+        <th class="${cIdx === 6 ? "aw-col-hoa" : ""}">
+          <div class="aw-th-inner">
+            <span>${escapeHtml(AW_CABS_HEADERS[cIdx])}</span>
+            <button type="button" class="aw-col-hide-btn" data-aw-cabs-hide-col="${cIdx}" title="Hide this column">✕</button>
+          </div>
+        </th>
+      `).join("")}</tr>`;
+      const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
+      const tbodyHtml = slice.map((r, idx) => `<tr>${visCols.map((cIdx) => getAwCabsCellHtml(r, idx, cIdx)).join("")}</tr>`).join("");
+
+      const showMoreHtml = rows.length > limit
+        ? `<div style="text-align:center;padding:12px;"><button type="button" class="btn-primary" data-aw-cabs-show-more="1" style="width:auto;padding:8px 18px;">Show All ${rows.length.toLocaleString("en-IN")} Works (Currently showing ${limit})</button></div>`
+        : "";
+
+      wrapEl.innerHTML = `
+        ${hiddenBarHtml}
+        <div class="ce-table-wrapper" style="max-height:740px;">
+          <table class="aw-abstract-table">
+            <thead>
+              ${unitRowHtml}
+              ${headerRowHtml}
+              ${colNumRowHtml}
+            </thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
+          ${showMoreHtml}
+        </div>
+      `;
+
+      if (!wrapEl.dataset.awCabsEventsBound) {
+        wrapEl.dataset.awCabsEventsBound = "1";
+        wrapEl.addEventListener("click", (e) => {
+          const hideBtn = e.target.closest("[data-aw-cabs-hide-col]");
+          if (hideBtn) {
+            const cIdx = parseInt(hideBtn.getAttribute("data-aw-cabs-hide-col"), 10);
+            if (getAwCabsVisibleColIndices().length <= 1) {
+              alert("At least 1 column must remain visible.");
+              return;
+            }
+            if (!STATE.awCabsHiddenCols.includes(cIdx)) {
+              STATE.awCabsHiddenCols.push(cIdx);
+              renderAllWorksCabsTable();
+            }
+            return;
+          }
+
+          const showBtn = e.target.closest("[data-aw-cabs-show-col]");
+          if (showBtn) {
+            const cIdx = parseInt(showBtn.getAttribute("data-aw-cabs-show-col"), 10);
+            STATE.awCabsHiddenCols = STATE.awCabsHiddenCols.filter((x) => x !== cIdx);
+            renderAllWorksCabsTable();
+            return;
+          }
+
+          if (e.target.closest("[data-aw-cabs-show-all]")) {
+            STATE.awCabsHiddenCols = [];
+            renderAllWorksCabsTable();
+            return;
+          }
+
+          if (e.target.closest("[data-aw-cabs-show-more]")) {
+            STATE.awCabsShowAll = true;
+            renderAllWorksCabsTable();
+          }
+        });
+      }
+    }
+
+    function exportAllWorksCabsExcel() {
+      const rows = STATE.currentAllWorksFilteredRows || [];
+      if (!rows.length) {
+        alert("No rows available to export to Excel.");
+        return;
+      }
+
+      const visCols = getAwCabsVisibleColIndices();
+      const unitRow = new Array(visCols.length).fill("");
+      unitRow[0] = "(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)";
+
+      const aoa = [
+        unitRow,
+        visCols.map((cIdx) => AW_CABS_HEADERS[cIdx]),
+        visCols.map((_, idx) => idx + 1)
+      ];
+      rows.forEach((r, idx) => {
+        aoa.push(visCols.map((cIdx) => getAwCabsCellVal(r, idx, cIdx)));
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      if (visCols.length > 1) {
+        ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: visCols.length - 1 } }];
+      }
+      ws["!cols"] = visCols.map((cIdx) => ({ wch: getAwCabsColWidth(cIdx) }));
+      ws["!rows"] = [{ hpt: 22 }, { hpt: 44 }, { hpt: 21 }];
+
+      const thinBorder = {
+        top: { style: "thin", color: { rgb: "475569" } },
+        bottom: { style: "thin", color: { rgb: "475569" } },
+        left: { style: "thin", color: { rgb: "475569" } },
+        right: { style: "thin", color: { rgb: "475569" } }
+      };
+
+      const workColPos = visCols.indexOf(6);
+      const range = XLSX.utils.decode_range(ws["!ref"]);
+      for (let R = range.s.r; R <= range.e.r; R++) {
+        for (let C = range.s.c; C <= range.e.c; C++) {
+          const addr = XLSX.utils.encode_cell({ r: R, c: C });
+          if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+
+          let fillRgb = R % 2 === 0 ? "F8FAFC" : "FFFFFF";
+          let fontRgb = "000000";
+          let isBold = false;
+          let hAlign = (R >= 3 && C === workColPos) ? "left" : "center";
+
+          if (R === 0) { fillRgb = "F8FAFC"; fontRgb = "DC2626"; isBold = true; hAlign = "right"; }
+          else if (R === 1) { fillRgb = "CFE2F3"; isBold = true; }
+          else if (R === 2) { fillRgb = "EAD1DC"; isBold = true; }
+
+          ws[addr].s = {
+            font: { name: "Calibri", sz: 10, bold: isBold, color: { rgb: fontRgb } },
+            fill: { fgColor: { rgb: fillRgb } },
+            border: thinBorder,
+            alignment: { horizontal: hAlign, vertical: "center", wrapText: true }
+          };
+
+          if (R >= 3 && AW_CABS_NUM_COLS.has(visCols[C]) && typeof ws[addr].v === "number") {
+            ws[addr].z = "0.00";
+          }
+        }
+      }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Complete_Details_CABS");
+      const filePrefix = STATE.allWorksOverdueOnly ? "Complete_Details_CABS_Overdue_Only" : "Complete_Details_CABS";
+      XLSX.writeFile(wb, `${filePrefix}_${STATE.todayStr}.xlsx`);
+    }
+
+    function exportAllWorksCabsPdf() {
+      const rows = STATE.currentAllWorksFilteredRows || [];
+      if (!rows.length) {
+        alert("No rows available to export to PDF.");
+        return;
+      }
+
+      const visCols = getAwCabsVisibleColIndices();
+      const titleText = document.getElementById("p4-section-title")?.textContent?.trim() || "Complete Details (CABS)";
+      const scopeText = document.getElementById("p4-scope-badge")?.textContent?.trim() || "";
+      const metaText = document.getElementById("p4-meta-info")?.textContent?.trim() || "";
+      const modeBadge = STATE.allWorksOverdueOnly ? "OVERDUE WORKS ONLY" : "ALL WORKS";
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const dateTag = STATE.todayStr || `${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear()}`;
+      const timestamp = now.toLocaleString("en-IN", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: true
+      });
+      const filePrefix = STATE.allWorksOverdueOnly ? "Complete_Details_CABS_Overdue_Only" : "Complete_Details_CABS";
+      const safeFileName = `${filePrefix}_${dateTag}`;
+
+      const fontSize = visCols.length > 22 ? "5.0pt" : (visCols.length > 16 ? "6.2pt" : "7.4pt");
+      const cellPad = visCols.length > 22 ? "2.0px 1.6px" : (visCols.length > 16 ? "3.2px 2.8px" : "4.2px 3.8px");
+
+      const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${visCols.length}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
+      const headerRowHtml = `<tr>${visCols.map((cIdx) => `<th>${escapeHtml(AW_CABS_HEADERS[cIdx])}</th>`).join("")}</tr>`;
+      const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
+      const tbodyHtml = rows.map((r, idx) => `<tr>${visCols.map((cIdx) => {
+        const val = getAwCabsCellVal(r, idx, cIdx);
+        const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
+        if (cIdx === 6) return `<td class="aw-work-td">${escapeHtml(disp)}</td>`;
+        return `<td class="${[1, 2, 3, 4, 5, 15, 26, 27].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
+      }).join("")}</tr>`).join("");
+
+      const printDocHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${safeFileName}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400&display=swap">
+  <style>
+    @page { size: A4 landscape; margin: 5mm; }
+    * { box-sizing: border-box; font-weight: 400 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; padding: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; background: #FFFFFF; }
+    .pdf-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(90deg, #1E3A8A 0%, #1D4ED8 100%); color: #FFFFFF; padding: 8px 12px; border-radius: 5px 5px 0 0; }
+    .pdf-banner-title { font-size: 11pt; line-height: 1.25; }
+    .pdf-banner-meta { text-align: right; font-size: 7.4pt; line-height: 1.35; white-space: nowrap; }
+    .pdf-tab-badge { display: inline-block; background: #DC2626; color: #FFFFFF; padding: 1.5px 8px; border-radius: 999px; font-size: 7pt; margin-bottom: 2px; }
+    .pdf-summary { background: #F8FAFC; border: 1px solid #94A3B8; border-top: none; padding: 5px 10px; margin-bottom: 6px; font-size: 7.2pt; line-height: 1.4; color: #1E293B; }
+    table.aw-pdf-table { width: 100%; border-collapse: collapse; font-size: ${fontSize}; color: #000000; }
+    table.aw-pdf-table thead { display: table-header-group; }
+    table.aw-pdf-table tr { break-inside: avoid; page-break-inside: avoid; }
+    table.aw-pdf-table thead th { background: #CFE2F3; color: #000000; text-align: center; vertical-align: middle; padding: ${cellPad}; border: 0.8px solid #475569; line-height: 1.2; white-space: normal; }
+    table.aw-pdf-table thead tr.aw-unit-row th { background: #F8FAFC; color: #DC2626; text-align: right; font-size: 7.4pt; padding: 3px 6px; }
+    table.aw-pdf-table thead tr.aw-colnum-row th { background: #EAD1DC; color: #000000; padding: 2.5px 2px; }
+    table.aw-pdf-table td { padding: ${cellPad}; border: 0.8px solid #64748B; text-align: center; vertical-align: middle; line-height: 1.25; white-space: nowrap; }
+    table.aw-pdf-table td.aw-wrap-td { white-space: normal; }
+    table.aw-pdf-table td.aw-work-td { text-align: left; white-space: normal; min-width: 110px; }
+    table.aw-pdf-table tbody tr:nth-child(even) td { background: #F8FAFC; }
+  </style>
+</head>
+<body>
+  <div class="pdf-banner">
+    <div class="pdf-banner-title">${escapeHtml(titleText)}</div>
+    <div class="pdf-banner-meta">
+      <div class="pdf-tab-badge">${escapeHtml(modeBadge)}</div>
+      <div>Generated: ${escapeHtml(timestamp)}</div>
+    </div>
+  </div>
+  <div class="pdf-summary">
+    <div>${escapeHtml(metaText)}</div>
+    <div>${escapeHtml(scopeText)}</div>
+  </div>
+  <table class="aw-pdf-table">
+    <thead>
+      ${unitRowHtml}
+      ${headerRowHtml}
+      ${colNumRowHtml}
+    </thead>
+    <tbody>${tbodyHtml}</tbody>
+  </table>
+</body>
+</html>`;
+
+      const oldFrame = document.getElementById("aw-pdf-print-frame");
+      if (oldFrame) oldFrame.remove();
+
+      const iframe = document.createElement("iframe");
+      iframe.id = "aw-pdf-print-frame";
+      iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+      document.body.appendChild(iframe);
+
+      const iWin = iframe.contentWindow;
+      const iDoc = iWin.document;
+      iDoc.open();
+      iDoc.write(printDocHtml);
+      iDoc.close();
+
+      const prevTitle = document.title;
+      const triggerPrint = () => {
+        document.title = safeFileName;
+        const cleanup = () => {
+          document.title = prevTitle;
+          setTimeout(() => iframe.remove(), 500);
+        };
+        iWin.onafterprint = cleanup;
+        setTimeout(cleanup, 60000);
+        iWin.focus();
+        iWin.print();
+      };
+
+      const fontReady = iDoc.fonts && iDoc.fonts.ready ? iDoc.fonts.ready : Promise.resolve();
+      Promise.race([fontReady, new Promise((resolve) => setTimeout(resolve, 1000))]).then(() => setTimeout(triggerPrint, 100));
+    }
     function renderAllWorksTableOnly() {
+      if (STATE.awAbstractBy === "cabs") { renderAllWorksCabsTable(); return; }
       const wrapEl = document.getElementById("p4-allworks-table-wrap");
       if (!wrapEl) return;
 
@@ -9098,6 +9510,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     }
 
     function exportAllWorksFormattedExcel() {
+      if (STATE.awAbstractBy === "cabs") { exportAllWorksCabsExcel(); return; }
       const rows = STATE.currentAllWorksTableData;
       if (!rows || !rows.length) return;
 
@@ -9197,6 +9610,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     }
 
     function exportAllWorksFormattedPdf() {
+      if (STATE.awAbstractBy === "cabs") { exportAllWorksCabsPdf(); return; }
       const rows = STATE.currentAllWorksTableData;
       if (!rows || !rows.length) {
         alert("No rows available to export to PDF.");
@@ -9486,6 +9900,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
     document.getElementById("aw-group-const-btn")?.addEventListener("click", () => {
       STATE.awAbstractBy = "constituency";
+      renderAllWorksPage();
+    });
+    document.getElementById("aw-group-cabs-btn")?.addEventListener("click", () => {
+      STATE.awAbstractBy = "cabs";
       renderAllWorksPage();
     });
 
@@ -13430,8 +13848,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           else if (o.role === "AS") STATE.awFilters.as = [o.raw];
         }
 
-        STATE.awAbstractBy = mmrFilters.dabsGroupBy === "constituency" ? "constituency" : "division";
+        STATE.awAbstractBy = mmrFilters.wantsCabs ? "cabs" : (mmrFilters.dabsGroupBy === "constituency" ? "constituency" : "division");
         STATE.awHiddenCols = Array.isArray(mmrFilters.hideDabsCols) ? [...mmrFilters.hideDabsCols] : [];
+        STATE.awCabsHiddenCols = Array.isArray(mmrFilters.hideCabsCols) ? [...mmrFilters.hideCabsCols] : [];
         STATE.allWorksOverdueOnly = Boolean(mmrFilters.overdueOnly);
         STATE.activePage = "allworks";
         if (typeof renderActivePage === "function") renderActivePage();
