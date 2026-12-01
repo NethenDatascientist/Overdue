@@ -3423,17 +3423,17 @@
     #mi-ai-mmr-callout.open:hover .mi-callout-progress-bar {
       animation-play-state: paused;
     }
-    /* Crisp diamond pointer sitting cleanly below the progress bar */
+    /* Downward V-chevron pointer right under the progress bar */
     #mi-ai-mmr-callout.open::after {
       content: "";
       position: fixed;
       left: 50%;
-      bottom: 60px;
+      bottom: 58px;
       width: 11px;
       height: 11px;
-      background: #0F172A;
-      border-right: 1.5px solid #60A5FA;
-      border-bottom: 1.5px solid #60A5FA;
+      background: transparent;
+      border-right: 2.5px solid #60A5FA;
+      border-bottom: 2.5px solid #60A5FA;
       transform: translateX(-50%) rotate(45deg);
       z-index: 9999;
       pointer-events: none;
