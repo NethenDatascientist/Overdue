@@ -3325,23 +3325,21 @@
     #mi-ai-mmr-callout {
       position: fixed;
       left: 50%;
-      bottom: 64px;
-      transform: translate(-50%, 10px) scale(0.92);
-      width: min(360px, 90vw);
+      bottom: 66px;
+      transform: translate(-50%, 8px) scale(0.96);
+      width: min(355px, 90vw);
       z-index: 9998;
-      background: linear-gradient(180deg, #1E3A8A 0%, #0F172A 100%);
-      border: 1.5px solid rgba(147, 197, 253, 0.55);
-      border-radius: 999px;
-      box-shadow:
-        0 12px 28px rgba(15, 23, 42, 0.34),
-        0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+      border: 1.5px solid #60A5FA;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.30);
       font-family: 'Inter', system-ui, sans-serif;
-      color: #FFFFFF;
-      overflow: visible;
+      color: #F8FAFC;
+      overflow: hidden;
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.22s ease;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s ease;
       cursor: pointer;
     }
     #mi-ai-mmr-callout.open {
@@ -3349,52 +3347,20 @@
       visibility: visible;
       pointer-events: auto;
       transform: translate(-50%, 0) scale(1);
-      animation: miCalloutTalkFloat 2.4s ease-in-out 0.3s infinite;
-    }
-    #mi-ai-mmr-callout.open:hover {
-      animation-play-state: paused;
-    }
-    /* Seamless downward speech-bubble tail pointing to Ask MI AI */
-    #mi-ai-mmr-callout::before {
-      content: "";
-      position: absolute;
-      left: 50%;
-      bottom: -9.5px;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 9px solid transparent;
-      border-right: 9px solid transparent;
-      border-top: 9.5px solid rgba(147, 197, 253, 0.6);
-      pointer-events: none;
-    }
-    #mi-ai-mmr-callout::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      bottom: -7.5px;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 8px solid transparent;
-      border-right: 8px solid transparent;
-      border-top: 8.5px solid #0F172A;
-      pointer-events: none;
     }
     .mi-callout-mini-inner {
       display: flex;
       align-items: center;
-      gap: 9px;
-      padding: 9px 13px 8px 16px;
+      gap: 8px;
+      padding: 8px 10px 9px 11px;
     }
     .mi-callout-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #10B981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
       flex-shrink: 0;
-      animation: miCalloutDotSpeak 1.3s ease-in-out infinite;
     }
     .mi-callout-mini-text {
       flex: 1;
@@ -3412,20 +3378,20 @@
       display: inline-block;
       padding: 0 5px;
       margin: 0 1px;
-      border-radius: 999px;
+      border-radius: 4px;
       background: rgba(147, 197, 253, 0.2);
-      border: 1px solid rgba(147, 197, 253, 0.5);
+      border: 1px solid rgba(147, 197, 253, 0.45);
       color: #BFDBFE;
       font-weight: 800;
       font-size: 0.66rem;
       letter-spacing: 0.3px;
     }
     .mi-callout-close {
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.1);
-      color: #E2E8F0;
-      width: 19px;
-      height: 19px;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       font-size: 0.62rem;
       font-weight: 800;
@@ -3434,28 +3400,21 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
     .mi-callout-close:hover {
       background: #DC2626;
-      border-color: #DC2626;
-      color: #FFFFFF;
     }
-    /* Slim progress bar tucked safely inside the oval top curve */
     .mi-callout-progress {
-      position: absolute;
-      top: 0;
-      left: 34px;
-      right: 34px;
-      height: 2px;
-      border-radius: 0 0 999px 999px;
+      position: relative;
+      height: 2.5px;
+      width: 100%;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.12);
     }
     .mi-callout-progress-bar {
       width: 100%;
       height: 100%;
-      background: linear-gradient(90deg, #10B981 0%, #60A5FA 100%);
+      background: linear-gradient(90deg, #34D399 0%, #60A5FA 100%);
       transform-origin: left center;
     }
     #mi-ai-mmr-callout.open .mi-callout-progress-bar {
@@ -3464,17 +3423,24 @@
     #mi-ai-mmr-callout.open:hover .mi-callout-progress-bar {
       animation-play-state: paused;
     }
+    /* Crisp diamond pointer sitting cleanly below the progress bar */
+    #mi-ai-mmr-callout.open::after {
+      content: "";
+      position: fixed;
+      left: 50%;
+      bottom: 60px;
+      width: 11px;
+      height: 11px;
+      background: #0F172A;
+      border-right: 1.5px solid #60A5FA;
+      border-bottom: 1.5px solid #60A5FA;
+      transform: translateX(-50%) rotate(45deg);
+      z-index: 9999;
+      pointer-events: none;
+    }
     @keyframes miCalloutShrink {
       from { transform: scaleX(1); }
       to { transform: scaleX(0); }
-    }
-    @keyframes miCalloutTalkFloat {
-      0%, 100% { transform: translate(-50%, 0) scale(1); }
-      50% { transform: translate(-50%, -3px) scale(1.01); }
-    }
-    @keyframes miCalloutDotSpeak {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28); }
-      50% { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.14); }
     }
     /* Subtle Permanent MI AI Strip on MMR Meeting Abstract */
     .mmr-ai-inline-strip {
