@@ -1,4 +1,4 @@
-name: Daily 6 AM IST Data Sync
+name: Daily 10:05 AM IST Data Sync
 
 on:
   schedule:
