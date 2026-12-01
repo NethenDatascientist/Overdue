@@ -2,8 +2,8 @@ name: Daily 10:05 AM IST Data Sync
 
 on:
   schedule:
-    # 00:25 UTC = 5:55 AM IST (buffers minor GitHub queue delay so fresh data is ready by 6:00 AM IST)
-    - cron: '35 4 * * *'
+    - cron: '30 4 * * *'
+    - cron: '00 9 * * *'
   workflow_dispatch:
 
 jobs:
