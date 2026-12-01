@@ -2983,26 +2983,34 @@
       border: none;
       border-radius: 0;
     }
+    .mi-status-bar .portal-meta-strip {
+      margin-left: auto;
+    }
     #top-sync-btn {
       position: relative;
       overflow: hidden;
-      margin-left: auto;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 4px 12px;
-      border-radius: 5px;
-      border: 1.5px solid #047857;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 4px;
+      border: 1px solid #047857;
       background: linear-gradient(135deg, #059669 0%, #047857 100%);
       color: #FFFFFF;
       font-family: inherit;
-      font-size: 0.77rem;
+      font-size: 0.72rem;
       font-weight: 800;
+      line-height: 1.25;
       letter-spacing: 0.15px;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.34);
+      box-shadow: 0 1px 6px rgba(5, 150, 105, 0.32);
       transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    #top-sync-btn svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
     }
     #top-sync-btn::after {
       content: "";
@@ -4188,19 +4196,19 @@
       <div class="mi-status-bar">
         <span class="mi-status-pill" id="status-source-pill">Loading...</span>
         <span><b>Last Synced:</b> <span id="status-time-label">-</span> IST</span>
-         <span class="portal-meta-strip">
-   <div class="how-works-wrap">
-        <span class="how-works-label">How this website works</span>
-        <button type="button" id="how-it-works-btn">Click here</button>
-      </div>
- </span>
         <button type="button" id="top-sync-btn" title="Fetch latest data from all 21 Google Worksheets">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <polyline points="21 3 21 9 15 9"/>
           </svg>
           <span id="top-sync-btn-label">Sync latest data from Google Sheets</span>
         </button>
+        <span class="portal-meta-strip">
+          <div class="how-works-wrap">
+            <span class="how-works-label">How this website works</span>
+            <button type="button" id="how-it-works-btn">Click here</button>
+          </div>
+        </span>
       </div>
 
       <!-- Shared 5-Column Top Filter Row (Works on All 3 Pages) -->
