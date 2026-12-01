@@ -4837,7 +4837,7 @@
     }
       function playMiAiStackEntrance() {
       if (window._miAiStackAnimPlayed) return;
-      if (new URLSearchParams(window.location.search).get("logs") === "1") return;
+      if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
       const launcher = document.getElementById("mi-ai-launcher");
       if (!launcher) return;
       window._miAiStackAnimPlayed = true;
@@ -6223,11 +6223,38 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
           headers: { "Content-Type": "application/json" },
           body: bodyStr
         }, 8000);
+        if (resp.ok) {
+          window.__AUTO_SYNC_SAVED = true;
+          window.__AUTO_SYNC_ROWS = cleanPayload.masterRows.length;
+          window.__AUTO_SYNC_TIME = cleanPayload.lastSynced;
+        }
         return resp.ok;
       } catch (e) {
         console.error("Firebase cache write error:", e);
         return false;
       }
+    }
+
+    // Automated 6 AM Sync Mode (?autosync=1) for GitHub Actions
+    if (new URLSearchParams(window.location.search).get("autosync") === "1") {
+      window.addEventListener("load", () => {
+        setTimeout(async () => {
+          try {
+            window.__AUTO_SYNC_SAVED = false;
+            await syncFromGoogleSheets(true);
+            if (window.__AUTO_SYNC_SAVED) {
+              window.__AUTO_SYNC_STATUS = "done";
+              window.__AUTO_SYNC_DETAIL = `Synced ${window.__AUTO_SYNC_ROWS} works at ${window.__AUTO_SYNC_TIME}`;
+            } else {
+              window.__AUTO_SYNC_STATUS = "error";
+              window.__AUTO_SYNC_DETAIL = "Sync finished but Firebase save did not confirm ok";
+            }
+          } catch (err) {
+            window.__AUTO_SYNC_STATUS = "error";
+            window.__AUTO_SYNC_DETAIL = String(err?.message || err);
+          }
+        }, 2000);
+      });
     }
 
     async function syncFromGoogleSheets(skipRender = false) {
