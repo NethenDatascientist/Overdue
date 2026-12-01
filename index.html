@@ -2983,6 +2983,56 @@
       border: none;
       border-radius: 0;
     }
+    #top-sync-btn {
+      position: relative;
+      overflow: hidden;
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 5px;
+      border: 1.5px solid #047857;
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 800;
+      letter-spacing: 0.15px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.34);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    #top-sync-btn::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+      transform: skewX(-22deg);
+      animation: topSyncSheen 3.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    #top-sync-btn:hover {
+      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.45);
+    }
+    #top-sync-btn:disabled {
+      opacity: 0.78;
+      cursor: wait;
+      transform: none;
+    }
+    #top-sync-btn.is-syncing svg {
+      animation: argonSpin 0.8s linear infinite;
+    }
+    @keyframes topSyncSheen {
+      0%, 58% { left: -120%; }
+      100% { left: 165%; }
+    }
     .how-works-label {
       font-size: 0.76rem;
       font-weight: 700;
@@ -4144,6 +4194,13 @@
         <button type="button" id="how-it-works-btn">Click here</button>
       </div>
  </span>
+        <button type="button" id="top-sync-btn" title="Fetch latest data from all 21 Google Worksheets">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          <span id="top-sync-btn-label">Sync latest data from Google Sheets</span>
+        </button>
       </div>
 
       <!-- Shared 5-Column Top Filter Row (Works on All 3 Pages) -->
@@ -6311,10 +6368,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
     async function syncFromGoogleSheets(skipRender = false) {
       const btn = document.getElementById("sync-btn");
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "Syncing 21 HOA...";
-      }
+   const topSyncBtn = document.getElementById("top-sync-btn");
+   const topSyncLbl = document.getElementById("top-sync-btn-label");
+   if (btn) {
+     btn.disabled = true;
+     btn.textContent = "Syncing 21 HOA...";
+   }
+   if (topSyncBtn) {
+     topSyncBtn.disabled = true;
+     topSyncBtn.classList.add("is-syncing");
+   }
+   if (topSyncLbl) topSyncLbl.textContent = "Syncing 21 HOA...";
       if (statusTextEl) statusTextEl.textContent = "Downloading & parsing 21 Google Worksheets...";
 
       try {
@@ -6355,6 +6419,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           btn.disabled = false;
           btn.textContent = "Sync Latest Data from Google Sheets";
         }
+        if (topSyncBtn) {
+       topSyncBtn.disabled = false;
+       topSyncBtn.classList.remove("is-syncing");
+     }
+     if (topSyncLbl) topSyncLbl.textContent = "Sync latest data from Google Sheets";
       }
     }
 
@@ -9911,6 +9980,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     document.getElementById("p4-dl-xlsx-btn")?.addEventListener("click", exportAllWorksFormattedExcel);
 
     document.getElementById("sync-btn")?.addEventListener("click", () => syncFromGoogleSheets(false));
+    document.getElementById("top-sync-btn")?.addEventListener("click", () => syncFromGoogleSheets(false));
 
     document.getElementById("xlsx-upload-input")?.addEventListener("change", async (e) => {
       const file = e.target.files[0];
