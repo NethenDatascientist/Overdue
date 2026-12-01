@@ -5182,6 +5182,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
       });
 
       document.addEventListener("click", (e) => {
+        // Ignore clicks inside the callout itself (handled by its own buttons)
+        if (e.target.closest("#mi-ai-mmr-callout")) return;
+
         // Hide if user opens the AI launcher directly
         if (e.target.closest("#mi-ai-launcher")) {
           hideCallout();
@@ -5191,11 +5194,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
         const btn = e.target.closest("button, a");
         if (btn) {
           const txt = (btn.textContent || "").trim();
-          // Show speech bubble right after "MMR Complete Abstract" opens
+          // Capture phase reads the label BEFORE the toggle button changes its text
           if (/mmr\s*complete\s*abstract/i.test(txt)) {
             setTimeout(showCallout, 260);
             return;
           }
+          // Auto-dismiss when clicking Back or switching to another top-level page
+          if (/\bback\b|extd\.?\s*overdue|analytics\s*view|chronic\s*overdue/i.test(txt)) {
+            hideCallout();
+            return;
+          }
+        }
+      }, true);
           // Auto-dismiss if user switches away to another top-level page
           if (/extd\.?\s*overdue|analytics\s*view|back\s*to\s*dashboard|chronic\s*overdue/i.test(txt)) {
             hideCallout();
