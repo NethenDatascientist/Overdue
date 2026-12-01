@@ -5182,10 +5182,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
       });
 
       document.addEventListener("click", (e) => {
-        // Ignore clicks inside the callout itself (handled by its own buttons)
         if (e.target.closest("#mi-ai-mmr-callout")) return;
 
-        // Hide if user opens the AI launcher directly
         if (e.target.closest("#mi-ai-launcher")) {
           hideCallout();
           return;
@@ -5194,20 +5192,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
         const btn = e.target.closest("button, a");
         if (btn) {
           const txt = (btn.textContent || "").trim();
-          // Capture phase reads the label BEFORE the toggle button changes its text
           if (/mmr\s*complete\s*abstract/i.test(txt)) {
             setTimeout(showCallout, 260);
             return;
           }
-          // Auto-dismiss when clicking Back or switching to another top-level page
-          if (/\bback\b|extd\.?\s*overdue|analytics\s*view|chronic\s*overdue/i.test(txt)) {
-            hideCallout();
-            return;
-          }
-        }
-      }, true);
-          // Auto-dismiss if user switches away to another top-level page
-          // Auto-dismiss when clicking Back or switching to another top-level page
           if (/\bback\b|extd\.?\s*overdue|analytics\s*view|chronic\s*overdue/i.test(txt)) {
             hideCallout();
             return;
@@ -5219,18 +5207,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
         if (e.key === "Escape" && bubble.classList.contains("open")) hideCallout();
       });
     })();
-    function checkDismissOverlay() {
 
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && bubble.classList.contains("open")) hideCallout();
-      });
-    })();
     function checkDismissOverlay() {
       if (STATE.dataReady && STATE.videoEnded) {
         dismissOverlayAndRender(false);
       }
     }
-
     setTimeout(() => {
       STATE.videoEnded = true;
       checkDismissOverlay();
