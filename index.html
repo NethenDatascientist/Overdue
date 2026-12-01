@@ -13439,9 +13439,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       // 5. NON-BLOCKING EXPORT HELPERS (DEDICATED PRINT TAB + PER-MESSAGE PACKS)
-      function saveExportPack(title, rows, isBescom = false) {
+      function saveExportPack(title, rowsOrFn, isBescom = false) {
         const id = `pack_${++aiPackSeq}`;
-        aiExportPacks.set(id, { title, rows, isBescom });
+        aiExportPacks.set(id, {
+          title,
+          rows: typeof rowsOrFn === "function" ? null : rowsOrFn,
+          buildRows: typeof rowsOrFn === "function" ? rowsOrFn : null,
+          isBescom
+        });
         if (aiExportPacks.size > 15) aiExportPacks.delete(aiExportPacks.keys().next().value);
         return id;
       }
@@ -13523,7 +13528,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
        exportAiDabsExcel(pack.dabsRows, pack.title, pack.dabsGroupBy, pack.hiddenCols || []);
        return;
      }
-     const rows = pack?.rows || [];
+     const rows = pack?.rows || (typeof pack?.buildRows === "function" ? (pack.rows = pack.buildRows()) : []);
         if (!rows.length || typeof XLSX === "undefined") {
           alert("No rows available to export to Excel.");
           return;
@@ -13580,7 +13585,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
        exportAiDabsPdf(pack.dabsRows, pack.title, pack.filterSummary, pack.workCount, pack.divCount, btnEl, pack.dabsGroupBy, pack.hiddenCols || []);
        return;
      }
-     const rows = pack?.rows || [];
+     const rows = pack?.rows || (typeof pack?.buildRows === "function" ? (pack.rows = pack.buildRows()) : []);
         if (!rows.length) {
           alert("No rows available to export to PDF.");
           return;
@@ -13770,6 +13775,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               `${isConst ? "MATHAKSHETHRA-WISE" : "DIVISION-WISE"} DABS TOTALS:\n${breakdownLines.join("\n") || "None"}`
             );
           }
+          return sections.join("\n");
         } else if (mmr && (mmr.hasNonOfficerMmrFilter || mmr.wantsAllWorks)) {
           const rows = mmr.default17Rows.length > 0 && !mmr.matchedHoas.length ? mmr.default17Rows : mmr.matchedRows;
           const divAgg = new Map();
@@ -13801,8 +13807,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
           const sampleLines = [...rows]
             .sort((a, b) => (b._costNum - a._costNum) || (b._odDays - a._odDays))
-            .slice(0, 28)
-            .map((r, i) => `${i + 1}. Work: ${r.work_name || "-"} | MoolaAndaju: ${r._costNum}L | Exp: ${Number(r.total_exp || 0).toFixed(2)}L | HOA: ${r.hoa} | Div: ${r.division_name} (${kannadaToEnglish(r.division_name)}) | Taluk: ${r.taluk_name || "-"} | AE: ${r.so_name} (${kannadaToEnglish(r.so_name)}) | Status: ${r.status_raw} | S/F: ${r.is_new_work ? "F" : "S"} | GO Date: ${r.go_date_str || "-"} (FY: ${r.go_fy || "-"}) | Target: ${r.target_date} | OverdueBy: ${r.overdue_by}`);
+            .slice(0, mmr.wantsCabs ? 6 : 12)
+            .map((r, i) => `${i + 1}. ${String(r.work_name || "-").slice(0, 120)} | Est: ${r._costNum}L | Exp: ${Number(r.total_exp || 0).toFixed(2)}L | HOA: ${r.hoa} | Div: ${r.division_name} | Status: ${r.status_raw} | Target: ${r.target_date}`);
 
           sections.push(
             mmr.wantsCabs
@@ -13816,8 +13822,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             `H.O.A.-WISE COUNT: ${hoaBreak || "None"}`,
             `GOVT ORDER FY-WISE COUNT: ${fyBreak || "None"}`,
             `STATUS-WISE COUNT: ${stBreak || "None"}`,
-            `SAMPLE MATCHING WORKS (Top ${sampleLines.length} of ${rows.length} — user has a Table Popup & Excel/PDF buttons below to view all ${rows.length}):\n${sampleLines.join("\n") || "None"}`
+            `SAMPLE MATCHING WORKS (Top ${sampleLines.length} of ${rows.length} — user has a Table Popup & Excel/PDF buttons below):\n${sampleLines.join("\n") || "None"}`
           );
+          if (mmr.wantsCabs) {
+            sections.push(`INSTRUCTION: Reply concisely with the applied filters, matching work count, key financial totals, and top division/H.O.A. breakdown, then direct the user to the CABS Table Popup and Excel/PDF buttons below. Do NOT list all works in text.`);
+          }
+          const needsOfficerOrBescom = /\b(bescom|rr|who|ae|aee|ee|ta|as|officer|engineer|highest|most|top|least|lowest|rank)\b|ಬೆಸ್ಕಾಂ|ಶಾಖಾಧಿಕಾರಿ|ಇಂಜಿನಿಯರ್/i.test(qLower);
+          if (mmr.wantsCabs || (mmr.hasNonOfficerMmrFilter && !needsOfficerOrBescom)) {
+            return sections.join("\n");
+          }
         }
 
         // BESCOM Summary (Division-wise + All AEs tagged with Division)
@@ -14016,7 +14029,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             def17Rows: mmr.default17Rows,
             mmrFilters: mmr
           });
-          const packId = saveExportPack(title, toExportRows(useRows, false, mmr.hideCabsCols), false);
+          const packId = saveExportPack(title, () => toExportRows(useRows, false, mmr.hideCabsCols), false);
           return `
             <div><b>${mmr.wantsCabs ? "CABS Summary" : "Filtered Works Summary"}</b></div>
             <div style="font-size:0.74rem;color:#475569;margin-top:2px;">${esc(filterDesc)}</div>
@@ -14176,7 +14189,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             def17Rows: mmr.default17Rows,
             mmrFilters: mmr
           });
-          const packId = saveExportPack(title, toExportRows(primaryRows, false, mmr.hideCabsCols), false);
+          const packId = saveExportPack(title, () => toExportRows(primaryRows, false, mmr.hideCabsCols), false);
           const actionOpts = {
             resultModalId: modalId,
             modalCount: primaryRows.length,
@@ -14911,11 +14924,24 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             ? buildUploadedFileContext(q, uploadedDocState)
             : buildLiveContextForGemini(q, mmr);
 
-          const resp = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question: q, history: chatHistory, context })
-          });
+          const recentHistory = chatHistory.slice(-4).map((m) => ({
+            role: m.role,
+            text: String(m.text || "").slice(0, 500)
+          }));
+
+          const aiAbort = new AbortController();
+          const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 18000 : 10000);
+          let resp;
+          try {
+            resp = await fetch("/api/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ question: q, history: recentHistory, context }),
+              signal: aiAbort.signal
+            });
+          } finally {
+            clearTimeout(aiTimer);
+          }
 
           const data = await resp.json();
           if (!resp.ok || !data.reply) throw new Error(data?.error || "API unavailable");
