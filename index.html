@@ -5119,6 +5119,95 @@ Vercel Hosting (Auto-Deployed from GitHub Repo)
         if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
       });
     })();
+    // MI AI Bot Guidance Speech-Bubble on "MMR Complete Abstract"
+    (function initMmrAiGuidanceCallout() {
+      if (document.getElementById("mi-ai-mmr-callout")) return;
+
+      const bubble = document.createElement("div");
+      bubble.id = "mi-ai-mmr-callout";
+      bubble.setAttribute("role", "dialog");
+      bubble.setAttribute("aria-label", "MI AI Bot MMR Guidance");
+      bubble.innerHTML = `
+        <div class="mi-callout-head">
+          <div class="mi-callout-head-left">
+            <span class="mi-callout-dot"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="10" rx="2"/>
+              <circle cx="12" cy="5" r="2"/>
+              <path d="M12 7v4"/>
+              <line x1="8" y1="16" x2="8" y2="16"/>
+              <line x1="16" y1="16" x2="16" y2="16"/>
+            </svg>
+            <span>MI AI Bot • MMR Complete Abstract Guide</span>
+          </div>
+          <button type="button" class="mi-callout-close" id="mi-callout-close-btn" title="Close">✕</button>
+        </div>
+
+        <div class="mi-callout-body">
+          <div class="mi-callout-lead">
+            I have full live control over this MMR Abstract sheet—every function here can also be run directly inside MI AI Bot.
+          </div>
+          <ul class="mi-callout-list">
+            <li><b>Basic vs. Complex Filtering:</b> Use this page for basic filtering, and ask <b>MI AI Bot</b> for complex multi-condition queries, cost ranges, exclusions, column hiding, and instant Excel/PDF exports.</li>
+            <li><b>Power Keywords:</b> Use <span class="mi-callout-kw">DABS</span> for Division / Mathakshethra Abstracts and <span class="mi-callout-kw">CABS</span> for Complete Works Detailed Abstracts directly in chat.</li>
+          </ul>
+        </div>
+
+        <div class="mi-callout-foot">
+          <button type="button" class="mi-callout-btn-sec" id="mi-callout-ok-btn">Got it</button>
+          <button type="button" class="mi-callout-btn-pri" id="mi-callout-open-ai-btn">Ask MI AI Bot →</button>
+        </div>
+      `;
+      document.body.appendChild(bubble);
+
+      let hideTimer = null;
+
+      function hideCallout() {
+        clearTimeout(hideTimer);
+        bubble.classList.remove("open");
+        document.getElementById("mi-ai-launcher")?.classList.remove("mi-ai-speaking");
+      }
+
+      function showCallout() {
+        clearTimeout(hideTimer);
+        bubble.classList.add("open");
+        document.getElementById("mi-ai-launcher")?.classList.add("mi-ai-speaking");
+      }
+
+      document.getElementById("mi-callout-close-btn")?.addEventListener("click", hideCallout);
+      document.getElementById("mi-callout-ok-btn")?.addEventListener("click", hideCallout);
+      document.getElementById("mi-callout-open-ai-btn")?.addEventListener("click", () => {
+        hideCallout();
+        document.getElementById("mi-ai-launcher")?.click();
+      });
+
+      document.addEventListener("click", (e) => {
+        // Hide if user opens the AI launcher directly
+        if (e.target.closest("#mi-ai-launcher")) {
+          hideCallout();
+          return;
+        }
+
+        const btn = e.target.closest("button, a");
+        if (btn) {
+          const txt = (btn.textContent || "").trim();
+          // Show speech bubble right after "MMR Complete Abstract" opens
+          if (/mmr\s*complete\s*abstract/i.test(txt)) {
+            setTimeout(showCallout, 260);
+            return;
+          }
+          // Auto-dismiss if user switches away to another top-level page
+          if (/extd\.?\s*overdue|analytics\s*view|back\s*to\s*dashboard|chronic\s*overdue/i.test(txt)) {
+            hideCallout();
+            return;
+          }
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && bubble.classList.contains("open")) hideCallout();
+      });
+    })();
     function checkDismissOverlay() {
       if (STATE.dataReady && STATE.videoEnded) {
         dismissOverlayAndRender(false);
