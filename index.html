@@ -332,18 +332,18 @@
     }
     /* MI AI Bot Integration Tree (Intro Screen Top) */
     .argon-stage {
-      padding-bottom: 54px;
+      padding-bottom: 36px;
     }
     .argon-en-subtitle {
-      margin-bottom: 20px;
+      margin-bottom: 44px;
     }
     .argon-ai-tree {
       display: flex;
       flex-direction: column;
       align-items: center;
       width: min(760px, 92vw);
-      margin-top: -28px;
-      margin-bottom: 44px;
+      margin-top: -54px;
+      margin-bottom: 58px;
     }
     .argon-ai-hub {
       display: inline-flex;
@@ -3321,148 +3321,7 @@
       font-weight: 700;
       color: #0F172A;
     }
-    /* Compact Auto-Closing MI AI Speech Bubble (MMR Meeting Abstract) */
-    #mi-ai-mmr-callout {
-      position: fixed;
-      left: 50%;
-      bottom: 66px;
-      transform: translate(-50%, 10px) scale(0.96);
-      width: min(415px, 92vw);
-      z-index: 9998;
-      background: linear-gradient(180deg, #1E3A8A 0%, #0F172A 100%);
-      border: 1px solid rgba(96, 165, 250, 0.65);
-      border-radius: 14px;
-      box-shadow:
-        0 14px 32px rgba(15, 23, 42, 0.34),
-        0 0 0 1px rgba(255, 255, 255, 0.06) inset;
-      font-family: 'Inter', system-ui, sans-serif;
-      color: #F8FAFC;
-      overflow: visible;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.22s ease;
-      cursor: pointer;
-    }
-    #mi-ai-mmr-callout.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      transform: translate(-50%, 0) scale(1);
-    }
-    /* Seamless downward pointer arrow (outer border + inner fill — no diamond overlap) */
-    #mi-ai-mmr-callout::before {
-      content: "";
-      position: absolute;
-      left: 50%;
-      bottom: -9px;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 9px solid transparent;
-      border-right: 9px solid transparent;
-      border-top: 9px solid rgba(96, 165, 250, 0.72);
-      pointer-events: none;
-    }
-    #mi-ai-mmr-callout::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      bottom: -7.5px;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 8px solid transparent;
-      border-right: 8px solid transparent;
-      border-top: 8.5px solid #0F172A;
-      pointer-events: none;
-    }
-    .mi-callout-mini-inner {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 12px 10px 13px;
-    }
-    .mi-callout-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #10B981;
-      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
-      flex-shrink: 0;
-    }
-    .mi-callout-mini-text {
-      flex: 1;
-      font-size: 0.77rem;
-      line-height: 1.48;
-      color: #CBD5E1;
-    }
-    .mi-callout-mini-text b {
-      color: #FFFFFF;
-      font-weight: 800;
-    }
-    .mi-callout-mini-text .kw,
-    .mi-callout-kw {
-      display: inline-block;
-      padding: 0 6px;
-      margin: 0 1px;
-      border-radius: 5px;
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(125, 211, 252, 0.45);
-      color: #7DD3FC;
-      font-weight: 800;
-      font-size: 0.70rem;
-      letter-spacing: 0.35px;
-      vertical-align: baseline;
-    }
-    .mi-callout-close {
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.08);
-      color: #CBD5E1;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      font-size: 0.68rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-    .mi-callout-close:hover {
-      background: #DC2626;
-      border-color: #DC2626;
-      color: #FFFFFF;
-    }
-    /* Slim progress bar tucked cleanly along the top edge */
-    .mi-callout-progress {
-      position: absolute;
-      top: 0;
-      left: 14px;
-      right: 14px;
-      height: 2.5px;
-      border-radius: 0 0 999px 999px;
-      overflow: hidden;
-      background: rgba(255, 255, 255, 0.12);
-    }
-    .mi-callout-progress-bar {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(90deg, #34D399 0%, #38BDF8 100%);
-      transform-origin: left center;
-    }
-    #mi-ai-mmr-callout.open .mi-callout-progress-bar {
-      animation: miCalloutShrink 6.5s linear forwards;
-    }
-    #mi-ai-mmr-callout.open:hover .mi-callout-progress-bar {
-      animation-play-state: paused;
-    }
-    @keyframes miCalloutShrink {
-      from { transform: scaleX(1); }
-      to { transform: scaleX(0); }
-    }
+    
     /* Subtle Permanent MI AI Strip on MMR Meeting Abstract */
     .mmr-ai-inline-strip {
       display: inline-flex;
@@ -5457,142 +5316,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
-      });
-    })();
-    // MI AI Bot Guidance Speech-Bubble on "MMR Complete Abstract"
-    (function initMmrAiGuidanceCallout() {
-      if (document.getElementById("mi-ai-mmr-callout")) return;
-
-      const bubble = document.createElement("div");
-      bubble.id = "mi-ai-mmr-callout";
-      bubble.setAttribute("role", "status");
-      bubble.setAttribute("aria-label", "MI AI Bot MMR Guidance");
-      bubble.innerHTML = `
-        <div class="mi-callout-mini-inner">
-          <span class="mi-callout-dot"></span>
-          <div class="mi-callout-mini-text">
-            <b>MI AI Bot controls this sheet - ask any questions about MMR data or type <span class="kw">DABS</span> (abstract) or <span class="kw">CABS</span> (detailed list) in chat for complex filters, exclusions &amp; exports.</b>
-          </div>
-          <button type="button" class="mi-callout-close" id="mi-callout-close-btn" title="Close">✕</button>
-        </div>
-        <div class="mi-callout-progress"><div class="mi-callout-progress-bar"></div></div>
-      `;
-      document.body.appendChild(bubble);
-
-      let showTimer = null;
-      let autoHideTimer = null;
-      let watchTimer = null;
-      let mmrTriggerBtn = null;
-      let openedSnapshot = "";
-      let remainingMs = 6500;
-      let timerStartedAt = 0;
-
-      function getMmrPageSnapshot() {
-        const st = (typeof STATE !== "undefined" && STATE) ? STATE : {};
-        return [
-          st.activePage || "",
-          mmrTriggerBtn ? (mmrTriggerBtn.textContent || "").trim() : "",
-          window.location.hash || ""
-        ].join("|");
-      }
-
-      function hideCallout() {
-        clearTimeout(showTimer);
-        clearTimeout(autoHideTimer);
-        clearInterval(watchTimer);
-        autoHideTimer = null;
-        watchTimer = null;
-        bubble.classList.remove("open");
-        document.getElementById("mi-ai-launcher")?.classList.remove("mi-ai-speaking");
-      }
-
-      function startAutoHide(ms) {
-        clearTimeout(autoHideTimer);
-        remainingMs = ms;
-        timerStartedAt = Date.now();
-        autoHideTimer = setTimeout(hideCallout, remainingMs);
-      }
-
-      function showCallout() {
-        clearTimeout(showTimer);
-        clearTimeout(autoHideTimer);
-        clearInterval(watchTimer);
-        openedSnapshot = getMmrPageSnapshot();
-
-        // Reset progress bar animation cleanly
-        const bar = bubble.querySelector(".mi-callout-progress-bar");
-        if (bar) {
-          bar.style.animation = "none";
-          void bar.offsetWidth;
-          bar.style.animation = "";
-        }
-
-        bubble.classList.add("open");
-        document.getElementById("mi-ai-launcher")?.classList.add("mi-ai-speaking");
-        startAutoHide(6500);
-
-        watchTimer = setInterval(() => {
-          if (!bubble.classList.contains("open")) {
-            clearInterval(watchTimer);
-            watchTimer = null;
-            return;
-          }
-          if (getMmrPageSnapshot() !== openedSnapshot) hideCallout();
-        }, 250);
-      }
-
-      // Pause auto-close while hovering to read, resume when mouse leaves
-      bubble.addEventListener("mouseenter", () => {
-        if (!bubble.classList.contains("open") || !autoHideTimer) return;
-        clearTimeout(autoHideTimer);
-        autoHideTimer = null;
-        remainingMs = Math.max(800, remainingMs - (Date.now() - timerStartedAt));
-      });
-      bubble.addEventListener("mouseleave", () => {
-        if (bubble.classList.contains("open")) startAutoHide(remainingMs);
-      });
-
-      // Clicking the bubble itself opens MI AI Bot; clicking ✕ just closes it
-      bubble.addEventListener("click", (e) => {
-        if (e.target.closest("#mi-callout-close-btn")) {
-          e.stopPropagation();
-          hideCallout();
-          return;
-        }
-        hideCallout();
-        document.getElementById("mi-ai-launcher")?.click();
-      });
-
-      // Dismiss immediately when user scrolls or clicks any filter/control
-      window.addEventListener("scroll", () => {
-        if (bubble.classList.contains("open")) hideCallout();
-      }, { passive: true });
-
-      document.addEventListener("click", (e) => {
-        if (e.target.closest("#mi-ai-mmr-callout")) return;
-
-        if (e.target.closest("#mi-ai-launcher")) {
-          hideCallout();
-          return;
-        }
-
-        const btn = e.target.closest("button, a");
-        if (btn) {
-          const txt = (btn.textContent || "").trim();
-          if (/mmr\s*meeting\s*abstract/i.test(txt)) {
-            mmrTriggerBtn = btn;
-            clearTimeout(showTimer);
-            showTimer = setTimeout(showCallout, 260);
-            return;
-          }
-        }
-
-        // Any other click (dropdowns, filters, tabs, other pages) dismisses it immediately
-        if (bubble.classList.contains("open")) hideCallout();
-      }, true);
-
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && bubble.classList.contains("open")) hideCallout();
       });
     })();
 
