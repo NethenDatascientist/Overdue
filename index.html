@@ -10855,6 +10855,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     async function openPrivateLogsViewer() {
       const fbUrl = typeof getFirebaseBaseUrl === "function" ? getFirebaseBaseUrl() : "";
       const esc = (v) => String(v ?? "-").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      const VISITOR_ALIASES = {
+        "PC-AZGHYI": "Nethen's Galaxy Phone"
+        // Add more known devices anytime on new lines, e.g.:
+        // , "PC-XXXXXX": "Office PC"
+      };
+      const formatVisitorCell = (id, count) => {
+        const alias = VISITOR_ALIASES[id];
+        if (alias) {
+          return `<b style="color:#1E40AF;">${esc(alias)}</b> <span style="color:#475569;">(#${esc(count)})</span><br><span style="color:#64748B;font-size:0.70rem;">${esc(id)}</span>`;
+        }
+        return `<b>${esc(id)}</b> <span style="color:#475569;">(#${esc(count)})</span>`;
+      };
 
       let overlay = document.getElementById("mi-private-logs-overlay");
       if (!overlay) {
@@ -10924,7 +10936,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <tr style="background:${i % 2 === 0 ? "#FFFFFF" : "#F8FAFC"};">
                 <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;font-weight:700;">${i + 1}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-weight:700;">${esc(r.timeIST)}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;"><b>${esc(r.visitorId)}</b> <span style="color:#475569;">(#${esc(r.visitCount)})</span></td>
+                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;">${formatVisitorCell(r.visitorId, r.visitCount)}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-family:monospace;">${esc(r.ip)}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.location)}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.isp)}</td>
@@ -10959,7 +10971,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           ["#", "Date & Time (IST)", "Visitor ID", "Visit #", "IP Address", "Location", "ISP / Network", "Device", "OS", "Touch Capability", "Browser", "Screen", "CPU", "RAM", "GPU", "Connection", "Time on Page", "Active Interaction"]
         ];
         logsList.forEach((r, i) => aoa.push([
-          i + 1, r.timeIST, r.visitorId, r.visitCount, r.ip, r.location, r.isp,
+          i + 1, r.timeIST, VISITOR_ALIASES[r.visitorId] ? `${VISITOR_ALIASES[r.visitorId]} (${r.visitorId})` : r.visitorId, r.visitCount, r.ip, r.location, r.isp,
           r.deviceType, r.os, r.touchInfo || "-", r.browser, r.screen, r.cpuCores, r.ram, r.gpu, r.network,
           r.timeOnPage || "-", r.activeStatus || "-"
         ]));
