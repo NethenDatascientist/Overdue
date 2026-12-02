@@ -13297,27 +13297,43 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const wantsExportOrList = /\b(excel|xlsx|sheet|table|csv|pdf|report|extract|download|give\s+me|all|summary|wise|total|sum)\b/i.test(q);
         if (/^\s*which\b/i.test(q) && !wantsExportOrList) return null;
 
-        // 2. Detect Companion Columns (e.g. "(with his AEE name)", "along with division and sub-division")
+        // 2. Detect Companion Columns & Secondary "-wise" Grouping (e.g. "(with his AEE name)", "with division column", "keep it division wise")
         const companions = [];
         const compSnippets = [];
+        let secondarySortDim = "";
+
         const parenRe = /\(([^)]+)\)/g;
         let pm;
         while ((pm = parenRe.exec(q)) !== null) compSnippets.push(pm[1]);
-        const withRe = /\b(?:with|along\s+with|including|also\s+show|plus)\s+([^,;.\n]+?)(?=\b(?:total|sum|count|amount|moola|bal|bekag|baaki|pending|exp|in\s+excel|in\s+pdf)\b|$)/gi;
+
+        const withRe = /\b(?:with|along\s+with|including|also\s+show|add|plus)\s+([^,;.\n]+)/gi;
         let wm;
         while ((wm = withRe.exec(q)) !== null) compSnippets.push(wm[1]);
 
-        const compText = compSnippets.join(" ");
+        // Also catch explicit "<dimension> column" mentions anywhere in the prompt
+        const colRe = /\b([a-z.\s-]{2,28})\s+columns?\b/gi;
+        let cm;
+        while ((cm = colRe.exec(q)) !== null) compSnippets.push(cm[1]);
+
+        // Check for a secondary "-wise" dimension (e.g. "AE wise ... keep it division wise")
+        for (const [key, pat] of dimPatterns) {
+          if (key === groupBy) continue;
+          const secWiseRe = new RegExp(`(?:\\b${pat}\\s*[-]?\\s*wise\\b|\\bby\\s+${pat}\\b|${pat}\\s*ವಾರು)`, "i");
+          if (secWiseRe.test(q)) {
+            if (!companions.includes(key)) companions.push(key);
+            if (!secondarySortDim) secondarySortDim = key;
+          }
+        }
+
+        const compText = compSnippets.join(" | ");
         if (compText) {
-          // Order matters: check aee before ae, subdivision before division
           for (const [key, pat] of dimPatterns) {
             if (key === groupBy) continue;
-            if (new RegExp(`\\b${pat}(?:\\s+names?)?\\b`, "i").test(compText)) {
+            if (new RegExp(`\\b${pat}(?:\\s+(?:names?|columns?|cols?))?\\b`, "i").test(compText)) {
               if (!companions.includes(key)) companions.push(key);
             }
           }
         }
-
         // 3. Detect Requested Metrics (Counts & Financial Totals)
         const metrics = [];
         AI_EXTRACT_METRICS.forEach((m) => {
@@ -13335,6 +13351,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return {
           groupBy,
           companions,
+          secondarySortDim,
           metrics,
           hasExplicitTotalWorks,
           hasAmountMetric,
@@ -13375,11 +13392,21 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         });
 
         // Sort by primary financial metric (if present), else first metric descending; Unassigned at bottom
+        // Sort by secondary "-wise" dimension first (e.g. Division-wise), then primary metric descending
         const sortMetric = metricDefs.find((m) => m.isAmt) || metricDefs[0];
+        const secKey = plan.secondarySortDim && compDims.some((cd) => cd.key === plan.secondarySortDim)
+          ? plan.secondarySortDim
+          : "";
         const groups = Array.from(groupMap.values()).sort((a, b) => {
           const aUn = a.key.startsWith("Unassigned") ? 1 : 0;
           const bUn = b.key.startsWith("Unassigned") ? 1 : 0;
           if (aUn !== bUn) return aUn - bUn;
+          if (secKey) {
+            const aSec = Array.from(a.compSets[secKey] || []).sort().join(", ") || "ZZZ";
+            const bSec = Array.from(b.compSets[secKey] || []).sort().join(", ") || "ZZZ";
+            const cmp = aSec.localeCompare(bSec);
+            if (cmp !== 0) return cmp;
+          }
           if (sortMetric) {
             const diff = (b.mVals[sortMetric.id] || 0) - (a.mVals[sortMetric.id] || 0);
             if (Math.abs(diff) > 1e-6) return diff;
