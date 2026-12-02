@@ -12790,10 +12790,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      }
      const hideInfo = extractHideColumnsFromQuery(qRaw, wantsDabs, dabsGroupBy);
    const qClean = hideInfo.cleanedQuery || qRaw;
-   const qForClauses = qClean
-       .replace(/\b(division|math?a\s*ksheth?ra|constituenc\w*)\s*[-]?\s*wise\b/gi, " ")
-       .replace(/\bby\s+(division|math?a\s*ksheth?ra|constituenc\w*)\b/gi, " ")
-       .replace(/ಮತಕ್ಷೇತ್ರವಾರು|ವಿಭಾಗವಾರು/g, " ");
+   const customExtract = parseAiCustomExtractPlan(qRaw, wantsDabs, /\bcabs\b/i.test(qRaw));
+ const qForClauses = qClean
+     .replace(/"[^"]*"|'[^']*'/g, " ")
+     .replace(/\(\s*with\b[^)]*\)/gi, " ")
+     .replace(/\b(a\.?e\.?e?\.?|division|sub[-\s]?division|district|taluk|math?a\s*ksheth?ra|constituenc\w*|h\.?o\.?a\.?|contractor|status|e\.?e\.?|t\.?a\.?|a\.?s\.?)\s*[-]?\s*wise\b/gi, " ")
+     .replace(/\bby\s+(division|math?a\s*ksheth?ra|constituenc\w*)\b/gi, " ")
+     .replace(/ಮತಕ್ಷೇತ್ರವಾರು|ವಿಭಾಗವಾರು/g, " ");
      const qSplitReady = qForClauses.replace(/\.\s+(?=(?:ae|aee|ee|ta|as|hoa|division|sub[-\s]?division|district|taluk|constituency|math?a\s*ksheth?ra|moola|status|govt|work\s*order|s\/f)\b)/gi, ", ");
      const clauses = qSplitReady.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
      const DOUBLE_NEG_INCLUDE_RE = /\b(exclude|excluding|excluded|remove|leave\s+out|omit)\b.*\b(except|other\s+than|apart\s+from|but)\b/i;
@@ -12831,7 +12834,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           if (/\bstatus\s*[:=\-]?\s*p\b|\bin\s+progress\b|\bongoing\b/i.test(cl) && !targetArr.includes("P")) targetArr.push("P");
         });
 
-        const overdueOnly = /\b(overdue|od|chronic)\b|ಬಾಕಿ\s*ಅವಧಿ/i.test(qLower) && !/\b(?:exclude|excluding|without|not|non)[\s-]*overdue\b/i.test(qLower);
+        const overdueOnly = /\b(overdue|od|chronic)\b|ಬಾಕಿ\s*ಅವಧಿ/i.test(qLower) && !/\b(?:exclude|excluding|without|not|non)[\s-]*overdue\b/i.test(qLower)&& !(customExtract && customExtract.hasExplicitTotalWorks);
 
         // 5. Overdue Period
         let odPeriod = "";
@@ -13042,7 +13045,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      const wantsAllWorks = wantsCabs || (!hasAnyFilter && !wantsDabs &&
        !/\b(bescom|rr\s*no|rr\s*number|summary|overview|how\s+many|count)\b/i.test(qLower) &&
        /\b(all\s+works|complete\s+(?:details|list|data|works|table)|entire\s+(?:list|works|data)|full\s+(?:list|details|works|table)|every\s+work|list\s+of\s+all|show\s+all\s+works|export\s+all|download\s+all)\b/i.test(qLower));
-     const matchedRows = (hasAnyFilter || wantsDabs || wantsAllWorks) ? ds.rawRows.filter(matchesFilter) : [];
+     const matchedRows = (hasAnyFilter || wantsDabs || wantsAllWorks || Boolean(customExtract)) ? ds.rawRows.filter(matchesFilter) : [];
         const default17Rows = (typeof isDefaultAwHoa === "function" && !matchedHoas.length)
           ? matchedRows.filter((r) => isDefaultAwHoa(r.hoa))
           : matchedRows;
@@ -13074,7 +13077,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const { hideDabsCols, hideCabsCols, hiddenColNames } = hideInfo;
      return {
-       wantsDabs, dabsGroupBy, wantsCabs, wantsAllWorks, hideDabsCols, hideCabsCols, hiddenColNames, costRange, goFyFilter, woFyFilter, anyFyFilter, sf, statuses, excludedStatuses,
+       wantsDabs, dabsGroupBy, wantsCabs, wantsAllWorks, customExtract, hideDabsCols, hideCabsCols, hiddenColNames, costRange, goFyFilter, woFyFilter, anyFyFilter, sf, statuses, excludedStatuses,
           overdueOnly, odPeriod, minOdDays,
           matchedHoas, excludedHoas, divisions, excludedDivisions,
           subdivisions, excludedSubdivisions, districts, excludedDistricts,
@@ -13142,6 +13145,421 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           seen.add(k);
           return true;
         });
+      }
+      // =========================================================================
+      // CUSTOM GROUPED SUMMARY & EXACT DATA EXTRACTION ENGINE (AE/AEE/TALUK/ETC.)
+      // =========================================================================
+      const AI_EXTRACT_DIMS = {
+        ae:           { key: "ae",           label: "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು (A.E.)",                short: "AE",           get: (r) => cleanAiCell(r.so_name),           rx: /\b(?:a\.?e\.?|assistant\s+engineers?|shakhadhikari)\b|ಶಾಖಾಧಿಕಾರಿ/i },
+        aee:          { key: "aee",          label: "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ (A.E.E.)",      short: "AEE",          get: (r) => cleanAiCell(r.aee_name),          rx: /\b(?:a\.?e\.?e\.?|assistant\s+executive\s+engineers?)\b|ಸಹಾಯಕ\s*ಕಾರ್ಯಪಾಲಕ/i },
+        division:     { key: "division",     label: "ವಿಭಾಗ (Division)",                        short: "Division",     get: (r) => cleanAiCell(r.division_name),     rx: /\b(?:divisions?|vibhaga)\b|ವಿಭಾಗ/i },
+        subdivision:  { key: "subdivision",  label: "ಉಪವಿಭಾಗ (Sub-division)",                  short: "Sub-division", get: (r) => cleanAiCell(r.subdivision_name),  rx: /\b(?:sub[-\s]?divisions?|upavibhaga)\b|ಉಪ\s*ವಿಭಾಗ/i },
+        district:     { key: "district",     label: "ಜಿಲ್ಲೆ (District)",                       short: "District",     get: (r) => cleanAiCell(r.district_name),     rx: /\b(?:districts?|jille)\b|ಜಿಲ್ಲೆ/i },
+        taluk:        { key: "taluk",        label: "ತಾಲ್ಲೂಕು (Taluk)",                        short: "Taluk",        get: (r) => cleanAiCell(r.taluk_name),        rx: /\b(?:taluks?|talukas?|talluku)\b|ತಾಲ್ಲೂಕು|ತಾಲೂಕು/i },
+        constituency: { key: "constituency", label: "ಮತಕ್ಷೇತ್ರ (Mathakshethra)",               short: "Mathakshethra",get: (r) => cleanAiCell(r.constituency_name), rx: /\b(?:math?a\s*ksheth?ras?|constituenc(?:y|ies))\b|ಮತಕ್ಷೇತ್ರ/i },
+        hoa:          { key: "hoa",          label: "ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.)",                  short: "H.O.A.",       get: (r) => cleanAiCell(r.hoa),               rx: /\b(?:h\.?o\.?a\.?s?|head\s+of\s+accounts?|lekk?a\s*sh(?:ee|i)rshike)\b|ಲೆಕ್ಕ\s*ಶೀರ್ಷಿಕೆ/i },
+        ee:           { key: "ee",           label: "Executive Engineer (E.E.)",               short: "EE",           get: (r) => cleanAiCell(r.ee_name),           rx: /\b(?:e\.?e\.?|executive\s+engineers?)\b/i },
+        ta:           { key: "ta",           label: "Technical Assistant (T.A.)",              short: "TA",           get: (r) => cleanAiCell(r.ta_name),           rx: /\b(?:t\.?a\.?|technical\s+assistants?)\b/i },
+        as:           { key: "as",           label: "Account Superintendent (A.S.)",           short: "AS",           get: (r) => cleanAiCell(r.as_name),           rx: /\b(?:a\.?s\.?|accounts?\s+superintendents?)\b/i },
+        contractor:   { key: "contractor",   label: "ಗುತ್ತಿಗೆದಾರರ ಹೆಸರು (Contractor)",         short: "Contractor",   get: (r) => cleanAiCell(r.contractor_name),   rx: /\b(?:contractors?|agenc(?:y|ies)|gutt?igedara)\b|ಗುತ್ತಿಗೆದಾರ/i },
+        status:       { key: "status",       label: "Progress Status",                         short: "Status",       get: (r) => cleanAiCell(r.status_raw),        rx: /\b(?:progress\s+status|status(?:es)?)\b/i },
+        go_fy:        { key: "go_fy",        label: "Govt. Order FY (ಅನುಮೋದನೆಯಾದ ವರ್ಷ)",       short: "GO FY",        get: (r) => cleanAiCell(r.go_fy || r.approved_year), rx: /\b(?:g\.?o\.?\s*fy|approved\s*year|sanction\s*year|financial\s*year)\b|ಅನುಮೋದನೆಯಾದ\s*ವರ್ಷ/i }
+      };
+
+      const AI_EXTRACT_METRICS = [
+        {
+          id: "total_works",
+          label: "ಒಟ್ಟು ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ (Total Works)",
+          isAmt: false,
+          get: () => 1,
+          rx: /\b(?:counts?\s+of\s+works?|works?\s+counts?|no\.?\s*of\s+works?|number\s+of\s+works?|total\s+(?:no\.?\s*of\s+)?works?|how\s+many\s+works?|all\s+works\s+count)\b|ಕಾಮಗಾರಿಗಳ\s*ಸಂಖ್ಯೆ/i
+        },
+        {
+          id: "overdue_works",
+          label: "Overdue Works ('P')",
+          isAmt: false,
+          get: (r) => (r.is_overdue ? 1 : 0),
+          rx: /\b(?:overdue(?:\s+works?)?(?:\s+count)?|od\s+(?:works?|count))\b/i
+        },
+        {
+          id: "ets_works",
+          label: "ETS Works",
+          isAmt: false,
+          get: (r) => (r.is_status_ets ? 1 : 0),
+          rx: /\b(?:ets(?:\s+works?)?(?:\s+count)?)\b/i
+        },
+        {
+          id: "spillover_works",
+          label: "ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳು (Spillover S)",
+          isAmt: false,
+          get: (r) => (r.is_new_work ? 0 : 1),
+          rx: /\b(?:spill\s*over\s*(?:works?|count)|munduvareda\s*(?:kamagari\w*\s*)?(?:sank\w*|count))\b|ಮುಂದುವರೆದ\s*ಕಾಮಗಾರಿಗಳ\s*ಸಂಖ್ಯೆ/i
+        },
+        {
+          id: "fresh_works",
+          label: "ಹೊಸ ಕಾಮಗಾರಿಗಳು (Fresh F)",
+          isAmt: false,
+          get: (r) => (r.is_new_work ? 1 : 0),
+          rx: /\b(?:(?:fresh|new)\s+works?\s+count|hosa\s*(?:kamagari\w*\s*)?(?:sank\w*|count))\b|ಹೊಸ\s*ಕಾಮಗಾರಿಗಳ\s*ಸಂಖ್ಯೆ/i
+        },
+        {
+          id: "est_cost",
+          label: "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ — Original Estimate (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => (r._hasCost ? r._costNum : (parseFloat(r.est_cost) || 0)),
+          rx: /\b(?:moola\s*anda+ju(?:\s*mott?h?a?)?|original\s*est\w*|est(?:imated)?\s*(?:cost|amt|amount)|ottu\s*andaj\w*)\b|ಮೂಲ\s*ಅಂದಾಜು|ಒಟ್ಟು\s*ಅಂದಾಜು/i
+        },
+        {
+          id: "contract_amt",
+          label: "ಗುತ್ತಿಗೆ ಮೊತ್ತ — Contract Amount (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => Number(r.contract_amt) || 0,
+          rx: /\b(?:contract\s*(?:amt|amount)|tender\s*(?:amt|amount)|gutt?ige\s*mott?h?a?)\b|ಗುತ್ತಿಗೆ\s*ಮೊತ್ತ/i
+        },
+        {
+          id: "revised_est",
+          label: "ಪರಿಷ್ಕೃತ ಅಂದಾಜು ಮೊತ್ತ — Revised Estimate (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => Number(r.revised_est) || 0,
+          rx: /\b(?:revised\s*(?:est\w*|amt|amount)|parishkruth?a(?:\s*andaj\w*)?)\b|ಪರಿಷ್ಕೃತ\s*ಅಂದಾಜು/i
+        },
+        {
+          id: "exp_mar26",
+          label: "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ — Exp. upto Mar 2026 (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => Number(r.exp_mar26) || 0,
+          rx: /\b(?:mar(?:ch)?\s*2026(?:\s*(?:exp\w*|vech\w*))?)\b|ಮಾರ್ಚ್\s*2026/i
+        },
+        {
+          id: "exp_2627",
+          label: "2026-27ನೇ ಸಾಲಿನ ವೆಚ್ಚ — Exp. 2026-27 (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => Number(r.exp_2627) || 0,
+          rx: /\b(?:2026\s*-\s*27\s*(?:exp\w*|salina|vech\w*)|current\s*year\s*exp\w*)\b|2026-27ನೇ\s*ಸಾಲಿನ\s*ವೆಚ್ಚ/i
+        },
+        {
+          id: "total_exp",
+          label: "ಒಟ್ಟಾರೆ ವೆಚ್ಚ — Total Expenditure (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => Number(r.total_exp) || 0,
+          rx: /\b(?:total\s*exp\w*|ottare\s*vec\w*|ottu\s*vec\w*)\b|ಒಟ್ಟಾರೆ\s*ವೆಚ್ಚ|ಒಟ್ಟು\s*ವೆಚ್ಚ/i
+        },
+        {
+          id: "pending_bill",
+          label: "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ — Pending Bill (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => Number(r.pending_bill) || 0,
+          rx: /\b(?:pending\s*bills?(?:\s*(?:amt|amount))?|baa?ki\s*bill\w*)\b|ಬಾಕಿ\s*ಬಿಲ್/i
+        },
+        {
+          id: "bal_to_complete",
+          label: "ಕಾಮಗಾರಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಬೇಕಾಗುವ ಬಾಕಿ ಮೊತ್ತ — Balance to Complete (₹ Lakhs)",
+          isAmt: true,
+          get: (r) => Number(r.bal_to_complete) || 0,
+          rx: /\b(?:bal(?:ance)?\s*(?:to\s*complete|amt|amount|required)|(?:ka+magari\w*\s*)?(?:mukth?aya\w*|poorna\w*)\s*(?:golis\w*\s*)?bekag\w*(?:\s*baa?ki)?(?:\s*mott?h?a?)?|bekag\w*\s*baa?ki(?:\s*mott?h?a?)?|baa?ki\s*mott?h?a)\b|ಪೂರ್ಣಗೊಳಿಸಲು\s*ಬೇಕಾಗುವ|ಮುಕ್ತಾಯಗೊಳಿಸಲು\s*ಬೇಕಾಗುವ|ಬೇಕಾಗುವ\s*ಬಾಕಿ\s*ಮೊತ್ತ/i
+        }
+      ];
+
+      function parseAiCustomExtractPlan(rawQuery, wantsDabs, wantsCabs) {
+        const q = String(rawQuery || "").trim();
+        if (!q || wantsDabs || wantsCabs) return null;
+        if (/\b(bescom|rr\s*no|rr\s*number|rr\s*pending|registration)\b|ಬೆಸ್ಕಾಂ|ಆರ್\.?\s*ಆರ್/i.test(q)) return null;
+
+        const dimPatterns = [
+          ["aee",          "(?:a\\.?e\\.?e\\.?|assistant\\s+executive\\s+engineers?)"],
+          ["ae",           "(?:a\\.?e\\.?|assistant\\s+engineers?|shakhadhikari|ಶಾಖಾಧಿಕಾರಿ)"],
+          ["subdivision",  "(?:sub[-\\s]?divisions?|upavibhaga|ಉಪ\\s*ವಿಭಾಗ)"],
+          ["division",     "(?:divisions?|vibhaga|ವಿಭಾಗ)"],
+          ["district",     "(?:districts?|jille|ಜಿಲ್ಲೆ)"],
+          ["taluk",        "(?:taluks?|talukas?|talluku|ತಾಲ್ಲೂಕು|ತಾಲೂಕು)"],
+          ["constituency", "(?:math?a\\s*ksheth?ras?|constituenc(?:y|ies)|ಮತಕ್ಷೇತ್ರ)"],
+          ["hoa",          "(?:h\\.?o\\.?a\\.?s?|head\\s+of\\s+accounts?|lekk?a\\s*sh(?:ee|i)rshike|ಲೆಕ್ಕ\\s*ಶೀರ್ಷಿಕೆ)"],
+          ["ee",           "(?:e\\.?e\\.?|executive\\s+engineers?)"],
+          ["ta",           "(?:t\\.?a\\.?|technical\\s+assistants?)"],
+          ["as",           "(?:a\\.?s\\.?|accounts?\\s+superintendents?)"],
+          ["contractor",   "(?:contractors?|agenc(?:y|ies)|gutt?igedara|ಗುತ್ತಿಗೆದಾರ)"],
+          ["status",       "(?:progress\\s+status|status)"],
+          ["go_fy",        "(?:g\\.?o\\.?\\s*fy|approved\\s*year|sanction\\s*year|financial\\s*year)"]
+        ];
+
+        // 1. Detect Primary Group-By Dimension ("AE wise", "by Taluk", "each AEE", "ವಿಭಾಗವಾರು")
+        let groupBy = "";
+        for (const [key, pat] of dimPatterns) {
+          const wiseRe = new RegExp(`(?:\\b${pat}\\s*[-]?\\s*wise\\b|\\b(?:by|per|each|every)\\s+${pat}\\b|${pat}\\s*ವಾರು)`, "i");
+          if (wiseRe.test(q)) {
+            groupBy = key;
+            break;
+          }
+        }
+        if (!groupBy) return null;
+
+        // Avoid hijacking simple single-winner Q&A like "Which AE has highest overdue?"
+        const wantsExportOrList = /\b(excel|xlsx|sheet|table|csv|pdf|report|extract|download|give\s+me|all|summary|wise|total|sum)\b/i.test(q);
+        if (/^\s*which\b/i.test(q) && !wantsExportOrList) return null;
+
+        // 2. Detect Companion Columns (e.g. "(with his AEE name)", "along with division and sub-division")
+        const companions = [];
+        const compSnippets = [];
+        const parenRe = /\(([^)]+)\)/g;
+        let pm;
+        while ((pm = parenRe.exec(q)) !== null) compSnippets.push(pm[1]);
+        const withRe = /\b(?:with|along\s+with|including|also\s+show|plus)\s+([^,;.\n]+?)(?=\b(?:total|sum|count|amount|moola|bal|bekag|baaki|pending|exp|in\s+excel|in\s+pdf)\b|$)/gi;
+        let wm;
+        while ((wm = withRe.exec(q)) !== null) compSnippets.push(wm[1]);
+
+        const compText = compSnippets.join(" ");
+        if (compText) {
+          // Order matters: check aee before ae, subdivision before division
+          for (const [key, pat] of dimPatterns) {
+            if (key === groupBy) continue;
+            if (new RegExp(`\\b${pat}(?:\\s+names?)?\\b`, "i").test(compText)) {
+              if (!companions.includes(key)) companions.push(key);
+            }
+          }
+        }
+
+        // 3. Detect Requested Metrics (Counts & Financial Totals)
+        const metrics = [];
+        AI_EXTRACT_METRICS.forEach((m) => {
+          if (m.rx.test(q)) metrics.push(m.id);
+        });
+
+        // If user asked for a grouped summary/excel with no specific metric named, give a crisp default bundle
+        if (!metrics.length) {
+          metrics.push("total_works", "overdue_works", "ets_works", "est_cost", "total_exp", "bal_to_complete");
+        }
+
+        const hasExplicitTotalWorks = metrics.includes("total_works");
+        const hasAmountMetric = metrics.some((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)?.isAmt);
+
+        return {
+          groupBy,
+          companions,
+          metrics,
+          hasExplicitTotalWorks,
+          hasAmountMetric,
+          wantsExcel: /\b(excel|xlsx|spreadsheet|sheet)\b/i.test(q),
+          wantsPdf: /\bpdf\b/i.test(q)
+        };
+      }
+
+      function buildAiCustomExtractTable(works, plan) {
+        const dim = AI_EXTRACT_DIMS[plan.groupBy] || AI_EXTRACT_DIMS.ae;
+        const compDims = (plan.companions || []).map((k) => AI_EXTRACT_DIMS[k]).filter(Boolean);
+        const metricDefs = (plan.metrics || []).map((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)).filter(Boolean);
+
+        const groupMap = new Map();
+        const grandMetrics = {};
+        metricDefs.forEach((m) => { grandMetrics[m.id] = 0; });
+
+        (works || []).forEach((r) => {
+          const rawKey = dim.get(r);
+          const gKey = rawKey && rawKey !== "-" ? rawKey : "Unassigned / Not Specified";
+          if (!groupMap.has(gKey)) {
+            const compSets = {};
+            compDims.forEach((cd) => { compSets[cd.key] = new Set(); });
+            const mVals = {};
+            metricDefs.forEach((m) => { mVals[m.id] = 0; });
+            groupMap.set(gKey, { key: gKey, compSets, mVals });
+          }
+          const entry = groupMap.get(gKey);
+          compDims.forEach((cd) => {
+            const cv = cd.get(r);
+            if (cv && cv !== "-") entry.compSets[cd.key].add(cv);
+          });
+          metricDefs.forEach((m) => {
+            const v = Number(m.get(r)) || 0;
+            entry.mVals[m.id] += v;
+            grandMetrics[m.id] += v;
+          });
+        });
+
+        // Sort by primary financial metric (if present), else first metric descending; Unassigned at bottom
+        const sortMetric = metricDefs.find((m) => m.isAmt) || metricDefs[0];
+        const groups = Array.from(groupMap.values()).sort((a, b) => {
+          const aUn = a.key.startsWith("Unassigned") ? 1 : 0;
+          const bUn = b.key.startsWith("Unassigned") ? 1 : 0;
+          if (aUn !== bUn) return aUn - bUn;
+          if (sortMetric) {
+            const diff = (b.mVals[sortMetric.id] || 0) - (a.mVals[sortMetric.id] || 0);
+            if (Math.abs(diff) > 1e-6) return diff;
+          }
+          return a.key.localeCompare(b.key);
+        });
+
+        const columns = [
+          { key: "__sl", label: "ಕ್ರ.ಸಂ (Sl. No.)", isNum: false, isAmt: false, align: "center" },
+          { key: "__grp", label: dim.label, isNum: false, isAmt: false, align: "left" },
+          ...compDims.map((cd) => ({ key: `comp_${cd.key}`, label: cd.label, isNum: false, isAmt: false, align: "left" })),
+          ...metricDefs.map((m) => ({ key: `m_${m.id}`, label: m.label, isNum: true, isAmt: m.isAmt, align: "center" }))
+        ];
+
+        const rows = groups.map((g, idx) => {
+          const obj = { __sl: idx + 1, __grp: g.key };
+          compDims.forEach((cd) => {
+            const vals = Array.from(g.compSets[cd.key]);
+            obj[`comp_${cd.key}`] = vals.length ? vals.join(", ") : "-";
+          });
+          metricDefs.forEach((m) => {
+            const raw = g.mVals[m.id] || 0;
+            obj[`m_${m.id}`] = m.isAmt ? Number(raw.toFixed(2)) : Math.round(raw);
+          });
+          return obj;
+        });
+
+        const totalRow = { __sl: "", __grp: `ಒಟ್ಟು (GRAND TOTAL — ${groups.length} ${dim.short}s)` };
+        compDims.forEach((cd) => { totalRow[`comp_${cd.key}`] = "-"; });
+        metricDefs.forEach((m) => {
+          const raw = grandMetrics[m.id] || 0;
+          totalRow[`m_${m.id}`] = m.isAmt ? Number(raw.toFixed(2)) : Math.round(raw);
+        });
+
+        return {
+          dim,
+          compDims,
+          metricDefs,
+          columns,
+          rows,
+          totalRow,
+          groupCount: groups.length,
+          grandMetrics
+        };
+      }
+
+      function exportAiCustomSummaryExcel(summary, title) {
+        if (!summary || !summary.rows.length || typeof XLSX === "undefined") {
+          alert("No summary rows available to export to Excel.");
+          return;
+        }
+        const cols = summary.columns;
+        const aoa = [
+          cols.map((c) => c.label),
+          cols.map((_, idx) => idx + 1),
+          ...summary.rows.map((r) => cols.map((c) => r[c.key] ?? "-")),
+          cols.map((c) => summary.totalRow[c.key] ?? "")
+        ];
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws["!cols"] = cols.map((c) => {
+          if (c.key === "__sl") return { wch: 9 };
+          if (c.key === "__grp" || c.key.startsWith("comp_")) return { wch: 28 };
+          return { wch: 24 };
+        });
+        ws["!rows"] = [{ hpt: 38 }, { hpt: 20 }];
+
+        const border = {
+          top: { style: "thin", color: { rgb: "475569" } },
+          bottom: { style: "thin", color: { rgb: "475569" } },
+          left: { style: "thin", color: { rgb: "475569" } },
+          right: { style: "thin", color: { rgb: "475569" } }
+        };
+
+        const range = XLSX.utils.decode_range(ws["!ref"]);
+        const lastRowIdx = range.e.r;
+        for (let R = range.s.r; R <= range.e.r; R++) {
+          const isHdr = R === 0;
+          const isColNum = R === 1;
+          const isTot = R === lastRowIdx;
+          for (let C = range.s.c; C <= range.e.c; C++) {
+            const addr = XLSX.utils.encode_cell({ r: R, c: C });
+            if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+            const colMeta = cols[C];
+            ws[addr].s = {
+              font: { name: "Calibri", sz: 10, bold: isHdr || isColNum || isTot, color: { rgb: "000000" } },
+              fill: { fgColor: { rgb: isHdr ? "CFE2F3" : (isColNum ? "EAD1DC" : (isTot ? "FCE4D6" : (R % 2 === 0 ? "F8FAFC" : "FFFFFF"))) } },
+              border,
+              alignment: {
+                horizontal: (isHdr || isColNum) ? "center" : (colMeta.align || "center"),
+                vertical: "center",
+                wrapText: true
+              }
+            };
+            if (!isHdr && !isColNum && colMeta.isAmt && typeof ws[addr].v === "number") {
+              ws[addr].z = "0.00";
+            }
+          }
+        }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, `${summary.dim.short}_Summary`.slice(0, 31));
+        const safeName = String(title || "MI_AI_Custom_Summary").replace(/[\\/:*?"<>|]/g, "_").slice(0, 48);
+        XLSX.writeFile(wb, `${safeName}_${STATE.todayStr || "Report"}.xlsx`);
+      }
+
+      function exportAiCustomSummaryPdf(summary, title, filterSummary, workCount, btnEl) {
+        if (!summary || !summary.rows.length) {
+          alert("No summary rows available to export to PDF.");
+          return;
+        }
+        const origTxt = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening PDF..."; }
+
+        const printWin = window.open("", "_blank");
+        setTimeout(() => {
+          try {
+            const cols = summary.columns;
+            const nowStr = new Date().toLocaleString("en-IN", {
+              day: "2-digit", month: "2-digit", year: "numeric",
+              hour: "2-digit", minute: "2-digit", hour12: true
+            });
+            const fmtVal = (col, v) => (col.isAmt && typeof v === "number") ? v.toFixed(2) : String(v ?? "-");
+            const ths = cols.map((c) => `<th>${esc(c.label)}</th>`).join("");
+            const colNums = cols.map((_, i) => `<th style="background:#EAD1DC;padding:3px;">${i + 1}</th>`).join("");
+            const bodyRows = summary.rows.map((r) =>
+              `<tr>${cols.map((c) => `<td style="text-align:${c.align};">${esc(fmtVal(c, r[c.key]))}</td>`).join("")}</tr>`
+            ).join("");
+            const totRowHtml = `<tr class="tot">${cols.map((c) => `<td style="text-align:${c.align};">${esc(fmtVal(c, summary.totalRow[c.key]))}</td>`).join("")}</tr>`;
+
+            const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>${esc(title)}</title>
+<style>
+  @page { size: A4 landscape; margin: 6mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 10px; font-family: "Segoe UI", "Nirmala UI", "Noto Sans Kannada", Arial, sans-serif; color: #0F172A; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; background:#1E3A8A; color:#fff; padding:9px 14px; border-radius:6px; margin-bottom:8px; }
+  .print-controls { display:flex; gap:8px; }
+  .print-btn { background:#10B981; color:#fff; border:none; border-radius:6px; padding:7px 14px; font-weight:700; cursor:pointer; }
+  .close-btn { background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); border-radius:6px; padding:7px 12px; font-weight:700; cursor:pointer; }
+  @media print { body { margin: 0; } .print-controls { display: none !important; } }
+  table { width: 100%; border-collapse: collapse; font-size: 8.2pt; }
+  thead { display: table-header-group; }
+  th { background: #CFE2F3; border: 0.8px solid #475569; padding: 5px 6px; text-align: center; font-weight: 700; }
+  td { border: 0.8px solid #94A3B8; padding: 5px 6px; vertical-align: middle; }
+  tbody tr:nth-child(even) { background: #F8FAFC; }
+  tr.tot td { background: #FCE4D6 !important; font-weight: 800; border-top: 1.5px solid #0F172A; }
+</style></head><body>
+  <div class="topbar">
+    <div>
+      <div style="font-size:11pt;font-weight:700;">${esc(title)}</div>
+      <div style="font-size:8pt;opacity:0.9;">Filter: ${esc(filterSummary || "All Works")} | Works: ${Number(workCount || 0).toLocaleString("en-IN")} | Groups: ${summary.groupCount} | Generated: ${esc(nowStr)}</div>
+    </div>
+    <div class="print-controls">
+      <button class="print-btn" onclick="window.print()">Save / Print PDF</button>
+      <button class="close-btn" onclick="window.close()">Close</button>
+    </div>
+  </div>
+  <table><thead><tr>${ths}</tr><tr>${colNums}</tr></thead><tbody>${bodyRows}${totRowHtml}</tbody></table>
+  <script>window.addEventListener("load", function(){ setTimeout(function(){ window.print(); }, 250); });<\/script>
+</body></html>`;
+
+            if (printWin && !printWin.closed) {
+              printWin.document.open();
+              printWin.document.write(html);
+              printWin.document.close();
+            } else {
+              alert("Please allow popups to print PDF, or use Download Excel (.xlsx).");
+            }
+          } finally {
+            if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+          }
+        }, 30);
+      }
+
+      function saveCustomSummaryExportPack(meta) {
+        const id = `pack_${++aiPackSeq}`;
+        aiExportPacks.set(id, { isCustomSummary: true, ...meta });
+        if (aiExportPacks.size > 15) aiExportPacks.delete(aiExportPacks.keys().next().value);
+        return id;
       }
       // DABS (MMR Division Wise Abstract) Engine — Identical 30-Column Format to Page 4
       function getAiDabsGrantInfo(zoneOrDiv, hoaLabel, activeDivs, isFullZone) {
@@ -13528,25 +13946,31 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           renderAiResultsModalBody();
         });
         document.getElementById("arm-dl-xlsx-btn")?.addEventListener("click", () => {
-          const rows = getAiModalFilteredRows();
-          if (AI_MODAL_STATE.mode === "dabs") {
-            const ds = getAiDataset();
-            const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
-            exportAiDabsExcel(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols);
-          } else {
-            downloadAiExcel({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols) });
-          }
-        });
+       const rows = getAiModalFilteredRows();
+       if (AI_MODAL_STATE.mode === "dabs") {
+         const ds = getAiDataset();
+         const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
+         exportAiDabsExcel(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols);
+       } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+         const summary = buildAiCustomExtractTable(rows, AI_MODAL_STATE.customPlan);
+         exportAiCustomSummaryExcel(summary, AI_MODAL_STATE.title);
+       } else {
+         downloadAiExcel({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols) });
+       }
+     });
         document.getElementById("arm-dl-pdf-btn")?.addEventListener("click", (e) => {
-          const rows = getAiModalFilteredRows();
-          if (AI_MODAL_STATE.mode === "dabs") {
-            const ds = getAiDataset();
-            const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
-            exportAiDabsPdf(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, rows.length, dabs.activeDivs.length, e.currentTarget, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols);
-          } else {
-            downloadAiPdf({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols) }, e.currentTarget);
-          }
-        });
+       const rows = getAiModalFilteredRows();
+       if (AI_MODAL_STATE.mode === "dabs") {
+         const ds = getAiDataset();
+         const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
+         exportAiDabsPdf(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, rows.length, dabs.activeDivs.length, e.currentTarget, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols);
+       } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+         const summary = buildAiCustomExtractTable(rows, AI_MODAL_STATE.customPlan);
+         exportAiCustomSummaryPdf(summary, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, rows.length, e.currentTarget);
+       } else {
+         downloadAiPdf({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols) }, e.currentTarget);
+       }
+     });
 
         // Interactive ✕ Hide / Restore Column buttons inside AI Popup (both DABS and CABS)
         document.getElementById("arm-body")?.addEventListener("click", (e) => {
@@ -13752,6 +14176,59 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return;
         }
 
+        if (mode === "custom" && AI_MODAL_STATE.customPlan) {
+       const baseWorks = getAiModalBaseRows();
+       const summary = buildAiCustomExtractTable(baseWorks, AI_MODAL_STATE.customPlan);
+       const q = (document.getElementById("arm-search")?.value || "").trim().toLowerCase();
+       const filteredGrpRows = q
+         ? summary.rows.filter((r) =>
+             Object.values(r).some((v) =>
+               String(v || "").toLowerCase().includes(q) ||
+               kannadaToEnglish(String(v || "")).toLowerCase().includes(q)
+             )
+           )
+         : summary.rows;
+
+       const cols = summary.columns;
+       const fmtVal = (c, v) => (c.isAmt && typeof v === "number")
+         ? v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+         : String(v ?? "-");
+
+       const ths = cols.map((c) => `<th>${esc(c.label)}</th>`).join("");
+       const colNums = cols.map((_, idx) => `<th>${idx + 1}</th>`).join("");
+       const tbodyHtml = filteredGrpRows.map((r, i) => `
+         <tr>${cols.map((c) => {
+           const val = c.key === "__sl" ? (i + 1) : fmtVal(c, r[c.key]);
+           return `<td style="text-align:${c.align};${c.isAmt ? "font-weight:800;color:#1E3A8A;white-space:nowrap;" : ""}">${esc(val)}</td>`;
+         }).join("")}</tr>
+       `).join("");
+
+       const totRowHtml = `
+         <tr style="background:#FCE4D6 !important;font-weight:800;border-top:2px solid #0F172A;">
+           ${cols.map((c) => {
+             let v = summary.totalRow[c.key];
+             if (q && c.isNum) {
+               const sum = filteredGrpRows.reduce((acc, r) => acc + (Number(r[c.key]) || 0), 0);
+               v = c.isAmt ? Number(sum.toFixed(2)) : Math.round(sum);
+             }
+             if (q && c.key === "__grp") v = `FILTERED TOTAL (${filteredGrpRows.length} ${summary.dim.short}s)`;
+             return `<td style="text-align:${c.align};font-weight:800;">${esc(fmtVal(c, v))}</td>`;
+           }).join("")}
+         </tr>
+       `;
+
+       bodyEl.innerHTML = `
+         <table class="odm-table" style="margin-top:8px;">
+           <thead>
+             <tr>${ths}</tr>
+             <tr class="aw-colnum-row">${colNums}</tr>
+           </thead>
+           <tbody>${tbodyHtml}${totRowHtml}</tbody>
+         </table>
+       `;
+       bodyEl.scrollTop = 0;
+       return;
+     }
         if (mode === "dabs") {
           const ds = getAiDataset();
           const { tableRows } = buildAiDabsTableData(rows, ds.divisions.length, dabsGroupBy);
@@ -13895,6 +14372,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           activeTab: hasDiff17 ? "def17" : "all",
           hiddenDabsCols: Array.isArray(pack.hiddenDabsCols) ? [...pack.hiddenDabsCols] : [],
           hiddenCabsCols: Array.isArray(pack.hiddenCabsCols) ? [...pack.hiddenCabsCols] : [],
+          customPlan: pack.customPlan || null,
           showAllRendered: false
         };
         const titleEl = document.getElementById("arm-title");
@@ -14068,6 +14546,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
    }
 
    function downloadAiExcel(pack) {
+     if (pack?.isCustomSummary) {
+    exportAiCustomSummaryExcel(pack.summary, pack.title);
+    return;
+  }
      if (pack?.isDabs) {
        exportAiDabsExcel(pack.dabsRows, pack.title, pack.dabsGroupBy, pack.hiddenCols || []);
        return;
@@ -14125,6 +14607,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
         function downloadAiPdf(pack, btnEl) {
+          if (pack?.isCustomSummary) {
+    exportAiCustomSummaryPdf(pack.summary, pack.title, pack.filterSummary, pack.workCount, btnEl);
+    return;
+  }
      if (pack?.isDabs) {
        exportAiDabsPdf(pack.dabsRows, pack.title, pack.filterSummary, pack.workCount, pack.divCount, btnEl, pack.dabsGroupBy, pack.hiddenCols || []);
        return;
@@ -14267,6 +14753,38 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           `SOUTH ZONE TOTALS: Unique Works (after package grouping)=${tot}, Raw Rows across 21 Sheets=${ds.rawRows.length}, Overdue Works (Status 'P')=${odRows.length}, Estimation To be Sanctioned (ETS)=${etsCnt}, Chronic Overdue (2+ Yrs)=${y2}, (3+ Yrs)=${y3}, (4+ Yrs)=${y4}, BESCOM RR Pending (SCP/TSP Borewell)=${ds.bescomRows.length}`
         ];
 
+        if (mmr && mmr.customExtract) {
+       const rows = (mmr.default17Rows.length > 0 && !mmr.matchedHoas.length) ? mmr.default17Rows : mmr.matchedRows;
+       const filterDesc = mmr.filterLabels.length ? mmr.filterLabels.join(" | ") : "All Works (South Zone)";
+       if (!rows.length) {
+         sections.push(
+           `\nLIVE CUSTOM GROUPED EXTRACTION (0 MATCHING WORKS):`,
+           `APPLIED FILTERS: ${filterDesc}`,
+           `RESULT: 0 works match these filters.`
+         );
+         return sections.join("\n");
+       }
+       const summary = buildAiCustomExtractTable(rows, mmr.customExtract);
+       const topLines = summary.rows.slice(0, 20).map((r) => {
+         const comps = summary.compDims.map((cd) => `${cd.short}: ${r[`comp_${cd.key}`]}`).join(" | ");
+         const mets = summary.metricDefs.map((m) => `${m.id}=${m.isAmt ? `₹${Number(r[`m_${m.id}`]).toFixed(2)}L` : r[`m_${m.id}`]}`).join(", ");
+         return `${r.__sl}. ${r.__grp}${comps ? ` [${comps}]` : ""} -> ${mets}`;
+       });
+       const totLine = summary.metricDefs
+         .map((m) => `${m.label}: ${m.isAmt ? `₹${Number(summary.grandMetrics[m.id]).toFixed(2)} Lakhs` : summary.grandMetrics[m.id]}`)
+         .join(" | ");
+
+       sections.push(
+         `\nLIVE CUSTOM GROUPED EXTRACTION (${summary.dim.short.toUpperCase()}-WISE EXACT SUMMARY):`,
+         `APPLIED FILTERS: ${filterDesc}`,
+         `MATCHING WORKS: 17 MMR H.O.A.s=${mmr.default17Rows.length} | All 21 Sheets=${mmr.matchedRows.length} | Total Unique ${summary.dim.short}s=${summary.groupCount}`,
+         `EXACT GRAND TOTALS (computed on ${rows.length} works): ${totLine}`,
+         `COLUMNS INCLUDED IN EXCEL/PDF/POPUP: ${summary.columns.map((c) => c.label).join(" | ")}`,
+         `TOP ${topLines.length} OF ${summary.groupCount} ROWS:\n${topLines.join("\n")}`,
+         `INSTRUCTION: Confirm the exact number of ${summary.dim.short}s, total works, and exact Grand Totals above, highlight the top 3–5 entries concisely, and direct the user to the Download Excel (.xlsx), Download PDF, and View Summary Popup buttons below. Do NOT dump all rows in text.`
+       );
+       return sections.join("\n");
+     }
         if (mmr && mmr.wantsDabs) {
           const rows = (mmr.default17Rows.length > 0 && !mmr.matchedHoas.length) ? mmr.default17Rows : mmr.matchedRows;
           const filterDesc = mmr.filterLabels.length ? mmr.filterLabels.join(" | ") : "All Works (South Zone)";
@@ -14480,6 +14998,56 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const ds = getAiDataset();
         if (!ds.rows.length) return `Data is still syncing from the cloud snapshot. Please ask again in a few seconds.`;
 
+        if (mmr && mmr.customExtract) {
+       const useRows = (mmr.default17Rows.length > 0 && !mmr.matchedHoas.length) ? mmr.default17Rows : mmr.matchedRows;
+       const filterDesc = mmr.filterLabels.length ? mmr.filterLabels.join(" | ") : "All Works (South Zone)";
+       if (!useRows.length) {
+         return `<div><b>0 Matching Works</b></div><div style="font-size:0.74rem;color:#475569;margin-top:3px;">Applied Filters: ${esc(filterDesc)}</div>`;
+       }
+       const summary = buildAiCustomExtractTable(useRows, mmr.customExtract);
+       const title = `${summary.dim.short}_Wise_Summary — ${filterDesc}`;
+       const modalId = saveResultModalPack({
+         mode: "custom",
+         customPlan: mmr.customExtract,
+         title,
+         filterSummary: filterDesc,
+         allRows: mmr.matchedRows,
+         def17Rows: mmr.default17Rows,
+         mmrFilters: mmr
+       });
+       const packId = saveCustomSummaryExportPack({
+         summary,
+         title,
+         filterSummary: filterDesc,
+         workCount: useRows.length
+       });
+       const statBoxes = summary.metricDefs.slice(0, 2).map((m) => {
+         const val = summary.grandMetrics[m.id] || 0;
+         const disp = m.isAmt ? `₹${val.toLocaleString("en-IN", { maximumFractionDigits: 2 })} L` : val.toLocaleString("en-IN");
+         return `<div class="mi-ai-stat-box">${esc(m.id.replace(/_/g, " ").toUpperCase())}<b>${disp}</b></div>`;
+       }).join("");
+
+       return `
+         <div><b>${esc(summary.dim.short)}-Wise Exact Summary Ready</b></div>
+         <div style="font-size:0.74rem;color:#475569;margin-top:2px;">${esc(filterDesc)}</div>
+         <div class="mi-ai-stat-grid">
+           <div class="mi-ai-stat-box">Unique ${esc(summary.dim.short)}s<b>${summary.groupCount.toLocaleString("en-IN")}</b></div>
+           <div class="mi-ai-stat-box">Matching Works<b>${useRows.length.toLocaleString("en-IN")}</b></div>
+           ${statBoxes}
+         </div>
+         ${buildActionButtonsHtml({
+           resultModalId: modalId,
+           modalCount: summary.groupCount,
+           modalLabel: `View ${summary.dim.short}-Wise Table (${summary.groupCount}) →`,
+           mmrAbstractId: modalId,
+           packId,
+           packCount: summary.groupCount,
+           allowPdf: true,
+           pdfLabel: `Download PDF (${summary.groupCount} ${summary.dim.short}s)`,
+           xlsxLabel: `Download Excel (.xlsx)`
+         })}
+       `;
+     }
         if (mmr && mmr.wantsDabs) {
           const filterDesc = mmr.filterLabels.length ? mmr.filterLabels.join(" | ") : "All Works (South Zone)";
           if (!mmr.matchedRows.length) {
@@ -14657,6 +15225,40 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return btns.length ? `<div class="mi-ai-action-row">${btns.join("")}</div>` : "";
         }
 
+        // Case 1A: Custom Grouped Summary & Exact Data Extraction (AE-wise, AEE-wise, Taluk-wise, etc.)
+     if (mmr.customExtract) {
+       const primaryRows = (mmr.default17Rows.length > 0 && !mmr.matchedHoas.length) ? mmr.default17Rows : mmr.matchedRows;
+       if (!primaryRows.length) return "";
+       const filterDesc = mmr.filterLabels.length ? mmr.filterLabels.join(" | ") : "All Works (South Zone)";
+       const summary = buildAiCustomExtractTable(primaryRows, mmr.customExtract);
+       const title = `${summary.dim.short}_Wise_Summary — ${filterDesc}`;
+       const modalId = saveResultModalPack({
+         mode: "custom",
+         customPlan: mmr.customExtract,
+         title,
+         filterSummary: filterDesc,
+         allRows: mmr.matchedRows,
+         def17Rows: mmr.default17Rows,
+         mmrFilters: mmr
+       });
+       const packId = saveCustomSummaryExportPack({
+         summary,
+         title,
+         filterSummary: filterDesc,
+         workCount: primaryRows.length
+       });
+       return buildActionButtonsHtml({
+         resultModalId: modalId,
+         modalCount: summary.groupCount,
+         modalLabel: `View ${summary.dim.short}-Wise Table (${summary.groupCount}) →`,
+         mmrAbstractId: modalId,
+         packId,
+         packCount: summary.groupCount,
+         allowPdf: true,
+         pdfLabel: `Download Summary PDF`,
+         xlsxLabel: `Download Excel (.xlsx)`
+       });
+     }
         // Case 1B: DABS (Ask Division Wise vs Mathakshethra Wise first, then deliver selected format)
         if (mmr.wantsDabs) {
           if (!mmr.matchedRows.length) return "";
