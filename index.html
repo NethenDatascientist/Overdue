@@ -8949,8 +8949,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       agg.bal_to_complete += Number(r.bal_to_complete) || 0;
 
       const st = String(r.status_raw || "").toUpperCase().trim();
-      if (st !== "RRR" && agg.status[st] !== undefined) agg.status[st] += 1;
-      if (r.is_rrr) agg.status["RRR"] += 1;
+      if (agg.status[st] !== undefined) agg.status[st] += 1;
     }
 
     function buildAggRowObject(slNo, divLabel, hoaLabel, agg, grantInfo, rowType, constLabel = "") {
