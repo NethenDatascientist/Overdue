@@ -10485,14 +10485,33 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       let lastTime = 0;
       let isDragging = false;
 
+      function getScrollPos() {
+        const doc = document.documentElement;
+        const body = document.body;
+        return Math.max(
+          window.scrollY || 0,
+          window.pageYOffset || 0,
+          doc ? doc.scrollTop : 0,
+          body ? body.scrollTop : 0
+        );
+      }
+
       function refreshMetrics() {
         const doc = document.documentElement;
+        const body = document.body;
         cachedVh = window.innerHeight || doc.clientHeight || 800;
-        cachedMaxS = Math.max(0, doc.scrollHeight - doc.clientHeight);
+        const totalH = Math.max(
+          doc ? doc.scrollHeight : 0,
+          body ? body.scrollHeight : 0
+        );
+        cachedMaxS = Math.max(0, totalH - cachedVh);
       }
 
       function readPagePct() {
-        return cachedMaxS > 0 ? Math.min(100, Math.max(0, (window.scrollY / cachedMaxS) * 100)) : 0;
+        if (cachedMaxS <= 0) refreshMetrics();
+        return cachedMaxS > 0
+          ? Math.min(100, Math.max(0, (getScrollPos() / cachedMaxS) * 100))
+          : 0;
       }
 
       function paintHud(pct) {
@@ -10545,6 +10564,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       function kickHud() {
+        refreshMetrics();
         targetPct = readPagePct();
         if (!rafId) {
           lastTime = 0;
@@ -10553,10 +10573,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       function scrollFromPointer(clientY) {
+        refreshMetrics();
         const topPad = cachedVh * 0.05;
         const botPad = cachedVh * 0.07;
         const ratio = Math.min(1, Math.max(0, (clientY - topPad) / Math.max(1, cachedVh - topPad - botPad)));
-        window.scrollTo({ top: ratio * cachedMaxS, behavior: "auto" });
+        const targetY = ratio * cachedMaxS;
+        window.scrollTo({ top: targetY, behavior: "auto" });
+        if (document.body && document.body.scrollHeight > document.body.clientHeight && getScrollPos() === 0 && targetY > 0) {
+          document.body.scrollTop = targetY;
+        }
         targetPct = ratio * 100;
         displayPct = targetPct;
         paintHud(displayPct);
@@ -10591,16 +10616,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       dragZone.addEventListener("pointercancel", stopDrag);
 
       window.addEventListener("scroll", kickHud, { passive: true });
-      window.addEventListener("resize", () => {
-        refreshMetrics();
-        kickHud();
-      }, { passive: true });
+      document.addEventListener("scroll", kickHud, { passive: true });
+      document.body?.addEventListener("scroll", kickHud, { passive: true });
+      window.addEventListener("resize", kickHud, { passive: true });
 
       if (typeof ResizeObserver !== "undefined") {
-        new ResizeObserver(() => {
-          refreshMetrics();
-          kickHud();
-        }).observe(document.body);
+        const ro = new ResizeObserver(kickHud);
+        if (document.body) ro.observe(document.body);
+        ro.observe(document.documentElement);
       }
 
       refreshMetrics();
