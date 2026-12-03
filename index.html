@@ -11972,11 +11972,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     const SCP_TSP_STORAGE_KEY = "mi_scp_tsp_weekly_v1_local";
     let SCP_TSP_STATE = {
       loadedFromCloud: false,
-      loadingCloud: false,
+      cloudLoadPromise: null,
+      cloudFetchOk: false,
+      cloudBaselineExists: false,
       weekNo: 1,
       weekCommencing: "",
       baselineDate: "",
-      baseline: {},      // { safeKey: { scp: num, tsp: num } }
+      baseline: {},      // { safeKey: { scp: num, tsp: num } } — STRICTLY CONSTANT
       prevProgress: {},  // { safeKey: { scp: num, tsp: num } }
       remarks: {},       // { safeKey: "text" }
       renderedRows: [],
@@ -12051,46 +12053,55 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     }
 
     async function loadScpTspCloudState() {
-      if (SCP_TSP_STATE.loadedFromCloud || SCP_TSP_STATE.loadingCloud) return;
-      SCP_TSP_STATE.loadingCloud = true;
+      if (SCP_TSP_STATE.loadedFromCloud) return;
+      // Share one promise so concurrent renders WAIT instead of overwriting Firebase baseline
+      if (SCP_TSP_STATE.cloudLoadPromise) return SCP_TSP_STATE.cloudLoadPromise;
 
-      const local = loadScpTspLocalBackup();
-      if (local) {
-        SCP_TSP_STATE.weekNo = Number(local.weekNo) || 1;
-        SCP_TSP_STATE.weekCommencing = local.weekCommencing || getScpTspTodayIso();
-        SCP_TSP_STATE.baselineDate = local.baselineDate || "";
-        SCP_TSP_STATE.baseline = local.baseline || {};
-        SCP_TSP_STATE.prevProgress = local.prevProgress || {};
-        SCP_TSP_STATE.remarks = local.remarks || {};
-      } else {
-        SCP_TSP_STATE.weekCommencing = getScpTspTodayIso();
-      }
-
-      const fbUrl = typeof getFirebaseBaseUrl === "function" ? getFirebaseBaseUrl() : "";
-      if (fbUrl) {
-        try {
-          const resp = await fetchWithTimeout(`${fbUrl}/mi_scp_tsp_weekly_v1.json`, { cache: "no-store" }, 5000);
-          if (resp.ok) {
-            const cloud = await resp.json();
-            if (cloud && typeof cloud === "object") {
-              if (cloud.meta) {
-                SCP_TSP_STATE.weekNo = Number(cloud.meta.weekNo) || SCP_TSP_STATE.weekNo || 1;
-                SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
-                SCP_TSP_STATE.baselineDate = cloud.meta.baselineDate || SCP_TSP_STATE.baselineDate || "";
-              }
-              if (cloud.baseline && typeof cloud.baseline === "object") SCP_TSP_STATE.baseline = cloud.baseline;
-              if (cloud.prevProgress && typeof cloud.prevProgress === "object") SCP_TSP_STATE.prevProgress = cloud.prevProgress;
-              if (cloud.remarks && typeof cloud.remarks === "object") SCP_TSP_STATE.remarks = cloud.remarks;
-              saveScpTspLocalBackup();
-            }
-          }
-        } catch (e) {
-          console.warn("SCP/TSP cloud load fallback to local:", e);
+      SCP_TSP_STATE.cloudLoadPromise = (async () => {
+        const local = loadScpTspLocalBackup();
+        if (local) {
+          SCP_TSP_STATE.weekNo = Number(local.weekNo) || 1;
+          SCP_TSP_STATE.weekCommencing = local.weekCommencing || getScpTspTodayIso();
+          SCP_TSP_STATE.baselineDate = local.baselineDate || "";
+          SCP_TSP_STATE.baseline = local.baseline || {};
+          SCP_TSP_STATE.prevProgress = local.prevProgress || {};
+          SCP_TSP_STATE.remarks = local.remarks || {};
+        } else {
+          SCP_TSP_STATE.weekCommencing = getScpTspTodayIso();
         }
-      }
 
-      SCP_TSP_STATE.loadedFromCloud = true;
-      SCP_TSP_STATE.loadingCloud = false;
+        const fbUrl = typeof getFirebaseBaseUrl === "function" ? getFirebaseBaseUrl() : "";
+        if (fbUrl) {
+          try {
+            const resp = await fetchWithTimeout(`${fbUrl}/mi_scp_tsp_weekly_v1.json`, { cache: "no-store" }, 7000);
+            if (resp.ok) {
+              SCP_TSP_STATE.cloudFetchOk = true;
+              const cloud = await resp.json();
+              if (cloud && typeof cloud === "object") {
+                if (cloud.meta) {
+                  SCP_TSP_STATE.weekNo = Number(cloud.meta.weekNo) || SCP_TSP_STATE.weekNo || 1;
+                  SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+                  SCP_TSP_STATE.baselineDate = cloud.meta.baselineDate || SCP_TSP_STATE.baselineDate || "";
+                }
+                if (cloud.baseline && typeof cloud.baseline === "object" && Object.keys(cloud.baseline).length > 0) {
+                  SCP_TSP_STATE.baseline = cloud.baseline;
+                  SCP_TSP_STATE.cloudBaselineExists = true;
+                }
+                if (cloud.prevProgress && typeof cloud.prevProgress === "object") SCP_TSP_STATE.prevProgress = cloud.prevProgress;
+                if (cloud.remarks && typeof cloud.remarks === "object") SCP_TSP_STATE.remarks = cloud.remarks;
+                saveScpTspLocalBackup();
+              }
+            }
+          } catch (e) {
+            console.warn("SCP/TSP cloud load fallback to local (baseline protected):", e);
+          }
+        }
+
+        SCP_TSP_STATE.loadedFromCloud = true;
+        SCP_TSP_STATE.cloudLoadPromise = null;
+      })();
+
+      return SCP_TSP_STATE.cloudLoadPromise;
     }
 
     async function saveScpTspCloudPath(subPath, payload) {
@@ -12157,8 +12168,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     }
 
     async function ensureScpTspBaselineInitialized(forceRelock = false) {
-      const hasBaseline = SCP_TSP_STATE.baseline && Object.keys(SCP_TSP_STATE.baseline).length > 0;
-      if (hasBaseline && !forceRelock) return;
+      const hasLocalBaseline = SCP_TSP_STATE.baseline && Object.keys(SCP_TSP_STATE.baseline).length > 0;
+      if (!forceRelock) {
+        // NEVER overwrite an existing baseline, and NEVER write to cloud if cloud fetch failed
+        if (hasLocalBaseline || SCP_TSP_STATE.cloudBaselineExists || !SCP_TSP_STATE.cloudFetchOk) return;
+      }
 
       const allMaster = typeof collapsePackageRows === "function"
         ? collapsePackageRows(STATE.masterRows || [])
@@ -12177,6 +12191,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
 
       SCP_TSP_STATE.baseline = newBaseline;
+      SCP_TSP_STATE.cloudBaselineExists = true;
       SCP_TSP_STATE.baselineDate = STATE.todayStr || formatIsoToDDMMYYYY(getScpTspTodayIso());
       if (forceRelock) {
         SCP_TSP_STATE.weekNo = 1;
@@ -12196,9 +12211,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const wrap = document.getElementById("scp-tsp-table-wrap");
       if (!wrap) return;
 
-      if (!SCP_TSP_STATE.loadedFromCloud) {
-        await loadScpTspCloudState();
-      }
+      await loadScpTspCloudState();
       await ensureScpTspBaselineInitialized(false);
 
       const weekSel = document.getElementById("scp-tsp-week-no");
@@ -12232,7 +12245,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         prevScpTgt: 0, prevScpPrg: 0, prevTspTgt: 0, prevTspPrg: 0,
         wkScpTgt: 0, wkScpPrg: 0, wkTspTgt: 0, wkTspPrg: 0,
         cumScpTgt: 0, cumScpPrg: 0, cumTspTgt: 0, cumTspPrg: 0,
-        combTgt: 0, combPrg: 0
+        combTgt: 0, combPrg: 0,
+        curScpBal: 0, curTspBal: 0, prevRemScp: 0, prevRemTsp: 0
       };
 
       const computed = filteredGroups.map((g, idx) => {
@@ -12242,28 +12256,41 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const baseScp = r2(baseObj.scp);
         const baseTsp = r2(baseObj.tsp);
 
-        const wkScpTgt = r2(baseScp / 10);
-        const wkTspTgt = r2(baseTsp / 10);
+        // Base 1/10th weekly target
+        const baseWkScp = r2(baseScp / 10);
+        const baseWkTsp = r2(baseTsp / 10);
 
-        const prevScpTgt = r2(wkScpTgt * (weekIdx - 1));
-        const prevTspTgt = r2(wkTspTgt * (weekIdx - 1));
+        // Previous week cumulative target & progress
+        const prevScpTgt = r2(baseWkScp * (weekIdx - 1));
+        const prevTspTgt = r2(baseWkTsp * (weekIdx - 1));
         const prevScpPrg = r2(prevObj.scp);
         const prevTspPrg = r2(prevObj.tsp);
+        const prevRemScp = r2(baseScp - prevScpPrg);
+        const prevRemTsp = r2(baseTsp - prevTspPrg);
 
-        // Live progress achieved = Frozen Baseline - Current MMR Balance to Complete
-        const totalScpPrg = r2(baseScp - g.curScpBal);
-        const totalTspPrg = r2(baseTsp - g.curTspBal);
+        // Carry-forward shortfall from previous week(s): e.g. 70 base + (70 - 50) = 90
+        const scpShortfall = r2(Math.max(0, prevScpTgt - prevScpPrg));
+        const tspShortfall = r2(Math.max(0, prevTspTgt - prevTspPrg));
 
-        const wkScpPrg = r2(totalScpPrg - prevScpPrg);
-        const wkTspPrg = r2(totalTspPrg - prevTspPrg);
+        const wkScpTgt = r2(Math.min(Math.max(0, baseScp - prevScpPrg), baseWkScp + scpShortfall));
+        const wkTspTgt = r2(Math.min(Math.max(0, baseTsp - prevTspPrg), baseWkTsp + tspShortfall));
 
-        const cumScpTgt = r2(prevScpTgt + wkScpTgt);
-        const cumScpPrg = r2(prevScpPrg + wkScpPrg);
-        const cumTspTgt = r2(prevTspTgt + wkTspTgt);
-        const cumTspPrg = r2(prevTspPrg + wkTspPrg);
+        // Live progress achieved = Frozen Baseline - Current MMR Balance
+        const curScpBal = r2(g.curScpBal);
+        const curTspBal = r2(g.curTspBal);
+        const cumScpPrg = r2(baseScp - curScpBal);
+        const cumTspPrg = r2(baseTsp - curTspBal);
+
+        const wkScpPrg = r2(cumScpPrg - prevScpPrg);
+        const wkTspPrg = r2(cumTspPrg - prevTspPrg);
+
+        // Cumulative target up to this week (prevents double-counting carry-forward shortfall)
+        const cumScpTgt = weekIdx === 10 ? baseScp : r2(baseWkScp * weekIdx);
+        const cumTspTgt = weekIdx === 10 ? baseTsp : r2(baseWkTsp * weekIdx);
 
         const combTgt = r2(cumScpTgt + cumTspTgt);
         const combPrg = r2(cumScpPrg + cumTspPrg);
+        const combRemBal = r2(curScpBal + curTspBal);
         const combPct = combTgt > 0 ? r2((combPrg / combTgt) * 100) : 0;
 
         gt.baseScp += baseScp; gt.baseTsp += baseTsp;
@@ -12274,15 +12301,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         gt.cumScpTgt += cumScpTgt; gt.cumScpPrg += cumScpPrg;
         gt.cumTspTgt += cumTspTgt; gt.cumTspPrg += cumTspPrg;
         gt.combTgt += combTgt; gt.combPrg += combPrg;
+        gt.curScpBal += curScpBal; gt.curTspBal += curTspBal;
+        gt.prevRemScp += prevRemScp; gt.prevRemTsp += prevRemTsp;
 
         return {
           sl: idx + 1,
           safeKey: g.safeKey,
           div: g.div, sub: g.sub, ae: g.ae, aee: g.aee,
           baseScp, baseTsp,
-          prevScpTgt, prevScpPrg, prevTspTgt, prevTspPrg,
+          baseWkScp, baseWkTsp, scpShortfall, tspShortfall,
+          prevScpTgt, prevScpPrg, prevTspTgt, prevTspPrg, prevRemScp, prevRemTsp,
           wkScpTgt, wkScpPrg, wkTspTgt, wkTspPrg,
           cumScpTgt, cumScpPrg, cumTspTgt, cumTspPrg,
+          curScpBal, curTspBal, combRemBal,
           combTgt, combPrg, combPct,
           remark: SCP_TSP_STATE.remarks[g.safeKey] || ""
         };
@@ -12305,6 +12336,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const f2 = (n) => Number(n || 0).toFixed(2);
       const bDateLbl = SCP_TSP_STATE.baselineDate || STATE.todayStr || "Baseline";
 
+      const fmtPrgCell = (prg, remBal, showBal) => {
+        if (!showBal) return f2(prg);
+        return `<div>${f2(prg)}</div><div style="font-size:0.66rem;font-weight:700;color:#475569;white-space:nowrap;">(${f2(remBal)} bal.)</div>`;
+      };
+      const fmtWkTgtCell = (tgt, baseWk, shortfall) => {
+        if (shortfall > 0.004) {
+          return `<div><b>${f2(tgt)}</b></div><div style="font-size:0.65rem;font-weight:700;color:#B45309;white-space:nowrap;">(${f2(baseWk)}+${f2(shortfall)} c/f)</div>`;
+        }
+        return f2(tgt);
+      };
+
       const tbodyHtml = computed.map((r) => `
         <tr>
           <td class="st-sl">${r.sl}</td>
@@ -12316,19 +12358,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           <td class="st-base">${f2(r.baseScp)}</td>
           <td class="st-base">${f2(r.baseTsp)}</td>
           <td>${f2(r.prevScpTgt)}</td>
-          <td>${f2(r.prevScpPrg)}</td>
+          <td>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
           <td>${f2(r.prevTspTgt)}</td>
-          <td>${f2(r.prevTspPrg)}</td>
-          <td>${f2(r.wkScpTgt)}</td>
-          <td class="st-prg">${f2(r.wkScpPrg)}</td>
-          <td>${f2(r.wkTspTgt)}</td>
-          <td class="st-prg">${f2(r.wkTspPrg)}</td>
+          <td>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
+          <td>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
+          <td class="st-prg">${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
+          <td>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
+          <td class="st-prg">${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
           <td class="st-cum">${f2(r.cumScpTgt)}</td>
-          <td class="st-cum">${f2(r.cumScpPrg)}</td>
+          <td class="st-cum">${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
           <td class="st-cum">${f2(r.cumTspTgt)}</td>
-          <td class="st-cum">${f2(r.cumTspPrg)}</td>
+          <td class="st-cum">${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
           <td class="st-comb">${f2(r.combTgt)}</td>
-          <td class="st-comb">${f2(r.combPrg)}</td>
+          <td class="st-comb">${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
           <td class="st-pct">${r.combPct.toFixed(1)}%</td>
           <td class="st-remark-td">
             <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
@@ -12343,19 +12385,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           <td>${f2(gt.baseScp)}</td>
           <td>${f2(gt.baseTsp)}</td>
           <td>${f2(gt.prevScpTgt)}</td>
-          <td>${f2(gt.prevScpPrg)}</td>
+          <td>${fmtPrgCell(gt.prevScpPrg, gt.prevRemScp, gt.prevScpPrg !== 0)}</td>
           <td>${f2(gt.prevTspTgt)}</td>
-          <td>${f2(gt.prevTspPrg)}</td>
+          <td>${fmtPrgCell(gt.prevTspPrg, gt.prevRemTsp, gt.prevTspPrg !== 0)}</td>
           <td>${f2(gt.wkScpTgt)}</td>
-          <td>${f2(gt.wkScpPrg)}</td>
+          <td>${fmtPrgCell(gt.wkScpPrg, gt.curScpBal, gt.wkScpPrg !== 0)}</td>
           <td>${f2(gt.wkTspTgt)}</td>
-          <td>${f2(gt.wkTspPrg)}</td>
+          <td>${fmtPrgCell(gt.wkTspPrg, gt.curTspBal, gt.wkTspPrg !== 0)}</td>
           <td>${f2(gt.cumScpTgt)}</td>
-          <td>${f2(gt.cumScpPrg)}</td>
+          <td>${fmtPrgCell(gt.cumScpPrg, gt.curScpBal, gt.cumScpPrg !== 0)}</td>
           <td>${f2(gt.cumTspTgt)}</td>
-          <td>${f2(gt.cumTspPrg)}</td>
+          <td>${fmtPrgCell(gt.cumTspPrg, gt.curTspBal, gt.cumTspPrg !== 0)}</td>
           <td>${f2(gt.combTgt)}</td>
-          <td>${f2(gt.combPrg)}</td>
+          <td>${fmtPrgCell(gt.combPrg, gt.curScpBal + gt.curTspBal, gt.combPrg !== 0)}</td>
           <td>${gt.combPct.toFixed(1)}%</td>
           <td>-</td>
         </tr>
