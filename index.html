@@ -11975,15 +11975,25 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       cloudLoadPromise: null,
       cloudFetchOk: false,
       cloudBaselineExists: false,
-      weekNo: 1,
+      activeWeekNo: 1,   // Live tracking week (only advances via Close Week & Next)
+      weekNo: 1,         // Currently viewed week in dropdown (1..10)
       weekCommencing: "",
+      weekDates: {},     // { "1": "YYYY-MM-DD", "2": "YYYY-MM-DD", ... }
       baselineDate: "",
       baseline: {},      // { safeKey: { scp: num, tsp: num } } — STRICTLY CONSTANT
-      prevProgress: {},  // { safeKey: { scp: num, tsp: num } }
+      prevProgress: {},  // Fallback snapshot for activeWeekNo - 1
+      weekHistory: {},   // { "w1": { weekCommencing, closedAt, cumProgress: { ... } } }
       remarks: {},       // { safeKey: "text" }
       renderedRows: [],
       grandTotal: null
     };
+
+    function shiftIsoDays(isoStr, days) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return getScpTspTodayIso();
+      const dt = new Date(`${isoStr}T00:00:00Z`);
+      dt.setUTCDate(dt.getUTCDate() + days);
+      return dt.toISOString().slice(0, 10);
+    }
 
     function scpTspSafeKey(str) {
       let hash = 0;
@@ -12033,11 +12043,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     function saveScpTspLocalBackup() {
       try {
         localStorage.setItem(SCP_TSP_STORAGE_KEY, JSON.stringify({
+          activeWeekNo: SCP_TSP_STATE.activeWeekNo,
           weekNo: SCP_TSP_STATE.weekNo,
           weekCommencing: SCP_TSP_STATE.weekCommencing,
+          weekDates: SCP_TSP_STATE.weekDates,
           baselineDate: SCP_TSP_STATE.baselineDate,
           baseline: SCP_TSP_STATE.baseline,
           prevProgress: SCP_TSP_STATE.prevProgress,
+          weekHistory: SCP_TSP_STATE.weekHistory,
           remarks: SCP_TSP_STATE.remarks
         }));
       } catch (_) {}
@@ -12054,17 +12067,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
     async function loadScpTspCloudState() {
       if (SCP_TSP_STATE.loadedFromCloud) return;
-      // Share one promise so concurrent renders WAIT instead of overwriting Firebase baseline
       if (SCP_TSP_STATE.cloudLoadPromise) return SCP_TSP_STATE.cloudLoadPromise;
 
       SCP_TSP_STATE.cloudLoadPromise = (async () => {
         const local = loadScpTspLocalBackup();
         if (local) {
-          SCP_TSP_STATE.weekNo = Number(local.weekNo) || 1;
+          SCP_TSP_STATE.activeWeekNo = Number(local.activeWeekNo || local.weekNo) || 1;
+          SCP_TSP_STATE.weekNo = SCP_TSP_STATE.activeWeekNo;
           SCP_TSP_STATE.weekCommencing = local.weekCommencing || getScpTspTodayIso();
+          SCP_TSP_STATE.weekDates = local.weekDates || {};
           SCP_TSP_STATE.baselineDate = local.baselineDate || "";
           SCP_TSP_STATE.baseline = local.baseline || {};
           SCP_TSP_STATE.prevProgress = local.prevProgress || {};
+          SCP_TSP_STATE.weekHistory = local.weekHistory || {};
           SCP_TSP_STATE.remarks = local.remarks || {};
         } else {
           SCP_TSP_STATE.weekCommencing = getScpTspTodayIso();
@@ -12078,17 +12093,37 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               SCP_TSP_STATE.cloudFetchOk = true;
               const cloud = await resp.json();
               if (cloud && typeof cloud === "object") {
-                if (cloud.meta) {
-                  SCP_TSP_STATE.weekNo = Number(cloud.meta.weekNo) || SCP_TSP_STATE.weekNo || 1;
-                  SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
-                  SCP_TSP_STATE.baselineDate = cloud.meta.baselineDate || SCP_TSP_STATE.baselineDate || "";
-                }
                 if (cloud.baseline && typeof cloud.baseline === "object" && Object.keys(cloud.baseline).length > 0) {
                   SCP_TSP_STATE.baseline = cloud.baseline;
                   SCP_TSP_STATE.cloudBaselineExists = true;
                 }
                 if (cloud.prevProgress && typeof cloud.prevProgress === "object") SCP_TSP_STATE.prevProgress = cloud.prevProgress;
+                if (cloud.weekHistory && typeof cloud.weekHistory === "object") SCP_TSP_STATE.weekHistory = cloud.weekHistory;
                 if (cloud.remarks && typeof cloud.remarks === "object") SCP_TSP_STATE.remarks = cloud.remarks;
+
+                const hasPrevNonZero = Object.values(SCP_TSP_STATE.prevProgress || {}).some((p) => (Number(p?.scp) || 0) !== 0 || (Number(p?.tsp) || 0) !== 0);
+                if (cloud.meta) {
+                  let cloudActive = Number(cloud.meta.activeWeekNo || cloud.meta.weekNo) || 1;
+                  // Auto-recover if Week 1 was closed before weekHistory existed
+                  if (!cloud.meta.activeWeekNo && cloudActive === 1 && hasPrevNonZero) cloudActive = 2;
+                  SCP_TSP_STATE.activeWeekNo = Math.max(1, Math.min(10, cloudActive));
+                  SCP_TSP_STATE.weekNo = SCP_TSP_STATE.activeWeekNo;
+                  SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+                  SCP_TSP_STATE.weekDates = (cloud.meta.weekDates && typeof cloud.meta.weekDates === "object") ? cloud.meta.weekDates : {};
+                  SCP_TSP_STATE.baselineDate = cloud.meta.baselineDate || SCP_TSP_STATE.baselineDate || "";
+                }
+                if (!SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)]) {
+                  SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] = SCP_TSP_STATE.weekCommencing;
+                }
+                if (SCP_TSP_STATE.activeWeekNo > 1) {
+                  const prevKey = `w${SCP_TSP_STATE.activeWeekNo - 1}`;
+                  if (!SCP_TSP_STATE.weekHistory[prevKey] && hasPrevNonZero) {
+                    SCP_TSP_STATE.weekHistory[prevKey] = {
+                      weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo - 1)] || shiftIsoDays(SCP_TSP_STATE.weekCommencing, -7),
+                      cumProgress: SCP_TSP_STATE.prevProgress
+                    };
+                  }
+                }
                 saveScpTspLocalBackup();
               }
             }
@@ -12178,7 +12213,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     async function ensureScpTspBaselineInitialized(forceRelock = false) {
       const hasLocalBaseline = SCP_TSP_STATE.baseline && Object.keys(SCP_TSP_STATE.baseline).length > 0;
       if (!forceRelock) {
-        // NEVER overwrite an existing baseline, and NEVER write to cloud if cloud fetch failed
         if (hasLocalBaseline || SCP_TSP_STATE.cloudBaselineExists || !SCP_TSP_STATE.cloudFetchOk) return;
       }
 
@@ -12202,15 +12236,23 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       SCP_TSP_STATE.cloudBaselineExists = true;
       SCP_TSP_STATE.baselineDate = STATE.todayStr || formatIsoToDDMMYYYY(getScpTspTodayIso());
       if (forceRelock) {
+        const todayIso = getScpTspTodayIso();
+        SCP_TSP_STATE.activeWeekNo = 1;
         SCP_TSP_STATE.weekNo = 1;
+        SCP_TSP_STATE.weekCommencing = todayIso;
+        SCP_TSP_STATE.weekDates = { "1": todayIso };
         SCP_TSP_STATE.prevProgress = newPrev;
+        SCP_TSP_STATE.weekHistory = {};
       }
 
       await saveScpTspCloudPath("baseline", SCP_TSP_STATE.baseline);
       await saveScpTspCloudPath("prevProgress", SCP_TSP_STATE.prevProgress);
+      await saveScpTspCloudPath("weekHistory", SCP_TSP_STATE.weekHistory);
       await saveScpTspCloudPath("meta", {
-        weekNo: SCP_TSP_STATE.weekNo,
-        weekCommencing: SCP_TSP_STATE.weekCommencing || getScpTspTodayIso(),
+        activeWeekNo: SCP_TSP_STATE.activeWeekNo,
+        weekNo: SCP_TSP_STATE.activeWeekNo,
+        weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso(),
+        weekDates: SCP_TSP_STATE.weekDates,
         baselineDate: SCP_TSP_STATE.baselineDate
       });
     }
@@ -12222,13 +12264,29 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       await loadScpTspCloudState();
       await ensureScpTspBaselineInitialized(false);
 
+      const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
+      const activeIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.activeWeekNo) || 1));
+      const closedSnap = SCP_TSP_STATE.weekHistory?.[`w${weekIdx}`] || null;
+      const isViewingClosedWeek = Boolean(weekIdx < activeIdx && closedSnap && closedSnap.cumProgress);
+
+      const activeDate = SCP_TSP_STATE.weekDates?.[String(activeIdx)] || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+      const displayWeekDate = isViewingClosedWeek
+        ? (closedSnap.weekCommencing || SCP_TSP_STATE.weekDates?.[String(weekIdx)] || shiftIsoDays(activeDate, (weekIdx - activeIdx) * 7))
+        : (SCP_TSP_STATE.weekDates?.[String(weekIdx)] || shiftIsoDays(activeDate, (weekIdx - activeIdx) * 7));
+      SCP_TSP_STATE.weekCommencing = displayWeekDate;
+
       const weekSel = document.getElementById("scp-tsp-week-no");
       const dateInp = document.getElementById("scp-tsp-week-date");
-      if (weekSel && Number(weekSel.value) !== SCP_TSP_STATE.weekNo) {
-        weekSel.value = String(SCP_TSP_STATE.weekNo);
+      const rollBtn = document.getElementById("scp-tsp-rollover-btn");
+      if (weekSel && Number(weekSel.value) !== weekIdx) weekSel.value = String(weekIdx);
+      if (dateInp) {
+        dateInp.value = displayWeekDate;
+        dateInp.disabled = isViewingClosedWeek;
       }
-      if (dateInp && dateInp.value !== SCP_TSP_STATE.weekCommencing) {
-        dateInp.value = SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+      if (rollBtn) {
+        rollBtn.textContent = weekIdx !== activeIdx
+          ? `Go to Live Week ${activeIdx} →`
+          : `Close Week ${activeIdx} & Next →`;
       }
 
       const scopeRows = typeof getFilteredScopeRows === "function" ? getFilteredScopeRows() : (STATE.masterRows || []);
@@ -12246,7 +12304,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         : groups;
 
       const r2 = (n) => Number((Number(n) || 0).toFixed(2));
-      const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
+      const prevWeekSnapMap = weekIdx === 1
+        ? null
+        : (SCP_TSP_STATE.weekHistory?.[`w${weekIdx - 1}`]?.cumProgress || (weekIdx === activeIdx ? SCP_TSP_STATE.prevProgress : null));
 
       const gt = {
         baseScp: 0, baseTsp: 0,
@@ -12259,40 +12319,47 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
       const computed = filteredGroups.map((g, idx) => {
         const baseObj = SCP_TSP_STATE.baseline[g.safeKey] || { scp: g.curScpBal, tsp: g.curTspBal };
-        const prevObj = SCP_TSP_STATE.prevProgress[g.safeKey] || { scp: 0, tsp: 0 };
+        // STRICT RULE: Week 1 NEVER has a previous week (always 0.00)
+        const prevObj = weekIdx === 1
+          ? { scp: 0, tsp: 0 }
+          : (prevWeekSnapMap?.[g.safeKey] || { scp: 0, tsp: 0 });
 
         const baseScp = r2(baseObj.scp);
         const baseTsp = r2(baseObj.tsp);
-
-        // Base 1/10th weekly target
         const baseWkScp = r2(baseScp / 10);
         const baseWkTsp = r2(baseTsp / 10);
 
-        // Previous week cumulative target & progress
-        const prevScpTgt = r2(baseWkScp * (weekIdx - 1));
-        const prevTspTgt = r2(baseWkTsp * (weekIdx - 1));
-        const prevScpPrg = r2(prevObj.scp);
-        const prevTspPrg = r2(prevObj.tsp);
+        const prevScpTgt = weekIdx === 1 ? 0 : r2(baseWkScp * (weekIdx - 1));
+        const prevTspTgt = weekIdx === 1 ? 0 : r2(baseWkTsp * (weekIdx - 1));
+        const prevScpPrg = weekIdx === 1 ? 0 : r2(prevObj.scp);
+        const prevTspPrg = weekIdx === 1 ? 0 : r2(prevObj.tsp);
         const prevRemScp = r2(baseScp - prevScpPrg);
         const prevRemTsp = r2(baseTsp - prevTspPrg);
 
-        // Carry-forward shortfall from previous week(s): e.g. 70 base + (70 - 50) = 90
         const scpShortfall = r2(Math.max(0, prevScpTgt - prevScpPrg));
         const tspShortfall = r2(Math.max(0, prevTspTgt - prevTspPrg));
 
         const wkScpTgt = r2(Math.min(Math.max(0, baseScp - prevScpPrg), baseWkScp + scpShortfall));
         const wkTspTgt = r2(Math.min(Math.max(0, baseTsp - prevTspPrg), baseWkTsp + tspShortfall));
 
-        // Live progress achieved = Frozen Baseline - Current MMR Balance
-        const curScpBal = r2(g.curScpBal);
-        const curTspBal = r2(g.curTspBal);
-        const cumScpPrg = r2(baseScp - curScpBal);
-        const cumTspPrg = r2(baseTsp - curTspBal);
+        // Closed past week -> frozen end-of-week snapshot; active week -> live MMR balance
+        let cumScpPrg, cumTspPrg, curScpBal, curTspBal;
+        if (isViewingClosedWeek) {
+          const snapObj = closedSnap.cumProgress[g.safeKey] || { scp: 0, tsp: 0 };
+          cumScpPrg = r2(snapObj.scp);
+          cumTspPrg = r2(snapObj.tsp);
+          curScpBal = r2(baseScp - cumScpPrg);
+          curTspBal = r2(baseTsp - cumTspPrg);
+        } else {
+          curScpBal = r2(g.curScpBal);
+          curTspBal = r2(g.curTspBal);
+          cumScpPrg = r2(baseScp - curScpBal);
+          cumTspPrg = r2(baseTsp - curTspBal);
+        }
 
         const wkScpPrg = r2(cumScpPrg - prevScpPrg);
         const wkTspPrg = r2(cumTspPrg - prevTspPrg);
 
-        // Cumulative target up to this week (prevents double-counting carry-forward shortfall)
         const cumScpTgt = weekIdx === 10 ? baseScp : r2(baseWkScp * weekIdx);
         const cumTspTgt = weekIdx === 10 ? baseTsp : r2(baseWkTsp * weekIdx);
 
@@ -12313,16 +12380,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         gt.prevRemScp += prevRemScp; gt.prevRemTsp += prevRemTsp;
 
         return {
-          sl: idx + 1,
-          safeKey: g.safeKey,
+          sl: idx + 1, safeKey: g.safeKey,
           div: g.div, sub: g.sub, ae: g.ae, aee: g.aee,
-          baseScp, baseTsp,
-          baseWkScp, baseWkTsp, scpShortfall, tspShortfall,
+          baseScp, baseTsp, baseWkScp, baseWkTsp, scpShortfall, tspShortfall,
           prevScpTgt, prevScpPrg, prevTspTgt, prevTspPrg, prevRemScp, prevRemTsp,
           wkScpTgt, wkScpPrg, wkTspTgt, wkTspPrg,
           cumScpTgt, cumScpPrg, cumTspTgt, cumTspPrg,
-          curScpBal, curTspBal, combRemBal,
-          combTgt, combPrg, combPct,
+          curScpBal, curTspBal, combRemBal, combTgt, combPrg, combPct,
           remark: SCP_TSP_STATE.remarks[g.safeKey] || ""
         };
       });
@@ -12333,7 +12397,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
       const metaEl = document.getElementById("scp-tsp-meta-info");
       if (metaEl) {
-        metaEl.innerHTML = `<b>Officers Shown:</b> ${computed.length} &nbsp;|&nbsp; <b>Locked Baseline Date:</b> ${escapeHtml(SCP_TSP_STATE.baselineDate || "-")} &nbsp;|&nbsp; <b>Combined Target:</b> ₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L &nbsp;|&nbsp; <b>Combined Progress:</b> ₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)`;
+        const modeBadge = isViewingClosedWeek
+          ? `<span style="background:#FEF3C7;color:#92400E;padding:2px 7px;border-radius:999px;margin-right:6px;">Viewing Closed Week ${weekIdx} Snapshot (Live: Week ${activeIdx})</span>`
+          : (weekIdx > activeIdx
+            ? `<span style="background:#DBEAFE;color:#1E40AF;padding:2px 7px;border-radius:999px;margin-right:6px;">Previewing Week ${weekIdx} (Live: Week ${activeIdx})</span>`
+            : "");
+        metaEl.innerHTML = `${modeBadge}<b>Officers Shown:</b> ${computed.length} &nbsp;|&nbsp; <b>Locked Baseline Date:</b> ${escapeHtml(SCP_TSP_STATE.baselineDate || "-")} &nbsp;|&nbsp; <b>Combined Target:</b> ₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L &nbsp;|&nbsp; <b>Combined Progress:</b> ₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)`;
       }
 
       if (!computed.length) {
@@ -12426,37 +12495,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
                 <th rowspan="3" style="min-width:190px;">Remarks</th>
               </tr>
               <tr class="st-hdr-mid">
-                <th colspan="2">SCP</th>
-                <th colspan="2">TSP</th>
-                <th colspan="2">SCP</th>
-                <th colspan="2">TSP</th>
-                <th colspan="2">SCP</th>
-                <th colspan="2">TSP</th>
+                <th colspan="2">SCP</th><th colspan="2">TSP</th>
+                <th colspan="2">SCP</th><th colspan="2">TSP</th>
+                <th colspan="2">SCP</th><th colspan="2">TSP</th>
               </tr>
               <tr class="st-hdr-sub">
-                <th>SCP</th>
-                <th>TSP</th>
-                <th>Target</th>
-                <th>Progress</th>
-                <th>Target</th>
-                <th>Progress</th>
-                <th>Target</th>
-                <th>Progress</th>
-                <th>Target</th>
-                <th>Progress</th>
-                <th>Target</th>
-                <th>Progress</th>
-                <th>Target</th>
-                <th>Progress</th>
-                <th>Target</th>
-                <th>Progress</th>
-                <th>%</th>
+                <th>SCP</th><th>TSP</th>
+                <th>Target</th><th>Progress</th><th>Target</th><th>Progress</th>
+                <th>Target</th><th>Progress</th><th>Target</th><th>Progress</th>
+                <th>Target</th><th>Progress</th><th>Target</th><th>Progress</th>
+                <th>Target</th><th>Progress</th><th>%</th>
               </tr>
             </thead>
-            <tbody>
-              ${tbodyHtml}
-              ${totRowHtml}
-            </tbody>
+            <tbody>${tbodyHtml}${totRowHtml}</tbody>
           </table>
         </div>
       `;
@@ -12749,56 +12800,72 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
 
       document.getElementById("scp-tsp-week-date")?.addEventListener("change", (e) => {
+        const wk = String(SCP_TSP_STATE.weekNo || 1);
         SCP_TSP_STATE.weekCommencing = e.target.value;
+        SCP_TSP_STATE.weekDates[wk] = e.target.value;
         saveScpTspCloudPath("meta", {
-          weekNo: SCP_TSP_STATE.weekNo,
-          weekCommencing: SCP_TSP_STATE.weekCommencing,
+          activeWeekNo: SCP_TSP_STATE.activeWeekNo,
+          weekNo: SCP_TSP_STATE.activeWeekNo,
+          weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing,
+          weekDates: SCP_TSP_STATE.weekDates,
           baselineDate: SCP_TSP_STATE.baselineDate
         });
       });
 
+      // Dropdown switches VIEW only (inspect past weeks without changing activeWeekNo in Firebase)
       document.getElementById("scp-tsp-week-no")?.addEventListener("change", (e) => {
         SCP_TSP_STATE.weekNo = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
-        saveScpTspCloudPath("meta", {
-          weekNo: SCP_TSP_STATE.weekNo,
-          weekCommencing: SCP_TSP_STATE.weekCommencing,
-          baselineDate: SCP_TSP_STATE.baselineDate
-        });
         renderScpTspWeeklySection();
       });
 
       document.getElementById("scp-tsp-rollover-btn")?.addEventListener("click", async () => {
-        if (SCP_TSP_STATE.weekNo >= 10) {
+        if (SCP_TSP_STATE.weekNo !== SCP_TSP_STATE.activeWeekNo) {
+          SCP_TSP_STATE.weekNo = SCP_TSP_STATE.activeWeekNo;
+          renderScpTspWeeklySection();
+          return;
+        }
+        if (SCP_TSP_STATE.activeWeekNo >= 10) {
           alert("Already at Week 10 of 10.");
           return;
         }
-        if (!confirm(`Close Week ${SCP_TSP_STATE.weekNo} and carry current cumulative progress into Week ${SCP_TSP_STATE.weekNo + 1}?`)) return;
+        const curWk = SCP_TSP_STATE.activeWeekNo;
+        if (!confirm(`Close Week ${curWk} and carry current cumulative progress into Week ${curWk + 1}?`)) return;
 
         const allMaster = typeof collapsePackageRows === "function"
           ? collapsePackageRows(STATE.masterRows || [])
           : (STATE.masterRows || []);
         const allGroups = aggregateCurrentScpTspGroups(allMaster);
-        const nextPrev = { ...(SCP_TSP_STATE.prevProgress || {}) };
+        const snapCum = {};
         allGroups.forEach((g) => {
           const b = SCP_TSP_STATE.baseline[g.safeKey] || { scp: g.curScpBal, tsp: g.curTspBal };
-          nextPrev[g.safeKey] = {
+          snapCum[g.safeKey] = {
             scp: Number((b.scp - g.curScpBal).toFixed(2)),
             tsp: Number((b.tsp - g.curTspBal).toFixed(2))
           };
         });
 
-        SCP_TSP_STATE.prevProgress = nextPrev;
-        SCP_TSP_STATE.weekNo += 1;
-        if (SCP_TSP_STATE.weekCommencing && /^\d{4}-\d{2}-\d{2}$/.test(SCP_TSP_STATE.weekCommencing)) {
-          const dt = new Date(`${SCP_TSP_STATE.weekCommencing}T00:00:00Z`);
-          dt.setUTCDate(dt.getUTCDate() + 7);
-          SCP_TSP_STATE.weekCommencing = dt.toISOString().slice(0, 10);
-        }
+        const curDate = SCP_TSP_STATE.weekDates[String(curWk)] || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+        const nextDate = shiftIsoDays(curDate, 7);
 
+        SCP_TSP_STATE.weekHistory[`w${curWk}`] = {
+          weekCommencing: curDate,
+          closedAt: new Date().toISOString(),
+          cumProgress: snapCum
+        };
+        SCP_TSP_STATE.prevProgress = snapCum;
+        SCP_TSP_STATE.weekDates[String(curWk)] = curDate;
+        SCP_TSP_STATE.activeWeekNo = curWk + 1;
+        SCP_TSP_STATE.weekNo = SCP_TSP_STATE.activeWeekNo;
+        SCP_TSP_STATE.weekCommencing = nextDate;
+        SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] = nextDate;
+
+        await saveScpTspCloudPath(`weekHistory/w${curWk}`, SCP_TSP_STATE.weekHistory[`w${curWk}`]);
         await saveScpTspCloudPath("prevProgress", SCP_TSP_STATE.prevProgress);
         await saveScpTspCloudPath("meta", {
-          weekNo: SCP_TSP_STATE.weekNo,
-          weekCommencing: SCP_TSP_STATE.weekCommencing,
+          activeWeekNo: SCP_TSP_STATE.activeWeekNo,
+          weekNo: SCP_TSP_STATE.activeWeekNo,
+          weekCommencing: nextDate,
+          weekDates: SCP_TSP_STATE.weekDates,
           baselineDate: SCP_TSP_STATE.baselineDate
         });
         renderScpTspWeeklySection();
