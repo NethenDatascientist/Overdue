@@ -2215,6 +2215,103 @@
     #ai-results-modal .aw-hidden-bar {
       margin-top: 8px;
     }
+    /* AI Popup Live Filter Bar & Column Re-ordering Controls */
+    .arm-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      background: #F1F5F9;
+      border-bottom: 1px solid #CBD5E1;
+    }
+    .arm-filter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #1E3A8A;
+    }
+    .arm-filter-select {
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid #94A3B8;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      max-width: 195px;
+      cursor: pointer;
+    }
+    .arm-filter-reset {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid #94A3B8;
+      background: #FFFFFF;
+      color: #334155;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .arm-filter-reset:hover {
+      background: #DBEAFE;
+      border-color: #2563EB;
+      color: #1E3A8A;
+    }
+    .arm-col-tools {
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      right: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      pointer-events: none;
+    }
+    .arm-col-move-wrap {
+      display: inline-flex;
+      gap: 2px;
+      pointer-events: auto;
+    }
+    .arm-col-btn {
+      width: 15px;
+      height: 15px;
+      padding: 0;
+      border: 1px solid #94A3B8;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #334155;
+      font-size: 0.56rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+    }
+    .arm-col-btn:hover {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #FFFFFF;
+    }
+    .arm-col-btn.hide-btn:hover {
+      background: #DC2626;
+      border-color: #991B1B;
+      color: #FFFFFF;
+    }
+    #ai-results-modal th[draggable="true"] {
+      cursor: grab;
+      padding-top: 22px !important;
+    }
+    #ai-results-modal th.arm-drag-over {
+      background: #BFDBFE !important;
+      outline: 2px dashed #1D4ED8;
+      outline-offset: -2px;
+    }
   /* =========================================================================
        PACKAGE GROUPING STYLING (SINGLE SL. NO. + COMBINED WORK CARD)
        ========================================================================= */
@@ -12791,14 +12888,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      const hideInfo = extractHideColumnsFromQuery(qRaw, wantsDabs, dabsGroupBy);
    const qClean = hideInfo.cleanedQuery || qRaw;
    const customExtract = parseAiCustomExtractPlan(qRaw, wantsDabs, /\bcabs\b/i.test(qRaw));
- const qForClauses = qClean
-     .replace(/"[^"]*"|'[^']*'/g, " ")
-     .replace(/\(\s*with\b[^)]*\)/gi, " ")
-     .replace(/\b(a\.?e\.?e?\.?|division|sub[-\s]?division|district|taluk|math?a\s*ksheth?ra|constituenc\w*|h\.?o\.?a\.?|contractor|status|e\.?e\.?|t\.?a\.?|a\.?s\.?)\s*[-]?\s*wise\b/gi, " ")
-     .replace(/\bby\s+(division|math?a\s*ksheth?ra|constituenc\w*)\b/gi, " ")
-     .replace(/ಮತಕ್ಷೇತ್ರವಾರು|ವಿಭಾಗವಾರು/g, " ");
-     const qSplitReady = qForClauses.replace(/\.\s+(?=(?:ae|aee|ee|ta|as|hoa|division|sub[-\s]?division|district|taluk|constituency|math?a\s*ksheth?ra|moola|status|govt|work\s*order|s\/f)\b)/gi, ", ");
-     const clauses = qSplitReady.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    const qForClauses = qClean
+        .replace(/"[^"]*"/g, " ")
+        .replace(/([a-zA-Z0-9])['’]s\b/g, "$1")
+        .replace(/['’]/g, " ")
+        .replace(/\(\s*with\b[^)]*\)/gi, " ")
+        .replace(/\b(?:ka+magari\w*|mukth?aya\w*|poorna\w*|golis\w*|bekag\w*|baa?ki|mott?h?a|sorting|sorted)\b/gi, " ")
+        .replace(/\b(a\.?e\.?e?\.?|division|sub[-\s]?division|district|taluk|math?a\s*ksheth?ra|constituenc\w*|h\.?o\.?a\.?|contractor|status|e\.?e\.?|t\.?a\.?|a\.?s\.?)\s*[-]?\s*wise\b/gi, " ")
+        .replace(/\bby\s+(division|math?a\s*ksheth?ra|constituenc\w*)\b/gi, " ")
+        .replace(/ಮತಕ್ಷೇತ್ರವಾರು|ವಿಭಾಗವಾರು/g, " ");
+      const qSplitReady = qForClauses.replace(/\.\s+(?=(?:filter|only|exclude|excluding|except|without|where|for|in|from|ae|aee|ee|ta|as|hoa|h\.?o\.?a|scp|tsp|nabard|division|sub[-\s]?division|district|taluk|constituency|math?a\s*ksheth?ra|moola|status|govt|work\s*order|s\/f|overdue|chronic|spillover|fresh)\b)/gi, ", ");
+      const clauses = qSplitReady.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
      const DOUBLE_NEG_INCLUDE_RE = /\b(exclude|excluding|excluded|remove|leave\s+out|omit)\b.*\b(except|other\s+than|apart\s+from|but)\b/i;
      const EXCLUDE_OTHERS_RE = /\(?\s*\b(?:exclude|excluding|excluded|remove|leave\s+out|omit|not)\s+(?:all\s+)?(?:the\s+)?(?:other|others|rest)\b[^,;\n)]*\)?/gi;
         const EXCL_RE = /\b(exclude|excluding|excluded|except|without|other\s+than|not\s+in|not|apart\s+from|leave\s+out)\b|ಬಿಟ್ಟು|ಹೊರತುಪಡಿಸಿ/i;
@@ -13282,85 +13382,119 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           ["go_fy",        "(?:g\\.?o\\.?\\s*fy|approved\\s*year|sanction\\s*year|financial\\s*year)"]
         ];
 
-        // 1. Detect Primary Group-By Dimension ("AE wise", "by Taluk", "each AEE", "ವಿಭಾಗವಾರು")
+        // Exclude explicit filter clauses ("Filter by SCP HOA's only") when detecting display columns
+        const qColsOnly = q.replace(/\bfilter(?:ed)?\s+(?:by|for|on)\b[^,;\n.]*/gi, " ");
+
+        // 1. Detect Primary Group-By Dimension ("AE wise", "by Taluk", "ವಿಭಾಗವಾರು")
         let groupBy = "";
+        let groupPos = 99999;
         for (const [key, pat] of dimPatterns) {
           const wiseRe = new RegExp(`(?:\\b${pat}\\s*[-]?\\s*wise\\b|\\b(?:by|per|each|every)\\s+${pat}\\b|${pat}\\s*ವಾರು)`, "i");
-          if (wiseRe.test(q)) {
+          const m = wiseRe.exec(qColsOnly);
+          if (m && m.index < groupPos) {
             groupBy = key;
-            break;
+            groupPos = m.index;
           }
         }
         if (!groupBy) return null;
 
-        // Avoid hijacking simple single-winner Q&A like "Which AE has highest overdue?"
         const wantsExportOrList = /\b(excel|xlsx|sheet|table|csv|pdf|report|extract|download|give\s+me|all|summary|wise|total|sum)\b/i.test(q);
         if (/^\s*which\b/i.test(q) && !wantsExportOrList) return null;
 
-        // 2. Detect Companion Columns & Secondary "-wise" Grouping (e.g. "(with his AEE name)", "with division column", "keep it division wise")
+        // 2. Detect Companion Columns & Secondary "-wise" Sorting
         const companions = [];
-        const compSnippets = [];
+        const colPositions = new Map();
+        colPositions.set("__grp", groupPos);
         let secondarySortDim = "";
 
-        const parenRe = /\(([^)]+)\)/g;
-        let pm;
-        while ((pm = parenRe.exec(q)) !== null) compSnippets.push(pm[1]);
+        const addComp = (key, pos) => {
+          if (key === groupBy) return;
+          if (!companions.includes(key)) companions.push(key);
+          const prev = colPositions.get(`comp_${key}`);
+          if (prev === undefined || pos < prev) colPositions.set(`comp_${key}`, pos);
+        };
 
-        const withRe = /\b(?:with|along\s+with|including|also\s+show|add|plus)\s+([^,;.\n]+)/gi;
-        let wm;
-        while ((wm = withRe.exec(q)) !== null) compSnippets.push(wm[1]);
-
-        // Also catch explicit "<dimension> column" mentions anywhere in the prompt
-        const colRe = /\b([a-z.\s-]{2,28})\s+columns?\b/gi;
-        let cm;
-        while ((cm = colRe.exec(q)) !== null) compSnippets.push(cm[1]);
-
-        // Check for a secondary "-wise" dimension (e.g. "AE wise ... keep it division wise")
+        // Secondary "-wise" or "sort by <dim>" (e.g. "by division wise sorting")
         for (const [key, pat] of dimPatterns) {
           if (key === groupBy) continue;
-          const secWiseRe = new RegExp(`(?:\\b${pat}\\s*[-]?\\s*wise\\b|\\bby\\s+${pat}\\b|${pat}\\s*ವಾರು)`, "i");
-          if (secWiseRe.test(q)) {
-            if (!companions.includes(key)) companions.push(key);
+          const secRe = new RegExp(`(?:\\b${pat}\\s*[-]?\\s*wise\\b|\\b(?:sort(?:ed)?|group(?:ed)?|order(?:ed)?)\\s+by\\s+${pat}\\b|${pat}\\s*ವಾರು)`, "i");
+          const sm = secRe.exec(qColsOnly);
+          if (sm) {
+            addComp(key, sm.index);
             if (!secondarySortDim) secondarySortDim = key;
           }
         }
 
-        const compText = compSnippets.join(" | ");
-        if (compText) {
+        // Explicit "<dim> name(s)" or "<dim> column(s)" anywhere in prompt (e.g. ", AEE names,")
+        for (const [key, pat] of dimPatterns) {
+          if (key === groupBy) continue;
+          const explicitRe = new RegExp(`\\b${pat}\\s+(?:names?|columns?|cols?)\\b`, "i");
+          const em = explicitRe.exec(qColsOnly);
+          if (em) addComp(key, em.index);
+        }
+
+        // "(with ...)" or "with / along with / add ..." snippets
+        const compSnippets = [];
+        const parenRe = /\(([^)]+)\)/g;
+        let pm;
+        while ((pm = parenRe.exec(qColsOnly)) !== null) compSnippets.push({ txt: pm[1], offset: pm.index });
+        const withRe = /\b(?:with|along\s+with|including|also\s+show|add|plus)\s+([^,;.\n]+)/gi;
+        let wm;
+        while ((wm = withRe.exec(qColsOnly)) !== null) compSnippets.push({ txt: wm[1], offset: wm.index });
+
+        compSnippets.forEach(({ txt, offset }) => {
           for (const [key, pat] of dimPatterns) {
             if (key === groupBy) continue;
-            if (new RegExp(`\\b${pat}(?:\\s+(?:names?|columns?|cols?))?\\b`, "i").test(compText)) {
-              if (!companions.includes(key)) companions.push(key);
+            const m = new RegExp(`\\b${pat}(?:\\s+(?:names?|columns?|cols?))?\\b`, "i").exec(txt);
+            if (m) addComp(key, offset + m.index);
+          }
+        });
+
+        // 3. Detect Requested Metrics (and remember their position in prompt)
+        const metrics = [];
+        AI_EXTRACT_METRICS.forEach((m) => {
+          const hit = m.rx.exec(qColsOnly);
+          if (hit) {
+            metrics.push(m.id);
+            colPositions.set(`m_${m.id}`, hit.index);
+          }
+        });
+        if (!metrics.length) {
+          ["total_works", "overdue_works", "ets_works", "est_cost", "total_exp", "bal_to_complete"].forEach((id, idx) => {
+            metrics.push(id);
+            colPositions.set(`m_${id}`, 50000 + idx);
+          });
+        }
+
+        // Build default column order following the prompt's own order (with "keep <dim> first" support)
+        const orderedKeys = ["__grp", ...companions.map((k) => `comp_${k}`), ...metrics.map((id) => `m_${id}`)];
+        orderedKeys.sort((a, b) => (colPositions.get(a) ?? 99999) - (colPositions.get(b) ?? 99999));
+
+        for (const [key, pat] of dimPatterns) {
+          if (new RegExp(`\\b(?:keep\\s+|put\\s+)?${pat}(?:\\s+(?:name|column|col|wise))?\\s+(?:first|at\\s+(?:the\\s+)?(?:start|beginning))\\b`, "i").test(qColsOnly)) {
+            const targetKey = key === groupBy ? "__grp" : `comp_${key}`;
+            const idx = orderedKeys.indexOf(targetKey);
+            if (idx > 0) {
+              orderedKeys.splice(idx, 1);
+              orderedKeys.unshift(targetKey);
             }
           }
         }
-        // 3. Detect Requested Metrics (Counts & Financial Totals)
-        const metrics = [];
-        AI_EXTRACT_METRICS.forEach((m) => {
-          if (m.rx.test(q)) metrics.push(m.id);
-        });
-
-        // If user asked for a grouped summary/excel with no specific metric named, give a crisp default bundle
-        if (!metrics.length) {
-          metrics.push("total_works", "overdue_works", "ets_works", "est_cost", "total_exp", "bal_to_complete");
-        }
-
-        const hasExplicitTotalWorks = metrics.includes("total_works");
-        const hasAmountMetric = metrics.some((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)?.isAmt);
 
         return {
           groupBy,
           companions,
           secondarySortDim,
           metrics,
-          hasExplicitTotalWorks,
-          hasAmountMetric,
+          defaultColOrder: ["__sl", ...orderedKeys],
+          hasExplicitTotalWorks: metrics.includes("total_works"),
+          hasAmountMetric: metrics.some((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)?.isAmt),
           wantsExcel: /\b(excel|xlsx|spreadsheet|sheet)\b/i.test(q),
           wantsPdf: /\bpdf\b/i.test(q)
         };
       }
 
-      function buildAiCustomExtractTable(works, plan) {
+      function buildAiCustomExtractTable(works, plan, customColOrder = null, hiddenColKeys = null) {
         const dim = AI_EXTRACT_DIMS[plan.groupBy] || AI_EXTRACT_DIMS.ae;
         const compDims = (plan.companions || []).map((k) => AI_EXTRACT_DIMS[k]).filter(Boolean);
         const metricDefs = (plan.metrics || []).map((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)).filter(Boolean);
@@ -13391,8 +13525,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           });
         });
 
-        // Sort by primary financial metric (if present), else first metric descending; Unassigned at bottom
-        // Sort by secondary "-wise" dimension first (e.g. Division-wise), then primary metric descending
         const sortMetric = metricDefs.find((m) => m.isAmt) || metricDefs[0];
         const secKey = plan.secondarySortDim && compDims.some((cd) => cd.key === plan.secondarySortDim)
           ? plan.secondarySortDim
@@ -13414,12 +13546,27 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return a.key.localeCompare(b.key);
         });
 
-        const columns = [
-          { key: "__sl", label: "ಕ್ರ.ಸಂ (Sl. No.)", isNum: false, isAmt: false, align: "center" },
-          { key: "__grp", label: dim.label, isNum: false, isAmt: false, align: "left" },
-          ...compDims.map((cd) => ({ key: `comp_${cd.key}`, label: cd.label, isNum: false, isAmt: false, align: "left" })),
-          ...metricDefs.map((m) => ({ key: `m_${m.id}`, label: m.label, isNum: true, isAmt: m.isAmt, align: "center" }))
-        ];
+        const allColumnsMap = new Map([
+          ["__sl",  { key: "__sl",  label: "ಕ್ರ.ಸಂ (Sl. No.)", isNum: false, isAmt: false, align: "center" }],
+          ["__grp", { key: "__grp", label: dim.label,          isNum: false, isAmt: false, align: "left" }],
+          ...compDims.map((cd) => [`comp_${cd.key}`, { key: `comp_${cd.key}`, label: cd.label, isNum: false, isAmt: false, align: "left" }]),
+          ...metricDefs.map((m) => [`m_${m.id}`, { key: `m_${m.id}`, label: m.label, isNum: true, isAmt: m.isAmt, align: "center" }])
+        ]);
+
+        const baseOrder = Array.isArray(customColOrder) && customColOrder.length
+          ? customColOrder
+          : (Array.isArray(plan.defaultColOrder) && plan.defaultColOrder.length ? plan.defaultColOrder : Array.from(allColumnsMap.keys()));
+
+        const orderedAll = [];
+        baseOrder.forEach((k) => { if (allColumnsMap.has(k) && !orderedAll.includes(k)) orderedAll.push(k); });
+        allColumnsMap.forEach((_, k) => { if (!orderedAll.includes(k)) orderedAll.push(k); });
+
+        const hiddenSet = new Set(Array.isArray(hiddenColKeys) ? hiddenColKeys : []);
+        const visibleKeys = orderedAll.filter((k) => !hiddenSet.has(k));
+        const finalKeys = visibleKeys.length ? visibleKeys : [orderedAll[0]];
+
+        const columns = finalKeys.map((k) => allColumnsMap.get(k));
+        const allColumns = orderedAll.map((k) => allColumnsMap.get(k));
 
         const rows = groups.map((g, idx) => {
           const obj = { __sl: idx + 1, __grp: g.key };
@@ -13446,6 +13593,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           compDims,
           metricDefs,
           columns,
+          allColumns,
           rows,
           totalRow,
           groupCount: groups.length,
@@ -13747,17 +13895,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return { tableRows, activeDivs, activeConsts, zoneTotalRow, constTotals: Array.from(constTotalsMap.values()) };
       }
 
-      function exportAiDabsExcel(tableRows, title, groupBy = "division", hiddenCols = []) {
-     if (!tableRows || !tableRows.length || typeof XLSX === "undefined") {
-       alert("No DABS rows available to export to Excel.");
-       return;
-     }
-     const isConstMode = groupBy === "constituency";
-     const hiddenSet = new Set(hiddenCols || []);
-     const allCols = getAwAllColIndices(isConstMode);
-     const filtered = allCols.filter((c) => !hiddenSet.has(c));
-     const visCols = filtered.length ? filtered : [allCols[0]];
-     const colCount = visCols.length;
+      function exportAiDabsExcel(tableRows, title, groupBy = "division", hiddenCols = [], colOrder = []) {
+        if (!tableRows || !tableRows.length || typeof XLSX === "undefined") {
+          alert("No DABS rows available to export to Excel.");
+          return;
+        }
+        const isConstMode = groupBy === "constituency";
+        const allCols = getAwAllColIndices(isConstMode);
+        const { vis: visCols } = getOrderedVisibleKeys(allCols, colOrder, hiddenCols);
+        const colCount = visCols.length;
         const unitRow = new Array(colCount).fill("");
         unitRow[0] = "(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)";
 
@@ -13831,23 +13977,21 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         XLSX.writeFile(wb, `${safeName}_${STATE.todayStr || "Report"}.xlsx`);
       }
 
-      function exportAiDabsPdf(tableRows, title, filterSummary, workCount, divCount, btnEl, groupBy = "division", hiddenCols = []) {
-     if (!tableRows || !tableRows.length) {
-       alert("No DABS rows available to export to PDF.");
-       return;
-     }
-     const origTxt = btnEl ? btnEl.textContent : "";
-     if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening PDF..."; }
+      function exportAiDabsPdf(tableRows, title, filterSummary, workCount, divCount, btnEl, groupBy = "division", hiddenCols = [], colOrder = []) {
+        if (!tableRows || !tableRows.length) {
+          alert("No DABS rows available to export to PDF.");
+          return;
+        }
+        const origTxt = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening PDF..."; }
 
-     const printWin = window.open("", "_blank");
-     setTimeout(() => {
-       try {
-         const isConstMode = groupBy === "constituency";
-         const hiddenSet = new Set(hiddenCols || []);
-         const allCols = getAwAllColIndices(isConstMode);
-         const filtered = allCols.filter((c) => !hiddenSet.has(c));
-         const visCols = filtered.length ? filtered : [allCols[0]];
-         const colCount = visCols.length;
+        const printWin = window.open("", "_blank");
+        setTimeout(() => {
+          try {
+            const isConstMode = groupBy === "constituency";
+            const allCols = getAwAllColIndices(isConstMode);
+            const { vis: visCols } = getOrderedVisibleKeys(allCols, colOrder, hiddenCols);
+            const colCount = visCols.length;
             const safeTitle = String(title || "DABS — MMR Abstract").replace(/[\\/:*?"<>|]/g, "_").trim();
             const nowStr = new Date().toLocaleString("en-IN", {
               day: "2-digit", month: "2-digit", year: "numeric",
@@ -13924,17 +14068,109 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }, 30);
       }
         let AI_MODAL_STATE = {
-        mode: "works", // "works" | "dabs"
+        mode: "works", // "works" | "dabs" | "custom"
         dabsGroupBy: "division", // "division" | "constituency"
         title: "Filtered Works",
         filterSummary: "",
         allRows: [],
         def17Rows: [],
         activeTab: "def17",
+        filterDiv: "",
+        filterHoa: "",
+        filterStatus: "",
         hiddenDabsCols: [],
         hiddenCabsCols: [],
+        hiddenCustomCols: [],
+        dabsColOrder: [],
+        cabsColOrder: [],
+        customColOrder: [],
+        customPlan: null,
         showAllRendered: false
       };
+
+      function getOrderedVisibleKeys(allKeys, orderList, hiddenList) {
+        const ordered = [];
+        (orderList || []).forEach((k) => { if (allKeys.includes(k) && !ordered.includes(k)) ordered.push(k); });
+        allKeys.forEach((k) => { if (!ordered.includes(k)) ordered.push(k); });
+        const hiddenSet = new Set(hiddenList || []);
+        const vis = ordered.filter((k) => !hiddenSet.has(k));
+        return { ordered, vis: vis.length ? vis : [ordered[0]] };
+      }
+
+      function moveArmColumn(colKeyStr, dirOrTargetKey) {
+        const parseKey = (v) => (AI_MODAL_STATE.mode === "custom" ? String(v) : parseInt(v, 10));
+        const key = parseKey(colKeyStr);
+        let orderArr, allKeys;
+        if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+          const tmp = buildAiCustomExtractTable(getAiModalBaseRows(), AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, []);
+          allKeys = tmp.allColumns.map((c) => c.key);
+          orderArr = getOrderedVisibleKeys(allKeys, AI_MODAL_STATE.customColOrder, []).ordered;
+        } else if (AI_MODAL_STATE.mode === "dabs") {
+          allKeys = getAwAllColIndices(AI_MODAL_STATE.dabsGroupBy === "constituency");
+          orderArr = getOrderedVisibleKeys(allKeys, AI_MODAL_STATE.dabsColOrder, []).ordered;
+        } else {
+          allKeys = AI_KN_COLUMNS.map((_, i) => i);
+          orderArr = getOrderedVisibleKeys(allKeys, AI_MODAL_STATE.cabsColOrder, []).ordered;
+        }
+
+        const fromIdx = orderArr.indexOf(key);
+        if (fromIdx === -1) return;
+
+        if (dirOrTargetKey === "left" || dirOrTargetKey === "right") {
+          const hiddenList = AI_MODAL_STATE.mode === "custom" ? AI_MODAL_STATE.hiddenCustomCols
+            : (AI_MODAL_STATE.mode === "dabs" ? AI_MODAL_STATE.hiddenDabsCols : AI_MODAL_STATE.hiddenCabsCols);
+          const hiddenSet = new Set(hiddenList || []);
+          const step = dirOrTargetKey === "left" ? -1 : 1;
+          let targetIdx = fromIdx + step;
+          while (targetIdx >= 0 && targetIdx < orderArr.length && hiddenSet.has(orderArr[targetIdx])) {
+            targetIdx += step;
+          }
+          if (targetIdx < 0 || targetIdx >= orderArr.length) return;
+          const swapped = orderArr[targetIdx];
+          orderArr[targetIdx] = orderArr[fromIdx];
+          orderArr[fromIdx] = swapped;
+        } else {
+          const targetKey = parseKey(dirOrTargetKey);
+          const toIdx = orderArr.indexOf(targetKey);
+          if (toIdx === -1 || toIdx === fromIdx) return;
+          orderArr.splice(fromIdx, 1);
+          orderArr.splice(toIdx, 0, key);
+        }
+
+        if (AI_MODAL_STATE.mode === "custom") AI_MODAL_STATE.customColOrder = orderArr;
+        else if (AI_MODAL_STATE.mode === "dabs") AI_MODAL_STATE.dabsColOrder = orderArr;
+        else AI_MODAL_STATE.cabsColOrder = orderArr;
+
+        renderAiResultsModalBody();
+      }
+
+      function populateArmFilterDropdowns() {
+        const base = AI_MODAL_STATE.activeTab === "def17" ? AI_MODAL_STATE.def17Rows : AI_MODAL_STATE.allRows;
+        const divSel = document.getElementById("arm-filter-div");
+        const hoaSel = document.getElementById("arm-filter-hoa");
+        const stSel = document.getElementById("arm-filter-status");
+        if (!divSel || !hoaSel || !stSel) return;
+
+        const divs = Array.from(new Set(base.map((r) => cleanAiCell(r.division_name)).filter((v) => v !== "-"))).sort((a, b) => a.localeCompare(b));
+        const hoas = Array.from(new Set(base.map((r) => cleanAiCell(r.hoa)).filter((v) => v !== "-"))).sort((a, b) => a.localeCompare(b));
+        const sts = Array.from(new Set(base.map((r) => String(r.status_raw || "").toUpperCase().trim()).filter((v) => v && v !== "-"))).sort();
+
+        const hasScp = hoas.some((h) => /^scp\b/i.test(h));
+        const hasTsp = hoas.some((h) => /^tsp\b/i.test(h));
+        const hasNabard = hoas.some((h) => /^(nmot|n lis|n fmp|napb|nnt|nabard)\b/i.test(h));
+
+        divSel.innerHTML = `<option value="">All Divisions (${divs.length})</option>` + divs.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+        hoaSel.innerHTML = `<option value="">All H.O.A.s (${hoas.length})</option>`
+          + (hasScp ? `<option value="__GROUP_SCP__">★ All SCP H.O.A.s</option>` : "")
+          + (hasTsp ? `<option value="__GROUP_TSP__">★ All TSP H.O.A.s</option>` : "")
+          + (hasNabard ? `<option value="__GROUP_NABARD__">★ All NABARD H.O.A.s</option>` : "")
+          + hoas.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("");
+        stSel.innerHTML = `<option value="">All Statuses</option>` + sts.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+
+        divSel.value = AI_MODAL_STATE.filterDiv || "";
+        hoaSel.value = AI_MODAL_STATE.filterHoa || "";
+        stSel.value = AI_MODAL_STATE.filterStatus || "";
+      }
 
       function ensureAiResultsModalDom() {
         let modal = document.getElementById("ai-results-modal");
@@ -13953,11 +14189,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             <div id="arm-summary-bar" class="odm-summary-bar"></div>
             <div class="odm-toolbar">
               <div class="odm-tabs" id="arm-tabs"></div>
-              <input type="search" id="arm-search" class="odm-chart-search" style="max-width:280px;" placeholder="🔍 Filter work, AE, division, H.O.A...." />
+              <input type="search" id="arm-search" class="odm-chart-search" style="max-width:250px;" placeholder="🔍 Filter work, AE, division, H.O.A...." />
               <div class="odm-actions">
                 <button type="button" id="arm-dl-xlsx-btn" class="btn-primary">Download Excel (.xlsx)</button>
                 <button type="button" id="arm-dl-pdf-btn" class="btn-primary">Download PDF (.pdf)</button>
               </div>
+            </div>
+            <div class="arm-filter-bar" id="arm-filter-bar">
+              <label class="arm-filter-group">Division: <select id="arm-filter-div" class="arm-filter-select"></select></label>
+              <label class="arm-filter-group">H.O.A.: <select id="arm-filter-hoa" class="arm-filter-select"></select></label>
+              <label class="arm-filter-group">Status: <select id="arm-filter-status" class="arm-filter-select"></select></label>
+              <button type="button" id="arm-filter-reset-btn" class="arm-filter-reset">↺ Reset Filters</button>
+              <button type="button" id="arm-colorder-reset-btn" class="arm-filter-reset">⇄ Reset Column Order</button>
+              <span style="margin-left:auto;font-size:0.71rem;color:#475569;font-weight:700;">Tip: Drag column headers or click ◀ ▶ to reorder</span>
             </div>
             <div id="arm-body" class="odm-body"></div>
           </div>
@@ -13972,39 +14216,125 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           AI_MODAL_STATE.showAllRendered = false;
           renderAiResultsModalBody();
         });
-        document.getElementById("arm-dl-xlsx-btn")?.addEventListener("click", () => {
-       const rows = getAiModalFilteredRows();
-       if (AI_MODAL_STATE.mode === "dabs") {
-         const ds = getAiDataset();
-         const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
-         exportAiDabsExcel(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols);
-       } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
-         const summary = buildAiCustomExtractTable(rows, AI_MODAL_STATE.customPlan);
-         exportAiCustomSummaryExcel(summary, AI_MODAL_STATE.title);
-       } else {
-         downloadAiExcel({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols) });
-       }
-     });
-        document.getElementById("arm-dl-pdf-btn")?.addEventListener("click", (e) => {
-       const rows = getAiModalFilteredRows();
-       if (AI_MODAL_STATE.mode === "dabs") {
-         const ds = getAiDataset();
-         const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
-         exportAiDabsPdf(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, rows.length, dabs.activeDivs.length, e.currentTarget, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols);
-       } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
-         const summary = buildAiCustomExtractTable(rows, AI_MODAL_STATE.customPlan);
-         exportAiCustomSummaryPdf(summary, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, rows.length, e.currentTarget);
-       } else {
-         downloadAiPdf({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols) }, e.currentTarget);
-       }
-     });
+        document.getElementById("arm-filter-div")?.addEventListener("change", (e) => {
+          AI_MODAL_STATE.filterDiv = e.target.value;
+          AI_MODAL_STATE.showAllRendered = false;
+          renderAiResultsModalBody();
+        });
+        document.getElementById("arm-filter-hoa")?.addEventListener("change", (e) => {
+          AI_MODAL_STATE.filterHoa = e.target.value;
+          AI_MODAL_STATE.showAllRendered = false;
+          renderAiResultsModalBody();
+        });
+        document.getElementById("arm-filter-status")?.addEventListener("change", (e) => {
+          AI_MODAL_STATE.filterStatus = e.target.value;
+          AI_MODAL_STATE.showAllRendered = false;
+          renderAiResultsModalBody();
+        });
+        document.getElementById("arm-filter-reset-btn")?.addEventListener("click", () => {
+          AI_MODAL_STATE.filterDiv = "";
+          AI_MODAL_STATE.filterHoa = "";
+          AI_MODAL_STATE.filterStatus = "";
+          const searchEl = document.getElementById("arm-search");
+          if (searchEl) searchEl.value = "";
+          populateArmFilterDropdowns();
+          renderAiResultsModalBody();
+        });
+        document.getElementById("arm-colorder-reset-btn")?.addEventListener("click", () => {
+          if (AI_MODAL_STATE.mode === "custom") {
+            AI_MODAL_STATE.customColOrder = Array.isArray(AI_MODAL_STATE.customPlan?.defaultColOrder) ? [...AI_MODAL_STATE.customPlan.defaultColOrder] : [];
+            AI_MODAL_STATE.hiddenCustomCols = [];
+          } else if (AI_MODAL_STATE.mode === "dabs") {
+            AI_MODAL_STATE.dabsColOrder = [];
+            AI_MODAL_STATE.hiddenDabsCols = [];
+          } else {
+            AI_MODAL_STATE.cabsColOrder = [];
+            AI_MODAL_STATE.hiddenCabsCols = [];
+          }
+          renderAiResultsModalBody();
+        });
 
-        // Interactive ✕ Hide / Restore Column buttons inside AI Popup (both DABS and CABS)
-        document.getElementById("arm-body")?.addEventListener("click", (e) => {
+        document.getElementById("arm-dl-xlsx-btn")?.addEventListener("click", () => {
+          const rows = getAiModalFilteredRows();
+          if (AI_MODAL_STATE.mode === "dabs") {
+            const ds = getAiDataset();
+            const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
+            exportAiDabsExcel(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols, AI_MODAL_STATE.dabsColOrder);
+          } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+            const summary = buildAiCustomExtractTable(getAiModalBaseRows(), AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, AI_MODAL_STATE.hiddenCustomCols);
+            exportAiCustomSummaryExcel(summary, AI_MODAL_STATE.title);
+          } else {
+            downloadAiExcel({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols, AI_MODAL_STATE.cabsColOrder) });
+          }
+        });
+        document.getElementById("arm-dl-pdf-btn")?.addEventListener("click", (e) => {
+          const rows = getAiModalFilteredRows();
+          if (AI_MODAL_STATE.mode === "dabs") {
+            const ds = getAiDataset();
+            const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
+            exportAiDabsPdf(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, rows.length, dabs.activeDivs.length, e.currentTarget, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols, AI_MODAL_STATE.dabsColOrder);
+          } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+            const baseW = getAiModalBaseRows();
+            const summary = buildAiCustomExtractTable(baseW, AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, AI_MODAL_STATE.hiddenCustomCols);
+            exportAiCustomSummaryPdf(summary, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, baseW.length, e.currentTarget);
+          } else {
+            downloadAiPdf({ title: AI_MODAL_STATE.title, rows: toExportRows(rows, false, AI_MODAL_STATE.hiddenCabsCols, AI_MODAL_STATE.cabsColOrder) }, e.currentTarget);
+          }
+        });
+
+        // Interactive ◀ ▶ Move, Drag-and-Drop Reorder, and ✕ Hide / Restore Column buttons inside AI Popup
+        const armBody = document.getElementById("arm-body");
+        let draggedColKey = "";
+
+        armBody?.addEventListener("dragstart", (e) => {
+          const th = e.target.closest("th[data-arm-col]");
+          if (!th) return;
+          draggedColKey = th.getAttribute("data-arm-col") || "";
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", draggedColKey);
+          }
+        });
+        armBody?.addEventListener("dragover", (e) => {
+          const th = e.target.closest("th[data-arm-col]");
+          if (!th) return;
+          e.preventDefault();
+          armBody.querySelectorAll("th.arm-drag-over").forEach((el) => { if (el !== th) el.classList.remove("arm-drag-over"); });
+          th.classList.add("arm-drag-over");
+        });
+        armBody?.addEventListener("dragleave", (e) => {
+          const th = e.target.closest("th[data-arm-col]");
+          if (th) th.classList.remove("arm-drag-over");
+        });
+        armBody?.addEventListener("drop", (e) => {
+          const th = e.target.closest("th[data-arm-col]");
+          armBody.querySelectorAll("th.arm-drag-over").forEach((el) => el.classList.remove("arm-drag-over"));
+          if (!th) return;
+          e.preventDefault();
+          const targetKey = th.getAttribute("data-arm-col") || "";
+          const srcKey = draggedColKey || e.dataTransfer?.getData("text/plain") || "";
+          draggedColKey = "";
+          if (srcKey && targetKey && srcKey !== targetKey) moveArmColumn(srcKey, targetKey);
+        });
+
+        armBody?.addEventListener("click", (e) => {
+          const moveBtn = e.target.closest("[data-arm-move-col]");
+          if (moveBtn) {
+            moveArmColumn(moveBtn.getAttribute("data-arm-move-col"), moveBtn.getAttribute("data-arm-move-dir"));
+            return;
+          }
           const hideBtn = e.target.closest("[data-arm-hide-col]");
           if (hideBtn) {
-            const cIdx = parseInt(hideBtn.getAttribute("data-arm-hide-col"), 10);
-            if (AI_MODAL_STATE.mode === "dabs") {
+            const rawKey = hideBtn.getAttribute("data-arm-hide-col");
+            if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+              const tmp = buildAiCustomExtractTable(getAiModalBaseRows(), AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, AI_MODAL_STATE.hiddenCustomCols);
+              if (tmp.columns.length <= 1) { alert("At least 1 column must remain visible."); return; }
+              if (!AI_MODAL_STATE.hiddenCustomCols.includes(rawKey)) {
+                AI_MODAL_STATE.hiddenCustomCols.push(rawKey);
+                renderAiResultsModalBody();
+              }
+            } else if (AI_MODAL_STATE.mode === "dabs") {
+              const cIdx = parseInt(rawKey, 10);
               const allCols = getAwAllColIndices(AI_MODAL_STATE.dabsGroupBy === "constituency");
               const vis = allCols.filter((c) => !AI_MODAL_STATE.hiddenDabsCols.includes(c));
               if (vis.length <= 1) { alert("At least 1 column must remain visible."); return; }
@@ -14013,6 +14343,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
                 renderAiResultsModalBody();
               }
             } else {
+              const cIdx = parseInt(rawKey, 10);
               const vis = AI_KN_COLUMNS.map((_, i) => i).filter((c) => !AI_MODAL_STATE.hiddenCabsCols.includes(c));
               if (vis.length <= 1) { alert("At least 1 column must remain visible."); return; }
               if (!AI_MODAL_STATE.hiddenCabsCols.includes(cIdx)) {
@@ -14024,17 +14355,20 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           }
           const showBtn = e.target.closest("[data-arm-show-col]");
           if (showBtn) {
-            const cIdx = parseInt(showBtn.getAttribute("data-arm-show-col"), 10);
-            if (AI_MODAL_STATE.mode === "dabs") {
-              AI_MODAL_STATE.hiddenDabsCols = AI_MODAL_STATE.hiddenDabsCols.filter((x) => x !== cIdx);
+            const rawKey = showBtn.getAttribute("data-arm-show-col");
+            if (AI_MODAL_STATE.mode === "custom") {
+              AI_MODAL_STATE.hiddenCustomCols = AI_MODAL_STATE.hiddenCustomCols.filter((x) => x !== rawKey);
+            } else if (AI_MODAL_STATE.mode === "dabs") {
+              AI_MODAL_STATE.hiddenDabsCols = AI_MODAL_STATE.hiddenDabsCols.filter((x) => x !== parseInt(rawKey, 10));
             } else {
-              AI_MODAL_STATE.hiddenCabsCols = AI_MODAL_STATE.hiddenCabsCols.filter((x) => x !== cIdx);
+              AI_MODAL_STATE.hiddenCabsCols = AI_MODAL_STATE.hiddenCabsCols.filter((x) => x !== parseInt(rawKey, 10));
             }
             renderAiResultsModalBody();
             return;
           }
           if (e.target.closest("[data-arm-show-all]")) {
-            if (AI_MODAL_STATE.mode === "dabs") AI_MODAL_STATE.hiddenDabsCols = [];
+            if (AI_MODAL_STATE.mode === "custom") AI_MODAL_STATE.hiddenCustomCols = [];
+            else if (AI_MODAL_STATE.mode === "dabs") AI_MODAL_STATE.hiddenDabsCols = [];
             else AI_MODAL_STATE.hiddenCabsCols = [];
             renderAiResultsModalBody();
           }
@@ -14043,11 +14377,21 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       function getAiModalBaseRows() {
-        const { allRows, def17Rows, activeTab } = AI_MODAL_STATE;
-        if (activeTab === "def17") return def17Rows;
-        if (activeTab === "overdue") return allRows.filter((r) => r.is_overdue);
-        if (activeTab === "ets") return allRows.filter((r) => r.is_status_ets);
-        return allRows;
+        const { allRows, def17Rows, activeTab, filterDiv, filterHoa, filterStatus } = AI_MODAL_STATE;
+        let rows = allRows;
+        if (activeTab === "def17") rows = def17Rows;
+        else if (activeTab === "overdue") rows = allRows.filter((r) => r.is_overdue);
+        else if (activeTab === "ets") rows = allRows.filter((r) => r.is_status_ets);
+
+        if (filterDiv) rows = rows.filter((r) => cleanAiCell(r.division_name) === filterDiv);
+        if (filterHoa) {
+          if (filterHoa === "__GROUP_SCP__") rows = rows.filter((r) => /^scp\b/i.test(cleanAiCell(r.hoa)));
+          else if (filterHoa === "__GROUP_TSP__") rows = rows.filter((r) => /^tsp\b/i.test(cleanAiCell(r.hoa)));
+          else if (filterHoa === "__GROUP_NABARD__") rows = rows.filter((r) => /^(nmot|n lis|n fmp|napb|nnt|nabard)\b/i.test(cleanAiCell(r.hoa)));
+          else rows = rows.filter((r) => cleanAiCell(r.hoa) === filterHoa);
+        }
+        if (filterStatus) rows = rows.filter((r) => String(r.status_raw || "").toUpperCase().trim() === filterStatus);
+        return rows;
       }
 
       const AI_KN_COLUMNS = [
@@ -14097,7 +14441,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       function getAiModalFilteredRows() {
         const base = getAiModalBaseRows();
         const q = (document.getElementById("arm-search")?.value || "").trim().toLowerCase();
-        if (!q) return base;
+        if (!q || AI_MODAL_STATE.mode === "custom") return base;
         if (AI_MODAL_STATE.mode === "dabs") {
           return base.filter((r) =>
             String(r.division_name || "").toLowerCase().includes(q) ||
@@ -14125,7 +14469,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       function buildArmHiddenBarHtml(hiddenIndices, getLabelFn) {
         if (!hiddenIndices || !hiddenIndices.length) return "";
         const chipsHtml = hiddenIndices
-          .map((cIdx) => `<button type="button" class="aw-hidden-chip" data-arm-show-col="${cIdx}" title="Click to restore column">+ ${esc(getLabelFn(cIdx))}</button>`)
+          .map((cIdx) => `<button type="button" class="aw-hidden-chip" data-arm-show-col="${esc(cIdx)}" title="Click to restore column">+ ${esc(getLabelFn(cIdx))}</button>`)
           .join("");
         return `
           <div class="aw-hidden-bar">
@@ -14133,6 +14477,21 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             ${chipsHtml}
             <button type="button" class="aw-show-all-btn" data-arm-show-all="1">Show All Columns</button>
           </div>
+        `;
+      }
+
+      function buildArmDraggableThHtml(colKey, label, thClass = "") {
+        return `
+          <th class="${thClass}" draggable="true" data-arm-col="${esc(colKey)}">
+            <div class="arm-col-tools">
+              <span class="arm-col-move-wrap">
+                <button type="button" class="arm-col-btn" data-arm-move-col="${esc(colKey)}" data-arm-move-dir="left" title="Move column left">◀</button>
+                <button type="button" class="arm-col-btn" data-arm-move-col="${esc(colKey)}" data-arm-move-dir="right" title="Move column right">▶</button>
+              </span>
+              <button type="button" class="arm-col-btn hide-btn" data-arm-hide-col="${esc(colKey)}" title="Hide this column">✕</button>
+            </div>
+            <span>${esc(label)}</span>
+          </th>
         `;
       }
 
@@ -14151,12 +14510,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const sumEl = document.getElementById("arm-summary-bar");
         if (sumEl) {
-          const fmtTag = mode === "dabs"
-            ? (isConstDabs ? "DABS (Mathakshethra Wise)" : "DABS (Division Wise)")
-            : "CABS / Works List";
+          const fmtTag = mode === "custom"
+            ? `${AI_MODAL_STATE.customPlan?.groupBy?.toUpperCase() || "Custom"}-Wise Summary`
+            : (mode === "dabs" ? (isConstDabs ? "DABS (Mathakshethra Wise)" : "DABS (Division Wise)") : "CABS / Works List");
           sumEl.innerHTML = `
             <div class="odm-chip-row">
-              <span class="odm-chip"><span class="odm-chip-label">Format:</span> ${fmtTag}</span>
+              <span class="odm-chip"><span class="odm-chip-label">Format:</span> ${esc(fmtTag)}</span>
               <span class="odm-chip"><span class="odm-chip-label">Applied Filter:</span> ${esc(filterSummary || "All Works")}</span>
               <span class="odm-chip"><span class="odm-chip-label">Matching Works:</span> ${rows.length.toLocaleString("en-IN")}</span>
               <span class="odm-chip"><span class="odm-chip-label">Divisions:</span> ${divCnt}</span>
@@ -14191,6 +14550,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             btn.addEventListener("click", () => {
               AI_MODAL_STATE.activeTab = btn.getAttribute("data-arm-tab");
               AI_MODAL_STATE.showAllRendered = false;
+              populateArmFilterDropdowns();
               renderAiResultsModalBody();
             });
           });
@@ -14204,80 +14564,74 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }
 
         if (mode === "custom" && AI_MODAL_STATE.customPlan) {
-       const baseWorks = getAiModalBaseRows();
-       const summary = buildAiCustomExtractTable(baseWorks, AI_MODAL_STATE.customPlan);
-       const q = (document.getElementById("arm-search")?.value || "").trim().toLowerCase();
-       const filteredGrpRows = q
-         ? summary.rows.filter((r) =>
-             Object.values(r).some((v) =>
-               String(v || "").toLowerCase().includes(q) ||
-               kannadaToEnglish(String(v || "")).toLowerCase().includes(q)
-             )
-           )
-         : summary.rows;
+          const baseWorks = getAiModalBaseRows();
+          const summary = buildAiCustomExtractTable(baseWorks, AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, AI_MODAL_STATE.hiddenCustomCols);
+          const q = (document.getElementById("arm-search")?.value || "").trim().toLowerCase();
+          const filteredGrpRows = q
+            ? summary.rows.filter((r) =>
+                Object.values(r).some((v) =>
+                  String(v || "").toLowerCase().includes(q) ||
+                  kannadaToEnglish(String(v || "")).toLowerCase().includes(q)
+                )
+              )
+            : summary.rows;
 
-       const cols = summary.columns;
-       const fmtVal = (c, v) => (c.isAmt && typeof v === "number")
-         ? v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-         : String(v ?? "-");
+          const cols = summary.columns;
+          const allLabelMap = new Map(summary.allColumns.map((c) => [c.key, c.label]));
+          const hiddenBarHtml = buildArmHiddenBarHtml(AI_MODAL_STATE.hiddenCustomCols, (k) => allLabelMap.get(k) || k);
+          const fmtVal = (c, v) => (c.isAmt && typeof v === "number")
+            ? v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : String(v ?? "-");
 
-       const ths = cols.map((c) => `<th>${esc(c.label)}</th>`).join("");
-       const colNums = cols.map((_, idx) => `<th>${idx + 1}</th>`).join("");
-       const tbodyHtml = filteredGrpRows.map((r, i) => `
-         <tr>${cols.map((c) => {
-           const val = c.key === "__sl" ? (i + 1) : fmtVal(c, r[c.key]);
-           return `<td style="text-align:${c.align};${c.isAmt ? "font-weight:800;color:#1E3A8A;white-space:nowrap;" : ""}">${esc(val)}</td>`;
-         }).join("")}</tr>
-       `).join("");
+          const ths = cols.map((c) => buildArmDraggableThHtml(c.key, c.label)).join("");
+          const colNums = cols.map((_, idx) => `<th>${idx + 1}</th>`).join("");
+          const tbodyHtml = filteredGrpRows.map((r, i) => `
+            <tr>${cols.map((c) => {
+              const val = c.key === "__sl" ? (i + 1) : fmtVal(c, r[c.key]);
+              return `<td style="text-align:${c.align};${c.isAmt ? "font-weight:800;color:#1E3A8A;white-space:nowrap;" : ""}">${esc(val)}</td>`;
+            }).join("")}</tr>
+          `).join("");
 
-       const totRowHtml = `
-         <tr style="background:#FCE4D6 !important;font-weight:800;border-top:2px solid #0F172A;">
-           ${cols.map((c) => {
-             let v = summary.totalRow[c.key];
-             if (q && c.isNum) {
-               const sum = filteredGrpRows.reduce((acc, r) => acc + (Number(r[c.key]) || 0), 0);
-               v = c.isAmt ? Number(sum.toFixed(2)) : Math.round(sum);
-             }
-             if (q && c.key === "__grp") v = `FILTERED TOTAL (${filteredGrpRows.length} ${summary.dim.short}s)`;
-             return `<td style="text-align:${c.align};font-weight:800;">${esc(fmtVal(c, v))}</td>`;
-           }).join("")}
-         </tr>
-       `;
+          const totRowHtml = `
+            <tr style="background:#FCE4D6 !important;font-weight:800;border-top:2px solid #0F172A;">
+              ${cols.map((c) => {
+                let v = summary.totalRow[c.key];
+                if (q && c.isNum) {
+                  const sum = filteredGrpRows.reduce((acc, r) => acc + (Number(r[c.key]) || 0), 0);
+                  v = c.isAmt ? Number(sum.toFixed(2)) : Math.round(sum);
+                }
+                if (q && c.key === "__grp") v = `FILTERED TOTAL (${filteredGrpRows.length} ${summary.dim.short}s)`;
+                return `<td style="text-align:${c.align};font-weight:800;">${esc(fmtVal(c, v))}</td>`;
+              }).join("")}
+            </tr>
+          `;
 
-       bodyEl.innerHTML = `
-         <table class="odm-table" style="margin-top:8px;">
-           <thead>
-             <tr>${ths}</tr>
-             <tr class="aw-colnum-row">${colNums}</tr>
-           </thead>
-           <tbody>${tbodyHtml}${totRowHtml}</tbody>
-         </table>
-       `;
-       bodyEl.scrollTop = 0;
-       return;
-     }
+          bodyEl.innerHTML = `
+            ${hiddenBarHtml}
+            <table class="odm-table" style="margin-top:8px;">
+              <thead>
+                <tr>${ths}</tr>
+                <tr class="aw-colnum-row">${colNums}</tr>
+              </thead>
+              <tbody>${tbodyHtml}${totRowHtml}</tbody>
+            </table>
+          `;
+          bodyEl.scrollTop = 0;
+          return;
+        }
+
         if (mode === "dabs") {
           const ds = getAiDataset();
           const { tableRows } = buildAiDabsTableData(rows, ds.divisions.length, dabsGroupBy);
           const allCols = getAwAllColIndices(isConstDabs);
+          const { vis: visCols } = getOrderedVisibleKeys(allCols, AI_MODAL_STATE.dabsColOrder, AI_MODAL_STATE.hiddenDabsCols);
           const activeSet = new Set(allCols);
-          const visibleHidden = (AI_MODAL_STATE.hiddenDabsCols || []).filter((c) => activeSet.has(c))
-            .sort((a, b) => allCols.indexOf(a) - allCols.indexOf(b));
-          const hiddenSet = new Set(visibleHidden);
-          const filteredCols = allCols.filter((c) => !hiddenSet.has(c));
-          const visCols = filteredCols.length ? filteredCols : [allCols[0]];
+          const visibleHidden = (AI_MODAL_STATE.hiddenDabsCols || []).filter((c) => activeSet.has(c));
           const colCount = visCols.length;
 
           const hiddenBarHtml = buildArmHiddenBarHtml(visibleHidden, getAwHeaderLabel);
           const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${colCount}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
-          const headerRowHtml = `<tr>${visCols.map((cIdx) => `
-            <th class="${getAwThClass(cIdx)}">
-              <div class="aw-th-inner">
-                <span>${esc(getAwHeaderLabel(cIdx))}</span>
-                <button type="button" class="aw-col-hide-btn" data-arm-hide-col="${cIdx}" title="Hide this column">✕</button>
-              </div>
-            </th>
-          `).join("")}</tr>`;
+          const headerRowHtml = `<tr>${visCols.map((cIdx) => buildArmDraggableThHtml(cIdx, getAwHeaderLabel(cIdx), getAwThClass(cIdx))).join("")}</tr>`;
           const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
           const tbodyHtml = tableRows.map((row) => {
             if (row.rowType === "divider") {
@@ -14302,12 +14656,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return;
         }
 
-        // CABS / Works List Mode with interactive ✕ Hide Column buttons
-        const hiddenCabs = [...(AI_MODAL_STATE.hiddenCabsCols || [])].sort((a, b) => a - b);
-        const hiddenCabsSet = new Set(hiddenCabs);
+        // CABS / Works List Mode with interactive Drag & ◀ ▶ Column Re-order + ✕ Hide
         const allCabsCols = AI_KN_COLUMNS.map((_, i) => i);
-        const filteredCabs = allCabsCols.filter((c) => !hiddenCabsSet.has(c));
-        const visCabsCols = filteredCabs.length ? filteredCabs : [0];
+        const { vis: visCabsCols } = getOrderedVisibleKeys(allCabsCols, AI_MODAL_STATE.cabsColOrder, AI_MODAL_STATE.hiddenCabsCols);
+        const hiddenCabs = [...(AI_MODAL_STATE.hiddenCabsCols || [])].sort((a, b) => a - b);
         const hiddenBarHtml = buildArmHiddenBarHtml(hiddenCabs, (idx) => AI_KN_COLUMNS[idx]);
 
         const limit = AI_MODAL_STATE.showAllRendered ? rows.length : Math.min(rows.length, 300);
@@ -14350,17 +14702,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           }
         };
 
-        const headerHtml = visCabsCols.map((cIdx) => `
-          <th>
-            <div class="aw-th-inner">
-              <span>${esc(AI_KN_COLUMNS[cIdx])}</span>
-              <button type="button" class="aw-col-hide-btn" data-arm-hide-col="${cIdx}" title="Hide this column">✕</button>
-            </div>
-          </th>
-        `).join("");
-
+        const headerHtml = visCabsCols.map((cIdx) => buildArmDraggableThHtml(cIdx, AI_KN_COLUMNS[cIdx])).join("");
         const tbodyHtml = slice.map((r, i) => `<tr>${visCabsCols.map((cIdx) => getCabsCellHtml(r, i, cIdx)).join("")}</tr>`).join("");
-
         const showMoreHtml = rows.length > limit
           ? `<div style="text-align:center;padding:12px;"><button type="button" id="arm-show-all-btn" class="btn-primary" style="width:auto;padding:8px 18px;">Show All ${rows.length.toLocaleString("en-IN")} Rows (Currently showing ${limit})</button></div>`
           : "";
@@ -14397,8 +14740,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           allRows: pack.allRows,
           def17Rows: pack.def17Rows || pack.allRows,
           activeTab: hasDiff17 ? "def17" : "all",
+          filterDiv: "",
+          filterHoa: "",
+          filterStatus: "",
           hiddenDabsCols: Array.isArray(pack.hiddenDabsCols) ? [...pack.hiddenDabsCols] : [],
           hiddenCabsCols: Array.isArray(pack.hiddenCabsCols) ? [...pack.hiddenCabsCols] : [],
+          hiddenCustomCols: [],
+          dabsColOrder: [],
+          cabsColOrder: [],
+          customColOrder: Array.isArray(pack.customPlan?.defaultColOrder) ? [...pack.customPlan.defaultColOrder] : [],
           customPlan: pack.customPlan || null,
           showAllRendered: false
         };
@@ -14409,8 +14759,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           searchEl.value = "";
           searchEl.placeholder = AI_MODAL_STATE.mode === "dabs"
             ? "🔍 Filter Division, Mathakshethra or H.O.A...."
-            : "🔍 Filter work, AE, division, H.O.A....";
+            : "🔍 Filter work, AE, AEE, division, H.O.A....";
         }
+        populateArmFilterDropdowns();
         renderAiResultsModalBody();
         modal.classList.add("open");
         modal.setAttribute("aria-hidden", "false");
@@ -14557,12 +14908,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು": cleanAiCell(r.so_name),
             "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು": cleanAiCell(r.aee_name)
           };
-          if (!hiddenKeys.size) return fullRow;
-          const out = {};
-          Object.keys(fullRow).forEach((k) => {
-            if (!hiddenKeys.has(k)) out[k] = fullRow[k];
-          });
-          return out;
+          const { vis: visCols } = getOrderedVisibleKeys(AI_KN_COLUMNS.map((_, idx) => idx), colOrder, hiddenCabsCols);
+       const out = {};
+       visCols.forEach((cIdx) => {
+         const k = AI_KN_COLUMNS[cIdx];
+         if (k && fullRow[k] !== undefined) out[k] = fullRow[k];
+       });
+       return out;
         });
       }
         function saveDabsExportPack(meta) {
