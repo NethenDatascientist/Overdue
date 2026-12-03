@@ -2613,6 +2613,238 @@
       font-weight: 800;
       font-size: 0.78rem;
     }
+
+      /* =========================================================================
+       SCP & TSP — WEEKLY TARGETS AND PROGRESS TABLE
+       ========================================================================= */
+    .scp-tsp-section-wrap {
+      margin-top: 1.5rem;
+    }
+    .scp-tsp-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, #1B4D3E 0%, #143A2F 100%);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 10px 10px 0 0;
+      border: 1px solid #143A2F;
+    }
+    .scp-tsp-banner-title {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .scp-tsp-subbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      background: #E2EFEA;
+      border: 1px solid #94A3B8;
+      border-top: none;
+      padding: 8px 14px;
+      font-size: 0.80rem;
+      font-weight: 700;
+      color: #143A2F;
+    }
+    .scp-tsp-controls-left,
+    .scp-tsp-controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .scp-tsp-input {
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid #64748B;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .scp-tsp-save-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #DCFCE7;
+      border: 1px solid #86EFAC;
+      color: #166534;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .scp-tsp-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid #1B4D3E;
+      background: #1B4D3E;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, transform 0.14s ease;
+    }
+    .scp-tsp-btn:hover {
+      background: #143A2F;
+      transform: translateY(-1px);
+    }
+    .scp-tsp-btn.secondary {
+      background: #FFFFFF;
+      color: #1B4D3E;
+      border-color: #1B4D3E;
+    }
+    .scp-tsp-btn.secondary:hover {
+      background: #D5E6DF;
+    }
+    .scp-tsp-btn.warn {
+      background: #FEF2F2;
+      color: #991B1B;
+      border-color: #FCA5A5;
+    }
+    .scp-tsp-btn.warn:hover {
+      background: #FEE2E2;
+    }
+    .scp-tsp-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 8px 0;
+    }
+    table.scp-tsp-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.76rem;
+      color: #0F172A;
+      background: #FFFFFF;
+    }
+    table.scp-tsp-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+    }
+    table.scp-tsp-table th,
+    table.scp-tsp-table td {
+      border-right: 1px solid #94A3B8;
+      border-bottom: 1px solid #94A3B8;
+      padding: 6px 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    table.scp-tsp-table th:first-child,
+    table.scp-tsp-table td:first-child {
+      border-left: 1px solid #94A3B8;
+    }
+    table.scp-tsp-table thead tr.st-hdr-top th {
+      background: #1B4D3E;
+      color: #FFFFFF;
+      font-weight: 800;
+      border-top: 1px solid #143A2F;
+      border-color: #3B6E5C;
+      line-height: 1.28;
+    }
+    table.scp-tsp-table thead tr.st-hdr-mid th {
+      background: #CFE3DB;
+      color: #0F172A;
+      font-weight: 800;
+      border-color: #64748B;
+    }
+    table.scp-tsp-table thead tr.st-hdr-sub th {
+      background: #E6F1EC;
+      color: #0F172A;
+      font-weight: 800;
+      border-color: #64748B;
+      min-width: 66px;
+    }
+    table.scp-tsp-table tbody tr:nth-child(even) td {
+      background: #F8FAFC;
+    }
+    table.scp-tsp-table tbody tr:hover td {
+      background: #ECFDF5;
+    }
+    table.scp-tsp-table td.st-officer {
+      text-align: left;
+      min-width: 215px;
+      line-height: 1.32;
+      white-space: normal;
+    }
+    .st-div-line {
+      font-weight: 800;
+      color: #1B4D3E;
+      font-size: 0.74rem;
+    }
+    .st-ae-line {
+      color: #0F172A;
+      font-size: 0.75rem;
+    }
+    .st-aee-line {
+      color: #475569;
+      font-size: 0.72rem;
+    }
+    table.scp-tsp-table td.st-base {
+      background: #F1F5F9;
+      font-weight: 700;
+    }
+    table.scp-tsp-table td.st-prg {
+      color: #047857;
+      font-weight: 700;
+    }
+    table.scp-tsp-table td.st-cum {
+      background: #F0FDF4;
+      font-weight: 700;
+    }
+    table.scp-tsp-table td.st-comb {
+      background: #E6F1EC;
+      font-weight: 800;
+      color: #143A2F;
+    }
+    table.scp-tsp-table td.st-pct {
+      background: #E6F1EC;
+      font-weight: 800;
+      color: #1E3A8A;
+    }
+    table.scp-tsp-table tr.st-total-row td {
+      background: #D8ECE3 !important;
+      font-weight: 800;
+      border-top: 2px solid #143A2F;
+      border-bottom: 2px solid #143A2F;
+      color: #0F172A;
+    }
+    table.scp-tsp-table td.st-remark-td {
+      padding: 4px;
+      min-width: 195px;
+    }
+    .st-remark-input {
+      width: 100%;
+      min-width: 185px;
+      padding: 5px 7px;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      resize: vertical;
+      line-height: 1.3;
+    }
+    .st-remark-input:focus {
+      outline: none;
+      border-color: #1B4D3E;
+      box-shadow: 0 0 0 2.5px rgba(27, 77, 62, 0.2);
+    }
     /* =========================================================================
        SCROLL-FLOW SECTION INDEX (AUTO-HIDES 1s AFTER SCROLL STOPS, PC ONLY)
        ========================================================================= */
@@ -4519,6 +4751,50 @@
           </div>
 
           <div id="bescom-ae-table-wrap"></div>
+        </div>
+      <!-- SCP & TSP — WEEKLY TARGETS AND PROGRESS SECTION -->
+        <div class="scp-tsp-section-wrap" id="scp-tsp-weekly-section">
+          <div class="scp-tsp-banner">
+            <div class="scp-tsp-banner-title">SCP &amp; TSP — Weekly Targets and Progress</div>
+            <span class="scp-tsp-save-pill" id="scp-tsp-save-status">Autosave Ready ✓</span>
+          </div>
+
+          <div class="scp-tsp-subbar">
+            <div class="scp-tsp-controls-left">
+              <label>Week commencing:
+                <input type="date" id="scp-tsp-week-date" class="scp-tsp-input" />
+              </label>
+              <label>Week:
+                <select id="scp-tsp-week-no" class="scp-tsp-input">
+                  <option value="1">Week 1 / 10</option>
+                  <option value="2">Week 2 / 10</option>
+                  <option value="3">Week 3 / 10</option>
+                  <option value="4">Week 4 / 10</option>
+                  <option value="5">Week 5 / 10</option>
+                  <option value="6">Week 6 / 10</option>
+                  <option value="7">Week 7 / 10</option>
+                  <option value="8">Week 8 / 10</option>
+                  <option value="9">Week 9 / 10</option>
+                  <option value="10">Week 10 / 10</option>
+                </select>
+              </label>
+              <span>Amount unit: <b>₹ Lakhs</b></span>
+            </div>
+
+            <div class="scp-tsp-controls-right">
+              <button type="button" id="scp-tsp-rollover-btn" class="scp-tsp-btn secondary" title="Snapshot this week's cumulative progress and advance to next week">Close Week &amp; Next →</button>
+              <button type="button" id="scp-tsp-relock-btn" class="scp-tsp-btn warn" title="Reset frozen baseline to today's live MMR values">Re-lock Baseline</button>
+              <button type="button" id="scp-tsp-dl-xlsx-btn" class="scp-tsp-btn">Download Excel (.xlsx)</button>
+              <button type="button" id="scp-tsp-dl-pdf-btn" class="scp-tsp-btn">Download PDF (.pdf)</button>
+            </div>
+          </div>
+
+          <div class="scp-tsp-toolbar">
+            <input type="search" id="scp-tsp-search" class="bescom-search-input" placeholder="🔍 Search Division, AE, AEE, or Remarks..." />
+            <div id="scp-tsp-meta-info" style="font-size:0.79rem;font-weight:700;color:#1E293B;"></div>
+          </div>
+
+          <div id="scp-tsp-table-wrap"></div>
         </div>
       </section>
 
@@ -8220,6 +8496,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
       document.getElementById("p1-debug-table-wrap").innerHTML = buildHtmlTable(dbgCols, dbgData, 420);
       if (typeof renderBescomPendingSection === "function") renderBescomPendingSection();
+      if (typeof renderScpTspWeeklySection === "function") renderScpTspWeeklySection();
     }
 
     function buildHtmlTable(columns, rows, maxHeight = 540) {
@@ -11689,6 +11966,803 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     document.getElementById("bdm-tab-cp")?.addEventListener("click", () => { BESCOM_MODAL_STATE.activeTab = "CP"; renderBescomAeModal(); });
     document.getElementById("bdm-dl-xlsx-btn")?.addEventListener("click", exportBescomModalExcel);
     document.getElementById("bdm-dl-pdf-btn")?.addEventListener("click", exportBescomModalPdf);
+    // =========================================================================
+    // SCP & TSP — WEEKLY TARGETS AND PROGRESS (FIREBASE BASELINE + AUTOSAVE REMARKS)
+    // =========================================================================
+    const SCP_TSP_STORAGE_KEY = "mi_scp_tsp_weekly_v1_local";
+    let SCP_TSP_STATE = {
+      loadedFromCloud: false,
+      loadingCloud: false,
+      weekNo: 1,
+      weekCommencing: "",
+      baselineDate: "",
+      baseline: {},      // { safeKey: { scp: num, tsp: num } }
+      prevProgress: {},  // { safeKey: { scp: num, tsp: num } }
+      remarks: {},       // { safeKey: "text" }
+      renderedRows: [],
+      grandTotal: null
+    };
+
+    function scpTspSafeKey(str) {
+      let hash = 0;
+      const s = String(str || "");
+      for (let i = 0; i < s.length; i++) {
+        hash = ((hash << 5) - hash + s.charCodeAt(i)) | 0;
+      }
+      const ascii = s.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28);
+      return `k_${Math.abs(hash).toString(36)}_${ascii || "row"}`;
+    }
+
+    function isScpWorkRow(r) {
+      const h = String(r.hoa || "").toUpperCase().trim();
+      const sh = String(r.sheet_name || "").toUpperCase().trim();
+      return h.startsWith("SCP") || sh.startsWith("SCP");
+    }
+
+    function isTspWorkRow(r) {
+      const h = String(r.hoa || "").toUpperCase().trim();
+      const sh = String(r.sheet_name || "").toUpperCase().trim();
+      return h.startsWith("TSP") || sh.startsWith("TSP");
+    }
+
+    function getScpTspTodayIso() {
+      const d = new Date(Date.now() + 19800000);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatIsoToDDMMYYYY(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return STATE.todayStr || "-";
+      const [y, m, d] = isoStr.split("-");
+      return `${d}-${m}-${y}`;
+    }
+
+    function setScpTspSaveBadge(text, state = "ok") {
+      const el = document.getElementById("scp-tsp-save-status");
+      if (!el) return;
+      el.textContent = text;
+      el.style.background = state === "saving" ? "#FEF3C7" : (state === "err" ? "#FEE2E2" : "#DCFCE7");
+      el.style.color = state === "saving" ? "#92400E" : (state === "err" ? "#991B1B" : "#166534");
+      el.style.borderColor = state === "saving" ? "#F59E0B" : (state === "err" ? "#F87171" : "#86EFAC");
+    }
+
+    function saveScpTspLocalBackup() {
+      try {
+        localStorage.setItem(SCP_TSP_STORAGE_KEY, JSON.stringify({
+          weekNo: SCP_TSP_STATE.weekNo,
+          weekCommencing: SCP_TSP_STATE.weekCommencing,
+          baselineDate: SCP_TSP_STATE.baselineDate,
+          baseline: SCP_TSP_STATE.baseline,
+          prevProgress: SCP_TSP_STATE.prevProgress,
+          remarks: SCP_TSP_STATE.remarks
+        }));
+      } catch (_) {}
+    }
+
+    function loadScpTspLocalBackup() {
+      try {
+        const raw = localStorage.getItem(SCP_TSP_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function loadScpTspCloudState() {
+      if (SCP_TSP_STATE.loadedFromCloud || SCP_TSP_STATE.loadingCloud) return;
+      SCP_TSP_STATE.loadingCloud = true;
+
+      const local = loadScpTspLocalBackup();
+      if (local) {
+        SCP_TSP_STATE.weekNo = Number(local.weekNo) || 1;
+        SCP_TSP_STATE.weekCommencing = local.weekCommencing || getScpTspTodayIso();
+        SCP_TSP_STATE.baselineDate = local.baselineDate || "";
+        SCP_TSP_STATE.baseline = local.baseline || {};
+        SCP_TSP_STATE.prevProgress = local.prevProgress || {};
+        SCP_TSP_STATE.remarks = local.remarks || {};
+      } else {
+        SCP_TSP_STATE.weekCommencing = getScpTspTodayIso();
+      }
+
+      const fbUrl = typeof getFirebaseBaseUrl === "function" ? getFirebaseBaseUrl() : "";
+      if (fbUrl) {
+        try {
+          const resp = await fetchWithTimeout(`${fbUrl}/mi_scp_tsp_weekly_v1.json`, { cache: "no-store" }, 5000);
+          if (resp.ok) {
+            const cloud = await resp.json();
+            if (cloud && typeof cloud === "object") {
+              if (cloud.meta) {
+                SCP_TSP_STATE.weekNo = Number(cloud.meta.weekNo) || SCP_TSP_STATE.weekNo || 1;
+                SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+                SCP_TSP_STATE.baselineDate = cloud.meta.baselineDate || SCP_TSP_STATE.baselineDate || "";
+              }
+              if (cloud.baseline && typeof cloud.baseline === "object") SCP_TSP_STATE.baseline = cloud.baseline;
+              if (cloud.prevProgress && typeof cloud.prevProgress === "object") SCP_TSP_STATE.prevProgress = cloud.prevProgress;
+              if (cloud.remarks && typeof cloud.remarks === "object") SCP_TSP_STATE.remarks = cloud.remarks;
+              saveScpTspLocalBackup();
+            }
+          }
+        } catch (e) {
+          console.warn("SCP/TSP cloud load fallback to local:", e);
+        }
+      }
+
+      SCP_TSP_STATE.loadedFromCloud = true;
+      SCP_TSP_STATE.loadingCloud = false;
+    }
+
+    async function saveScpTspCloudPath(subPath, payload) {
+      saveScpTspLocalBackup();
+      const fbUrl = typeof getFirebaseBaseUrl === "function" ? getFirebaseBaseUrl() : "";
+      if (!fbUrl) {
+        setScpTspSaveBadge("Saved Locally", "ok");
+        return false;
+      }
+      setScpTspSaveBadge("Saving...", "saving");
+      try {
+        const resp = await fetchWithTimeout(`${fbUrl}/mi_scp_tsp_weekly_v1/${subPath}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }, 6500);
+        if (resp.ok) {
+          setScpTspSaveBadge("Autosaved ✓", "ok");
+          return true;
+        }
+        setScpTspSaveBadge("Saved Locally (Cloud retry)", "err");
+        return false;
+      } catch (_) {
+        setScpTspSaveBadge("Saved Locally (Offline)", "err");
+        return false;
+      }
+    }
+
+    function aggregateCurrentScpTspGroups(sourceRows) {
+      const clean = (v) => {
+        const s = String(v ?? "").trim();
+        if (!s || s === UNSPECIFIED_LABEL || s === UNASSIGNED_LABEL) return "-";
+        return s;
+      };
+      const map = new Map();
+      (sourceRows || []).forEach((r) => {
+        const isScp = isScpWorkRow(r);
+        const isTsp = isTspWorkRow(r);
+        if (!isScp && !isTsp) return;
+
+        const div = clean(r.division_name);
+        const sub = clean(r.subdivision_name);
+        const ae = clean(r.so_name);
+        const aee = clean(r.aee_name);
+        const safeKey = scpTspSafeKey(`${div}||${sub}||${ae}||${aee}`);
+
+        if (!map.has(safeKey)) {
+          map.set(safeKey, {
+            safeKey, div, sub, ae, aee,
+            curScpBal: 0, curTspBal: 0, scpCnt: 0, tspCnt: 0
+          });
+        }
+        const g = map.get(safeKey);
+        const bal = Number(r.bal_to_complete) || 0;
+        if (isScp) { g.curScpBal += bal; g.scpCnt += 1; }
+        if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
+      });
+
+      return Array.from(map.values()).sort((a, b) =>
+        a.div.localeCompare(b.div) ||
+        a.sub.localeCompare(b.sub) ||
+        a.ae.localeCompare(b.ae)
+      );
+    }
+
+    async function ensureScpTspBaselineInitialized(forceRelock = false) {
+      const hasBaseline = SCP_TSP_STATE.baseline && Object.keys(SCP_TSP_STATE.baseline).length > 0;
+      if (hasBaseline && !forceRelock) return;
+
+      const allMaster = typeof collapsePackageRows === "function"
+        ? collapsePackageRows(STATE.masterRows || [])
+        : (STATE.masterRows || []);
+      const allGroups = aggregateCurrentScpTspGroups(allMaster);
+      if (!allGroups.length) return;
+
+      const newBaseline = {};
+      const newPrev = {};
+      allGroups.forEach((g) => {
+        newBaseline[g.safeKey] = {
+          scp: Number(g.curScpBal.toFixed(2)),
+          tsp: Number(g.curTspBal.toFixed(2))
+        };
+        newPrev[g.safeKey] = { scp: 0, tsp: 0 };
+      });
+
+      SCP_TSP_STATE.baseline = newBaseline;
+      SCP_TSP_STATE.baselineDate = STATE.todayStr || formatIsoToDDMMYYYY(getScpTspTodayIso());
+      if (forceRelock) {
+        SCP_TSP_STATE.weekNo = 1;
+        SCP_TSP_STATE.prevProgress = newPrev;
+      }
+
+      await saveScpTspCloudPath("baseline", SCP_TSP_STATE.baseline);
+      await saveScpTspCloudPath("prevProgress", SCP_TSP_STATE.prevProgress);
+      await saveScpTspCloudPath("meta", {
+        weekNo: SCP_TSP_STATE.weekNo,
+        weekCommencing: SCP_TSP_STATE.weekCommencing || getScpTspTodayIso(),
+        baselineDate: SCP_TSP_STATE.baselineDate
+      });
+    }
+
+    async function renderScpTspWeeklySection() {
+      const wrap = document.getElementById("scp-tsp-table-wrap");
+      if (!wrap) return;
+
+      if (!SCP_TSP_STATE.loadedFromCloud) {
+        await loadScpTspCloudState();
+      }
+      await ensureScpTspBaselineInitialized(false);
+
+      const weekSel = document.getElementById("scp-tsp-week-no");
+      const dateInp = document.getElementById("scp-tsp-week-date");
+      if (weekSel && Number(weekSel.value) !== SCP_TSP_STATE.weekNo) {
+        weekSel.value = String(SCP_TSP_STATE.weekNo);
+      }
+      if (dateInp && dateInp.value !== SCP_TSP_STATE.weekCommencing) {
+        dateInp.value = SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+      }
+
+      const scopeRows = typeof getFilteredScopeRows === "function" ? getFilteredScopeRows() : (STATE.masterRows || []);
+      const groups = aggregateCurrentScpTspGroups(scopeRows);
+
+      const q = (document.getElementById("scp-tsp-search")?.value || "").trim().toLowerCase();
+      const filteredGroups = q
+        ? groups.filter((g) =>
+            g.div.toLowerCase().includes(q) ||
+            g.sub.toLowerCase().includes(q) ||
+            g.ae.toLowerCase().includes(q) ||
+            g.aee.toLowerCase().includes(q) ||
+            (SCP_TSP_STATE.remarks[g.safeKey] || "").toLowerCase().includes(q)
+          )
+        : groups;
+
+      const r2 = (n) => Number((Number(n) || 0).toFixed(2));
+      const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
+
+      const gt = {
+        baseScp: 0, baseTsp: 0,
+        prevScpTgt: 0, prevScpPrg: 0, prevTspTgt: 0, prevTspPrg: 0,
+        wkScpTgt: 0, wkScpPrg: 0, wkTspTgt: 0, wkTspPrg: 0,
+        cumScpTgt: 0, cumScpPrg: 0, cumTspTgt: 0, cumTspPrg: 0,
+        combTgt: 0, combPrg: 0
+      };
+
+      const computed = filteredGroups.map((g, idx) => {
+        const baseObj = SCP_TSP_STATE.baseline[g.safeKey] || { scp: g.curScpBal, tsp: g.curTspBal };
+        const prevObj = SCP_TSP_STATE.prevProgress[g.safeKey] || { scp: 0, tsp: 0 };
+
+        const baseScp = r2(baseObj.scp);
+        const baseTsp = r2(baseObj.tsp);
+
+        const wkScpTgt = r2(baseScp / 10);
+        const wkTspTgt = r2(baseTsp / 10);
+
+        const prevScpTgt = r2(wkScpTgt * (weekIdx - 1));
+        const prevTspTgt = r2(wkTspTgt * (weekIdx - 1));
+        const prevScpPrg = r2(prevObj.scp);
+        const prevTspPrg = r2(prevObj.tsp);
+
+        // Live progress achieved = Frozen Baseline - Current MMR Balance to Complete
+        const totalScpPrg = r2(baseScp - g.curScpBal);
+        const totalTspPrg = r2(baseTsp - g.curTspBal);
+
+        const wkScpPrg = r2(totalScpPrg - prevScpPrg);
+        const wkTspPrg = r2(totalTspPrg - prevTspPrg);
+
+        const cumScpTgt = r2(prevScpTgt + wkScpTgt);
+        const cumScpPrg = r2(prevScpPrg + wkScpPrg);
+        const cumTspTgt = r2(prevTspTgt + wkTspTgt);
+        const cumTspPrg = r2(prevTspPrg + wkTspPrg);
+
+        const combTgt = r2(cumScpTgt + cumTspTgt);
+        const combPrg = r2(cumScpPrg + cumTspPrg);
+        const combPct = combTgt > 0 ? r2((combPrg / combTgt) * 100) : 0;
+
+        gt.baseScp += baseScp; gt.baseTsp += baseTsp;
+        gt.prevScpTgt += prevScpTgt; gt.prevScpPrg += prevScpPrg;
+        gt.prevTspTgt += prevTspTgt; gt.prevTspPrg += prevTspPrg;
+        gt.wkScpTgt += wkScpTgt; gt.wkScpPrg += wkScpPrg;
+        gt.wkTspTgt += wkTspTgt; gt.wkTspPrg += wkTspPrg;
+        gt.cumScpTgt += cumScpTgt; gt.cumScpPrg += cumScpPrg;
+        gt.cumTspTgt += cumTspTgt; gt.cumTspPrg += cumTspPrg;
+        gt.combTgt += combTgt; gt.combPrg += combPrg;
+
+        return {
+          sl: idx + 1,
+          safeKey: g.safeKey,
+          div: g.div, sub: g.sub, ae: g.ae, aee: g.aee,
+          baseScp, baseTsp,
+          prevScpTgt, prevScpPrg, prevTspTgt, prevTspPrg,
+          wkScpTgt, wkScpPrg, wkTspTgt, wkTspPrg,
+          cumScpTgt, cumScpPrg, cumTspTgt, cumTspPrg,
+          combTgt, combPrg, combPct,
+          remark: SCP_TSP_STATE.remarks[g.safeKey] || ""
+        };
+      });
+
+      gt.combPct = gt.combTgt > 0 ? r2((gt.combPrg / gt.combTgt) * 100) : 0;
+      SCP_TSP_STATE.renderedRows = computed;
+      SCP_TSP_STATE.grandTotal = gt;
+
+      const metaEl = document.getElementById("scp-tsp-meta-info");
+      if (metaEl) {
+        metaEl.innerHTML = `<b>Officers Shown:</b> ${computed.length} &nbsp;|&nbsp; <b>Locked Baseline Date:</b> ${escapeHtml(SCP_TSP_STATE.baselineDate || "-")} &nbsp;|&nbsp; <b>Combined Target:</b> ₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L &nbsp;|&nbsp; <b>Combined Progress:</b> ₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)`;
+      }
+
+      if (!computed.length) {
+        wrap.innerHTML = `<div class="filter-card" style="padding:14px;font-weight:700;">No SCP / TSP works match the current dashboard filters.</div>`;
+        return;
+      }
+
+      const f2 = (n) => Number(n || 0).toFixed(2);
+      const bDateLbl = SCP_TSP_STATE.baselineDate || STATE.todayStr || "Baseline";
+
+      const tbodyHtml = computed.map((r) => `
+        <tr>
+          <td class="st-sl">${r.sl}</td>
+          <td class="st-officer">
+            <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
+            <div class="st-ae-line"><b>AE:</b> ${escapeHtml(r.ae)}</div>
+            <div class="st-aee-line"><b>AEE:</b> ${escapeHtml(r.aee)}</div>
+          </td>
+          <td class="st-base">${f2(r.baseScp)}</td>
+          <td class="st-base">${f2(r.baseTsp)}</td>
+          <td>${f2(r.prevScpTgt)}</td>
+          <td>${f2(r.prevScpPrg)}</td>
+          <td>${f2(r.prevTspTgt)}</td>
+          <td>${f2(r.prevTspPrg)}</td>
+          <td>${f2(r.wkScpTgt)}</td>
+          <td class="st-prg">${f2(r.wkScpPrg)}</td>
+          <td>${f2(r.wkTspTgt)}</td>
+          <td class="st-prg">${f2(r.wkTspPrg)}</td>
+          <td class="st-cum">${f2(r.cumScpTgt)}</td>
+          <td class="st-cum">${f2(r.cumScpPrg)}</td>
+          <td class="st-cum">${f2(r.cumTspTgt)}</td>
+          <td class="st-cum">${f2(r.cumTspPrg)}</td>
+          <td class="st-comb">${f2(r.combTgt)}</td>
+          <td class="st-comb">${f2(r.combPrg)}</td>
+          <td class="st-pct">${r.combPct.toFixed(1)}%</td>
+          <td class="st-remark-td">
+            <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
+          </td>
+        </tr>
+      `).join("");
+
+      const totRowHtml = `
+        <tr class="st-total-row">
+          <td></td>
+          <td style="text-align:left;padding-left:10px;">GRAND TOTAL (${computed.length} Officers)</td>
+          <td>${f2(gt.baseScp)}</td>
+          <td>${f2(gt.baseTsp)}</td>
+          <td>${f2(gt.prevScpTgt)}</td>
+          <td>${f2(gt.prevScpPrg)}</td>
+          <td>${f2(gt.prevTspTgt)}</td>
+          <td>${f2(gt.prevTspPrg)}</td>
+          <td>${f2(gt.wkScpTgt)}</td>
+          <td>${f2(gt.wkScpPrg)}</td>
+          <td>${f2(gt.wkTspTgt)}</td>
+          <td>${f2(gt.wkTspPrg)}</td>
+          <td>${f2(gt.cumScpTgt)}</td>
+          <td>${f2(gt.cumScpPrg)}</td>
+          <td>${f2(gt.cumTspTgt)}</td>
+          <td>${f2(gt.cumTspPrg)}</td>
+          <td>${f2(gt.combTgt)}</td>
+          <td>${f2(gt.combPrg)}</td>
+          <td>${gt.combPct.toFixed(1)}%</td>
+          <td>-</td>
+        </tr>
+      `;
+
+      wrap.innerHTML = `
+        <div class="ce-table-wrapper" style="max-height:620px;">
+          <table class="scp-tsp-table">
+            <thead>
+              <tr class="st-hdr-top">
+                <th rowspan="3" style="min-width:44px;">Sl. No.</th>
+                <th rowspan="3" style="min-width:210px;">Division / Sub-Division<br>Name of AE / AEE</th>
+                <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDateLbl)}</th>
+                <th colspan="4">Cumulative target and progress up to the previous week</th>
+                <th colspan="4">Target and progress for this week (Week ${weekIdx} / 10)</th>
+                <th colspan="4">Cumulative target and progress up to this week</th>
+                <th colspan="3" rowspan="2">Combined SCP + TSP<br>up to this week</th>
+                <th rowspan="3" style="min-width:190px;">Remarks</th>
+              </tr>
+              <tr class="st-hdr-mid">
+                <th colspan="2">SCP</th>
+                <th colspan="2">TSP</th>
+                <th colspan="2">SCP</th>
+                <th colspan="2">TSP</th>
+                <th colspan="2">SCP</th>
+                <th colspan="2">TSP</th>
+              </tr>
+              <tr class="st-hdr-sub">
+                <th>SCP</th>
+                <th>TSP</th>
+                <th>Target</th>
+                <th>Progress</th>
+                <th>Target</th>
+                <th>Progress</th>
+                <th>Target</th>
+                <th>Progress</th>
+                <th>Target</th>
+                <th>Progress</th>
+                <th>Target</th>
+                <th>Progress</th>
+                <th>Target</th>
+                <th>Progress</th>
+                <th>Target</th>
+                <th>Progress</th>
+                <th>%</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tbodyHtml}
+              ${totRowHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function exportScpTspWeeklyExcel() {
+      const rows = SCP_TSP_STATE.renderedRows || [];
+      const gt = SCP_TSP_STATE.grandTotal;
+      if (!rows.length || typeof XLSX === "undefined") {
+        alert("No SCP & TSP rows available to export.");
+        return;
+      }
+      const bDate = SCP_TSP_STATE.baselineDate || STATE.todayStr || "-";
+      const wkDate = formatIsoToDDMMYYYY(SCP_TSP_STATE.weekCommencing);
+      const wkNo = SCP_TSP_STATE.weekNo || 1;
+
+      const aoa = [
+        ["SCP & TSP — Weekly Targets and Progress", ...new Array(19).fill("")],
+        ["Week commencing", wkDate, "", "", "Current Week", `Week ${wkNo} of 10`, "", "", "Amount unit", "₹ Lakhs", ...new Array(10).fill("")],
+        [
+          "Sl. No.", "Division / Sub-Division & Name of AE / AEE",
+          `Value of balance works as on ${bDate}`, "",
+          "Cumulative target and progress up to the previous week", "", "", "",
+          `Target and progress for this week (Week ${wkNo})`, "", "", "",
+          "Cumulative target and progress up to this week", "", "", "",
+          "Combined SCP + TSP up to this week", "", "",
+          "Remarks"
+        ],
+        [
+          "", "", "", "",
+          "SCP", "", "TSP", "",
+          "SCP", "", "TSP", "",
+          "SCP", "", "TSP", "",
+          "", "", "", ""
+        ],
+        [
+          "", "", "SCP", "TSP",
+          "Target", "Progress", "Target", "Progress",
+          "Target", "Progress", "Target", "Progress",
+          "Target", "Progress", "Target", "Progress",
+          "Target", "Progress", "%", ""
+        ]
+      ];
+
+      rows.forEach((r) => {
+        aoa.push([
+          r.sl,
+          `${r.div} / ${r.sub}\nAE: ${r.ae}\nAEE: ${r.aee}`,
+          r.baseScp, r.baseTsp,
+          r.prevScpTgt, r.prevScpPrg, r.prevTspTgt, r.prevTspPrg,
+          r.wkScpTgt, r.wkScpPrg, r.wkTspTgt, r.wkTspPrg,
+          r.cumScpTgt, r.cumScpPrg, r.cumTspTgt, r.cumTspPrg,
+          r.combTgt, r.combPrg, `${r.combPct.toFixed(1)}%`,
+          r.remark || ""
+        ]);
+      });
+
+      if (gt) {
+        aoa.push([
+          "", `GRAND TOTAL (${rows.length} Officers)`,
+          Number(gt.baseScp.toFixed(2)), Number(gt.baseTsp.toFixed(2)),
+          Number(gt.prevScpTgt.toFixed(2)), Number(gt.prevScpPrg.toFixed(2)),
+          Number(gt.prevTspTgt.toFixed(2)), Number(gt.prevTspPrg.toFixed(2)),
+          Number(gt.wkScpTgt.toFixed(2)), Number(gt.wkScpPrg.toFixed(2)),
+          Number(gt.wkTspTgt.toFixed(2)), Number(gt.wkTspPrg.toFixed(2)),
+          Number(gt.cumScpTgt.toFixed(2)), Number(gt.cumScpPrg.toFixed(2)),
+          Number(gt.cumTspTgt.toFixed(2)), Number(gt.cumTspPrg.toFixed(2)),
+          Number(gt.combTgt.toFixed(2)), Number(gt.combPrg.toFixed(2)),
+          `${gt.combPct.toFixed(1)}%`, ""
+        ]);
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 19 } },
+        { s: { r: 1, c: 1 }, e: { r: 1, c: 3 } },
+        { s: { r: 1, c: 5 }, e: { r: 1, c: 7 } },
+        { s: { r: 1, c: 9 }, e: { r: 1, c: 19 } },
+        { s: { r: 2, c: 0 }, e: { r: 4, c: 0 } },
+        { s: { r: 2, c: 1 }, e: { r: 4, c: 1 } },
+        { s: { r: 2, c: 2 }, e: { r: 3, c: 3 } },
+        { s: { r: 2, c: 4 }, e: { r: 2, c: 7 } },
+        { s: { r: 2, c: 8 }, e: { r: 2, c: 11 } },
+        { s: { r: 2, c: 12 }, e: { r: 2, c: 15 } },
+        { s: { r: 2, c: 16 }, e: { r: 3, c: 18 } },
+        { s: { r: 2, c: 19 }, e: { r: 4, c: 19 } },
+        { s: { r: 3, c: 4 }, e: { r: 3, c: 5 } },
+        { s: { r: 3, c: 6 }, e: { r: 3, c: 7 } },
+        { s: { r: 3, c: 8 }, e: { r: 3, c: 9 } },
+        { s: { r: 3, c: 10 }, e: { r: 3, c: 11 } },
+        { s: { r: 3, c: 12 }, e: { r: 3, c: 13 } },
+        { s: { r: 3, c: 14 }, e: { r: 3, c: 15 } }
+      ];
+
+      ws["!cols"] = [
+        { wch: 7 }, { wch: 30 },
+        { wch: 11 }, { wch: 11 },
+        { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
+        { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
+        { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
+        { wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 28 }
+      ];
+      ws["!rows"] = [{ hpt: 28 }, { hpt: 22 }, { hpt: 30 }, { hpt: 20 }, { hpt: 22 }];
+
+      const border = {
+        top: { style: "thin", color: { rgb: "475569" } },
+        bottom: { style: "thin", color: { rgb: "475569" } },
+        left: { style: "thin", color: { rgb: "475569" } },
+        right: { style: "thin", color: { rgb: "475569" } }
+      };
+
+      const range = XLSX.utils.decode_range(ws["!ref"]);
+      const lastR = range.e.r;
+      for (let R = range.s.r; R <= lastR; R++) {
+        for (let C = range.s.c; C <= range.e.c; C++) {
+          const addr = XLSX.utils.encode_cell({ r: R, c: C });
+          if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+          let fillRgb = R % 2 === 0 ? "F8FAFC" : "FFFFFF";
+          let fontRgb = "0F172A";
+          let bold = false;
+          let hAlign = (R >= 5 && (C === 1 || C === 19)) ? "left" : "center";
+
+          if (R === 0 || R === 2) { fillRgb = "1B4D3E"; fontRgb = "FFFFFF"; bold = true; hAlign = "center"; }
+          else if (R === 1) { fillRgb = "E2EFEA"; fontRgb = "1B4D3E"; bold = true; }
+          else if (R === 3) { fillRgb = "CFE3DB"; fontRgb = "0F172A"; bold = true; }
+          else if (R === 4) { fillRgb = "E6F1EC"; fontRgb = "0F172A"; bold = true; }
+          else if (R === lastR) { fillRgb = "D8ECE3"; fontRgb = "0F172A"; bold = true; }
+
+          ws[addr].s = {
+            font: { name: "Calibri", sz: R === 0 ? 12 : 9.5, bold, color: { rgb: fontRgb } },
+            fill: { fgColor: { rgb: fillRgb } },
+            border,
+            alignment: { horizontal: hAlign, vertical: "center", wrapText: true }
+          };
+          if (R >= 5 && C >= 2 && C <= 17 && typeof ws[addr].v === "number") {
+            ws[addr].z = "0.00";
+          }
+        }
+      }
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, `SCP_TSP_Week_${wkNo}`);
+      XLSX.writeFile(wb, `SCP_TSP_Weekly_Targets_Progress_W${wkNo}_${STATE.todayStr || "Report"}.xlsx`);
+    }
+
+    function exportScpTspWeeklyPdf() {
+      const rows = SCP_TSP_STATE.renderedRows || [];
+      const gt = SCP_TSP_STATE.grandTotal;
+      if (!rows.length) {
+        alert("No SCP & TSP rows available to export.");
+        return;
+      }
+      const bDate = SCP_TSP_STATE.baselineDate || STATE.todayStr || "-";
+      const wkDate = formatIsoToDDMMYYYY(SCP_TSP_STATE.weekCommencing);
+      const wkNo = SCP_TSP_STATE.weekNo || 1;
+      const f2 = (n) => Number(n || 0).toFixed(2);
+      const nowStr = new Date().toLocaleString("en-IN", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: true
+      });
+
+      const bodyRows = rows.map((r) => `
+        <tr>
+          <td>${r.sl}</td>
+          <td class="left"><b>${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</b><br>AE: ${escapeHtml(r.ae)}<br>AEE: ${escapeHtml(r.aee)}</td>
+          <td>${f2(r.baseScp)}</td><td>${f2(r.baseTsp)}</td>
+          <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td>${f2(r.prevTspPrg)}</td>
+          <td>${f2(r.wkScpTgt)}</td><td>${f2(r.wkScpPrg)}</td><td>${f2(r.wkTspTgt)}</td><td>${f2(r.wkTspPrg)}</td>
+          <td>${f2(r.cumScpTgt)}</td><td>${f2(r.cumScpPrg)}</td><td>${f2(r.cumTspTgt)}</td><td>${f2(r.cumTspPrg)}</td>
+          <td>${f2(r.combTgt)}</td><td>${f2(r.combPrg)}</td><td><b>${r.combPct.toFixed(1)}%</b></td>
+          <td class="left">${escapeHtml(r.remark || "-")}</td>
+        </tr>
+      `).join("");
+
+      const totHtml = gt ? `
+        <tr class="tot">
+          <td></td>
+          <td class="left">GRAND TOTAL (${rows.length} Officers)</td>
+          <td>${f2(gt.baseScp)}</td><td>${f2(gt.baseTsp)}</td>
+          <td>${f2(gt.prevScpTgt)}</td><td>${f2(gt.prevScpPrg)}</td><td>${f2(gt.prevTspTgt)}</td><td>${f2(gt.prevTspPrg)}</td>
+          <td>${f2(gt.wkScpTgt)}</td><td>${f2(gt.wkScpPrg)}</td><td>${f2(gt.wkTspTgt)}</td><td>${f2(gt.wkTspPrg)}</td>
+          <td>${f2(gt.cumScpTgt)}</td><td>${f2(gt.cumScpPrg)}</td><td>${f2(gt.cumTspTgt)}</td><td>${f2(gt.cumTspPrg)}</td>
+          <td>${f2(gt.combTgt)}</td><td>${f2(gt.combPrg)}</td><td>${gt.combPct.toFixed(1)}%</td>
+          <td>-</td>
+        </tr>` : "";
+
+      const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>SCP_TSP_Weekly_Targets_Progress_W${wkNo}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
+<style>
+  @page { size: A4 landscape; margin: 5mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; }
+  .banner { background: #1B4D3E; color: #FFFFFF; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 10.5pt; }
+  .subbar { background: #E2EFEA; color: #1B4D3E; padding: 5px 12px; font-size: 7.5pt; font-weight: 700; border: 0.8px solid #475569; border-top: none; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  table { width: 100%; border-collapse: collapse; font-size: 6pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th, td { border: 0.7px solid #475569; padding: 3px 2.5px; text-align: center; vertical-align: middle; line-height: 1.25; }
+  tr.h1 th { background: #1B4D3E; color: #FFFFFF; font-weight: 700; }
+  tr.h2 th { background: #CFE3DB; color: #0F172A; font-weight: 700; }
+  tr.h3 th { background: #E6F1EC; color: #0F172A; font-weight: 700; }
+  td.left { text-align: left; white-space: normal; }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
+  tr.tot td { background: #D8ECE3 !important; font-weight: 800; }
+</style></head><body>
+  <div class="banner">
+    <span>SCP &amp; TSP — Weekly Targets and Progress</span>
+    <span style="font-size:7.5pt;">Generated: ${escapeHtml(nowStr)}</span>
+  </div>
+  <div class="subbar">
+    <span>Week Commencing: ${escapeHtml(wkDate)} &nbsp;|&nbsp; Week ${wkNo} of 10</span>
+    <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; Amount Unit: ₹ Lakhs</span>
+  </div>
+  <table>
+    <thead>
+      <tr class="h1">
+        <th rowspan="3">Sl. No.</th>
+        <th rowspan="3" style="width:16%;">Division / Sub-Division<br>Name of AE / AEE</th>
+        <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDate)}</th>
+        <th colspan="4">Cumulative target &amp; progress up to previous week</th>
+        <th colspan="4">Target &amp; progress for this week</th>
+        <th colspan="4">Cumulative target &amp; progress up to this week</th>
+        <th colspan="3" rowspan="2">Combined SCP + TSP<br>up to this week</th>
+        <th rowspan="3" style="width:12%;">Remarks</th>
+      </tr>
+      <tr class="h2">
+        <th colspan="2">SCP</th><th colspan="2">TSP</th>
+        <th colspan="2">SCP</th><th colspan="2">TSP</th>
+        <th colspan="2">SCP</th><th colspan="2">TSP</th>
+      </tr>
+      <tr class="h3">
+        <th>SCP</th><th>TSP</th>
+        <th>Target</th><th>Progress</th><th>Target</th><th>Progress</th>
+        <th>Target</th><th>Progress</th><th>Target</th><th>Progress</th>
+        <th>Target</th><th>Progress</th><th>Target</th><th>Progress</th>
+        <th>Target</th><th>Progress</th><th>%</th>
+      </tr>
+    </thead>
+    <tbody>${bodyRows}${totHtml}</tbody>
+  </table>
+</body></html>`;
+
+      const old = document.getElementById("scp-tsp-pdf-frame");
+      if (old) old.remove();
+      const iframe = document.createElement("iframe");
+      iframe.id = "scp-tsp-pdf-frame";
+      iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
+      document.body.appendChild(iframe);
+      iframe.contentWindow.document.open();
+      iframe.contentWindow.document.write(html);
+      iframe.contentWindow.document.close();
+      setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 350);
+    }
+
+    (function bindScpTspWeeklyEvents() {
+      let remarkTimers = {};
+
+      document.getElementById("scp-tsp-table-wrap")?.addEventListener("input", (e) => {
+        const ta = e.target.closest(".st-remark-input");
+        if (!ta) return;
+        const key = ta.getAttribute("data-st-remark-key");
+        if (!key) return;
+        const val = ta.value;
+        SCP_TSP_STATE.remarks[key] = val;
+        const hit = SCP_TSP_STATE.renderedRows.find((r) => r.safeKey === key);
+        if (hit) hit.remark = val;
+        saveScpTspLocalBackup();
+        setScpTspSaveBadge("Typing...", "saving");
+
+        clearTimeout(remarkTimers[key]);
+        remarkTimers[key] = setTimeout(() => {
+          saveScpTspCloudPath(`remarks/${key}`, val);
+        }, 550);
+      });
+
+      document.getElementById("scp-tsp-table-wrap")?.addEventListener("blur", (e) => {
+        const ta = e.target.closest(".st-remark-input");
+        if (!ta) return;
+        const key = ta.getAttribute("data-st-remark-key");
+        if (!key) return;
+        clearTimeout(remarkTimers[key]);
+        saveScpTspCloudPath(`remarks/${key}`, ta.value);
+      }, true);
+
+      let stSearchTimer = null;
+      document.getElementById("scp-tsp-search")?.addEventListener("input", () => {
+        clearTimeout(stSearchTimer);
+        stSearchTimer = setTimeout(renderScpTspWeeklySection, 140);
+      });
+
+      document.getElementById("scp-tsp-week-date")?.addEventListener("change", (e) => {
+        SCP_TSP_STATE.weekCommencing = e.target.value;
+        saveScpTspCloudPath("meta", {
+          weekNo: SCP_TSP_STATE.weekNo,
+          weekCommencing: SCP_TSP_STATE.weekCommencing,
+          baselineDate: SCP_TSP_STATE.baselineDate
+        });
+      });
+
+      document.getElementById("scp-tsp-week-no")?.addEventListener("change", (e) => {
+        SCP_TSP_STATE.weekNo = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
+        saveScpTspCloudPath("meta", {
+          weekNo: SCP_TSP_STATE.weekNo,
+          weekCommencing: SCP_TSP_STATE.weekCommencing,
+          baselineDate: SCP_TSP_STATE.baselineDate
+        });
+        renderScpTspWeeklySection();
+      });
+
+      document.getElementById("scp-tsp-rollover-btn")?.addEventListener("click", async () => {
+        if (SCP_TSP_STATE.weekNo >= 10) {
+          alert("Already at Week 10 of 10.");
+          return;
+        }
+        if (!confirm(`Close Week ${SCP_TSP_STATE.weekNo} and carry current cumulative progress into Week ${SCP_TSP_STATE.weekNo + 1}?`)) return;
+
+        const allMaster = typeof collapsePackageRows === "function"
+          ? collapsePackageRows(STATE.masterRows || [])
+          : (STATE.masterRows || []);
+        const allGroups = aggregateCurrentScpTspGroups(allMaster);
+        const nextPrev = { ...(SCP_TSP_STATE.prevProgress || {}) };
+        allGroups.forEach((g) => {
+          const b = SCP_TSP_STATE.baseline[g.safeKey] || { scp: g.curScpBal, tsp: g.curTspBal };
+          nextPrev[g.safeKey] = {
+            scp: Number((b.scp - g.curScpBal).toFixed(2)),
+            tsp: Number((b.tsp - g.curTspBal).toFixed(2))
+          };
+        });
+
+        SCP_TSP_STATE.prevProgress = nextPrev;
+        SCP_TSP_STATE.weekNo += 1;
+        if (SCP_TSP_STATE.weekCommencing && /^\d{4}-\d{2}-\d{2}$/.test(SCP_TSP_STATE.weekCommencing)) {
+          const dt = new Date(`${SCP_TSP_STATE.weekCommencing}T00:00:00Z`);
+          dt.setUTCDate(dt.getUTCDate() + 7);
+          SCP_TSP_STATE.weekCommencing = dt.toISOString().slice(0, 10);
+        }
+
+        await saveScpTspCloudPath("prevProgress", SCP_TSP_STATE.prevProgress);
+        await saveScpTspCloudPath("meta", {
+          weekNo: SCP_TSP_STATE.weekNo,
+          weekCommencing: SCP_TSP_STATE.weekCommencing,
+          baselineDate: SCP_TSP_STATE.baselineDate
+        });
+        renderScpTspWeeklySection();
+      });
+
+      document.getElementById("scp-tsp-relock-btn")?.addEventListener("click", async () => {
+        if (!confirm("Re-lock the constant baseline using today's live MMR balance values? This resets previous-week cumulative progress to Week 1.")) return;
+        await ensureScpTspBaselineInitialized(true);
+        renderScpTspWeeklySection();
+      });
+
+      document.getElementById("scp-tsp-dl-xlsx-btn")?.addEventListener("click", exportScpTspWeeklyExcel);
+      document.getElementById("scp-tsp-dl-pdf-btn")?.addEventListener("click", exportScpTspWeeklyPdf);
+    })();
   // =========================================================================
     // SCROLL-FLOW SECTION INDEX (CURVED LETTER FLIGHT + 1s AUTO-FADE)
     // =========================================================================
@@ -11740,7 +12814,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             { label: "KPI Overview", el: () => document.getElementById("p1-kpi-grid") },
             { label: "Officer Chart", el: () => document.getElementById("p1-chart-title")?.closest(".exec-section-banner") || document.getElementById("p1-bar-chart") },
             { label: "Summary Table", el: () => document.getElementById("p1-summary-table-wrap")?.previousElementSibling || document.getElementById("p1-summary-table-wrap") },
-            { label: "BESCOM Pending RR NO.", el: () => document.getElementById("bescom-pending-section") }
+            { label: "BESCOM Pending RR NO.", el: () => document.getElementById("bescom-pending-section") },
+            { label: "BESCOM Pending RR NO.", el: () => document.getElementById("bescom-pending-section") },
+            { label: "SCP & TSP Weekly", el: () => document.getElementById("scp-tsp-weekly-section") }
+            
           ],
           analytics: [
             { label: "Officer Analytics", el: () => document.getElementById("p2-truth-verdict-box")?.closest(".filter-card") },
