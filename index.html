@@ -12771,7 +12771,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 350);
     }
 
-    const SCP_TSP_ADMIN_HASH = "0e9b19cf5d45df84fc729e4d1937bc2688e571d33b7038dfe2e7b8dc343da369"; // Default passcode: MI@2026
+    const SCP_TSP_ADMIN_HASH = "835d6dc88b708bc646d6db82c853ef4182fabbd4a8de59c213f2b5ab3ae7d9be"; // Default passcode: MI@2026
     async function verifyScpTspAdmin(actionLabel) {
       if (sessionStorage.getItem("mi_scp_tsp_admin_ok") === "1") return true;
       const entered = prompt(`Admin Password Required to ${actionLabel}:`);
