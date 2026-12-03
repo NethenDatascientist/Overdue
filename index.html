@@ -12160,11 +12160,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
       });
 
-      return Array.from(map.values()).sort((a, b) =>
-        a.div.localeCompare(b.div) ||
-        a.sub.localeCompare(b.sub) ||
-        a.ae.localeCompare(b.ae)
-      );
+      const normAeSort = (s) =>
+     String(s || "")
+       .replace(/^(?:ಶ್ರೀಮತಿ|ಶ್ರೀ|sri|smt|mr|ms|dr)[\s.\-,]*/i, "")
+       .replace(/[\s.,\-_]+/g, " ")
+       .trim()
+       .toLowerCase();
+
+   return Array.from(map.values()).sort((a, b) =>
+     a.div.localeCompare(b.div) ||
+     normAeSort(a.ae).localeCompare(normAeSort(b.ae)) ||
+     a.sub.localeCompare(b.sub) ||
+     a.aee.localeCompare(b.aee)
+   );
     }
 
     async function ensureScpTspBaselineInitialized(forceRelock = false) {
