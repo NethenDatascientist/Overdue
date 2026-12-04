@@ -12332,6 +12332,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
    const makeSub = (r) => ({
      div: r.div,
      aee: r.aee,
+     subs: [],
+     divSub: "",
      aeCount: 0,
      baseScp: 0, baseTsp: 0,
      prevScpTgt: 0, prevScpPrg: 0, prevTspTgt: 0, prevTspPrg: 0,
@@ -12354,6 +12356,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      cur.rows.push(r);
      const s = cur.sub;
      s.aeCount += 1;
+     if (r.sub && r.sub !== "-" && !s.subs.includes(r.sub)) s.subs.push(r.sub);
+     s.divSub = `${s.div} / ${s.subs.length ? s.subs.join(", ") : "-"}`;
      s.baseScp = r2(s.baseScp + r.baseScp);
      s.baseTsp = r2(s.baseTsp + r.baseTsp);
      s.prevScpTgt = r2(s.prevScpTgt + r.prevScpTgt);
@@ -12642,6 +12646,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
          <td class="st-officer" style="padding-left:6px;">
            <div style="color:#92400E;font-size:0.70rem;">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</div>
            <div style="color:#0F172A;font-size:0.72rem;">${escapeHtml(s.aee)}</div>
+           <div style="color:#1B4D3E;font-size:0.68rem;font-weight:700;">${escapeHtml(s.divSub)}</div>
          </td>
          <td>${f2(s.baseScp)}</td>
          <td>${f2(s.baseTsp)}</td>
@@ -12899,7 +12904,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      const subRowHtml = `
        <tr class="subtot">
          <td></td>
-         <td class="left">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(s.aee)}</td>
+         <td class="left">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(s.aee)}<br><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(s.divSub)}</span></td>
          <td>${f2(s.baseScp)}</td><td>${f2(s.baseTsp)}</td>
          <td>${f2(s.prevScpTgt)}</td><td>${f2(s.prevScpPrg)}</td><td>${f2(s.prevTspTgt)}</td><td>${f2(s.prevTspPrg)}</td>
          <td>${f2(s.wkScpTgt)}</td><td>${f2(s.wkScpPrg)}</td><td>${f2(s.wkTspTgt)}</td><td>${f2(s.wkTspPrg)}</td>
