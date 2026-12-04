@@ -2212,6 +2212,10 @@
     #ai-results-modal table.aw-abstract-table thead th {
       padding: 18px 8px 8px 8px !important;
     }
+    td.aw-grant-merged {
+   vertical-align: middle !important;
+   background: #FFFFFF !important;
+ }
     #ai-results-modal .aw-hidden-bar {
       margin-top: 8px;
     }
@@ -9236,7 +9240,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           addRowToAgg(zoneTotalAgg, r);
         });
 
-        const sortedHoas = Array.from(zoneHoaMap.keys()).sort((a, b) => a.localeCompare(b));
+        const sortedHoas = Array.from(zoneHoaMap.keys()).sort(compareHoaOrder);
         let zoneGrantSum = 0;
         const seenCombined = new Set();
 
@@ -9279,7 +9283,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         let divGrantSum = 0;
         const seenCombinedDiv = new Set();
         const grantByHoa = new Map();
-        Array.from(divHoaSet).sort((a, b) => a.localeCompare(b)).forEach((h) => {
+        Array.from(divHoaSet).sort(compareHoaOrder).forEach((h) => {
           const gInfo = getGrantInfo(divName, h, [divName]);
           grantByHoa.set(h, gInfo);
           if (gInfo.combinedKey) {
@@ -9299,7 +9303,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             if (!divHoaMap.has(h)) divHoaMap.set(h, createEmptyAgg());
             addRowToAgg(divHoaMap.get(h), r);
           });
-          Array.from(divHoaMap.keys()).sort((a, b) => a.localeCompare(b)).forEach((h, idx) => {
+          Array.from(divHoaMap.keys()).sort(compareHoaOrder).forEach((h, idx) => {
             tableRows.push(buildAggRowObject(idx + 1, divName, h, divHoaMap.get(h), grantByHoa.get(h), "data", "-"));
           });
         } else {
@@ -9316,7 +9320,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               if (!cHoaMap.has(h)) cHoaMap.set(h, createEmptyAgg());
               addRowToAgg(cHoaMap.get(h), r);
             });
-            Array.from(cHoaMap.keys()).sort((a, b) => a.localeCompare(b)).forEach((h) => {
+            Array.from(cHoaMap.keys()).sort(compareHoaOrder).forEach((h) => {
               tableRows.push(buildAggRowObject(slCounter++, divName, h, cHoaMap.get(h), emptyGrant, "data", constName));
             });
           });
@@ -9410,6 +9414,90 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       return "";
     }
 
+    // Custom MMR Complete Abstract H.O.A. Display Order
+ function getHoaSortRank(hoaName) {
+   const norm = String(hoaName || "")
+     .toUpperCase()
+     .replace(/[-_]+/g, " ")
+     .replace(/\s+/g, " ")
+     .trim();
+   const compact = norm.replace(/\s+/g, "");
+
+   if (compact === "NT" || norm === "NEW TANKS") return 0;
+   if (compact === "MOT") return 1;
+   if (compact === "APB") return 2;
+   if (compact === "LIS") return 3;
+   if (compact === "FMP") return 4;
+   if (compact === "PV" || norm.startsWith("PV ")) return 5;
+   if (norm.startsWith("PMKSY")) return 6;
+   if (compact === "KMERC") return 7;
+   if (compact === "SCPBOREWELL") return 8;
+   if (compact === "SCPCHECKDAM") return 9;
+   if (compact === "SCPLIS") return 10;
+   if (compact === "TSPBOREWELL") return 11;
+   if (compact === "TSPCHECKDAM") return 12;
+   if (compact === "TSPLIS") return 13;
+   if (compact === "NMOT") return 14;
+   if (compact === "NFMP") return 15;
+   if (compact === "NLIS") return 16;
+   return 999;
+ }
+
+ function compareHoaOrder(a, b) {
+   const ra = getHoaSortRank(a);
+   const rb = getHoaSortRank(b);
+   if (ra !== rb) return ra - rb;
+   return String(a || "").localeCompare(String(b || ""));
+ }
+
+ // Vertically merge consecutive "(Combined SCP)" / "(Combined TSP)" grant cells (col 11)
+ // Automatically handles 3 rows, 2 rows, or 1 row (no merge needed for 1 row)
+ function computeGrantMergeMap(tableRows) {
+   const spans = new Array((tableRows || []).length).fill(1);
+   const isNonData = (r) =>
+     !r || r.rowType === "divider" || r.rowType === "zone-total" || r.rowType === "div-total";
+
+   const getMergeKey = (r) => {
+     if (isNonData(r)) return "";
+     const grantTxt = String(getAwCellExcel(r, 11) ?? "").trim();
+     const m = grantTxt.match(/\(Combined\s+(SCP|TSP)\)/i);
+     if (!m) return "";
+     const grpLabel = String(getAwCellExcel(r, 1) ?? "").trim();
+     return `${grpLabel}||${m[1].toUpperCase()}||${grantTxt}`;
+   };
+
+   let i = 0;
+   while (i < tableRows.length) {
+     const key = getMergeKey(tableRows[i]);
+     if (!key) { i++; continue; }
+     let j = i + 1;
+     while (j < tableRows.length && getMergeKey(tableRows[j]) === key) {
+       j++;
+     }
+     const span = j - i;
+     if (span > 1) {
+       spans[i] = span;
+       for (let k = i + 1; k < j; k++) spans[k] = 0;
+     }
+     i = j;
+   }
+   return spans;
+ }
+
+ function renderAwMergedCellHtml(row, cIdx, grantSpan) {
+   if (cIdx === 11) {
+     if (grantSpan === 0) return "";
+     const td = getAwCellHtml(row, cIdx);
+     if (grantSpan > 1) {
+       return td.replace(
+         /^<td\b/i,
+         `<td rowspan="${grantSpan}" style="vertical-align:middle;background:#FFFFFF;"`
+       );
+     }
+     return td;
+   }
+   return getAwCellHtml(row, cIdx);
+ }
     function getAwCellHtml(row, cIdx) {
       if (cIdx === AW_CONST_COL_IDX) return `<td class="aw-wrap-td">${escapeHtml(row.constLabel || "-")}</td>`;
       const fmt2 = (v) => Number(v || 0).toFixed(2);
@@ -9911,14 +9999,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       `).join("")}</tr>`;
       const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
 
-      const tbodyHtml = tableRows.map((row) => {
-        if (row.rowType === "divider") {
-          return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
-        }
-        const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
-        const cellsHtml = visCols.map((cIdx) => getAwCellHtml(row, cIdx)).join("");
-        return `<tr class="${trCls}">${cellsHtml}</tr>`;
-      }).join("");
+      const grantSpans = computeGrantMergeMap(tableRows);
+   const tbodyHtml = tableRows.map((row, rowIdx) => {
+     if (row.rowType === "divider") {
+       return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
+     }
+     const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
+     const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("");
+     return `<tr class="${trCls}">${cellsHtml}</tr>`;
+   }).join("");
 
       wrapEl.innerHTML = `
         ${hiddenBarHtml}
@@ -9989,21 +10078,29 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: visCols.length - 1 } });
       }
 
-      rows.forEach((row) => {
-        if (row.rowType === "divider") {
-          const divArr = new Array(visCols.length).fill("");
-          divArr[0] = row.label;
-          const rIdx = aoa.length;
-          aoa.push(divArr);
-          rowMeta.push("divider");
-          if (visCols.length > 1) {
-            merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: visCols.length - 1 } });
-          }
-          return;
-        }
-        aoa.push(visCols.map((cIdx) => getAwCellExcel(row, cIdx)));
-        rowMeta.push(row.rowType);
-      });
+      const grantMergePos = visCols.indexOf(11);
+   const grantSpans = grantMergePos !== -1 ? computeGrantMergeMap(rows) : [];
+
+   rows.forEach((row, rowIdx) => {
+     if (row.rowType === "divider") {
+       const divArr = new Array(visCols.length).fill("");
+       divArr[0] = row.label;
+       const rIdx = aoa.length;
+       aoa.push(divArr);
+       rowMeta.push("divider");
+       if (visCols.length > 1) {
+         merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: visCols.length - 1 } });
+       }
+       return;
+     }
+     const rIdx = aoa.length;
+     const gSpan = grantMergePos !== -1 ? (grantSpans[rowIdx] ?? 1) : 1;
+     aoa.push(visCols.map((cIdx) => (cIdx === 11 && gSpan === 0 ? "" : getAwCellExcel(row, cIdx))));
+     rowMeta.push(row.rowType);
+     if (grantMergePos !== -1 && gSpan > 1) {
+       merges.push({ s: { r: rIdx, c: grantMergePos }, e: { r: rIdx + gSpan - 1, c: grantMergePos } });
+     }
+   });
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       if (merges.length) ws["!merges"] = merges;
@@ -10101,14 +10198,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const headerRowHtml = `<tr>${visCols.map((cIdx) => `<th>${escapeHtml(getAwHeaderLabel(cIdx))}</th>`).join("")}</tr>`;
       const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
 
-      const tbodyHtml = rows.map((row) => {
-        if (row.rowType === "divider") {
-          return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
-        }
-        const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
-        const cellsHtml = visCols.map((cIdx) => getAwCellHtml(row, cIdx)).join("");
-        return `<tr class="${trCls}">${cellsHtml}</tr>`;
-      }).join("");
+      const grantSpans = computeGrantMergeMap(rows);
+   const tbodyHtml = rows.map((row, rowIdx) => {
+     if (row.rowType === "divider") {
+       return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
+     }
+     const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
+     const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("");
+     return `<tr class="${trCls}">${cellsHtml}</tr>`;
+   }).join("");
 
       const printDocHtml = `<!DOCTYPE html>
 <html lang="en">
@@ -15012,7 +15110,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             addRowToAgg(zoneTotalAgg, r);
           });
 
-          const sortedHoas = Array.from(zoneHoaMap.keys()).sort((a, b) => a.localeCompare(b));
+          const sortedHoas = Array.from(zoneHoaMap.keys()).sort(compareHoaOrder);
           let zoneGrantSum = 0;
           const seenCombined = new Set();
           sortedHoas.forEach((h, idx) => {
@@ -15052,7 +15150,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           let divGrantSum = 0;
           const seenCombinedDiv = new Set();
           const grantByHoa = new Map();
-          Array.from(divHoaSet).sort((a, b) => a.localeCompare(b)).forEach((h) => {
+          Array.from(divHoaSet).sort(compareHoaOrder).forEach((h) => {
             const gInfo = getAiDabsGrantInfo(divName, h, [divName], false);
             grantByHoa.set(h, gInfo);
             if (gInfo.combinedKey) {
@@ -15072,7 +15170,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               if (!divHoaMap.has(h)) divHoaMap.set(h, createEmptyAgg());
               addRowToAgg(divHoaMap.get(h), r);
             });
-            Array.from(divHoaMap.keys()).sort((a, b) => a.localeCompare(b)).forEach((h, idx) => {
+            Array.from(divHoaMap.keys()).sort(compareHoaOrder).forEach((h, idx) => {
               tableRows.push(buildAggRowObject(idx + 1, divName, h, divHoaMap.get(h), grantByHoa.get(h), "data", "-"));
             });
           } else {
@@ -15092,7 +15190,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
                 addRowToAgg(cTotAgg, r);
               });
               constTotalsMap.set(`${divName}||${constName}`, { divName, constName, agg: cTotAgg });
-              Array.from(cHoaMap.keys()).sort((a, b) => a.localeCompare(b)).forEach((h) => {
+              Array.from(cHoaMap.keys()).sort(compareHoaOrder).forEach((h) => {
                 tableRows.push(buildAggRowObject(slCounter++, divName, h, cHoaMap.get(h), emptyGrant, "data", constName));
               });
             });
@@ -15129,19 +15227,27 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const rowMeta = ["unit", "header", "colnum"];
         const merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colCount - 1 } }];
 
-        tableRows.forEach((row) => {
-          if (row.rowType === "divider") {
-            const divArr = new Array(colCount).fill("");
-            divArr[0] = row.label;
-            const rIdx = aoa.length;
-            aoa.push(divArr);
-            rowMeta.push("divider");
-            merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: colCount - 1 } });
-            return;
-          }
-          aoa.push(visCols.map((cIdx) => getAwCellExcel(row, cIdx)));
-          rowMeta.push(row.rowType);
-        });
+        const grantMergePos = visCols.indexOf(11);
+     const grantSpans = grantMergePos !== -1 ? computeGrantMergeMap(tableRows) : [];
+
+     tableRows.forEach((row, rowIdx) => {
+       if (row.rowType === "divider") {
+         const divArr = new Array(colCount).fill("");
+         divArr[0] = row.label;
+         const rIdx = aoa.length;
+         aoa.push(divArr);
+         rowMeta.push("divider");
+         merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: colCount - 1 } });
+         return;
+       }
+       const rIdx = aoa.length;
+       const gSpan = grantMergePos !== -1 ? (grantSpans[rowIdx] ?? 1) : 1;
+       aoa.push(visCols.map((cIdx) => (cIdx === 11 && gSpan === 0 ? "" : getAwCellExcel(row, cIdx))));
+       rowMeta.push(row.rowType);
+       if (grantMergePos !== -1 && gSpan > 1) {
+         merges.push({ s: { r: rIdx, c: grantMergePos }, e: { r: rIdx + gSpan - 1, c: grantMergePos } });
+       }
+     });
 
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws["!merges"] = merges;
@@ -15219,13 +15325,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${colCount}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
             const headerRowHtml = `<tr>${visCols.map((cIdx) => `<th>${esc(getAwHeaderLabel(cIdx))}</th>`).join("")}</tr>`;
             const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
-            const tbodyHtml = tableRows.map((row) => {
-              if (row.rowType === "divider") {
-                return `<tr class="aw-section-divider"><td colspan="${colCount}">${esc(row.label)}</td></tr>`;
-              }
-              const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
-              return `<tr class="${trCls}">${visCols.map((cIdx) => getAwCellHtml(row, cIdx)).join("")}</tr>`;
-            }).join("");
+            const grantSpans = computeGrantMergeMap(tableRows);
+         const tbodyHtml = tableRows.map((row, rowIdx) => {
+           if (row.rowType === "divider") {
+             return `<tr class="aw-section-divider"><td colspan="${colCount}">${esc(row.label)}</td></tr>`;
+           }
+           const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
+           return `<tr class="${trCls}">${visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("")}</tr>`;
+         }).join("");
 
             const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>${esc(safeTitle)}</title>
@@ -15851,13 +15958,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${colCount}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
           const headerRowHtml = `<tr>${visCols.map((cIdx) => buildArmDraggableThHtml(cIdx, getAwHeaderLabel(cIdx), getAwThClass(cIdx))).join("")}</tr>`;
           const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr>`;
-          const tbodyHtml = tableRows.map((row) => {
-            if (row.rowType === "divider") {
-              return `<tr class="aw-section-divider"><td colspan="${colCount}">${esc(row.label)}</td></tr>`;
-            }
-            const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
-            return `<tr class="${trCls}">${visCols.map((cIdx) => getAwCellHtml(row, cIdx)).join("")}</tr>`;
-          }).join("");
+          const grantSpans = computeGrantMergeMap(tableRows);
+          const tbodyHtml = tableRows.map((row, rowIdx) => {
+         if (row.rowType === "divider") {
+           return `<tr class="aw-section-divider"><td colspan="${colCount}">${esc(row.label)}</td></tr>`;
+         }
+         const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
+         return `<tr class="${trCls}">${visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("")}</tr>`;
+       }).join("");
 
           bodyEl.innerHTML = `
             ${hiddenBarHtml}
