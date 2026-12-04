@@ -3934,7 +3934,208 @@
     .mi-bot-stage.bot-wink .bot-blush {
       opacity: 0.35;
     }
+    /* =========================================================================
+       RESYNC ANIMATION: BOT HEAD RISES ABOVE "ASK MI AI" + 21 HOAs ABSORB IN
+       ========================================================================= */
+    #mi-ai-launcher.mi-sync-active {
+      border-color: rgba(96, 165, 250, 0.85) !important;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25), 0 10px 26px rgba(30, 58, 138, 0.42) !important;
+    }
+    #mi-ai-launcher.mi-sync-active #mi-living-bot {
+      opacity: 0 !important;
+      transform: scale(0.45) translateY(-10px) !important;
+      transition: opacity 0.2s ease, transform 0.25s ease;
+    }
+    #mi-ai-launcher #mi-living-bot {
+      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
 
+    #mi-sync-bot-dock {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      width: 0;
+      height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      --sb-start-x: -34px;
+      --sb-start-y: 52px;
+    }
+    .mi-sync-chips-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .mi-sync-bot-wrap {
+      position: relative;
+      width: 46px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translate3d(var(--sb-start-x), var(--sb-start-y), 0) scale(0.62);
+      transition:
+        transform 0.44s cubic-bezier(0.22, 1.25, 0.36, 1),
+        opacity 0.26s ease;
+      will-change: transform, opacity;
+    }
+    #mi-sync-bot-dock.is-risen .mi-sync-bot-wrap {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    #mi-sync-bot-dock.is-returning .mi-sync-bot-wrap {
+      opacity: 0;
+      transform: translate3d(var(--sb-start-x), var(--sb-start-y), 0) scale(0.55);
+      transition:
+        transform 0.36s cubic-bezier(0.55, 0.06, 0.68, 0.19),
+        opacity 0.28s ease;
+    }
+
+    .mi-sync-bot-aura {
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.36) 0%, rgba(37, 99, 235, 0.12) 55%, transparent 75%);
+      animation: miSyncAuraPulse 1.6s ease-in-out infinite;
+    }
+    #mi-sync-bot-dock.is-done .mi-sync-bot-aura {
+      background: radial-gradient(circle, rgba(52, 211, 153, 0.45) 0%, rgba(16, 185, 129, 0.15) 55%, transparent 75%);
+    }
+
+    .mi-sync-bot-svg {
+      position: relative;
+      z-index: 2;
+      width: 44px;
+      height: 42px;
+      overflow: visible;
+      filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.36));
+      animation: miSyncFloat 2.1s ease-in-out infinite;
+    }
+    .mi-sync-bot-wrap.gulp .mi-sync-bot-svg {
+      animation: miSyncGulp 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #mi-sync-bot-dock .sb-face { opacity: 0; transition: opacity 0.16s ease; }
+    #mi-sync-bot-dock:not(.is-done) .sb-face-ingest { opacity: 1; }
+    #mi-sync-bot-dock.is-done .sb-face-done { opacity: 1; }
+    #mi-sync-bot-dock .sb-blush { opacity: 0; transition: opacity 0.2s ease; }
+    #mi-sync-bot-dock.is-done .sb-blush { opacity: 0.5; }
+    #mi-sync-bot-dock .sb-antenna { transform-origin: 18px 10px; animation: miBotAntennaWiggle 1.1s ease-in-out infinite; }
+    #mi-sync-bot-dock.is-done .sb-antenna { animation: none; }
+    #mi-sync-bot-dock.is-done .sb-antenna-tip { fill: #34D399; }
+
+    .mi-sync-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.85);
+      transform: translate(-50%, -50%) scale(0.7);
+      opacity: 0.9;
+      pointer-events: none;
+      animation: miSyncRingOut 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .mi-sync-ring.done {
+      border-color: #34D399;
+      border-width: 2.4px;
+    }
+
+    .mi-sync-mini-tag {
+      position: absolute;
+      top: 23px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.86);
+      opacity: 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(147, 197, 253, 0.5);
+      color: #E0F2FE;
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 9.2px;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.26);
+      transition: opacity 0.25s ease 0.14s, transform 0.28s ease 0.14s, background 0.2s ease;
+    }
+    #mi-sync-bot-dock.is-risen .mi-sync-mini-tag {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    #mi-sync-bot-dock.is-done .mi-sync-mini-tag {
+      background: #065F46;
+      border-color: #6EE7B7;
+      color: #ECFDF5;
+    }
+    #mi-sync-bot-dock.is-returning .mi-sync-mini-tag {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.8);
+      transition-delay: 0s;
+    }
+
+    .mi-sync-hoa-chip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      margin-left: -34px;
+      margin-top: -10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2.5px 7.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 9.2px;
+      font-weight: 800;
+      color: #0F172A;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease;
+    }
+    .mi-sync-hoa-chip i {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .mi-sync-hoa-chip.popped {
+      opacity: 1;
+    }
+    .mi-sync-hoa-chip.absorbing {
+      transition:
+        transform 0.56s cubic-bezier(0.55, 0.04, 0.75, 0.2),
+        opacity 0.52s ease-in;
+    }
+
+    @keyframes miSyncFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes miSyncGulp {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.16) translateY(-1.5px); }
+      100% { transform: scale(1); }
+    }
+    @keyframes miSyncAuraPulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.72; }
+      50% { transform: scale(1.14); opacity: 1; }
+    }
+    @keyframes miSyncRingOut {
+      to { transform: translate(-50%, -50%) scale(1.78); opacity: 0; }
+    }
     /* Wake-up hop trigger class */
     .mi-bot-stage.bot-hop {
       animation: miBotWakeHop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -7070,6 +7271,238 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
     }
 
+    // =========================================================================
+    // MI AI BOT RESYNC ANIMATION (BOT HEAD RISES + 21 HOAs STREAM INSIDE)
+    // =========================================================================
+    const MI_SYNC_HOA_LIST = [
+      { label: "NT", color: "#2563EB" },
+      { label: "MOT", color: "#0EA5E9" },
+      { label: "APB", color: "#4F46E5" },
+      { label: "LIS", color: "#0284C7" },
+      { label: "FMP", color: "#0891B2" },
+      { label: "PV", color: "#7C3AED" },
+      { label: "PMKSY-SMI", color: "#1D4ED8" },
+      { label: "KMERC", color: "#6366F1" },
+      { label: "SCP BOREWELL", color: "#059669" },
+      { label: "SCP CHECKDAM", color: "#10B981" },
+      { label: "SCP LIS", color: "#0D9488" },
+      { label: "TSP BOREWELL", color: "#D97706" },
+      { label: "TSP CHECKDAM", color: "#EA580C" },
+      { label: "TSP LIS", color: "#CA8A04" },
+      { label: "NMOT", color: "#3B82F6" },
+      { label: "NFMP", color: "#06B6D4" },
+      { label: "NLIS", color: "#6D28D9" },
+      { label: "NNT", color: "#2563EB" },
+      { label: "NAPB", color: "#4F46E5" },
+      { label: "KHARLAND", color: "#0F766E" },
+      { label: "ODF", color: "#475569" }
+    ];
+
+    let _miSyncAnim = null;
+
+    function startMiSyncBotAnimation() {
+      if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
+      const overlay = document.getElementById("intro-video-overlay");
+      if (overlay && overlay.style.display !== "none" && !overlay.classList.contains("hidden-overlay")) return;
+
+      const launcher = document.getElementById("mi-ai-launcher");
+      if (!launcher) return;
+
+      if (_miSyncAnim && typeof _miSyncAnim.forceCleanup === "function") {
+        _miSyncAnim.forceCleanup();
+      }
+
+      const dock = document.createElement("div");
+      dock.id = "mi-sync-bot-dock";
+      dock.setAttribute("aria-hidden", "true");
+      dock.innerHTML = `
+        <div class="mi-sync-chips-layer"></div>
+        <div class="mi-sync-bot-wrap" id="mi-sync-bot-wrap">
+          <div class="mi-sync-bot-aura"></div>
+          <svg class="mi-sync-bot-svg" viewBox="0 0 36 34" fill="none">
+            <g class="sb-antenna">
+              <path d="M18 10V5.2" stroke="#93C5FD" stroke-width="2.1" stroke-linecap="round"/>
+              <circle class="sb-antenna-tip" cx="18" cy="3.8" r="2.6" fill="#38BDF8"/>
+            </g>
+            <rect x="2.2" y="16" width="3" height="7" rx="1.5" fill="#60A5FA"/>
+            <rect x="30.8" y="16" width="3" height="7" rx="1.5" fill="#60A5FA"/>
+            <rect x="4.5" y="10" width="27" height="20" rx="7" fill="#1E3A8A" stroke="#93C5FD" stroke-width="2"/>
+            <rect x="7.5" y="13" width="21" height="14" rx="4.5" fill="#061024"/>
+            <ellipse class="sb-blush" cx="10.4" cy="22.8" rx="1.7" ry="0.9" fill="#34D399"/>
+            <ellipse class="sb-blush" cx="25.6" cy="22.8" rx="1.7" ry="0.9" fill="#34D399"/>
+
+            <g class="sb-face sb-face-ingest">
+              <rect x="11.2" y="16.2" width="4.2" height="4.8" rx="2.1" fill="#38BDF8"/>
+              <rect x="20.6" y="16.2" width="4.2" height="4.8" rx="2.1" fill="#38BDF8"/>
+              <circle cx="12.5" cy="17.5" r="0.85" fill="#FFFFFF"/>
+              <circle cx="21.9" cy="17.5" r="0.85" fill="#FFFFFF"/>
+              <circle class="sb-mouth-o" cx="18" cy="23.6" r="1.7" stroke="#7DD3FC" stroke-width="1.5" fill="#061024"/>
+            </g>
+
+            <g class="sb-face sb-face-done">
+              <path d="M10.8 20.2Q13.3 16.5 15.8 20.2" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M20.2 20.2Q22.7 16.5 25.2 20.2" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M15 23.2Q18 25.8 21 23.2" stroke="#6EE7B7" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+        <div class="mi-sync-mini-tag" id="mi-sync-mini-tag">Syncing 21 HOAs...</div>
+      `;
+      document.body.appendChild(dock);
+
+      const botWrap = dock.querySelector("#mi-sync-bot-wrap");
+      const chipsLayer = dock.querySelector(".mi-sync-chips-layer");
+      const miniTag = dock.querySelector("#mi-sync-mini-tag");
+
+      const positionDock = () => {
+        const lRect = launcher.getBoundingClientRect();
+        dock.style.left = `${(lRect.left + lRect.width / 2).toFixed(1)}px`;
+        dock.style.top = `${(lRect.top - 34).toFixed(1)}px`;
+      };
+      positionDock();
+      window.addEventListener("resize", positionDock);
+
+      const innerBot = launcher.querySelector("#mi-living-bot");
+      let startDx = -34;
+      let startDy = 52;
+      if (innerBot) {
+        const ib = innerBot.getBoundingClientRect();
+        const lr = launcher.getBoundingClientRect();
+        startDx = (ib.left + ib.width / 2) - (lr.left + lr.width / 2);
+        startDy = (ib.top + ib.height / 2) - (lr.top - 34);
+      }
+
+      launcher.classList.add("mi-sync-active");
+      dock.style.setProperty("--sb-start-x", `${startDx.toFixed(1)}px`);
+      dock.style.setProperty("--sb-start-y", `${startDy.toFixed(1)}px`);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          dock.classList.add("is-risen");
+        });
+      });
+
+      let hoaIdx = 0;
+      let active = true;
+      const timeouts = new Set();
+      const trackTimeout = (fn, ms) => {
+        const id = setTimeout(() => {
+          timeouts.delete(id);
+          fn();
+        }, ms);
+        timeouts.add(id);
+        return id;
+      };
+
+      const angleSlots = [-152, -28, -124, -56, -90, -140, -40, -108, -72];
+      let slotIdx = 0;
+
+      const spawnPulseRing = (isDone = false) => {
+        if (!dock.isConnected) return;
+        const ring = document.createElement("span");
+        ring.className = "mi-sync-ring" + (isDone ? " done" : "");
+        botWrap.appendChild(ring);
+        trackTimeout(() => ring.remove(), 580);
+      };
+
+      const spawnHoaChip = () => {
+        if (!active || !chipsLayer.isConnected) return;
+        const item = MI_SYNC_HOA_LIST[hoaIdx % MI_SYNC_HOA_LIST.length];
+        hoaIdx += 1;
+
+        const baseDeg = angleSlots[slotIdx % angleSlots.length];
+        slotIdx += 1;
+        const rad = ((baseDeg + (Math.random() * 10 - 5)) * Math.PI) / 180;
+        const dist = 74 + Math.random() * 44;
+        const sx = Math.cos(rad) * dist;
+        const sy = Math.sin(rad) * dist - 6;
+
+        const chip = document.createElement("span");
+        chip.className = "mi-sync-hoa-chip";
+        chip.innerHTML = `<i style="background:${item.color};"></i>${item.label}`;
+        chip.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(0.72)`;
+        chipsLayer.appendChild(chip);
+
+        requestAnimationFrame(() => {
+          if (!chip.isConnected) return;
+          chip.classList.add("popped");
+          chip.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(1)`;
+        });
+
+        trackTimeout(() => {
+          if (!chip.isConnected) return;
+          chip.classList.add("absorbing");
+          chip.style.transform = "translate3d(0px, 0px, 0) scale(0.18)";
+          chip.style.opacity = "0";
+        }, 190);
+
+        trackTimeout(() => {
+          if (!active || !botWrap.isConnected) return;
+          botWrap.classList.remove("gulp");
+          void botWrap.offsetWidth;
+          botWrap.classList.add("gulp");
+          spawnPulseRing(false);
+        }, 720);
+
+        trackTimeout(() => {
+          chip.remove();
+        }, 900);
+      };
+
+      let spawnInterval = null;
+      trackTimeout(() => {
+        if (!active) return;
+        spawnHoaChip();
+        spawnInterval = setInterval(spawnHoaChip, 290);
+      }, 260);
+
+      const forceCleanup = () => {
+        active = false;
+        if (spawnInterval) clearInterval(spawnInterval);
+        timeouts.forEach((id) => clearTimeout(id));
+        timeouts.clear();
+        window.removeEventListener("resize", positionDock);
+        launcher.classList.remove("mi-sync-active");
+        dock.remove();
+        _miSyncAnim = null;
+      };
+
+      const finish = (success = true) => {
+        if (!active) return;
+        active = false;
+        if (spawnInterval) clearInterval(spawnInterval);
+        spawnInterval = null;
+
+        if (success && dock.isConnected) {
+          dock.classList.add("is-done");
+          if (miniTag) miniTag.textContent = "Synced ✓";
+          spawnPulseRing(true);
+
+          trackTimeout(() => {
+            dock.classList.remove("is-risen");
+            dock.classList.add("is-returning");
+          }, 820);
+
+          trackTimeout(() => {
+            forceCleanup();
+          }, 1260);
+        } else {
+          dock.classList.remove("is-risen");
+          dock.classList.add("is-returning");
+          trackTimeout(() => {
+            forceCleanup();
+          }, 380);
+        }
+      };
+
+      _miSyncAnim = { finish, forceCleanup };
+    }
+
+    function stopMiSyncBotAnimation(success = true) {
+      if (_miSyncAnim && typeof _miSyncAnim.finish === "function") {
+        _miSyncAnim.finish(success);
+      }
+    }
     async function syncFromGoogleSheets(skipRender = false) {
       const btn = document.getElementById("sync-btn");
    const topSyncBtn = document.getElementById("top-sync-btn");
@@ -7084,7 +7517,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
    }
    if (topSyncLbl) topSyncLbl.textContent = "Syncing 21 HOA Sheets (10-15 secs.)";
       if (statusTextEl) statusTextEl.textContent = "Downloading & parsing 21 Google Worksheets...";
-
+      let syncSucceeded = false;
+   if (!skipRender) startMiSyncBotAnimation();
       try {
         const sheetUrl = document.getElementById("sheet-url-input").value.trim() || CONFIG.DEFAULT_SHEET_URL;
         const resp = await fetch(`/api/sheet?url=${encodeURIComponent(sheetUrl)}`);
@@ -7115,6 +7549,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           populateFilterDropdowns(true);
           renderActivePage();
         }
+        syncSucceeded = true;
       } catch (err) {
         console.error("Google Sheets sync error:", err);
         if (!skipRender) alert("Could not sync from Google Sheets: " + err.message);
@@ -7128,6 +7563,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
        topSyncBtn.classList.remove("is-syncing");
      }
      if (topSyncLbl) topSyncLbl.textContent = "Sync latest data from Google Sheets";
+        stopMiSyncBotAnimation(syncSucceeded);
       }
     }
 
