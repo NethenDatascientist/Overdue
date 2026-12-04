@@ -2,16 +2,28 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  window.__MI_IS_PHONE_HW = isPhone;
-    if (isPhone && !forceDesktop) {
-      var meta = document.getElementById("mi-viewport-meta");
-      if (meta) {
-        meta.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover");
-      }
-      document.documentElement.classList.add("is-mobile-phone", "is-mobile-device");
-    }
-  } catch (_) {}
-})();
+  <meta id="mi-viewport-meta" name="viewport" content="width=1360, maximum-scale=5.0, user-scalable=yes" />
+  <script>
+    (function detectMobilePhoneMode() {
+      try {
+        var ua = navigator.userAgent || "";
+        var isPhoneUA = /Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+        var minDim = Math.min(window.screen.width || 9999, window.screen.height || 9999);
+        var coarsePtr = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        var isPhone = isPhoneUA || (coarsePtr && minDim <= 640);
+        var forceDesktop = sessionStorage.getItem("mi_force_desktop") === "1";
+
+        window.__MI_IS_PHONE_HW = isPhone;
+        if (isPhone && !forceDesktop) {
+          var meta = document.getElementById("mi-viewport-meta");
+          if (meta) {
+            meta.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover");
+          }
+          document.documentElement.classList.add("is-mobile-phone", "is-mobile-device");
+        }
+      } catch (_) {}
+    })();
+  </script>
   <title>Minor Irrigation - Overdue Works Dashboard</title>
 
   <!-- Google Fonts -->
