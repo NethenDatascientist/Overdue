@@ -37,7 +37,7 @@
     }
 
     /* =========================================================================
-       1. HIGH-END GPU-ACCELERATED INTRO OVERLAY (WHITE + COLOUR GRADIENTS)
+       1. HIGH-END GPU-ACCELERATED INTRO OVERLAY (LIVING MI AI HERO + NEURAL FX)
        ========================================================================= */
     #intro-video-overlay {
       position: fixed;
@@ -45,63 +45,92 @@
       width: 100vw;
       height: 100vh;
       z-index: 999999;
-      background: radial-gradient(circle at 50% 20%, #FFFFFF 0%, #F8FAFC 60%, #E2E8F0 100%);
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 12%, #FFFFFF 0%, #F1F6FD 52%, #DCE7F6 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
+      transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.52s ease;
     }
     #intro-video-overlay.hidden-overlay {
       opacity: 0;
+      transform: scale(1.03);
       visibility: hidden;
+      pointer-events: none;
+    }
+
+    #intro-fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
       pointer-events: none;
     }
 
     .argon-bg-orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(75px);
-      opacity: 0.38;
+      filter: blur(78px);
+      opacity: 0.42;
       pointer-events: none;
       will-change: transform;
+      z-index: 0;
     }
     .argon-orb-1 {
-      width: 500px;
-      height: 500px;
+      width: 540px;
+      height: 540px;
       background: radial-gradient(circle, #3B82F6 0%, transparent 70%);
-      top: -120px;
-      left: 10%;
-      animation: orbFloat1 6s ease-in-out infinite alternate;
+      top: -150px;
+      left: 6%;
+      animation: orbFloat1 6.5s ease-in-out infinite alternate;
     }
     .argon-orb-2 {
-      width: 440px;
-      height: 440px;
+      width: 480px;
+      height: 480px;
       background: radial-gradient(circle, #10B981 0%, transparent 70%);
-      bottom: -100px;
-      right: 10%;
-      animation: orbFloat2 7s ease-in-out infinite alternate;
+      bottom: -140px;
+      right: 8%;
+      animation: orbFloat2 7.5s ease-in-out infinite alternate;
     }
     .argon-orb-3 {
-      width: 380px;
-      height: 380px;
+      width: 400px;
+      height: 400px;
       background: radial-gradient(circle, #6366F1 0%, transparent 70%);
-      top: 32%;
-      right: 26%;
-      animation: orbFloat1 5s ease-in-out infinite alternate-reverse;
+      top: 24%;
+      right: 22%;
+      animation: orbFloat1 5.5s ease-in-out infinite alternate-reverse;
     }
 
     .argon-grid-mesh {
       position: absolute;
       inset: 0;
+      z-index: 0;
       background-image:
-        linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-      background-size: 44px 44px;
-      mask-image: radial-gradient(circle at 50% 45%, black 25%, transparent 75%);
-      -webkit-mask-image: radial-gradient(circle at 50% 45%, black 25%, transparent 75%);
+        linear-gradient(to right, rgba(30, 58, 138, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 58, 138, 0.055) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: radial-gradient(circle at 50% 42%, black 26%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at 50% 42%, black 26%, transparent 78%);
+      animation: introGridDrift 16s linear infinite;
       pointer-events: none;
+    }
+
+    .intro-light-sweep {
+      position: absolute;
+      top: -20%;
+      left: -45%;
+      width: 34%;
+      height: 150%;
+      z-index: 2;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      transform: skewX(-22deg);
+      pointer-events: none;
+      animation: introSweepAcross 4.2s ease-in-out 0.3s infinite;
     }
 
     .argon-stage {
@@ -111,345 +140,250 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      max-width: 980px;
-      padding: 0 24px;
+      width: min(980px, 95vw);
+      padding: 0 18px 66px 18px;
     }
 
-    .argon-kn-title {
-      font-size: clamp(1.5rem, 3.5vw, 2.55rem);
-      font-weight: 800;
-      color: #0F172A;
-      line-height: 1.65;
-      padding-top: 6px;
-      padding-bottom: 8px;
-      margin-bottom: 2px;
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
-      animation: argonReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.10s forwards;
-    }
-    .argon-kn-subtitle {
-      font-size: clamp(1.0rem, 1.9vw, 1.32rem);
-      font-weight: 700;
-      color: #1E3A8A;
-      line-height: 1.65;
-      padding-top: 2px;
-      padding-bottom: 6px;
-      margin-bottom: 4px;
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
-      animation: argonReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.20s forwards;
-    }
-    .argon-en-subtitle {
-      font-family: 'Montserrat', sans-serif;
-      font-size: clamp(0.76rem, 1.3vw, 0.94rem);
-      font-weight: 700;
-      color: #475569;
-      text-transform: uppercase;
-      letter-spacing: 1.3px;
-      margin-bottom: 28px;
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
-      animation: argonReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.30s forwards;
-    }
-
-    .argon-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      width: min(840px, 92vw);
-    }
-    @media (max-width: 680px) {
-      .argon-cards-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .argon-glass-card {
+    /* --- HERO MI AI BOT SHOWCASE --- */
+    .intro-bot-showcase {
       position: relative;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(241, 245, 249, 0.92) 100%);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 16px;
-      padding: 16px 18px;
-      text-align: left;
-      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.09);
-      overflow: hidden;
-      opacity: 0;
-      transform: translate3d(0, 24px, 0) rotateX(8deg);
-      will-change: transform, opacity;
-    }
-    .argon-glass-card:nth-child(1) {
-      border-top: 3.5px solid #2563EB;
-      animation: argonCardPop 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.38s forwards;
-    }
-    .argon-glass-card:nth-child(2) {
-      border-top: 3.5px solid #DC2626;
-      animation: argonCardPop 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.48s forwards;
-    }
-    .argon-glass-card:nth-child(3) {
-      border-top: 3.5px solid #059669;
-      animation: argonCardPop 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.58s forwards;
-    }
-    .argon-card-shimmer {
-      position: absolute;
-      top: 0;
-      left: -120%;
-      width: 80%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.08), transparent);
-      transform: skewX(-20deg);
-      animation: argonShimmerSweep 2.4s ease-in-out 0.6s infinite;
-    }
-    .argon-card-top {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .argon-card-tag {
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-    .argon-card-icon {
-      font-size: 1.15rem;
-    }
-    .argon-card-title {
-      font-size: 1.08rem;
-      font-weight: 800;
-      color: #0F172A;
-      margin-bottom: 3px;
-    }
-    .argon-card-desc {
-      font-size: 0.74rem;
-      font-weight: 600;
-      color: #475569;
+      margin-bottom: 10px;
+      opacity: 0;
+      transform: translate3d(0, -14px, 0) scale(0.88);
+      animation: argonReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.04s forwards;
     }
 
-    .intro-hud-bar {
+    .intro-bot-speech {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 15px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+      color: #F8FAFC;
+      border: 1.5px solid rgba(147, 197, 253, 0.55);
+      box-shadow: 0 8px 22px rgba(30, 58, 138, 0.24);
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.25px;
+      white-space: nowrap;
+    }
+    .intro-bot-speech::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34D399;
+      box-shadow: 0 0 8px #34D399;
+      flex-shrink: 0;
+    }
+    .intro-bot-speech::after {
+      content: "";
       position: absolute;
-      bottom: 26px;
+      bottom: -5px;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translateX(-50%) rotate(45deg);
+      width: 9px;
+      height: 9px;
+      background: #172E6E;
+      border-right: 1.5px solid rgba(147, 197, 253, 0.45);
+      border-bottom: 1.5px solid rgba(147, 197, 253, 0.45);
+    }
+    .intro-bot-speech.pop {
+      animation: introSpeechPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .intro-bot-arena {
+      position: relative;
+      width: 148px;
+      height: 112px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      background: rgba(15, 23, 42, 0.90);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      padding: 8px 18px;
-      border-radius: 999px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
-      z-index: 10;
-    }
-    @media (pointer: coarse) and (orientation: portrait) {
-      #intro-video-overlay {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100dvh !important;
-        min-height: -webkit-fill-available !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        padding: 40px 28px !important;
-        box-sizing: border-box !important;
-      }
-      #intro-video-overlay .argon-stage {
-        transform: scale(1.22);
-        transform-origin: center center;
-      }
-      #intro-video-overlay .intro-hud-bar {
-        transform: translateX(-50%) scale(1.18);
-        bottom: 42px;
-      }
-    }
-    .intro-load-status {
-      font-size: 0.80rem;
-      font-weight: 700;
-      color: #F8FAFC;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .intro-spinner {
-      width: 14px;
-      height: 14px;
-      border: 2.5px solid #60A5FA;
-      border-top-color: transparent;
-      border-radius: 50%;
-      animation: argonSpin 0.7s linear infinite;
-    }
-    .intro-spinner.done {
-      border: none;
-      width: auto;
-      height: auto;
-      animation: none;
-      color: #34D399;
-      font-weight: 800;
-    }
-    .intro-btn {
-      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
-      color: #FFFFFF;
-      border: 1px solid #60A5FA;
-      border-radius: 999px;
-      padding: 6px 15px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .intro-btn:hover {
-      background: #1E40AF;
-      transform: translateY(-1px);
     }
 
-    @keyframes argonReveal {
-      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    }
-    @keyframes argonCardPop {
-      to { opacity: 1; transform: translate3d(0, 0, 0) rotateX(0deg); }
-    }
-    @keyframes argonSpin {
-      to { transform: rotate(360deg); }
-    }
-    @keyframes argonShimmerSweep {
-      0% { left: -120%; }
-      100% { left: 160%; }
-    }
-    @keyframes orbFloat1 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(40px, 30px, 0) scale(1.12); }
-    }
-    @keyframes orbFloat2 {
-      0% { transform: translate3d(0, 0, 0) scale(1); }
-      100% { transform: translate3d(-40px, -25px, 0) scale(1.15); }
-    }
-    /* MI AI Bot Integration Tree (Intro Screen Top) */
-    .argon-stage {
-      padding-bottom: 36px;
-    }
-    .argon-en-subtitle {
-      margin-bottom: 44px;
-    }
-    .argon-ai-tree {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: min(760px, 92vw);
-      margin-top: -40px;
-      margin-bottom: 74px;
-    }
-    .argon-ai-hub {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 8px 20px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
-      color: #FFFFFF;
-      border: 1.5px solid rgba(147, 197, 253, 0.55);
-      box-shadow: 0 10px 26px rgba(30, 58, 138, 0.24);
-      font-family: 'Montserrat', sans-serif;
-      font-size: 0.96rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      opacity: 0;
-      transform: translate3d(0, -10px, 0) scale(0.96);
-      animation: argonReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.04s forwards;
-    }
-    .argon-ai-hub-dot {
-      width: 9px;
-      height: 9px;
+    /* Spinning Orbital Energy Halo around MI AI Bot */
+    .intro-bot-orbit {
+      position: absolute;
+      width: 118px;
+      height: 118px;
       border-radius: 50%;
-      background: #10B981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
+      border: 1.5px dashed rgba(37, 99, 235, 0.32);
+      animation: argonSpin 11s linear infinite;
+      pointer-events: none;
     }
-    .argon-ai-stem {
-      position: relative;
-      width: 2px;
-      height: 15px;
-      background: linear-gradient(180deg, #1E3A8A, #64748B);
-      opacity: 0;
-      animation: argonReveal 0.45s ease 0.14s forwards;
-    }
-    .argon-ai-stem::after {
+    .intro-bot-orbit::before,
+    .intro-bot-orbit::after {
       content: "";
       position: absolute;
-      bottom: -4px;
-      left: 50%;
-      transform: translateX(-50%);
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #2563EB;
-      border: 2px solid #FFFFFF;
-      z-index: 3;
+      top: 50%;
     }
+    .intro-bot-orbit::before {
+      left: -4px;
+      background: #2563EB;
+      box-shadow: 0 0 10px #3B82F6;
+    }
+    .intro-bot-orbit::after {
+      right: -4px;
+      background: #10B981;
+      box-shadow: 0 0 10px #34D399;
+    }
+
+    .intro-bot-sonar {
+      position: absolute;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      animation: introSonarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      pointer-events: none;
+    }
+    .intro-bot-sonar.s2 {
+      animation-delay: 1.2s;
+    }
+
+    /* Holographic Anti-Gravity Hover Pad under Bot */
+    .intro-bot-pad {
+      position: absolute;
+      bottom: 2px;
+      width: 88px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(37, 99, 235, 0.36) 0%, rgba(16, 185, 129, 0.16) 55%, transparent 78%);
+      animation: introPadBreathe 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    #intro-hero-bot {
+      position: relative;
+      z-index: 4;
+      width: 92px;
+      height: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: introBotHover 2.6s ease-in-out infinite;
+    }
+    .intro-hero-bot-svg {
+      width: 92px;
+      height: 88px;
+      overflow: visible;
+      filter: drop-shadow(0 12px 18px rgba(30, 58, 138, 0.28));
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Hero Bot Face Expressions */
+    #intro-hero-bot .ih-face {
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    #intro-hero-bot.mood-boot .ih-face-boot,
+    #intro-hero-bot.mood-scan .ih-face-scan,
+    #intro-hero-bot.mood-think .ih-face-think,
+    #intro-hero-bot.mood-happy .ih-face-happy,
+    #intro-hero-bot.mood-wink .ih-face-wink {
+      opacity: 1;
+    }
+    #intro-hero-bot .ih-blush {
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    #intro-hero-bot.mood-happy .ih-blush,
+    #intro-hero-bot.mood-wink .ih-blush {
+      opacity: 0.55;
+    }
+    #intro-hero-bot .ih-antenna {
+      transform-origin: 48px 25px;
+      transition: transform 0.3s ease;
+    }
+    #intro-hero-bot .ih-signal-wave {
+      opacity: 0;
+      transform-origin: 48px 10px;
+      animation: introAntennaWave 1.6s ease-out infinite;
+    }
+    #intro-hero-bot .ih-signal-wave.w2 {
+      animation-delay: 0.8s;
+    }
+    #intro-hero-bot .ih-scanline {
+      opacity: 0;
+    }
+    #intro-hero-bot.mood-boot .ih-scanline,
+    #intro-hero-bot.mood-scan .ih-scanline {
+      opacity: 0.85;
+      animation: introVisorScan 1.15s ease-in-out infinite alternate;
+    }
+    #intro-hero-bot.mood-scan #intro-hero-eyes {
+      animation: introEyesScan 1.2s ease-in-out infinite alternate;
+    }
+    #intro-hero-bot.mood-think .intro-hero-bot-svg {
+      transform: rotate(-7deg) translateY(-2px);
+    }
+    #intro-hero-bot.mood-think .ih-antenna {
+      animation: introAntennaWiggle 0.9s ease-in-out infinite;
+    }
+    #intro-hero-bot.mood-think .ih-antenna-tip {
+      fill: #FBBF24;
+    }
+    #intro-hero-bot.mood-happy .intro-hero-bot-svg {
+      animation: introHappyJump 0.58s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #intro-hero-bot.mood-happy .ih-antenna-tip,
+    #intro-hero-bot.mood-wink .ih-antenna-tip {
+      fill: #34D399;
+    }
+    #intro-hero-bot.mood-wink .intro-hero-bot-svg {
+      transform: rotate(6deg) scale(1.04);
+    }
+    #intro-hero-eyes {
+      transition: transform 0.12s ease-out;
+    }
+
+    /* --- ANIMATED TECH STACK CONDUIT STRIP --- */
+    .intro-stack-conduit {
+      position: relative;
+      width: min(740px, 94vw);
+      margin-bottom: 18px;
+    }
+    .intro-conduit-svg {
+      width: 100%;
+      height: 28px;
+      display: block;
+      overflow: visible;
+    }
+    .intro-conduit-base {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.55);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+    .intro-conduit-pulse {
+      fill: none;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-dasharray: 22 140;
+      animation: introFlowPulse 1.8s linear infinite;
+    }
+    .intro-conduit-pulse.p2 { animation-delay: 0.45s; }
+    .intro-conduit-pulse.p3 { animation-delay: 0.9s; }
+    .intro-conduit-pulse.p4 { animation-delay: 1.35s; }
+
     .argon-ai-branches {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
       width: 100%;
     }
-    .argon-ai-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 0 6px;
-    }
-    .argon-ai-conn {
-      position: relative;
-      width: calc(100% + 12px);
-      height: 18px;
-      opacity: 0;
-      animation: argonReveal 0.45s ease 0.18s forwards;
-    }
-    .argon-ai-col:first-child .argon-ai-conn::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 50%;
-      right: 0;
-      height: 18px;
-      border-top: 2px solid #94A3B8;
-      border-left: 2px solid #94A3B8;
-      border-top-left-radius: 8px;
-    }
-    .argon-ai-col:last-child .argon-ai-conn::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 50%;
-      height: 18px;
-      border-top: 2px solid #94A3B8;
-      border-right: 2px solid #94A3B8;
-      border-top-right-radius: 8px;
-    }
-    .argon-ai-col:not(:first-child):not(:last-child) .argon-ai-conn::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: #94A3B8;
-    }
-    .argon-ai-col:not(:first-child):not(:last-child) .argon-ai-conn::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: calc(50% - 1px);
-      width: 2px;
-      height: 18px;
-      background: #94A3B8;
-    }
     .argon-ai-node {
+      position: relative;
       width: 100%;
       display: flex;
       align-items: center;
@@ -457,30 +391,28 @@
       gap: 9px;
       padding: 8px 11px;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.90);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(148, 163, 184, 0.42);
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
       opacity: 0;
-      transform: translate3d(0, 12px, 0);
+      transform: translate3d(0, 14px, 0) scale(0.96);
+      overflow: hidden;
     }
-    .argon-ai-col:nth-child(1) .argon-ai-node {
-      border-top: 2.5px solid #4F46E5;
-      animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.20s forwards;
+    .argon-ai-node::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.72) 50%, transparent 65%);
+      transform: translateX(-120%);
+      animation: argonShimmerSweep 2.6s ease-in-out 0.8s infinite;
     }
-    .argon-ai-col:nth-child(2) .argon-ai-node {
-      border-top: 2.5px solid #EAB308;
-      animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.26s forwards;
-    }
-    .argon-ai-col:nth-child(3) .argon-ai-node {
-      border-top: 2.5px solid #16A34A;
-      animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.32s forwards;
-    }
-    .argon-ai-col:nth-child(4) .argon-ai-node {
-      border-top: 2.5px solid #0F172A;
-      animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.38s forwards;
-    }
+    .argon-ai-node.n1 { border-top: 2.5px solid #4F46E5; animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards; }
+    .argon-ai-node.n2 { border-top: 2.5px solid #EAB308; animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.24s forwards; }
+    .argon-ai-node.n3 { border-top: 2.5px solid #16A34A; animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.32s forwards; }
+    .argon-ai-node.n4 { border-top: 2.5px solid #0F172A; animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.40s forwards; }
+
     .argon-ai-logo {
       width: 24px;
       height: 24px;
@@ -508,14 +440,348 @@
       color: #64748B;
       white-space: nowrap;
     }
+
+    /* --- EXECUTIVE DEPARTMENT HEADINGS --- */
+    .argon-kn-title {
+      font-size: clamp(1.38rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      background: linear-gradient(100deg, #0F172A 0%, #1E3A8A 48%, #0F172A 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.55;
+      padding: 2px 0 4px 0;
+      opacity: 0;
+      transform: translate3d(0, 18px, 0);
+      animation:
+        argonReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.22s forwards,
+        introTitleSheen 3.5s ease-in-out 0.9s infinite;
+    }
+    .argon-kn-subtitle {
+      font-size: clamp(0.95rem, 1.75vw, 1.24rem);
+      font-weight: 700;
+      color: #1E3A8A;
+      line-height: 1.55;
+      padding-bottom: 4px;
+      opacity: 0;
+      transform: translate3d(0, 16px, 0);
+      animation: argonReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.32s forwards;
+    }
+    .argon-en-subtitle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(0.70rem, 1.15vw, 0.86rem);
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.42);
+      margin: 4px 0 22px 0;
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+      animation: argonReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.42s forwards;
+    }
+
+    /* --- 3 EXECUTIVE ANIMATED GLASS FEATURE CARDS --- */
+    .argon-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+      width: min(860px, 94vw);
+    }
+    .argon-glass-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(241, 245, 249, 0.95) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      border-radius: 16px;
+      padding: 14px 16px;
+      text-align: left;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.09);
+      overflow: hidden;
+      opacity: 0;
+      transform: translate3d(0, 24px, 0) scale(0.95);
+      will-change: transform, opacity;
+    }
+    .argon-glass-card:nth-child(1) {
+      border-top: 3.5px solid #2563EB;
+      animation: argonCardPop 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.46s forwards;
+    }
+    .argon-glass-card:nth-child(2) {
+      border-top: 3.5px solid #DC2626;
+      animation: argonCardPop 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.56s forwards;
+    }
+    .argon-glass-card:nth-child(3) {
+      border-top: 3.5px solid #059669;
+      animation: argonCardPop 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.66s forwards;
+    }
+    .argon-card-shimmer {
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 75%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.11), transparent);
+      transform: skewX(-20deg);
+      animation: argonShimmerSweep 2.6s ease-in-out 0.8s infinite;
+    }
+    .argon-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .argon-card-tag {
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .argon-card-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 22px;
+    }
+    .intro-eq-bar {
+      transform-origin: bottom;
+      animation: introEqBounce 1.15s ease-in-out infinite alternate;
+    }
+    .intro-eq-bar.b2 { animation-delay: 0.22s; }
+    .intro-eq-bar.b3 { animation-delay: 0.44s; }
+    .intro-radar-ring {
+      transform-origin: center;
+      animation: introRadarPing 1.6s ease-out infinite;
+    }
+    .intro-spark-path {
+      stroke-dasharray: 44;
+      stroke-dashoffset: 44;
+      animation: introSparkDraw 1.5s ease-out 0.7s forwards;
+    }
+    .argon-card-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #0F172A;
+      margin-bottom: 3px;
+    }
+    .argon-card-desc {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #475569;
+      line-height: 1.38;
+    }
+
+    /* --- BOTTOM PROGRESS & LAUNCH HUD BAR --- */
+    .intro-hud-bar {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: min(470px, 92vw);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.36);
+      padding: 9px 16px 10px 16px;
+      border-radius: 18px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.28);
+      z-index: 10;
+    }
+    .intro-hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .intro-progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+    }
+    .intro-progress-fill {
+      width: 12%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3B82F6 0%, #38BDF8 55%, #34D399 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .intro-load-status {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: #F8FAFC;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .intro-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2.5px solid #38BDF8;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: argonSpin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    .intro-spinner.done {
+      border: none;
+      width: auto;
+      height: auto;
+      animation: none;
+      color: #34D399;
+      font-weight: 900;
+      font-size: 0.9rem;
+    }
+    .intro-btn {
+      background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+      border: 1px solid #60A5FA;
+      border-radius: 999px;
+      padding: 6px 15px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .intro-btn:hover {
+      background: linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.45);
+    }
+
     @media (max-width: 680px) {
-      .argon-ai-branches {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        row-gap: 8px;
+      .argon-cards-grid { grid-template-columns: 1fr; }
+      .argon-ai-branches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .intro-conduit-svg { display: none; }
+    }
+    @media (pointer: coarse) and (orientation: portrait) {
+      #intro-video-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        min-height: -webkit-fill-available !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        padding: 36px 24px !important;
+        box-sizing: border-box !important;
       }
-      .argon-ai-conn {
-        display: none;
+      #intro-video-overlay .argon-stage {
+        transform: scale(1.18);
+        transform-origin: center center;
       }
+      #intro-video-overlay .intro-hud-bar {
+        transform: translateX(-50%) scale(1.14);
+        bottom: 36px;
+      }
+    }
+
+    /* --- INTRO KEYFRAMES --- */
+    @keyframes argonReveal {
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes argonCardPop {
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes argonSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes argonShimmerSweep {
+      0% { transform: translateX(-120%); left: -120%; }
+      100% { transform: translateX(160%); left: 160%; }
+    }
+    @keyframes orbFloat1 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(42px, 32px, 0) scale(1.14); }
+    }
+    @keyframes orbFloat2 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-42px, -26px, 0) scale(1.15); }
+    }
+    @keyframes introGridDrift {
+      0% { background-position: 0 0; }
+      100% { background-position: 46px 46px; }
+    }
+    @keyframes introSweepAcross {
+      0% { left: -45%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { left: 125%; opacity: 0; }
+    }
+    @keyframes introBotHover {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -7px, 0); }
+    }
+    @keyframes introPadBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(0.84); opacity: 0.45; }
+    }
+    @keyframes introSonarPulse {
+      0% { transform: scale(0.75); opacity: 0.72; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    @keyframes introAntennaWave {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    @keyframes introAntennaWiggle {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @keyframes introVisorScan {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(25px); }
+    }
+    @keyframes introEyesScan {
+      0% { transform: translateX(-3px); }
+      100% { transform: translateX(3px); }
+    }
+    @keyframes introHappyJump {
+      0% { transform: scale(0.92) translateY(4px); }
+      45% { transform: scale(1.13) translateY(-7px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    @keyframes introSpeechPop {
+      0% { transform: scale(0.88); opacity: 0.5; }
+      60% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes introFlowPulse {
+      0% { stroke-dashoffset: 162; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes introTitleSheen {
+      0%, 100% { background-position: 0% center; }
+      50% { background-position: 100% center; }
+    }
+    @keyframes introEqBounce {
+      0% { transform: scaleY(0.38); }
+      100% { transform: scaleY(1); }
+    }
+    @keyframes introRadarPing {
+      0% { transform: scale(0.55); opacity: 0.95; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    @keyframes introSparkDraw {
+      to { stroke-dashoffset: 0; }
     }
 
     /* =========================================================================
@@ -4372,117 +4638,208 @@
        HIGH-END GPU-ACCELERATED INTRO OVERLAY (WHITE + COLOUR GRADIENTS)
        ========================================================================= -->
   <div id="intro-video-overlay">
+    <canvas id="intro-fx-canvas" aria-hidden="true"></canvas>
     <div class="argon-bg-orb argon-orb-1"></div>
     <div class="argon-bg-orb argon-orb-2"></div>
     <div class="argon-bg-orb argon-orb-3"></div>
     <div class="argon-grid-mesh"></div>
+    <div class="intro-light-sweep"></div>
 
     <div class="argon-stage">
-      <div class="argon-ai-tree">
-        <div class="argon-ai-hub">
-          <span class="argon-ai-hub-dot"></span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="10" rx="2"/>
-            <circle cx="12" cy="5" r="2"/>
-            <path d="M12 7v4"/>
-            <line x1="8" y1="16" x2="8" y2="16"/>
-            <line x1="16" y1="16" x2="16" y2="16"/>
-          </svg>
-          <span>MI AI Bot</span>
-        </div>
+      <!-- LIVING HERO MI AI BOT CENTERPIECE -->
+      <div class="intro-bot-showcase">
+        <div class="intro-bot-speech pop" id="intro-bot-speech">Waking up MI AI Engine...</div>
 
-        <div class="argon-ai-stem"></div>
+        <div class="intro-bot-arena">
+          <div class="intro-bot-orbit"></div>
+          <div class="intro-bot-sonar"></div>
+          <div class="intro-bot-sonar s2"></div>
+          <div class="intro-bot-pad"></div>
 
-        <div class="argon-ai-branches">
-          <!-- 1. Google Gemini -->
-          <div class="argon-ai-col">
-            <div class="argon-ai-conn"></div>
-            <div class="argon-ai-node">
-              <span class="argon-ai-logo">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <defs>
-                    <linearGradient id="introGeminiGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#2563EB"/>
-                      <stop offset="55%" stop-color="#6366F1"/>
-                      <stop offset="100%" stop-color="#EC4899"/>
-                    </linearGradient>
-                  </defs>
-                  <path d="M12 1.5C12.8 7.4 16.6 11.2 22.5 12C16.6 12.8 12.8 16.6 12 22.5C11.2 16.6 7.4 12.8 1.5 12C7.4 11.2 11.2 7.4 12 1.5Z" fill="url(#introGeminiGrad)"/>
-                </svg>
-              </span>
-              <span class="argon-ai-node-text">
-                <span class="argon-ai-node-name">Gemini</span>
-                <span class="argon-ai-node-role">AI Assistant</span>
-              </span>
-            </div>
-          </div>
+          <div id="intro-hero-bot" class="mood-boot" aria-hidden="true">
+            <svg class="intro-hero-bot-svg" viewBox="0 0 96 92" fill="none">
+              <defs>
+                <linearGradient id="ihBodyGrad" x1="16" y1="24" x2="80" y2="82" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2563EB"/>
+                  <stop offset="55%" stop-color="#1E3A8A"/>
+                  <stop offset="100%" stop-color="#0F172A"/>
+                </linearGradient>
+                <linearGradient id="ihVisorGrad" x1="22" y1="34" x2="74" y2="70" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#07152E"/>
+                  <stop offset="100%" stop-color="#020817"/>
+                </linearGradient>
+                <linearGradient id="ihScanGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(56,189,248,0)"/>
+                  <stop offset="50%" stop-color="rgba(56,189,248,0.85)"/>
+                  <stop offset="100%" stop-color="rgba(56,189,248,0)"/>
+                </linearGradient>
+              </defs>
 
-          <!-- 2. JavaScript -->
-          <div class="argon-ai-col">
-            <div class="argon-ai-conn"></div>
-            <div class="argon-ai-node">
-              <span class="argon-ai-logo">
-                <svg width="22" height="22" viewBox="0 0 24 24">
-                  <rect width="24" height="24" rx="4.5" fill="#F7DF1E"/>
-                  <text x="12.5" y="17.5" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="900" font-size="11.5" fill="#0F172A">JS</text>
-                </svg>
-              </span>
-              <span class="argon-ai-node-text">
-                <span class="argon-ai-node-name">JavaScript</span>
-                <span class="argon-ai-node-role">Live Math Engine</span>
-              </span>
-            </div>
-          </div>
+              <!-- Antenna + Signal Waves -->
+              <g class="ih-antenna">
+                <circle class="ih-signal-wave" cx="48" cy="10" r="8" stroke="#38BDF8" stroke-width="1.6"/>
+                <circle class="ih-signal-wave w2" cx="48" cy="10" r="8" stroke="#34D399" stroke-width="1.4"/>
+                <path d="M48 25V13.5" stroke="#93C5FD" stroke-width="3.6" stroke-linecap="round"/>
+                <circle class="ih-antenna-tip" cx="48" cy="10" r="5.2" fill="#38BDF8"/>
+                <circle cx="46.6" cy="8.6" r="1.6" fill="#E0F2FE"/>
+              </g>
 
-          <!-- 3. Google Sheets -->
-          <div class="argon-ai-col">
-            <div class="argon-ai-conn"></div>
-            <div class="argon-ai-node">
-              <span class="argon-ai-logo">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="#0F9D58"/>
-                  <path d="M14 2v5h5" fill="#87CEAC"/>
-                  <rect x="7" y="10.5" width="10" height="7.5" rx="1" stroke="#FFFFFF" stroke-width="1.3"/>
-                  <line x1="7" y1="14.2" x2="17" y2="14.2" stroke="#FFFFFF" stroke-width="1.2"/>
-                  <line x1="11.2" y1="10.5" x2="11.2" y2="18" stroke="#FFFFFF" stroke-width="1.2"/>
-                </svg>
-              </span>
-              <span class="argon-ai-node-text">
-                <span class="argon-ai-node-name">G-Sheets</span>
-                <span class="argon-ai-node-role">Live MMR Data</span>
-              </span>
-            </div>
-          </div>
+              <!-- Side Ear Pods -->
+              <rect x="6" y="42" width="7.5" height="20" rx="3.75" fill="#60A5FA" stroke="#BFDBFE" stroke-width="1.4"/>
+              <rect x="82.5" y="42" width="7.5" height="20" rx="3.75" fill="#60A5FA" stroke="#BFDBFE" stroke-width="1.4"/>
 
-          <!-- 4. Vercel -->
-          <div class="argon-ai-col">
-            <div class="argon-ai-conn"></div>
-            <div class="argon-ai-node">
-              <span class="argon-ai-logo">
-                <svg width="22" height="22" viewBox="0 0 24 24">
-                  <rect width="24" height="24" rx="5" fill="#0F172A"/>
-                  <path d="M12 6.2L18.4 17.2H5.6L12 6.2Z" fill="#FFFFFF"/>
-                </svg>
-              </span>
-              <span class="argon-ai-node-text">
-                <span class="argon-ai-node-name">Vercel</span>
-                <span class="argon-ai-node-role">Secure Hosting</span>
-              </span>
-            </div>
+              <!-- Chassis Head -->
+              <rect x="13" y="25" width="70" height="54" rx="19" fill="url(#ihBodyGrad)" stroke="#93C5FD" stroke-width="2.6"/>
+              <!-- Top Specular Highlight -->
+              <path d="M27 29.5H69" stroke="rgba(255,255,255,0.35)" stroke-width="2.4" stroke-linecap="round"/>
+
+              <!-- OLED Visor Screen -->
+              <rect x="21" y="34" width="54" height="36" rx="12" fill="url(#ihVisorGrad)" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5"/>
+
+              <!-- Visor Scanline Sweep -->
+              <rect class="ih-scanline" x="23" y="38" width="50" height="3.2" rx="1.6" fill="url(#ihScanGrad)"/>
+
+              <!-- Rosy OLED Cheeks -->
+              <ellipse class="ih-blush" cx="29" cy="59.5" rx="4.2" ry="2.2" fill="#38BDF8"/>
+              <ellipse class="ih-blush" cx="67" cy="59.5" rx="4.2" ry="2.2" fill="#38BDF8"/>
+
+              <!-- 1. Booting / Waking Up Face -->
+              <g class="ih-face ih-face-boot">
+                <rect x="30" y="47.5" width="12" height="5" rx="2.5" fill="#60A5FA"/>
+                <rect x="54" y="47.5" width="12" height="5" rx="2.5" fill="#60A5FA"/>
+                <path d="M43 60H53" stroke="#7DD3FC" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+
+              <!-- 2. Scanning / Cursor-Tracking Face -->
+              <g class="ih-face ih-face-scan">
+                <g id="intro-hero-eyes">
+                  <rect x="30.5" y="43" width="11" height="13.5" rx="5.5" fill="#38BDF8"/>
+                  <rect x="54.5" y="43" width="11" height="13.5" rx="5.5" fill="#38BDF8"/>
+                  <circle cx="34" cy="46.5" r="2.2" fill="#FFFFFF"/>
+                  <circle cx="58" cy="46.5" r="2.2" fill="#FFFFFF"/>
+                </g>
+                <path d="M41.5 61.5Q48 66 54.5 61.5" stroke="#7DD3FC" stroke-width="2.6" stroke-linecap="round"/>
+              </g>
+
+              <!-- 3. Thinking / Indexing Face -->
+              <g class="ih-face ih-face-think">
+                <rect x="30" y="48" width="12.5" height="5.5" rx="2.75" fill="#FBBF24"/>
+                <circle cx="60.5" cy="47.5" r="6" fill="#38BDF8"/>
+                <circle cx="62.2" cy="45.4" r="2" fill="#FFFFFF"/>
+                <path d="M41 61.8Q44.5 59.5 48 61.8T55 61.8" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+              </g>
+
+              <!-- 4. Happy Greeting (^ ^) Face -->
+              <g class="ih-face ih-face-happy">
+                <path d="M29.5 52.5Q36 42.5 42.5 52.5" stroke="#34D399" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M53.5 52.5Q60 42.5 66.5 52.5" stroke="#34D399" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M40.5 60.5Q48 67.5 55.5 60.5" stroke="#6EE7B7" stroke-width="3" stroke-linecap="round"/>
+              </g>
+
+              <!-- 5. Playful Wink Face -->
+              <g class="ih-face ih-face-wink">
+                <rect x="30.5" y="43" width="11" height="13.5" rx="5.5" fill="#38BDF8"/>
+                <circle cx="34" cy="46.5" r="2.2" fill="#FFFFFF"/>
+                <path d="M53.5 51Q60 44 66.5 51" stroke="#34D399" stroke-width="4" stroke-linecap="round"/>
+                <path d="M41.5 61Q48 66.5 54.5 61" stroke="#6EE7B7" stroke-width="2.8" stroke-linecap="round"/>
+              </g>
+            </svg>
           </div>
         </div>
       </div>
 
+      <!-- ANIMATED ENERGY CONDUITS -> 4 TECH STACK PODS -->
+      <div class="intro-stack-conduit">
+        <svg class="intro-conduit-svg" viewBox="0 0 740 28" preserveAspectRatio="none" aria-hidden="true">
+          <path class="intro-conduit-base" d="M370,0 V10 H92 V28 M370,10 H278 V28 M370,10 H462 V28 M370,10 H648 V28"/>
+          <path class="intro-conduit-pulse" stroke="#4F46E5" d="M92,28 V10 H370 V0"/>
+          <path class="intro-conduit-pulse p2" stroke="#EAB308" d="M278,28 V10 H370 V0"/>
+          <path class="intro-conduit-pulse p3" stroke="#16A34A" d="M462,28 V10 H370 V0"/>
+          <path class="intro-conduit-pulse p4" stroke="#2563EB" d="M648,28 V10 H370 V0"/>
+        </svg>
+
+        <div class="argon-ai-branches">
+          <div class="argon-ai-node n1">
+            <span class="argon-ai-logo">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <defs>
+                  <linearGradient id="introGeminiGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#2563EB"/>
+                    <stop offset="55%" stop-color="#6366F1"/>
+                    <stop offset="100%" stop-color="#EC4899"/>
+                  </linearGradient>
+                </defs>
+                <path d="M12 1.5C12.8 7.4 16.6 11.2 22.5 12C16.6 12.8 12.8 16.6 12 22.5C11.2 16.6 7.4 12.8 1.5 12C7.4 11.2 11.2 7.4 12 1.5Z" fill="url(#introGeminiGrad)"/>
+              </svg>
+            </span>
+            <span class="argon-ai-node-text">
+              <span class="argon-ai-node-name">Gemini</span>
+              <span class="argon-ai-node-role">AI Assistant</span>
+            </span>
+          </div>
+
+          <div class="argon-ai-node n2">
+            <span class="argon-ai-logo">
+              <svg width="22" height="22" viewBox="0 0 24 24">
+                <rect width="24" height="24" rx="4.5" fill="#F7DF1E"/>
+                <text x="12.5" y="17.5" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="900" font-size="11.5" fill="#0F172A">JS</text>
+              </svg>
+            </span>
+            <span class="argon-ai-node-text">
+              <span class="argon-ai-node-name">JavaScript</span>
+              <span class="argon-ai-node-role">Live Math Engine</span>
+            </span>
+          </div>
+
+          <div class="argon-ai-node n3">
+            <span class="argon-ai-logo">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="#0F9D58"/>
+                <path d="M14 2v5h5" fill="#87CEAC"/>
+                <rect x="7" y="10.5" width="10" height="7.5" rx="1" stroke="#FFFFFF" stroke-width="1.3"/>
+                <line x1="7" y1="14.2" x2="17" y2="14.2" stroke="#FFFFFF" stroke-width="1.2"/>
+                <line x1="11.2" y1="10.5" x2="11.2" y2="18" stroke="#FFFFFF" stroke-width="1.2"/>
+              </svg>
+            </span>
+            <span class="argon-ai-node-text">
+              <span class="argon-ai-node-name">G-Sheets</span>
+              <span class="argon-ai-node-role">Live MMR Data</span>
+            </span>
+          </div>
+
+          <div class="argon-ai-node n4">
+            <span class="argon-ai-logo">
+              <svg width="22" height="22" viewBox="0 0 24 24">
+                <rect width="24" height="24" rx="5" fill="#0F172A"/>
+                <path d="M12 6.2L18.4 17.2H5.6L12 6.2Z" fill="#FFFFFF"/>
+              </svg>
+            </span>
+            <span class="argon-ai-node-text">
+              <span class="argon-ai-node-name">Vercel</span>
+              <span class="argon-ai-node-role">Secure Hosting</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OFFICIAL DEPARTMENT HEADINGS -->
       <div class="argon-kn-title">ಸಣ್ಣ ನೀರಾವರಿ ಮತ್ತು ಅಂತರ್ಜಲ ಅಭಿವೃದ್ಧಿ ಇಲಾಖೆ</div>
       <div class="argon-kn-subtitle">ಮುಖ್ಯ ಅಭಿಯಂತರರು, ಸಣ್ಣ ನೀರಾವರಿ ಮತ್ತು ಅಂತರ್ಜಲ ಅಭಿವೃದ್ಧಿ ದಕ್ಷಿಣ ವಲಯ</div>
       <div class="argon-en-subtitle">Minor Irrigation &amp; Ground Water Development Department — South Zone, Bengaluru</div>
 
+      <!-- 3 EXECUTIVE ANIMATED GLASS FEATURE CARDS -->
       <div class="argon-cards-grid">
         <div class="argon-glass-card">
           <div class="argon-card-shimmer"></div>
           <div class="argon-card-top">
             <span class="argon-card-tag" style="background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;">21 WORKSHEETS</span>
-            <span class="argon-card-icon">📊</span>
+            <span class="argon-card-icon">
+              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
+                <rect class="intro-eq-bar" x="2" y="7" width="4.5" height="12" rx="1.5" fill="#2563EB"/>
+                <rect class="intro-eq-bar b2" x="9.5" y="3" width="4.5" height="16" rx="1.5" fill="#3B82F6"/>
+                <rect class="intro-eq-bar b3" x="17" y="9" width="4.5" height="10" rx="1.5" fill="#60A5FA"/>
+              </svg>
+            </span>
           </div>
           <div class="argon-card-title">Division Abstract</div>
           <div class="argon-card-desc">Unified real-time cloud snapshot across all 21 scheme heads</div>
@@ -4492,30 +4849,47 @@
           <div class="argon-card-shimmer"></div>
           <div class="argon-card-top">
             <span class="argon-card-tag" style="background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;">OVERDUE WORKS ('P')</span>
-            <span class="argon-card-icon">🎯</span>
+            <span class="argon-card-icon">
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                <circle class="intro-radar-ring" cx="11" cy="11" r="7.5" stroke="#EF4444" stroke-width="1.6"/>
+                <circle cx="11" cy="11" r="4" stroke="#DC2626" stroke-width="1.6"/>
+                <circle cx="11" cy="11" r="1.8" fill="#B91C1C"/>
+              </svg>
+            </span>
           </div>
           <div class="argon-card-title">AE &amp; AEE Tracking</div>
-          <div class="argon-card-desc">6-bucket ageing tree &amp; instant officer dossier downloads</div>
+          <div class="argon-card-desc">6-bucket ageing tree, weekly SCP/TSP targets &amp; officer dossiers</div>
         </div>
 
         <div class="argon-glass-card">
           <div class="argon-card-shimmer"></div>
           <div class="argon-card-top">
             <span class="argon-card-tag" style="background:#D1FAE5;color:#065F46;border:1px solid #6EE7B7;">CE ANALYTICS SUITE</span>
-            <span class="argon-card-icon">⚡</span>
+            <span class="argon-card-icon">
+              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
+                <path class="intro-spark-path" d="M2 15L7.5 10L12.5 13L21 4" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="21" cy="4" r="2.2" fill="#10B981"/>
+              </svg>
+            </span>
           </div>
-          <div class="argon-card-title">Overdue and ETS</div>
-          <div class="argon-card-desc">Executive cadre leaderboards &amp; live status verification</div>
+          <div class="argon-card-title">Overdue &amp; MI AI Bot</div>
+          <div class="argon-card-desc">Executive cadre leaderboards &amp; live bilingual AI insights</div>
         </div>
       </div>
     </div>
 
+    <!-- PROGRESS HUD BAR -->
     <div class="intro-hud-bar">
-      <div class="intro-load-status">
-        <div id="intro-spinner-icon" class="intro-spinner"></div>
-        <span id="intro-status-text">Synchronising cloud snapshot...</span>
+      <div class="intro-hud-top">
+        <div class="intro-load-status">
+          <div id="intro-spinner-icon" class="intro-spinner"></div>
+          <span id="intro-status-text">Synchronising cloud snapshot...</span>
+        </div>
+        <button type="button" class="intro-btn" id="skip-intro-btn">Enter Dashboard →</button>
       </div>
-      <button type="button" class="intro-btn" id="skip-intro-btn">Enter Dashboard →</button>
+      <div class="intro-progress-track">
+        <div class="intro-progress-fill" id="intro-progress-fill"></div>
+      </div>
     </div>
   </div>
 
@@ -5711,6 +6085,185 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
     })();
 
+    // =========================================================================
+    // LIVING MI AI INTRO ENGINE (CANVAS NEURAL STREAM + HERO BOT CHOREOGRAPHY)
+    // =========================================================================
+    (function initHeroIntroShow() {
+      const ov = document.getElementById("intro-video-overlay");
+      if (!ov) return;
+      if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
+
+      const botWrap = document.getElementById("intro-hero-bot");
+      const speechEl = document.getElementById("intro-bot-speech");
+      const progFill = document.getElementById("intro-progress-fill");
+      const eyesTrack = document.getElementById("intro-hero-eyes");
+      const canvas = document.getElementById("intro-fx-canvas");
+      const timers = [];
+      let rafId = null;
+      let stopped = false;
+
+      const setBotMood = (mood, speechText) => {
+        if (stopped) return;
+        if (botWrap) {
+          botWrap.classList.remove("mood-boot", "mood-scan", "mood-think", "mood-happy", "mood-wink");
+          botWrap.classList.add(mood);
+        }
+        if (speechEl && speechText) {
+          speechEl.classList.remove("pop");
+          void speechEl.offsetWidth;
+          speechEl.textContent = speechText;
+          speechEl.classList.add("pop");
+        }
+      };
+
+      const setProg = (pct) => {
+        if (progFill && !stopped) progFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      };
+
+      // Choreographed Boot -> Scan -> Analyze -> Happy Greeting -> Wink Sequence
+      setBotMood("mood-boot", "Waking up MI AI Engine...");
+      setProg(14);
+
+      timers.push(setTimeout(() => {
+        setBotMood("mood-scan", "Connecting 21 HOA Google Sheets...");
+        setProg(46);
+      }, 650));
+
+      timers.push(setTimeout(() => {
+        setBotMood("mood-think", "Indexing South Zone Overdue & ETS...");
+        setProg(78);
+      }, 1550));
+
+      timers.push(setTimeout(() => {
+        setBotMood("mood-happy", "All Systems Online — Welcome!");
+        setProg(100);
+      }, 2400));
+
+      timers.push(setTimeout(() => {
+        if (!stopped && botWrap) {
+          botWrap.classList.remove("mood-happy");
+          botWrap.classList.add("mood-wink");
+        }
+      }, 3100));
+
+      // Subtle Cursor Eye-Tracking on Desktop while Intro is Open
+      const onMouseMove = (e) => {
+        if (stopped || !eyesTrack) return;
+        const rect = eyesTrack.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 360));
+        const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 260));
+        eyesTrack.style.transform = `translate(${(dx * 2.6).toFixed(2)}px, ${(dy * 1.8).toFixed(2)}px)`;
+      };
+      window.addEventListener("mousemove", onMouseMove, { passive: true });
+
+      // Lightweight Neural Data Stream Canvas (auto-stops on exit -> 0% CPU after load)
+      if (canvas && canvas.getContext) {
+        const ctx = canvas.getContext("2d");
+        let W = 0, H = 0, dpr = 1;
+        const resize = () => {
+          dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+          W = window.innerWidth;
+          H = window.innerHeight;
+          canvas.width = Math.floor(W * dpr);
+          canvas.height = Math.floor(H * dpr);
+          canvas.style.width = W + "px";
+          canvas.style.height = H + "px";
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+        window.addEventListener("resize", resize);
+
+        const isMobile = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+        const nodeCount = isMobile ? 22 : 42;
+        const palette = ["#2563EB", "#4F46E5", "#0EA5E9", "#10B981"];
+        const nodes = Array.from({ length: nodeCount }, (_, idx) => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: (Math.random() - 0.5) * 0.65,
+          r: 1.6 + Math.random() * 2.2,
+          col: palette[idx % palette.length],
+          phase: Math.random() * Math.PI * 2
+        }));
+
+        const draw = (now) => {
+          if (stopped) return;
+          ctx.clearRect(0, 0, W, H);
+          const cx = W * 0.5;
+          const cy = H * 0.25;
+
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            n.x += n.vx;
+            n.y += n.vy;
+            if (n.x < 0 || n.x > W) n.vx *= -1;
+            if (n.y < 0 || n.y > H) n.vy *= -1;
+
+            const dHub = Math.hypot(n.x - cx, n.y - cy);
+            if (dHub < 260) {
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(cx, cy);
+              ctx.strokeStyle = `rgba(37, 99, 235, ${((1 - dHub / 260) * 0.14).toFixed(3)})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+
+            for (let j = i + 1; j < nodes.length; j++) {
+              const m = nodes[j];
+              const d = Math.hypot(n.x - m.x, n.y - m.y);
+              if (d < 145) {
+                ctx.beginPath();
+                ctx.moveTo(n.x, n.y);
+                ctx.lineTo(m.x, m.y);
+                ctx.strokeStyle = `rgba(79, 70, 229, ${((1 - d / 145) * 0.13).toFixed(3)})`;
+                ctx.lineWidth = 0.85;
+                ctx.stroke();
+              }
+            }
+
+            const pulse = 0.65 + 0.35 * Math.sin(now * 0.004 + n.phase);
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.r * pulse, 0, Math.PI * 2);
+            ctx.fillStyle = n.col;
+            ctx.globalAlpha = 0.45 * pulse;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+
+          rafId = requestAnimationFrame(draw);
+        };
+        rafId = requestAnimationFrame(draw);
+
+        window.__stopHeroIntroShow = () => {
+          if (stopped) return;
+          stopped = true;
+          timers.forEach((t) => clearTimeout(t));
+          if (rafId) cancelAnimationFrame(rafId);
+          window.removeEventListener("mousemove", onMouseMove);
+          window.removeEventListener("resize", resize);
+        };
+      } else {
+        window.__stopHeroIntroShow = () => {
+          if (stopped) return;
+          stopped = true;
+          timers.forEach((t) => clearTimeout(t));
+          window.removeEventListener("mousemove", onMouseMove);
+        };
+      }
+
+      const obs = new MutationObserver(() => {
+        if (ov.classList.contains("hidden-overlay") || ov.style.display === "none") {
+          setProg(100);
+          if (typeof window.__stopHeroIntroShow === "function") window.__stopHeroIntroShow();
+          obs.disconnect();
+        }
+      });
+      obs.observe(ov, { attributes: true, attributeFilter: ["class", "style"] });
+    })();
+
     function checkDismissOverlay() {
       if (STATE.dataReady && STATE.videoEnded) {
         dismissOverlayAndRender(false);
@@ -5719,7 +6272,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     setTimeout(() => {
       STATE.videoEnded = true;
       checkDismissOverlay();
-    }, 3150);
+    }, 3650);
 
     const skipBtn = document.getElementById("skip-intro-btn");
     if (skipBtn) {
