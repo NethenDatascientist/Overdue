@@ -2827,6 +2827,13 @@
       font-weight: 800;
       color: #1E3A8A;
     }
+    table.scp-tsp-table tr.st-aee-subtotal-row td {
+   background: #FEF3C7 !important;
+   font-weight: 800;
+   border-top: 1.5px solid #B45309;
+   border-bottom: 1.5px solid #B45309;
+   color: #0F172A;
+ }
     table.scp-tsp-table tr.st-total-row td {
       background: #D8ECE3 !important;
       font-weight: 800;
@@ -12301,20 +12308,81 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
       });
 
-      const normAeSort = (s) =>
-     String(s || "")
-       .replace(/^(?:ಶ್ರೀಮತಿ|ಶ್ರೀ|sri|smt|mr|ms|dr)[\s.\-,]*/i, "")
-       .replace(/[\s.,\-_]+/g, " ")
-       .trim()
-       .toLowerCase();
-
-   return Array.from(map.values()).sort((a, b) =>
+      return Array.from(map.values()).sort((a, b) =>
      a.div.localeCompare(b.div) ||
-     normAeSort(a.ae).localeCompare(normAeSort(b.ae)) ||
-     a.sub.localeCompare(b.sub) ||
-     a.aee.localeCompare(b.aee)
+     scpTspNormName(a.aee).localeCompare(scpTspNormName(b.aee)) ||
+     scpTspNormName(a.ae).localeCompare(scpTspNormName(b.ae)) ||
+     a.sub.localeCompare(b.sub)
    );
-    }
+ }
+
+ function scpTspNormName(s) {
+   return String(s || "")
+     .replace(/^(?:ಶ್ರೀಮತಿ|ಶ್ರೀ|sri|smt|mr|ms|dr)[\s.\-,]*/i, "")
+     .replace(/[\s.,\-_]+/g, " ")
+     .trim()
+     .toLowerCase();
+ }
+
+ function buildScpTspAeeSubtotalBlocks(rows) {
+   const r2 = (n) => Number((Number(n) || 0).toFixed(2));
+   const blocks = [];
+   let cur = null;
+
+   const makeSub = (r) => ({
+     div: r.div,
+     aee: r.aee,
+     aeCount: 0,
+     baseScp: 0, baseTsp: 0,
+     prevScpTgt: 0, prevScpPrg: 0, prevTspTgt: 0, prevTspPrg: 0,
+     prevRemScp: 0, prevRemTsp: 0,
+     wkScpTgt: 0, wkScpPrg: 0, wkTspTgt: 0, wkTspPrg: 0,
+     cumScpTgt: 0, cumScpPrg: 0, cumTspTgt: 0, cumTspPrg: 0,
+     curScpBal: 0, curTspBal: 0,
+     combTgt: 0, combPrg: 0, combRemBal: 0, combPct: 0
+   });
+
+   (rows || []).forEach((r) => {
+     const gKey = `${r.div}||${scpTspNormName(r.aee)}`;
+     if (!cur || cur.gKey !== gKey) {
+       if (cur) {
+         cur.sub.combPct = cur.sub.combTgt > 0 ? r2((cur.sub.combPrg / cur.sub.combTgt) * 100) : 0;
+         blocks.push(cur);
+       }
+       cur = { gKey, rows: [], sub: makeSub(r) };
+     }
+     cur.rows.push(r);
+     const s = cur.sub;
+     s.aeCount += 1;
+     s.baseScp = r2(s.baseScp + r.baseScp);
+     s.baseTsp = r2(s.baseTsp + r.baseTsp);
+     s.prevScpTgt = r2(s.prevScpTgt + r.prevScpTgt);
+     s.prevScpPrg = r2(s.prevScpPrg + r.prevScpPrg);
+     s.prevTspTgt = r2(s.prevTspTgt + r.prevTspTgt);
+     s.prevTspPrg = r2(s.prevTspPrg + r.prevTspPrg);
+     s.prevRemScp = r2(s.prevRemScp + r.prevRemScp);
+     s.prevRemTsp = r2(s.prevRemTsp + r.prevRemTsp);
+     s.wkScpTgt = r2(s.wkScpTgt + r.wkScpTgt);
+     s.wkScpPrg = r2(s.wkScpPrg + r.wkScpPrg);
+     s.wkTspTgt = r2(s.wkTspTgt + r.wkTspTgt);
+     s.wkTspPrg = r2(s.wkTspPrg + r.wkTspPrg);
+     s.cumScpTgt = r2(s.cumScpTgt + r.cumScpTgt);
+     s.cumScpPrg = r2(s.cumScpPrg + r.cumScpPrg);
+     s.cumTspTgt = r2(s.cumTspTgt + r.cumTspTgt);
+     s.cumTspPrg = r2(s.cumTspPrg + r.cumTspPrg);
+     s.curScpBal = r2(s.curScpBal + r.curScpBal);
+     s.curTspBal = r2(s.curTspBal + r.curTspBal);
+     s.combTgt = r2(s.combTgt + r.combTgt);
+     s.combPrg = r2(s.combPrg + r.combPrg);
+     s.combRemBal = r2(s.combRemBal + r.combRemBal);
+   });
+
+   if (cur) {
+     cur.sub.combPct = cur.sub.combTgt > 0 ? r2((cur.sub.combPrg / cur.sub.combTgt) * 100) : 0;
+     blocks.push(cur);
+   }
+   return blocks;
+ }
 
     async function ensureScpTspBaselineInitialized(forceRelock = false) {
       const hasLocalBaseline = SCP_TSP_STATE.baseline && Object.keys(SCP_TSP_STATE.baseline).length > 0;
@@ -12432,11 +12500,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const baseScp = r2(baseObj.scp);
         const baseTsp = r2(baseObj.tsp);
-        const baseWkScp = r2(baseScp / 10);
-        const baseWkTsp = r2(baseTsp / 10);
+        const fullWkScp = r2(baseScp / 10);
+        const fullWkTsp = r2(baseTsp / 10);
+        const wk1Scp = r2((baseScp / 10) / 2);
+        const wk1Tsp = r2((baseTsp / 10) / 2);
+        const baseWkScp = weekIdx === 1 ? wk1Scp : fullWkScp;
+        const baseWkTsp = weekIdx === 1 ? wk1Tsp : fullWkTsp;
 
-        const prevScpTgt = weekIdx === 1 ? 0 : r2(baseWkScp * (weekIdx - 1));
-        const prevTspTgt = weekIdx === 1 ? 0 : r2(baseWkTsp * (weekIdx - 1));
+        const prevScpTgt = weekIdx === 1 ? 0 : r2(wk1Scp + fullWkScp * (weekIdx - 2));
+        const prevTspTgt = weekIdx === 1 ? 0 : r2(wk1Tsp + fullWkTsp * (weekIdx - 2));
         const prevScpPrg = weekIdx === 1 ? 0 : r2(prevObj.scp);
         const prevTspPrg = weekIdx === 1 ? 0 : r2(prevObj.tsp);
         const prevRemScp = r2(baseScp - prevScpPrg);
@@ -12466,8 +12538,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const wkScpPrg = r2(cumScpPrg - prevScpPrg);
         const wkTspPrg = r2(cumTspPrg - prevTspPrg);
 
-        const cumScpTgt = weekIdx === 10 ? baseScp : r2(baseWkScp * weekIdx);
-        const cumTspTgt = weekIdx === 10 ? baseTsp : r2(baseWkTsp * weekIdx);
+        const cumScpTgt = weekIdx === 1 ? wk1Scp : r2(Math.min(baseScp, wk1Scp + fullWkScp * (weekIdx - 1)));
+        const cumTspTgt = weekIdx === 1 ? wk1Tsp : r2(Math.min(baseTsp, wk1Tsp + fullWkTsp * (weekIdx - 1)));
 
         const combTgt = r2(cumScpTgt + cumTspTgt);
         const combPrg = r2(cumScpPrg + cumTspPrg);
@@ -12530,36 +12602,69 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return f2(tgt);
       };
 
-      const tbodyHtml = computed.map((r) => `
-        <tr>
-          <td class="st-sl">${r.sl}</td>
-          <td class="st-officer">
-            <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
-            <div class="st-ae-line"><b>AE: ${escapeHtml(r.ae)}</b></div>
-            <div class="st-aee-line"><b>AEE:</b> ${escapeHtml(r.aee)}</div>
-          </td>
-          <td class="st-base">${f2(r.baseScp)}</td>
-          <td class="st-base">${f2(r.baseTsp)}</td>
-          <td>${f2(r.prevScpTgt)}</td>
-          <td>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
-          <td>${f2(r.prevTspTgt)}</td>
-          <td>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
-          <td>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
-          <td class="st-prg">${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
-          <td>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
-          <td class="st-prg">${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
-          <td class="st-cum">${f2(r.cumScpTgt)}</td>
-          <td class="st-cum">${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
-          <td class="st-cum">${f2(r.cumTspTgt)}</td>
-          <td class="st-cum">${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
-          <td class="st-comb">${f2(r.combTgt)}</td>
-          <td class="st-comb">${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
-          <td class="st-pct">${r.combPct.toFixed(1)}%</td>
-          <td class="st-remark-td">
-            <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
-          </td>
-        </tr>
-      `).join("");
+      const aeeBlocks = buildScpTspAeeSubtotalBlocks(computed);
+   const tbodyHtml = aeeBlocks.map((blk) => {
+     const aeRowsHtml = blk.rows.map((r) => `
+       <tr>
+         <td class="st-sl">${r.sl}</td>
+         <td class="st-officer">
+           <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
+           <div class="st-ae-line"><b>AE: ${escapeHtml(r.ae)}</b></div>
+           <div class="st-aee-line"><b>AEE:</b> ${escapeHtml(r.aee)}</div>
+         </td>
+         <td class="st-base">${f2(r.baseScp)}</td>
+         <td class="st-base">${f2(r.baseTsp)}</td>
+         <td>${f2(r.prevScpTgt)}</td>
+         <td>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
+         <td>${f2(r.prevTspTgt)}</td>
+         <td>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
+         <td>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
+         <td class="st-prg">${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
+         <td>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
+         <td class="st-prg">${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
+         <td class="st-cum">${f2(r.cumScpTgt)}</td>
+         <td class="st-cum">${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
+         <td class="st-cum">${f2(r.cumTspTgt)}</td>
+         <td class="st-cum">${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
+         <td class="st-comb">${f2(r.combTgt)}</td>
+         <td class="st-comb">${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
+         <td class="st-pct">${r.combPct.toFixed(1)}%</td>
+         <td class="st-remark-td">
+           <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
+         </td>
+       </tr>
+     `).join("");
+
+     const s = blk.sub;
+     const subRowHtml = `
+       <tr class="st-aee-subtotal-row">
+         <td></td>
+         <td class="st-officer" style="padding-left:6px;">
+           <div style="color:#92400E;font-size:0.70rem;">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</div>
+           <div style="color:#0F172A;font-size:0.72rem;">${escapeHtml(s.aee)}</div>
+         </td>
+         <td>${f2(s.baseScp)}</td>
+         <td>${f2(s.baseTsp)}</td>
+         <td>${f2(s.prevScpTgt)}</td>
+         <td>${fmtPrgCell(s.prevScpPrg, s.prevRemScp, s.prevScpPrg !== 0)}</td>
+         <td>${f2(s.prevTspTgt)}</td>
+         <td>${fmtPrgCell(s.prevTspPrg, s.prevRemTsp, s.prevTspPrg !== 0)}</td>
+         <td>${f2(s.wkScpTgt)}</td>
+         <td>${fmtPrgCell(s.wkScpPrg, s.curScpBal, s.wkScpPrg !== 0)}</td>
+         <td>${f2(s.wkTspTgt)}</td>
+         <td>${fmtPrgCell(s.wkTspPrg, s.curTspBal, s.wkTspPrg !== 0)}</td>
+         <td>${f2(s.cumScpTgt)}</td>
+         <td>${fmtPrgCell(s.cumScpPrg, s.curScpBal, s.cumScpPrg !== 0)}</td>
+         <td>${f2(s.cumTspTgt)}</td>
+         <td>${fmtPrgCell(s.cumTspPrg, s.curTspBal, s.cumTspPrg !== 0)}</td>
+         <td>${f2(s.combTgt)}</td>
+         <td>${fmtPrgCell(s.combPrg, s.combRemBal, s.combPrg !== 0)}</td>
+         <td>${s.combPct.toFixed(1)}%</td>
+         <td>-</td>
+       </tr>
+     `;
+     return aeRowsHtml + subRowHtml;
+   }).join("");
 
       const totRowHtml = `
         <tr class="st-total-row">
@@ -12775,18 +12880,36 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         hour: "2-digit", minute: "2-digit", hour12: true
       });
 
-      const bodyRows = rows.map((r) => `
-        <tr>
-          <td>${r.sl}</td>
-          <td class="left"><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</span><br><b style="color:#000000;">AE: ${escapeHtml(r.ae)}</b><br>AEE: ${escapeHtml(r.aee)}</td>
-          <td>${f2(r.baseScp)}</td><td>${f2(r.baseTsp)}</td>
-          <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td>${f2(r.prevTspPrg)}</td>
-          <td>${f2(r.wkScpTgt)}</td><td>${f2(r.wkScpPrg)}</td><td>${f2(r.wkTspTgt)}</td><td>${f2(r.wkTspPrg)}</td>
-          <td>${f2(r.cumScpTgt)}</td><td>${f2(r.cumScpPrg)}</td><td>${f2(r.cumTspTgt)}</td><td>${f2(r.cumTspPrg)}</td>
-          <td>${f2(r.combTgt)}</td><td>${f2(r.combPrg)}</td><td><b>${r.combPct.toFixed(1)}%</b></td>
-          <td class="left">${escapeHtml(r.remark || "-")}</td>
-        </tr>
-      `).join("");
+      const aeeBlocksPdf = buildScpTspAeeSubtotalBlocks(rows);
+   const bodyRows = aeeBlocksPdf.map((blk) => {
+     const aeRowsHtml = blk.rows.map((r) => `
+       <tr>
+         <td>${r.sl}</td>
+         <td class="left"><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</span><br><b style="color:#000000;">AE: ${escapeHtml(r.ae)}</b><br>AEE: ${escapeHtml(r.aee)}</td>
+         <td>${f2(r.baseScp)}</td><td>${f2(r.baseTsp)}</td>
+         <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td>${f2(r.prevTspPrg)}</td>
+         <td>${f2(r.wkScpTgt)}</td><td>${f2(r.wkScpPrg)}</td><td>${f2(r.wkTspTgt)}</td><td>${f2(r.wkTspPrg)}</td>
+         <td>${f2(r.cumScpTgt)}</td><td>${f2(r.cumScpPrg)}</td><td>${f2(r.cumTspTgt)}</td><td>${f2(r.cumTspPrg)}</td>
+         <td>${f2(r.combTgt)}</td><td>${f2(r.combPrg)}</td><td><b>${r.combPct.toFixed(1)}%</b></td>
+         <td class="left">${escapeHtml(r.remark || "-")}</td>
+       </tr>
+     `).join("");
+
+     const s = blk.sub;
+     const subRowHtml = `
+       <tr class="subtot">
+         <td></td>
+         <td class="left">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(s.aee)}</td>
+         <td>${f2(s.baseScp)}</td><td>${f2(s.baseTsp)}</td>
+         <td>${f2(s.prevScpTgt)}</td><td>${f2(s.prevScpPrg)}</td><td>${f2(s.prevTspTgt)}</td><td>${f2(s.prevTspPrg)}</td>
+         <td>${f2(s.wkScpTgt)}</td><td>${f2(s.wkScpPrg)}</td><td>${f2(s.wkTspTgt)}</td><td>${f2(s.wkTspPrg)}</td>
+         <td>${f2(s.cumScpTgt)}</td><td>${f2(s.cumScpPrg)}</td><td>${f2(s.cumTspTgt)}</td><td>${f2(s.cumTspPrg)}</td>
+         <td>${f2(s.combTgt)}</td><td>${f2(s.combPrg)}</td><td>${s.combPct.toFixed(1)}%</td>
+         <td>-</td>
+       </tr>
+     `;
+     return aeRowsHtml + subRowHtml;
+   }).join("");
 
       const totHtml = gt ? `
         <tr class="tot">
@@ -12818,6 +12941,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
   tr.h3 th { background: #E6F1EC; color: #0F172A; font-weight: 700; }
   td.left { text-align: left; white-space: normal; }
   tbody tr:nth-child(even) td { background: #F8FAFC; }
+  tr.subtot td { background: #FEF3C7 !important; font-weight: 800; border-top: 1.1px solid #B45309; border-bottom: 1.1px solid #B45309; }
   tr.tot td { background: #D8ECE3 !important; font-weight: 800; }
 </style></head><body>
   <div class="banner">
