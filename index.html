@@ -5550,7 +5550,7 @@
                   <span class="arch-badge" style="background:#E2E8F0;color:#0F172A;">Version Control</span>
                 </div>
                 <div class="arch-node-desc">
-                  Stores <b>index.html</b> (frontend UI &amp; JS engines) plus serverless endpoints <b>/api/chat.js</b> and <b>/api/visit.js</b>. For automating daily data sync, <b>.github/workflows/daily-sync.yml</b> executes a Bash shell script that runs Node.js script using puppeteer-core. Every commit automatically triggers a live Vercel rebuild in ~30 seconds.
+                  Stores <b>index.html</b> (frontend UI &amp; JS engines) plus serverless endpoints <b>/api/chat.js</b> and <b>/api/visit.js</b>. For automating daily data sync, <b>.github/workflows/daily-sync.yml</b> is connected to cron-job.org which does the scheduled auto data resync. Every commit automatically triggers a live Vercel rebuild in ~30 seconds.
                 </div>
               </div>
             </div>
@@ -5677,7 +5677,7 @@
             </div>
             <!-- ASCII ARROW BLUEPRINT -->
             <div class="arch-ascii-box">Google Sheets (21 Scheme Tabs — Master MMR Workbook)
-       ├──► daily-sync.yml (Manual Sync Button OR Scheduled 10:05 AM Auto-Sync via GitHub Actions )
+       ├──► daily-sync.yml (using cron-job.org daily auto data sync has been achieved. (10:00 A.M. & 02:30 P.M.))
        ▼
 Firebase Realtime Database (Fast JSON Snapshot Cache + Visitor Logs)
        │
