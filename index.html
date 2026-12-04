@@ -2,7 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1360, maximum-scale=5.0, user-scalable=yes" />
+  window.__MI_IS_PHONE_HW = isPhone;
+    if (isPhone && !forceDesktop) {
+      var meta = document.getElementById("mi-viewport-meta");
+      if (meta) {
+        meta.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover");
+      }
+      document.documentElement.classList.add("is-mobile-phone", "is-mobile-device");
+    }
+  } catch (_) {}
+})();
   <title>Minor Irrigation - Overdue Works Dashboard</title>
 
   <!-- Google Fonts -->
@@ -4402,6 +4411,520 @@
       border-color: #FCA5A5;
       color: #DC2626;
     }
+    /* =========================================================================
+       NATIVE MOBILE PORTRAIT LAYOUT (ACTIVATES ONLY ON PHONES: html.is-mobile-phone)
+       PC / DESKTOP LAYOUT REMAINS 100% UNCHANGED
+       ========================================================================= */
+    #mobile-sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10040;
+      background: rgba(15, 23, 42, 0.56);
+    }
+    html.is-mobile-phone #mobile-sidebar-backdrop.open {
+      display: block;
+    }
+
+    html.is-mobile-phone {
+      font-size: 14px;
+      overflow-x: clip;
+    }
+    html.is-mobile-phone body {
+      overflow-x: clip;
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    }
+
+    /* 1. Intro Splash Screen (Portrait Fit — removes old 1360px scale) */
+    html.is-mobile-phone #intro-video-overlay {
+      padding: 20px 14px 86px 14px !important;
+      justify-content: center !important;
+    }
+    html.is-mobile-phone #intro-video-overlay .argon-stage {
+      transform: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      padding: 0 6px !important;
+    }
+    html.is-mobile-phone .intro-emblem-wrap {
+      width: 82px !important;
+      height: 82px !important;
+      margin-bottom: 10px !important;
+    }
+    html.is-mobile-phone .argon-kn-title {
+      font-size: 1.32rem !important;
+      line-height: 1.45 !important;
+    }
+    html.is-mobile-phone .argon-kn-subtitle {
+      font-size: 0.90rem !important;
+      line-height: 1.45 !important;
+    }
+    html.is-mobile-phone .argon-en-subtitle {
+      font-size: 0.66rem !important;
+      letter-spacing: 0.7px !important;
+      margin-bottom: 16px !important;
+    }
+    html.is-mobile-phone .argon-cards-grid {
+      grid-template-columns: 1fr !important;
+      gap: 9px !important;
+      width: 100% !important;
+    }
+    html.is-mobile-phone .argon-glass-card {
+      padding: 11px 13px !important;
+    }
+    html.is-mobile-phone #intro-video-overlay .intro-hud-bar {
+      transform: translateX(-50%) !important;
+      bottom: max(14px, env(safe-area-inset-bottom)) !important;
+      width: calc(100vw - 24px) !important;
+      max-width: 390px;
+      padding: 7px 12px !important;
+      gap: 10px !important;
+      justify-content: space-between !important;
+    }
+
+    /* 2. Slide-Over App Drawer Sidebar */
+    html.is-mobile-phone #sidebar-toggle-btn {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      width: 38px !important;
+      height: 38px !important;
+      font-size: 1.15rem !important;
+      border-radius: 10px;
+      z-index: 10060;
+      background: #FFFFFF;
+      border: 1.5px solid #94A3B8;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    }
+    html.is-mobile-phone .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(275px, 82vw);
+      min-width: 0;
+      max-width: 82vw;
+      z-index: 10050;
+      overflow-y: auto;
+      padding: 14px 12px 28px 12px;
+      margin-left: 0 !important;
+      transform: translateX(0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 10px 0 34px rgba(15, 23, 42, 0.32);
+    }
+    html.is-mobile-phone .sidebar.collapsed {
+      transform: translateX(-105%);
+      box-shadow: none;
+      pointer-events: none;
+    }
+    html.is-mobile-phone .sidebar .sidebar-title {
+      padding-left: 42px !important;
+      padding-top: 4px;
+      font-size: 0.96rem;
+    }
+
+    /* 3. Main Container & Compact Portrait App Header */
+    html.is-mobile-phone .main-container {
+      width: 100%;
+      max-width: 100vw;
+      padding: 10px 10px 28px 10px;
+    }
+    html.is-mobile-phone .top-header-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    html.is-mobile-phone .top-header-row .main-title {
+      order: 1;
+      text-align: left;
+      white-space: normal;
+      font-size: 1.08rem;
+      line-height: 1.25;
+      padding: 4px 4px 2px 46px;
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+    }
+    html.is-mobile-phone .header-left-actions,
+    html.is-mobile-phone .header-right-actions {
+      width: 100%;
+      padding-left: 0 !important;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      justify-self: stretch;
+    }
+    html.is-mobile-phone .header-left-actions { order: 2; }
+    html.is-mobile-phone .header-right-actions { order: 3; }
+    html.is-mobile-phone .header-left-actions button,
+    html.is-mobile-phone .header-right-actions button {
+      width: 100% !important;
+      min-width: 0 !important;
+      padding: 9px 8px !important;
+      font-size: 0.76rem !important;
+      justify-content: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    html.is-mobile-phone .btn-chronic-urgent {
+      gap: 5px;
+    }
+
+    /* 4. Status Bar & Sync Button */
+    html.is-mobile-phone .mi-status-bar {
+      padding: 9px 10px;
+      gap: 7px 10px;
+      font-size: 0.74rem;
+      border-radius: 11px;
+    }
+    html.is-mobile-phone #top-sync-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+    }
+    html.is-mobile-phone .mi-status-bar .portal-meta-strip {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
+      border-top: 1px dashed rgba(100, 116, 139, 0.35);
+      padding-top: 6px;
+    }
+    html.is-mobile-phone .how-works-wrap {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
+    }
+
+    /* 5. Portrait Filters & Controls (Clean 2-Column Touch Grids) */
+    html.is-mobile-phone .filter-grid-5 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    html.is-mobile-phone .filter-grid-5 > .filter-card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    html.is-mobile-phone .filter-grid-aw-extra {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    html.is-mobile-phone .filter-card {
+      padding: 8px 9px;
+      border-radius: 10px;
+    }
+    html.is-mobile-phone .filter-card label {
+      font-size: 0.71rem;
+    }
+    html.is-mobile-phone .custom-select-trigger {
+      min-height: 38px;
+      padding: 7px 9px;
+      font-size: 0.80rem;
+    }
+    html.is-mobile-phone .custom-option {
+      padding: 10px 11px;
+      font-size: 0.82rem;
+    }
+    html.is-mobile-phone .aw-cost-input {
+      height: 38px;
+      font-size: 14px;
+    }
+    html.is-mobile-phone .aw-mode-toggle {
+      height: auto;
+      flex-wrap: wrap;
+    }
+    html.is-mobile-phone .aw-mode-btn {
+      min-height: 36px;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+    }
+    html.is-mobile-phone .sub-controls-row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    html.is-mobile-phone .inline-radio-bar {
+      padding: 8px 10px;
+      gap: 6px 12px;
+      font-size: 0.77rem;
+    }
+
+    /* 6. KPI Cards & 6-Bucket Ageing Tree (Clean 2x3 Portrait Grid) */
+    html.is-mobile-phone .kpi-grid-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    html.is-mobile-phone .kpi-card {
+      padding: 9px 10px;
+      border-radius: 11px;
+    }
+    html.is-mobile-phone .kpi-label {
+      font-size: 0.69rem;
+      white-space: normal;
+      line-height: 1.25;
+    }
+    html.is-mobile-phone .kpi-val {
+      font-size: 1.15rem;
+    }
+    html.is-mobile-phone .kpi-sub {
+      font-size: 0.66rem;
+    }
+
+    /* Turn 6-column inline ageing tree into a clean 2x3 mobile grid */
+    html.is-mobile-phone #p1-ageing-tree > div {
+      margin-top: 0 !important;
+      margin-bottom: 12px !important;
+    }
+    html.is-mobile-phone #p1-ageing-tree > div > div:first-child {
+      display: none !important;
+    }
+    html.is-mobile-phone #p1-ageing-tree > div > div:last-child {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 7px !important;
+    }
+    html.is-mobile-phone #p1-ageing-tree > div > div:last-child > div > div:first-child {
+      display: none !important;
+    }
+    html.is-mobile-phone .p1-age-card {
+      padding: 8px 9px;
+      border-radius: 9px;
+    }
+
+    /* 7. Section Banners & Officer Bar Chart Top Bar */
+    html.is-mobile-phone .exec-section-banner {
+      padding: 9px 11px;
+      gap: 6px;
+    }
+    html.is-mobile-phone .exec-section-title {
+      font-size: 0.94rem;
+      line-height: 1.3;
+    }
+    html.is-mobile-phone .exec-scope-badge {
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 8px;
+      line-height: 1.3;
+    }
+    html.is-mobile-phone .chart-box {
+      padding: 6px 4px;
+      overflow: hidden;
+    }
+    html.is-mobile-phone .odm-chart-topbar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+      padding: 2px 4px 6px 4px;
+    }
+    html.is-mobile-phone .tip-eye-catch {
+      font-size: 0.72rem !important;
+      padding: 5px 10px !important;
+      border-radius: 10px !important;
+      justify-content: center;
+      text-align: center;
+    }
+    html.is-mobile-phone .odm-chart-search {
+      width: 100%;
+      flex: none;
+      font-size: 16px;
+      padding: 8px 12px;
+    }
+    html.is-mobile-phone .odm-custom-legend {
+      gap: 6px 12px;
+      justify-content: center;
+    }
+    html.is-mobile-phone .odm-legend-item {
+      font-size: 0.74rem;
+    }
+
+    /* 8. Page 2 Analytics Verdict & Leaderboards */
+    html.is-mobile-phone #p2-truth-verdict-box .truth-audit-box {
+      padding: 12px;
+    }
+    html.is-mobile-phone #p2-truth-verdict-box .truth-audit-box > div[style*="repeat(4"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    html.is-mobile-phone #p2-truth-verdict-box .truth-audit-box > div[style*="repeat(6"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    html.is-mobile-phone .lb-grid-2 {
+      grid-template-columns: 1fr;
+    }
+    html.is-mobile-phone .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    html.is-mobile-phone .tab-btn {
+      padding: 8px 6px;
+      font-size: 0.74rem;
+      text-align: center;
+    }
+
+    /* 9. Tables, BESCOM & SCP/TSP Weekly Portrait Adaptation */
+    html.is-mobile-phone .ce-table-wrapper {
+      max-height: 66vh !important;
+      border-radius: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    html.is-mobile-phone table.ce-overdue-table {
+      font-size: 0.75rem;
+    }
+    html.is-mobile-phone table.ce-overdue-table th,
+    html.is-mobile-phone table.ce-overdue-table td {
+      padding: 6px 7px;
+    }
+    html.is-mobile-phone .bescom-kpi-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    html.is-mobile-phone .bescom-search-input {
+      width: 100%;
+      font-size: 16px;
+      padding: 8px 12px;
+    }
+    html.is-mobile-phone .scp-tsp-banner {
+      padding: 10px 12px;
+    }
+    html.is-mobile-phone .scp-tsp-banner-title {
+      font-size: 0.92rem;
+    }
+    html.is-mobile-phone .scp-tsp-subbar {
+      padding: 10px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    html.is-mobile-phone .scp-tsp-controls-left {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    html.is-mobile-phone .scp-tsp-controls-left label {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.72rem;
+    }
+    html.is-mobile-phone .scp-tsp-controls-left > span {
+      grid-column: 1 / -1;
+      font-size: 0.74rem;
+    }
+    html.is-mobile-phone .scp-tsp-input {
+      width: 100%;
+      font-size: 14px;
+      padding: 6px 8px;
+    }
+    html.is-mobile-phone .scp-tsp-controls-right {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    html.is-mobile-phone .scp-tsp-controls-right #scp-tsp-dl-pdf-btn {
+      grid-column: 1 / -1;
+    }
+    html.is-mobile-phone .scp-tsp-btn {
+      width: 100%;
+      padding: 8px 8px;
+      font-size: 0.74rem;
+      text-align: center;
+    }
+    html.is-mobile-phone .st-remark-input {
+      font-size: 14px;
+    }
+    html.is-mobile-phone .mmr-ai-inline-strip {
+      width: 100%;
+      justify-content: center;
+      white-space: normal;
+      text-align: center;
+      padding: 7px 10px;
+    }
+
+    /* 10. Full-Screen Mobile Modals (Officer, BESCOM, Chronic, AI Results, Arch) */
+    html.is-mobile-phone .odm-overlay,
+    html.is-mobile-phone #chronic-modal-backdrop,
+    html.is-mobile-phone #arch-modal-backdrop {
+      padding: 0 !important;
+      align-items: flex-end !important;
+    }
+    html.is-mobile-phone .odm-dialog,
+    html.is-mobile-phone .chronic-modal-window,
+    html.is-mobile-phone .arch-modal-card {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 94dvh !important;
+      max-height: 94dvh !important;
+      border-radius: 16px 16px 0 0 !important;
+    }
+    html.is-mobile-phone .odm-header,
+    html.is-mobile-phone .chronic-modal-header {
+      padding: 11px 12px;
+    }
+    html.is-mobile-phone .odm-title,
+    html.is-mobile-phone .chronic-modal-title {
+      font-size: 0.94rem;
+    }
+    html.is-mobile-phone .odm-summary-bar,
+    html.is-mobile-phone .odm-toolbar,
+    html.is-mobile-phone .arm-filter-bar {
+      padding: 8px 12px;
+    }
+    html.is-mobile-phone .odm-chip {
+      font-size: 0.78rem;
+      padding-right: 8px !important;
+    }
+    html.is-mobile-phone .odm-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    html.is-mobile-phone .odm-actions button {
+      width: 100% !important;
+      padding: 8px 8px !important;
+      font-size: 0.74rem !important;
+    }
+
+    /* 11. Floating Ask MI AI Pill & Bottom-Sheet Chat Panel (Portrait Native Size) */
+    html.is-mobile-phone #mi-ai-launcher {
+      left: 50% !important;
+      right: auto !important;
+      bottom: max(12px, env(safe-area-inset-bottom)) !important;
+      transform: translateX(-50%) !important;
+      padding: 7px 16px 7px 11px !important;
+      font-size: 0.84rem !important;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.34);
+    }
+    html.is-mobile-phone #mi-ai-launcher:hover {
+      transform: translateX(-50%) !important;
+    }
+    html.is-mobile-phone #mi-ai-panel {
+      left: 50% !important;
+      right: auto !important;
+      bottom: calc(60px + env(safe-area-inset-bottom)) !important;
+      width: calc(100vw - 14px) !important;
+      max-width: 440px !important;
+      height: 76dvh !important;
+      max-height: calc(100dvh - 82px) !important;
+      border-radius: 18px !important;
+    }
+    html.is-mobile-phone #mi-ai-input {
+      font-size: 16px !important;
+    }
+    html.is-mobile-phone .mi-ai-fly-stage {
+      gap: 12px;
+      width: calc(100vw - 24px);
+    }
+    html.is-mobile-phone .mi-ai-fly-chip {
+      width: 72px;
+    }
+    html.is-mobile-phone .mi-ai-fly-orb {
+      width: 42px;
+      height: 42px;
+    }
   </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@600;700;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
@@ -8635,18 +9158,29 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      ? rawChartSource.filter((r) => String(r.name || "").toLowerCase().includes(searchQuery))
      : rawChartSource;
 
-      const plotArr = [...chartSource].reverse();
-      const yNames = plotArr.map((r) => r.name);
-      const yShort = plotArr.map((r) => (r.name.length <= 28 ? r.name : r.name.slice(0, 27) + "…") + "\u00A0\u00A0\u00A0");
+      const isPhonePortrait = document.documentElement.classList.contains("is-mobile-phone");
+   const plotArr = [...chartSource].reverse();
+   const yNames = plotArr.map((r) => r.name);
+   const yMaxChars = isPhonePortrait ? 15 : 28;
+   const yShort = plotArr.map((r) =>
+     (r.name.length <= yMaxChars ? r.name : r.name.slice(0, yMaxChars - 1) + "…") +
+     (isPhonePortrait ? "\u00A0" : "\u00A0\u00A0\u00A0")
+   );
 
-      const barLabels = plotArr.map((r) => {
-        const isShrunk = shrinkOutliers && r.total_works > BAR_SHRINK_THRESHOLD && barMode === "overlay";
-        const shrinkTag = isShrunk ? ` [>${BAR_SHRINK_THRESHOLD}]` : "";
-        if (sortChoice === "pct") {
-          return `  <b>${r.overdue_pct.toFixed(1)}% Overdue</b> (${r.overdue_works} Overdue | ${r.ets_works} ETS / ${r.total_works} Total)${shrinkTag}`;
-        }
-        return `  <b>${r.overdue_works} Overdue</b> | ${r.ets_works} ETS / ${r.total_works} Total (${r.overdue_pct.toFixed(1)}%)${shrinkTag}`;
-      });
+   const barLabels = plotArr.map((r) => {
+     const isShrunk = shrinkOutliers && r.total_works > BAR_SHRINK_THRESHOLD && barMode === "overlay";
+     const shrinkTag = isShrunk ? ` [>${BAR_SHRINK_THRESHOLD}]` : "";
+     if (isPhonePortrait) {
+       if (sortChoice === "pct") {
+         return ` <b>${r.overdue_pct.toFixed(1)}%</b> (${r.overdue_works}/${r.total_works})`;
+       }
+       return ` <b>${r.overdue_works} OD</b> | ${r.ets_works} ETS / ${r.total_works} (${r.overdue_pct.toFixed(1)}%)`;
+     }
+     if (sortChoice === "pct") {
+       return `  <b>${r.overdue_pct.toFixed(1)}% Overdue</b> (${r.overdue_works} Overdue | ${r.ets_works} ETS / ${r.total_works} Total)${shrinkTag}`;
+     }
+     return `  <b>${r.overdue_works} Overdue</b> | ${r.ets_works} ETS / ${r.total_works} Total (${r.overdue_pct.toFixed(1)}%)${shrinkTag}`;
+   });
 
       const customHoverData = plotArr.map((r) => [
         r.name,
@@ -8734,7 +9268,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         );
       }
 
-      const chartHeight = Math.max(460, plotArr.length * 36 + 90);
+      if (isPhonePortrait) maxX = maxX * 1.24;
+      const chartHeight = Math.max(isPhonePortrait ? 400 : 460, plotArr.length * (isPhonePortrait ? 38 : 36) + (isPhonePortrait ? 72 : 90));
       const chartEl = document.getElementById("p1-bar-chart");
       chartEl.style.height = chartHeight + "px";
 
@@ -8754,9 +9289,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           tickvals: yNames,
           ticktext: yShort,
           ticks: "outside",
-          ticklen: 14,
+          ticklen: isPhonePortrait ? 5 : 14,
           tickcolor: "#E8EEF5",
-          tickfont: { size: 12, color: "#0F172A" }
+          tickfont: { size: isPhonePortrait ? 10.5 : 12, color: "#0F172A" }
         },
         showlegend: false,
      annotations: plotArr.length ? [] : [{
@@ -8765,7 +9300,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
        showarrow: false,
        font: { size: 15, color: "#475569" }
      }],
-        margin: { l: 245, r: 20, t: 8, b: 58 }
+        margin: isPhonePortrait ? { l: 122, r: 8, t: 8, b: 44 } : { l: 245, r: 20, t: 8, b: 58 }
       }, {
      responsive: true,
      scrollZoom: false,
@@ -10791,7 +11326,63 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       document.getElementById("app-sidebar")?.classList.toggle("collapsed");
       setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
     });
+     (function initMobileDrawerAndViewToggle() {
+      const sidebar = document.getElementById("app-sidebar");
+      const toggleBtn = document.getElementById("sidebar-toggle-btn");
+      if (!sidebar || !toggleBtn) return;
 
+      let backdrop = document.getElementById("mobile-sidebar-backdrop");
+      if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "mobile-sidebar-backdrop";
+        document.body.appendChild(backdrop);
+      }
+
+      const syncBackdrop = () => {
+        const isOpen = !sidebar.classList.contains("collapsed");
+        backdrop.classList.toggle("open", isOpen && document.documentElement.classList.contains("is-mobile-phone"));
+      };
+
+      toggleBtn.addEventListener("click", () => setTimeout(syncBackdrop, 20));
+      backdrop.addEventListener("click", () => {
+        sidebar.classList.add("collapsed");
+        syncBackdrop();
+      });
+
+      // 1-tap Mobile Portrait <-> Desktop Layout switch inside the sidebar (phone users only)
+      if (window.__MI_IS_PHONE_HW && !document.getElementById("mi-mobile-mode-switch-btn")) {
+        const isMobileActive = document.documentElement.classList.contains("is-mobile-phone");
+        const modeBtn = document.createElement("button");
+        modeBtn.type = "button";
+        modeBtn.id = "mi-mobile-mode-switch-btn";
+        modeBtn.className = "btn-primary";
+        modeBtn.style.cssText = "background:#0F172A;border-color:#334155;font-size:0.78rem;padding:0.46rem 0.7rem;";
+        modeBtn.textContent = isMobileActive ? "Switch to Desktop Layout" : "Switch to Mobile Portrait Layout";
+        modeBtn.addEventListener("click", () => {
+          try {
+            if (isMobileActive) sessionStorage.setItem("mi_force_desktop", "1");
+            else sessionStorage.removeItem("mi_force_desktop");
+          } catch (_) {}
+          location.reload();
+        });
+        const firstTitle = sidebar.querySelector(".sidebar-title");
+        if (firstTitle && firstTitle.nextSibling) {
+          sidebar.insertBefore(modeBtn, firstTitle.nextSibling);
+        } else {
+          sidebar.prepend(modeBtn);
+        }
+      }
+
+      // Re-fit Plotly chart cleanly if phone rotates between Portrait and Landscape
+      let orientTimer = null;
+      window.addEventListener("orientationchange", () => {
+        if (!document.documentElement.classList.contains("is-mobile-phone")) return;
+        clearTimeout(orientTimer);
+        orientTimer = setTimeout(() => {
+          if (typeof renderActivePage === "function") renderActivePage();
+        }, 280);
+      });
+    })(); 
     document.getElementById("page-switch-btn")?.addEventListener("click", () => {
       STATE.activePage = STATE.activePage === "analytics" ? "dashboard" : "analytics";
       renderActivePage();
