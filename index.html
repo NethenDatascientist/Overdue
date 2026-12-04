@@ -4752,16 +4752,8 @@
     }
 
     /* 8. Page 2 Analytics Verdict & Leaderboards */
-    html.is-mobile-phone #p2-truth-verdict-box .truth-audit-box {
-      padding: 12px;
-    }
-    html.is-mobile-phone #p2-truth-verdict-box .truth-audit-box > div[style*="repeat(4"] {
-      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      gap: 8px !important;
-    }
-    html.is-mobile-phone #p2-truth-verdict-box .truth-audit-box > div[style*="repeat(6"] {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 6px !important;
+    html.is-mobile-phone #page-analytics > .filter-card {
+      display: none !important;
     }
     html.is-mobile-phone .lb-grid-2 {
       grid-template-columns: 1fr;
@@ -4814,23 +4806,48 @@
     html.is-mobile-phone .scp-tsp-controls-left {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 10px;
+      align-items: end;
     }
     html.is-mobile-phone .scp-tsp-controls-left label {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       font-size: 0.72rem;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
     }
     html.is-mobile-phone .scp-tsp-controls-left > span {
       grid-column: 1 / -1;
       font-size: 0.74rem;
     }
     html.is-mobile-phone .scp-tsp-input {
+      display: block;
       width: 100%;
-      font-size: 14px;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      height: 38px;
+      box-sizing: border-box;
+      font-size: 13px;
       padding: 6px 8px;
+      -webkit-appearance: none;
+      appearance: none;
     }
+    html.is-mobile-phone input[type="date"].scp-tsp-input {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 4px;
+    }
+    html.is-mobile-phone select.scp-tsp-input {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 24px;
+    }
+    
     html.is-mobile-phone .scp-tsp-controls-right {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
