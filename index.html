@@ -3265,8 +3265,9 @@
       transform: none;
     }
     #top-sync-btn.is-syncing svg {
-      animation: argonSpin 0.8s linear infinite;
-    }
+   animation: argonSpin 0.8s linear infinite;
+   will-change: transform;
+ }
     @keyframes topSyncSheen {
       0%, 58% { left: -120%; }
       100% { left: 165%; }
@@ -6093,19 +6094,117 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     // =========================================================================
     // 3. 23-WORKSHEET EXCEL PARSER
     // =========================================================================
-    function parseWorkbookArrayBuffer(arrayBuffer) {
-      const wb = XLSX.read(new Uint8Array(arrayBuffer), { type: "array", cellDates: true });
-      const availableMap = {};
-      wb.SheetNames.forEach((name) => {
-        availableMap[normalizeText(name).toLowerCase()] = name;
-      });
+    // Background Web Worker for SheetJS (.xlsx) unzipping & decoding (0ms UI freeze)
+ function readWorkbookInWorker(arrayBuffer) {
+   return new Promise((resolve) => {
+     const fallbackMainThread = () => {
+       const wb = XLSX.read(new Uint8Array(arrayBuffer), {
+         type: "array",
+         cellDates: true,
+         cellFormula: false,
+         cellHTML: false,
+         cellStyles: false
+       });
+       const sheetsData = {};
+       const lowerTargets = new Set(TARGET_SHEETS.map((t) => normalizeText(t).toLowerCase()));
+       wb.SheetNames.forEach((name) => {
+         const low = normalizeText(name).toLowerCase();
+         if (lowerTargets.has(low) || low === "division_wise abstract" || (low.includes("division") && low.includes("abstract"))) {
+           sheetsData[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "" });
+         }
+       });
+       resolve({ sheetNames: wb.SheetNames, sheetsData });
+     };
+
+     if (typeof Worker === "undefined" || typeof Blob === "undefined") {
+       fallbackMainThread();
+       return;
+     }
+
+     const workerCode = [
+       'self.onmessage = function(e) {',
+       '  try {',
+       '    if (typeof XLSX === "undefined") {',
+       '      importScripts("https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js");',
+       '    }',
+       '    var norm = function(v) { return String(v == null ? "" : v).replace(/\\s+/g, " ").trim().toLowerCase(); };',
+       '    var wb = XLSX.read(new Uint8Array(e.data.buffer), {',
+       '      type: "array", cellDates: true, cellFormula: false, cellHTML: false, cellStyles: false',
+       '    });',
+       '    var targetSet = {};',
+       '    (e.data.targetSheets || []).forEach(function(t) { targetSet[norm(t)] = true; });',
+       '    var sheetsData = {};',
+       '    wb.SheetNames.forEach(function(name) {',
+       '      var low = norm(name);',
+       '      if (targetSet[low] || low === "division_wise abstract" || (low.indexOf("division") !== -1 && low.indexOf("abstract") !== -1)) {',
+       '        sheetsData[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "" });',
+       '      }',
+       '    });',
+       '    self.postMessage({ ok: true, sheetNames: wb.SheetNames, sheetsData: sheetsData });',
+       '  } catch (err) {',
+       '    self.postMessage({ ok: false, error: String(err && err.message ? err.message : err) });',
+       '  }',
+       '};'
+     ].join("\n");
+
+     let worker = null;
+     let url = null;
+     let settled = false;
+     const finishFallback = () => {
+       if (settled) return;
+       settled = true;
+       if (worker) { try { worker.terminate(); } catch (_) {} }
+       if (url) { try { URL.revokeObjectURL(url); } catch (_) {} }
+       fallbackMainThread();
+     };
+
+     try {
+       const blob = new Blob([workerCode], { type: "application/javascript" });
+       url = URL.createObjectURL(blob);
+       worker = new Worker(url);
+       const safetyTimer = setTimeout(finishFallback, 20000);
+
+       worker.onmessage = (ev) => {
+         if (settled) return;
+         clearTimeout(safetyTimer);
+         const msg = ev.data;
+         if (worker) { try { worker.terminate(); } catch (_) {} }
+         if (url) { try { URL.revokeObjectURL(url); } catch (_) {} }
+         if (msg && msg.ok) {
+           settled = true;
+           resolve({ sheetNames: msg.sheetNames, sheetsData: msg.sheetsData });
+         } else {
+           console.warn("XLSX Worker fallback:", msg && msg.error);
+           finishFallback();
+         }
+       };
+
+       worker.onerror = () => {
+         clearTimeout(safetyTimer);
+         finishFallback();
+       };
+
+       const copyBuf = arrayBuffer.slice(0);
+       worker.postMessage({ buffer: copyBuf, targetSheets: TARGET_SHEETS }, [copyBuf]);
+     } catch (_) {
+       finishFallback();
+     }
+   });
+ }
+
+ async function parseWorkbookArrayBuffer(arrayBuffer) {
+   const extracted = await readWorkbookInWorker(arrayBuffer);
+   const availableMap = {};
+   (extracted.sheetNames || []).forEach((name) => {
+     availableMap[normalizeText(name).toLowerCase()] = name;
+   });
 
       const todayInfo = getTodayIST();
       const todayDt = todayInfo.dateObj;
       const masterRows = [];
       const diagRows = [];
 
-      TARGET_SHEETS.forEach((target) => {
+      const processSheet = (target) => {
         const actualName = availableMap[normalizeText(target).toLowerCase()];
         if (!actualName) {
           diagRows.push({
@@ -6116,8 +6215,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return;
         }
 
-        const ws = wb.Sheets[actualName];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        const rows = extracted.sheetsData[actualName] || [];
         if (!rows || !rows.length) {
           diagRows.push({
             Sheet: target, Status: "Empty Sheet",
@@ -6327,10 +6425,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           "EE / TA / AS Cols": `EE:${colMap.ee !== undefined ? "Y" : "N"} TA:${colMap.ta !== undefined ? "Y" : "N"} AS:${colMap.as_off !== undefined ? "Y" : "N"}`,
           "Rows Loaded": loadedCount, "Overdue ('P')": odCount, ETS: etsCount
         });
-      });
+      };
 
-      const grantMap = parseDivisionWiseAbstractGrants(wb);
+ for (let sIdx = 0; sIdx < TARGET_SHEETS.length; sIdx++) {
+   processSheet(TARGET_SHEETS[sIdx]);
+   await new Promise((r) => setTimeout(r, 0));
+ }
 
+ const grantMap = parseDivisionWiseAbstractGrants(extracted);
       return {
         masterRows,
         diagRows,
@@ -6371,15 +6473,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       return u;
     }
 
-    function parseDivisionWiseAbstractGrants(wb) {
-      const grantMap = {};
-      const sheetName = wb.SheetNames.find((n) => {
-        const low = normalizeText(n).toLowerCase();
-        return low === "division_wise abstract" || (low.includes("division") && low.includes("abstract"));
-      });
-      if (!sheetName) return grantMap;
+    function parseDivisionWiseAbstractGrants(wbOrExtracted) {
+   const grantMap = {};
+   const names = wbOrExtracted.sheetNames || wbOrExtracted.SheetNames || [];
+   const sheetName = names.find((n) => {
+     const low = normalizeText(n).toLowerCase();
+     return low === "division_wise abstract" || (low.includes("division") && low.includes("abstract"));
+   });
+   if (!sheetName) return grantMap;
 
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
+   const rows = wbOrExtracted.sheetsData
+     ? (wbOrExtracted.sheetsData[sheetName] || [])
+     : XLSX.utils.sheet_to_json(wbOrExtracted.Sheets[sheetName], { header: 1, defval: "" });
       if (!rows || !rows.length) return grantMap;
 
       let headerIdx = -1;
@@ -6945,9 +7050,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         trackTimeout(() => {
           if (!active || !botWrap.isConnected) return;
-          botWrap.classList.remove("gulp");
-          void botWrap.offsetWidth;
-          botWrap.classList.add("gulp");
+          const svg = botWrap.querySelector(".mi-sync-bot-svg");
+       if (svg && typeof svg.animate === "function") {
+         svg.animate(
+           [
+             { transform: "scale(1) translateY(0px)" },
+             { transform: "scale(1.16) translateY(-1.5px)" },
+             { transform: "scale(1) translateY(0px)" }
+           ],
+           { duration: 260, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
+         );
+       }
           spawnPulseRing(false);
         }, 720);
 
@@ -7031,7 +7144,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const resp = await fetch(`/api/sheet?url=${encodeURIComponent(sheetUrl)}`);
         if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
         const arrayBuffer = await resp.arrayBuffer();
-        const parsed = parseWorkbookArrayBuffer(arrayBuffer);
+        const parsed = await parseWorkbookArrayBuffer(arrayBuffer);
 
         const currentTodayIST = getSafeTodayIST();
         STATE.masterRows = parsed.masterRows;
@@ -10727,7 +10840,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const file = e.target.files[0];
       if (!file) return;
       const buf = await file.arrayBuffer();
-      const parsed = parseWorkbookArrayBuffer(buf);
+      const parsed = await parseWorkbookArrayBuffer(buf);
       STATE.masterRows = parsed.masterRows;
       STATE.diagRows = parsed.diagRows;
       STATE.grantMap = parsed.grantMap || {};
