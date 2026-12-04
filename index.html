@@ -120,100 +120,83 @@
       padding: 0 20px 64px 20px;
     }
 
-    /* --- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM --- */
+    /* --- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM (0ms INSTANT ATTACH) --- */
     .intro-emblem-wrap {
       position: relative;
-      width: 108px;
-      height: 108px;
-      margin-bottom: 16px;
+      width: 104px;
+      height: 104px;
+      margin-bottom: 12px;
       border-radius: 50%;
       overflow: hidden;
       background: #FFFFFF;
       border: 3px solid #FFFFFF;
       box-shadow:
         0 0 0 2px rgba(234, 179, 8, 0.55),
-        0 14px 30px rgba(15, 23, 42, 0.16);
+        0 12px 26px rgba(15, 23, 42, 0.14);
       display: flex;
       align-items: center;
       justify-content: center;
-      opacity: 0;
-      transform: translate3d(0, 12px, 0) scale(0.9);
-      animation: argonReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.02s forwards;
     }
     .intro-emblem-img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      /* Zooms cleanly past the baked-in checkerboard border of the source PNG */
       transform: scale(1.73);
       display: block;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .intro-emblem-img.is-cached {
+      transform: scale(1);
+      transition: none;
+    }
+    .intro-emblem-img.loaded {
+      opacity: 1;
     }
 
-    /* --- 2. REFINED EXECUTIVE DEPARTMENT HEADINGS --- */
+    /* --- 2. ORIGINAL DEPARTMENT HEADING FONT & STYLE --- */
     .intro-hero-header {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin-bottom: 28px;
     }
     .argon-kn-title {
-      font-family: 'Noto Serif Kannada', 'Anek Kannada', 'Noto Sans Kannada', serif;
-      font-size: clamp(1.85rem, 3.8vw, 2.85rem);
+      font-size: clamp(1.5rem, 3.5vw, 2.55rem);
       font-weight: 800;
-      letter-spacing: 0.015em;
-      background: linear-gradient(105deg, #091836 0%, #1D4ED8 52%, #0C234E 100%);
-      background-size: 200% auto;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.12));
-      line-height: 1.45;
-      padding: 2px 0 4px 0;
+      color: #0F172A;
+      line-height: 1.65;
+      padding-top: 6px;
+      padding-bottom: 8px;
+      margin-bottom: 2px;
       opacity: 0;
-      transform: translate3d(0, 14px, 0);
-      animation: argonReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.08s forwards;
+      transform: translate3d(0, 18px, 0);
+      animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.06s forwards;
     }
     .argon-kn-subtitle {
-      font-family: 'Anek Kannada', 'Noto Sans Kannada', sans-serif;
-      font-size: clamp(1.08rem, 1.95vw, 1.42rem);
+      font-size: clamp(1.0rem, 1.9vw, 1.32rem);
       font-weight: 700;
       color: #1E3A8A;
-      line-height: 1.5;
-      letter-spacing: 0.01em;
-      padding-bottom: 8px;
+      line-height: 1.65;
+      padding-top: 2px;
+      padding-bottom: 6px;
+      margin-bottom: 4px;
       opacity: 0;
-      transform: translate3d(0, 12px, 0);
-      animation: argonReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards;
-    }
-    .intro-header-divider {
-      width: 110px;
-      height: 3px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, transparent, #2563EB 30%, #EAB308 70%, transparent);
-      margin: 2px 0 10px 0;
-      opacity: 0;
-      animation: argonReveal 0.5s ease 0.18s forwards;
+      transform: translate3d(0, 18px, 0);
+      animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
     }
     .argon-en-subtitle {
-      display: inline-flex;
-      align-items: center;
       font-family: 'Montserrat', sans-serif;
-      font-size: clamp(0.72rem, 1.15vw, 0.87rem);
-      font-weight: 800;
-      color: #1E293B;
+      font-size: clamp(0.76rem, 1.3vw, 0.94rem);
+      font-weight: 700;
+      color: #475569;
       text-transform: uppercase;
-      letter-spacing: 1.45px;
-      padding: 6px 18px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.88);
-      border: 1px solid rgba(59, 130, 246, 0.32);
-      box-shadow: 0 4px 14px rgba(30, 58, 138, 0.07);
+      letter-spacing: 1.3px;
+      margin-bottom: 28px;
       opacity: 0;
-      transform: translate3d(0, 10px, 0);
-      animation: argonReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.22s forwards;
+      transform: translate3d(0, 18px, 0);
+      animation: argonReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
     }
-
     /* --- 3. THREE EXECUTIVE GLASS FEATURE CARDS --- */
     .argon-cards-grid {
       display: grid;
@@ -4428,22 +4411,66 @@
     <div class="argon-grid-mesh"></div>
 
     <div class="argon-stage">
-      <!-- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM -->
+      <!-- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM (0ms LOCAL CACHE) -->
       <div class="intro-emblem-wrap">
         <img
-          src="The-Karnataka-Government-Kannada-Logo-Vector.svg-.png"
+          id="intro-emblem-img"
           alt="Government of Karnataka"
           class="intro-emblem-img"
+          fetchpriority="high"
+          decoding="sync"
         />
       </div>
+      <script>
+        (function () {
+          var img = document.getElementById("intro-emblem-img");
+          if (!img) return;
+          var KEY = "mi_ka_emblem_cache_v1";
+          var SRC = "The-Karnataka-Government-Kannada-Logo-Vector.svg-.png";
+          try {
+            var cached = localStorage.getItem(KEY);
+            if (cached && cached.indexOf("data:image/") === 0) {
+              img.classList.add("is-cached", "loaded");
+              img.src = cached;
+              return;
+            }
+          } catch (_) {}
 
-      <!-- 2. UPGRADED EXECUTIVE DEPARTMENT HEADING -->
+          img.onload = function () {
+            img.classList.add("loaded");
+            try {
+              var w = img.naturalWidth || 0;
+              var h = img.naturalHeight || 0;
+              if (w > 100 && h > 100) {
+                var c = document.createElement("canvas");
+                c.width = 220;
+                c.height = 220;
+                var ctx = c.getContext("2d");
+                var sx = Math.round(w * 0.21);
+                var sy = Math.round(h * 0.21);
+                var sw = Math.round(w * 0.58);
+                var sh = Math.round(h * 0.58);
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 220, 220);
+                var dataUrl = c.toDataURL("image/webp", 0.86);
+                if (!dataUrl || dataUrl.indexOf("data:image/webp") !== 0) {
+                  dataUrl = c.toDataURL("image/jpeg", 0.86);
+                }
+                localStorage.setItem(KEY, dataUrl);
+              }
+            } catch (_) {}
+          };
+          img.src = SRC;
+          if (img.complete && img.naturalWidth > 0) img.onload();
+        })();
+      </script>
+
+      <!-- 2. ORIGINAL DEPARTMENT HEADING -->
       <div class="intro-hero-header">
         <div class="argon-kn-title">ಸಣ್ಣ ನೀರಾವರಿ ಮತ್ತು ಅಂತರ್ಜಲ ಅಭಿವೃದ್ಧಿ ಇಲಾಖೆ</div>
         <div class="argon-kn-subtitle">ಮುಖ್ಯ ಅಭಿಯಂತರರು, ಸಣ್ಣ ನೀರಾವರಿ ಮತ್ತು ಅಂತರ್ಜಲ ಅಭಿವೃದ್ಧಿ ದಕ್ಷಿಣ ವಲಯ</div>
-        <div class="intro-header-divider"></div>
         <div class="argon-en-subtitle">Minor Irrigation &amp; Ground Water Development Department — South Zone, Bengaluru</div>
       </div>
+      
 
       <!-- 3. THREE EXECUTIVE GLASS FEATURE CARDS -->
       <div class="argon-cards-grid">
