@@ -2680,11 +2680,41 @@
       font-weight: 800;
       color: #1E3A8A;
     }
+    .scp-tsp-date-range-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .scp-tsp-week-end-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: #FFFFFF;
+      border: 1px solid #64748B;
+      color: #143A2F;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .st-ee-line {
+      color: #1E40AF;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
     table.scp-tsp-table tr.st-aee-subtotal-row td {
       background: #FFFBEB !important;
       font-weight: 800;
       border-top: 1.5px solid #D4B483;
       border-bottom: 1.5px solid #D4B483;
+      color: #0F172A;
+    }
+    table.scp-tsp-table tr.st-ee-subtotal-row td {
+      background: #DBEAFE !important;
+      font-weight: 800;
+      border-top: 1.5px solid #3B82F6;
+      border-bottom: 1.5px solid #3B82F6;
       color: #0F172A;
     }
     table.scp-tsp-table tr.st-total-row td {
@@ -4918,8 +4948,16 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 7px;
     }
-    html.is-mobile-phone .scp-tsp-controls-right #scp-tsp-dl-pdf-btn {
-      grid-column: 1 / -1;
+    html.is-mobile-phone .scp-tsp-date-range-wrap {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      width: 100%;
+    }
+    html.is-mobile-phone .scp-tsp-week-end-pill {
+      justify-content: center;
+      font-size: 0.72rem;
+      padding: 4px 6px;
     }
     html.is-mobile-phone .scp-tsp-btn {
       width: 100%;
@@ -5470,7 +5508,10 @@
           <div class="scp-tsp-subbar">
             <div class="scp-tsp-controls-left">
               <label>Week commencing:
-                <input type="date" id="scp-tsp-week-date" class="scp-tsp-input" />
+                <span class="scp-tsp-date-range-wrap">
+                  <input type="date" id="scp-tsp-week-date" class="scp-tsp-input" />
+                  <span id="scp-tsp-week-end-lbl" class="scp-tsp-week-end-pill"></span>
+                </span>
               </label>
               <label>Week:
                 <select id="scp-tsp-week-no" class="scp-tsp-input">
@@ -5492,12 +5533,13 @@
             <div class="scp-tsp-controls-right">
               <button type="button" id="scp-tsp-rollover-btn" class="scp-tsp-btn secondary" title="Admin Only: Snapshot this week's cumulative progress and advance to next week">🔒 Close Week &amp; Next →</button>
               <button type="button" id="scp-tsp-relock-btn" class="scp-tsp-btn warn" title="Admin Only: Reset frozen baseline to today's live MMR values">🔒 Re-lock Baseline</button>
+              <button type="button" id="scp-tsp-dl-xlsx-btn" class="scp-tsp-btn">Download Excel (.xlsx)</button>
               <button type="button" id="scp-tsp-dl-pdf-btn" class="scp-tsp-btn">Download PDF (.pdf)</button>
             </div>
           </div>
 
           <div class="scp-tsp-toolbar">
-            <input type="search" id="scp-tsp-search" class="bescom-search-input" placeholder="🔍 Search Division, AE, AEE, or Remarks..." />
+            <input type="search" id="scp-tsp-search" class="bescom-search-input" placeholder="🔍 Search Division, AE, AEE, EE, or Remarks..." />
             <div id="scp-tsp-meta-info" style="font-size:0.79rem;font-weight:700;color:#1E293B;"></div>
           </div>
 
@@ -14013,10 +14055,27 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       return `${y}-${m}-${day}`;
     }
 
-    function formatIsoToDDMMYYYY(isoStr) {
-      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return STATE.todayStr || "-";
+    function formatIsoToSlashDate(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return "-";
       const [y, m, d] = isoStr.split("-");
-      return `${d}-${m}-${y}`;
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatScpTspWeekRange(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return formatIsoToDDMMYYYY(isoStr);
+      const endIso = shiftIsoDays(isoStr, 6);
+      return `${formatIsoToSlashDate(isoStr)} to ${formatIsoToSlashDate(endIso)}`;
+    }
+
+    function updateScpTspWeekEndLabel(isoStr) {
+      const el = document.getElementById("scp-tsp-week-end-lbl");
+      if (!el) return;
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
+        el.textContent = "";
+        return;
+      }
+      const endIso = shiftIsoDays(isoStr, 6);
+      el.textContent = `to ${formatIsoToSlashDate(endIso)}`;
     }
 
     function setScpTspSaveBadge(text, state = "ok") {
@@ -14169,99 +14228,128 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const sub = clean(r.subdivision_name);
         const ae = clean(r.so_name);
         const aee = clean(r.aee_name);
+        const ee = clean(r.ee_name);
         const safeKey = scpTspSafeKey(`${div}||${sub}||${ae}||${aee}`);
 
         if (!map.has(safeKey)) {
           map.set(safeKey, {
-            safeKey, div, sub, ae, aee,
+            safeKey, div, sub, ae, aee, ee,
             curScpBal: 0, curTspBal: 0, scpCnt: 0, tspCnt: 0
           });
         }
         const g = map.get(safeKey);
+        if (g.ee === "-" && ee !== "-") g.ee = ee;
         const bal = Number(r.bal_to_complete) || 0;
         if (isScp) { g.curScpBal += bal; g.scpCnt += 1; }
         if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
       });
 
       return Array.from(map.values()).sort((a, b) =>
-     a.div.localeCompare(b.div) ||
-     scpTspNormName(a.aee).localeCompare(scpTspNormName(b.aee)) ||
-     scpTspNormName(a.ae).localeCompare(scpTspNormName(b.ae)) ||
-     a.sub.localeCompare(b.sub)
-   );
- }
+        a.div.localeCompare(b.div) ||
+        scpTspNormName(a.ee).localeCompare(scpTspNormName(b.ee)) ||
+        scpTspNormName(a.aee).localeCompare(scpTspNormName(b.aee)) ||
+        scpTspNormName(a.ae).localeCompare(scpTspNormName(b.ae)) ||
+        a.sub.localeCompare(b.sub)
+      );
+    }
 
- function scpTspNormName(s) {
-   return String(s || "")
-     .replace(/^(?:ಶ್ರೀಮತಿ|ಶ್ರೀ|sri|smt|mr|ms|dr)[\s.\-,]*/i, "")
-     .replace(/[\s.,\-_]+/g, " ")
-     .trim()
-     .toLowerCase();
- }
+    function scpTspNormName(s) {
+      return String(s || "")
+        .replace(/^(?:ಶ್ರೀಮತಿ|ಶ್ರೀ|sri|smt|mr|ms|dr)[\s.\-,]*/i, "")
+        .replace(/[\s.,\-_]+/g, " ")
+        .trim()
+        .toLowerCase();
+    }
 
- function buildScpTspAeeSubtotalBlocks(rows) {
-   const r2 = (n) => Number((Number(n) || 0).toFixed(2));
-   const blocks = [];
-   let cur = null;
+    function buildScpTspEeAeeSubtotalBlocks(rows) {
+      const r2 = (n) => Number((Number(n) || 0).toFixed(2));
+      const makeSum = (div, extra) => ({
+        div,
+        ...extra,
+        subs: [],
+        divSub: "",
+        aeCount: 0,
+        aeeCount: 0,
+        baseScp: 0, baseTsp: 0,
+        prevScpTgt: 0, prevScpPrg: 0, prevTspTgt: 0, prevTspPrg: 0,
+        prevRemScp: 0, prevRemTsp: 0,
+        wkScpTgt: 0, wkScpPrg: 0, wkTspTgt: 0, wkTspPrg: 0,
+        cumScpTgt: 0, cumScpPrg: 0, cumTspTgt: 0, cumTspPrg: 0,
+        curScpBal: 0, curTspBal: 0,
+        combTgt: 0, combPrg: 0, combRemBal: 0, combPct: 0
+      });
 
-   const makeSub = (r) => ({
-     div: r.div,
-     aee: r.aee,
-     subs: [],
-     divSub: "",
-     aeCount: 0,
-     baseScp: 0, baseTsp: 0,
-     prevScpTgt: 0, prevScpPrg: 0, prevTspTgt: 0, prevTspPrg: 0,
-     prevRemScp: 0, prevRemTsp: 0,
-     wkScpTgt: 0, wkScpPrg: 0, wkTspTgt: 0, wkTspPrg: 0,
-     cumScpTgt: 0, cumScpPrg: 0, cumTspTgt: 0, cumTspPrg: 0,
-     curScpBal: 0, curTspBal: 0,
-     combTgt: 0, combPrg: 0, combRemBal: 0, combPct: 0
-   });
+      const addRowToSum = (s, r) => {
+        s.aeCount += 1;
+        if (r.sub && r.sub !== "-" && !s.subs.includes(r.sub)) s.subs.push(r.sub);
+        s.divSub = `${s.div} / ${s.subs.length ? s.subs.join(", ") : "-"}`;
+        s.baseScp = r2(s.baseScp + r.baseScp);
+        s.baseTsp = r2(s.baseTsp + r.baseTsp);
+        s.prevScpTgt = r2(s.prevScpTgt + r.prevScpTgt);
+        s.prevScpPrg = r2(s.prevScpPrg + r.prevScpPrg);
+        s.prevTspTgt = r2(s.prevTspTgt + r.prevTspTgt);
+        s.prevTspPrg = r2(s.prevTspPrg + r.prevTspPrg);
+        s.prevRemScp = r2(s.prevRemScp + r.prevRemScp);
+        s.prevRemTsp = r2(s.prevRemTsp + r.prevRemTsp);
+        s.wkScpTgt = r2(s.wkScpTgt + r.wkScpTgt);
+        s.wkScpPrg = r2(s.wkScpPrg + r.wkScpPrg);
+        s.wkTspTgt = r2(s.wkTspTgt + r.wkTspTgt);
+        s.wkTspPrg = r2(s.wkTspPrg + r.wkTspPrg);
+        s.cumScpTgt = r2(s.cumScpTgt + r.cumScpTgt);
+        s.cumScpPrg = r2(s.cumScpPrg + r.cumScpPrg);
+        s.cumTspTgt = r2(s.cumTspTgt + r.cumTspTgt);
+        s.cumTspPrg = r2(s.cumTspPrg + r.cumTspPrg);
+        s.curScpBal = r2(s.curScpBal + r.curScpBal);
+        s.curTspBal = r2(s.curTspBal + r.curTspBal);
+        s.combTgt = r2(s.combTgt + r.combTgt);
+        s.combPrg = r2(s.combPrg + r.combPrg);
+        s.combRemBal = r2(s.combRemBal + r.combRemBal);
+      };
 
-   (rows || []).forEach((r) => {
-     const gKey = `${r.div}||${scpTspNormName(r.aee)}`;
-     if (!cur || cur.gKey !== gKey) {
-       if (cur) {
-         cur.sub.combPct = cur.sub.combTgt > 0 ? r2((cur.sub.combPrg / cur.sub.combTgt) * 100) : 0;
-         blocks.push(cur);
-       }
-       cur = { gKey, rows: [], sub: makeSub(r) };
-     }
-     cur.rows.push(r);
-     const s = cur.sub;
-     s.aeCount += 1;
-     if (r.sub && r.sub !== "-" && !s.subs.includes(r.sub)) s.subs.push(r.sub);
-     s.divSub = `${s.div} / ${s.subs.length ? s.subs.join(", ") : "-"}`;
-     s.baseScp = r2(s.baseScp + r.baseScp);
-     s.baseTsp = r2(s.baseTsp + r.baseTsp);
-     s.prevScpTgt = r2(s.prevScpTgt + r.prevScpTgt);
-     s.prevScpPrg = r2(s.prevScpPrg + r.prevScpPrg);
-     s.prevTspTgt = r2(s.prevTspTgt + r.prevTspTgt);
-     s.prevTspPrg = r2(s.prevTspPrg + r.prevTspPrg);
-     s.prevRemScp = r2(s.prevRemScp + r.prevRemScp);
-     s.prevRemTsp = r2(s.prevRemTsp + r.prevRemTsp);
-     s.wkScpTgt = r2(s.wkScpTgt + r.wkScpTgt);
-     s.wkScpPrg = r2(s.wkScpPrg + r.wkScpPrg);
-     s.wkTspTgt = r2(s.wkTspTgt + r.wkTspTgt);
-     s.wkTspPrg = r2(s.wkTspPrg + r.wkTspPrg);
-     s.cumScpTgt = r2(s.cumScpTgt + r.cumScpTgt);
-     s.cumScpPrg = r2(s.cumScpPrg + r.cumScpPrg);
-     s.cumTspTgt = r2(s.cumTspTgt + r.cumTspTgt);
-     s.cumTspPrg = r2(s.cumTspPrg + r.cumTspPrg);
-     s.curScpBal = r2(s.curScpBal + r.curScpBal);
-     s.curTspBal = r2(s.curTspBal + r.curTspBal);
-     s.combTgt = r2(s.combTgt + r.combTgt);
-     s.combPrg = r2(s.combPrg + r.combPrg);
-     s.combRemBal = r2(s.combRemBal + r.combRemBal);
-   });
+      const eeBlocks = [];
+      let curEe = null;
+      let curAee = null;
 
-   if (cur) {
-     cur.sub.combPct = cur.sub.combTgt > 0 ? r2((cur.sub.combPrg / cur.sub.combTgt) * 100) : 0;
-     blocks.push(cur);
-   }
-   return blocks;
- }
+      const closeAee = () => {
+        if (!curAee) return;
+        curAee.sub.combPct = curAee.sub.combTgt > 0 ? r2((curAee.sub.combPrg / curAee.sub.combTgt) * 100) : 0;
+        if (curEe) {
+          curEe.aeeBlocks.push(curAee);
+          curEe.sub.aeeCount = curEe.aeeBlocks.length;
+        }
+        curAee = null;
+      };
+
+      const closeEe = () => {
+        closeAee();
+        if (!curEe) return;
+        curEe.sub.combPct = curEe.sub.combTgt > 0 ? r2((curEe.sub.combPrg / curEe.sub.combTgt) * 100) : 0;
+        eeBlocks.push(curEe);
+        curEe = null;
+      };
+
+      (rows || []).forEach((r) => {
+        const eeName = r.ee || "-";
+        const eeKey = `${r.div}||${scpTspNormName(eeName)}`;
+        const aeeKey = `${eeKey}||${scpTspNormName(r.aee)}`;
+
+        if (!curEe || curEe.eeKey !== eeKey) {
+          closeEe();
+          curEe = { eeKey, aeeBlocks: [], sub: makeSum(r.div, { ee: eeName }) };
+        }
+        if (!curAee || curAee.aeeKey !== aeeKey) {
+          closeAee();
+          curAee = { aeeKey, rows: [], sub: makeSum(r.div, { aee: r.aee, ee: eeName }) };
+        }
+
+        curAee.rows.push(r);
+        addRowToSum(curAee.sub, r);
+        addRowToSum(curEe.sub, r);
+      });
+
+      closeEe();
+      return eeBlocks;
+    }
 
     async function ensureScpTspBaselineInitialized(forceRelock = false) {
       const hasLocalBaseline = SCP_TSP_STATE.baseline && Object.keys(SCP_TSP_STATE.baseline).length > 0;
@@ -14336,10 +14424,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         dateInp.value = displayWeekDate;
         dateInp.disabled = isViewingClosedWeek;
       }
+      updateScpTspWeekEndLabel(displayWeekDate);
       if (rollBtn) {
         rollBtn.textContent = weekIdx !== activeIdx
-       ? `Go to Live Week ${activeIdx} →`
-       : `🔒 Close Week ${activeIdx} & Next →`;
+          ? `Go to Live Week ${activeIdx} →`
+          : `🔒 Close Week ${activeIdx} & Next →`;
       }
 
       const scopeRows = typeof getFilteredScopeRows === "function" ? getFilteredScopeRows() : (STATE.masterRows || []);
@@ -14352,6 +14441,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             g.sub.toLowerCase().includes(q) ||
             g.ae.toLowerCase().includes(q) ||
             g.aee.toLowerCase().includes(q) ||
+            (g.ee || "").toLowerCase().includes(q) ||
             (SCP_TSP_STATE.remarks[g.safeKey] || "").toLowerCase().includes(q)
           )
         : groups;
@@ -14438,7 +14528,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         return {
           sl: idx + 1, safeKey: g.safeKey,
-          div: g.div, sub: g.sub, ae: g.ae, aee: g.aee,
+          div: g.div, sub: g.sub, ae: g.ae, aee: g.aee, ee: g.ee || "-",
           baseScp, baseTsp, baseWkScp, baseWkTsp, scpShortfall, tspShortfall,
           prevScpTgt, prevScpPrg, prevTspTgt, prevTspPrg, prevRemScp, prevRemTsp,
           wkScpTgt, wkScpPrg, wkTspTgt, wkTspPrg,
@@ -14481,70 +14571,91 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return f2(tgt);
       };
 
-      const aeeBlocks = buildScpTspAeeSubtotalBlocks(computed);
-   const tbodyHtml = aeeBlocks.map((blk) => {
-     const aeRowsHtml = blk.rows.map((r) => `
-       <tr>
-         <td class="st-sl">${r.sl}</td>
-         <td class="st-officer">
-           <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
-           <div class="st-ae-line"><b>AE: ${escapeHtml(r.ae)}</b></div>
-           <div class="st-aee-line"><b>AEE:</b> ${escapeHtml(r.aee)}</div>
-         </td>
-         <td class="st-base">${f2(r.baseScp)}</td>
-         <td class="st-base">${f2(r.baseTsp)}</td>
-         <td>${f2(r.prevScpTgt)}</td>
-         <td>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
-         <td>${f2(r.prevTspTgt)}</td>
-         <td>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
-         <td>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
-         <td class="st-prg">${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
-         <td>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
-         <td class="st-prg">${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
-         <td class="st-cum">${f2(r.cumScpTgt)}</td>
-         <td class="st-cum">${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
-         <td class="st-cum">${f2(r.cumTspTgt)}</td>
-         <td class="st-cum">${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
-         <td class="st-comb">${f2(r.combTgt)}</td>
-         <td class="st-comb">${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
-         <td class="st-pct">${r.combPct.toFixed(1)}%</td>
-         <td class="st-remark-td">
-           <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
-         </td>
-       </tr>
-     `).join("");
+      const renderSubtotalCells = (s) => `
+        <td>${f2(s.baseScp)}</td>
+        <td>${f2(s.baseTsp)}</td>
+        <td>${f2(s.prevScpTgt)}</td>
+        <td>${fmtPrgCell(s.prevScpPrg, s.prevRemScp, s.prevScpPrg !== 0)}</td>
+        <td>${f2(s.prevTspTgt)}</td>
+        <td>${fmtPrgCell(s.prevTspPrg, s.prevRemTsp, s.prevTspPrg !== 0)}</td>
+        <td>${f2(s.wkScpTgt)}</td>
+        <td>${fmtPrgCell(s.wkScpPrg, s.curScpBal, s.wkScpPrg !== 0)}</td>
+        <td>${f2(s.wkTspTgt)}</td>
+        <td>${fmtPrgCell(s.wkTspPrg, s.curTspBal, s.wkTspPrg !== 0)}</td>
+        <td>${f2(s.cumScpTgt)}</td>
+        <td>${fmtPrgCell(s.cumScpPrg, s.curScpBal, s.cumScpPrg !== 0)}</td>
+        <td>${f2(s.cumTspTgt)}</td>
+        <td>${fmtPrgCell(s.cumTspPrg, s.curTspBal, s.cumTspPrg !== 0)}</td>
+        <td>${f2(s.combTgt)}</td>
+        <td>${fmtPrgCell(s.combPrg, s.combRemBal, s.combPrg !== 0)}</td>
+        <td>${s.combPct.toFixed(1)}%</td>
+        <td>-</td>
+      `;
 
-     const s = blk.sub;
-     const subRowHtml = `
-       <tr class="st-aee-subtotal-row">
-         <td></td>
-         <td class="st-officer" style="padding-left:6px;">
-           <div style="color:#92400E;font-size:0.70rem;">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</div>
-           <div style="color:#0F172A;font-size:0.72rem;">${escapeHtml(s.aee)}</div>
-           <div style="color:#1B4D3E;font-size:0.68rem;font-weight:700;">${escapeHtml(s.divSub)}</div>
-         </td>
-         <td>${f2(s.baseScp)}</td>
-         <td>${f2(s.baseTsp)}</td>
-         <td>${f2(s.prevScpTgt)}</td>
-         <td>${fmtPrgCell(s.prevScpPrg, s.prevRemScp, s.prevScpPrg !== 0)}</td>
-         <td>${f2(s.prevTspTgt)}</td>
-         <td>${fmtPrgCell(s.prevTspPrg, s.prevRemTsp, s.prevTspPrg !== 0)}</td>
-         <td>${f2(s.wkScpTgt)}</td>
-         <td>${fmtPrgCell(s.wkScpPrg, s.curScpBal, s.wkScpPrg !== 0)}</td>
-         <td>${f2(s.wkTspTgt)}</td>
-         <td>${fmtPrgCell(s.wkTspPrg, s.curTspBal, s.wkTspPrg !== 0)}</td>
-         <td>${f2(s.cumScpTgt)}</td>
-         <td>${fmtPrgCell(s.cumScpPrg, s.curScpBal, s.cumScpPrg !== 0)}</td>
-         <td>${f2(s.cumTspTgt)}</td>
-         <td>${fmtPrgCell(s.cumTspPrg, s.curTspBal, s.cumTspPrg !== 0)}</td>
-         <td>${f2(s.combTgt)}</td>
-         <td>${fmtPrgCell(s.combPrg, s.combRemBal, s.combPrg !== 0)}</td>
-         <td>${s.combPct.toFixed(1)}%</td>
-         <td>-</td>
-       </tr>
-     `;
-     return aeRowsHtml + subRowHtml;
-   }).join("");
+      const eeBlocks = buildScpTspEeAeeSubtotalBlocks(computed);
+      const tbodyHtml = eeBlocks.map((eeBlk) => {
+        const aeeSectionsHtml = eeBlk.aeeBlocks.map((blk) => {
+          const aeRowsHtml = blk.rows.map((r) => `
+            <tr>
+              <td class="st-sl">${r.sl}</td>
+              <td class="st-officer">
+                <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
+                <div class="st-ae-line"><b>AE: ${escapeHtml(r.ae)}</b></div>
+                <div class="st-aee-line"><b>AEE:</b> ${escapeHtml(r.aee)}</div>
+                <div class="st-ee-line"><b>EE:</b> ${escapeHtml(r.ee)}</div>
+              </td>
+              <td class="st-base">${f2(r.baseScp)}</td>
+              <td class="st-base">${f2(r.baseTsp)}</td>
+              <td>${f2(r.prevScpTgt)}</td>
+              <td>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
+              <td>${f2(r.prevTspTgt)}</td>
+              <td>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
+              <td>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
+              <td class="st-prg">${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
+              <td>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
+              <td class="st-prg">${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
+              <td class="st-cum">${f2(r.cumScpTgt)}</td>
+              <td class="st-cum">${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
+              <td class="st-cum">${f2(r.cumTspTgt)}</td>
+              <td class="st-cum">${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
+              <td class="st-comb">${f2(r.combTgt)}</td>
+              <td class="st-comb">${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
+              <td class="st-pct">${r.combPct.toFixed(1)}%</td>
+              <td class="st-remark-td">
+                <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
+              </td>
+            </tr>
+          `).join("");
+
+          const s = blk.sub;
+          const aeeSubHtml = `
+            <tr class="st-aee-subtotal-row">
+              <td></td>
+              <td class="st-officer" style="padding-left:6px;">
+                <div style="color:#92400E;font-size:0.70rem;">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</div>
+                <div style="color:#0F172A;font-size:0.72rem;">${escapeHtml(s.aee)}</div>
+                <div style="color:#1B4D3E;font-size:0.68rem;font-weight:700;">${escapeHtml(s.divSub)}</div>
+              </td>
+              ${renderSubtotalCells(s)}
+            </tr>
+          `;
+          return aeRowsHtml + aeeSubHtml;
+        }).join("");
+
+        const eSub = eeBlk.sub;
+        const eeSubHtml = `
+          <tr class="st-ee-subtotal-row">
+            <td></td>
+            <td class="st-officer" style="padding-left:6px;">
+              <div style="color:#1E40AF;font-size:0.70rem;">EE Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"})</div>
+              <div style="color:#0F172A;font-size:0.72rem;">${escapeHtml(eSub.ee)}</div>
+              <div style="color:#1B4D3E;font-size:0.68rem;font-weight:700;">${escapeHtml(eSub.div)}</div>
+            </td>
+            ${renderSubtotalCells(eSub)}
+          </tr>
+        `;
+        return aeeSectionsHtml + eeSubHtml;
+      }).join("");
 
       const totRowHtml = `
         <tr class="st-total-row">
@@ -14577,7 +14688,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             <thead>
               <tr class="st-hdr-top">
                 <th rowspan="3" style="min-width:32px;width:32px;">Sl.<br>No.</th>
-                <th rowspan="3" style="min-width:138px;width:145px;">Division / Sub-Division<br>Name of AE / AEE</th>
+                <th rowspan="3" style="min-width:138px;width:148px;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
                 <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDateLbl)}</th>
                 <th colspan="4">Cumulative target and progress up to the previous week</th>
                 <th colspan="4">Target and progress for this week (Week ${weekIdx} / 10)</th>
@@ -14612,14 +14723,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return;
       }
       const bDate = SCP_TSP_STATE.baselineDate || STATE.todayStr || "-";
-      const wkDate = formatIsoToDDMMYYYY(SCP_TSP_STATE.weekCommencing);
+      const wkRange = formatScpTspWeekRange(SCP_TSP_STATE.weekCommencing);
       const wkNo = SCP_TSP_STATE.weekNo || 1;
 
       const aoa = [
         ["SCP & TSP — Weekly Targets and Progress", ...new Array(19).fill("")],
-        ["Week commencing", wkDate, "", "", "Current Week", `Week ${wkNo} of 10`, "", "", "Amount unit", "₹ Lakhs", ...new Array(10).fill("")],
+        ["Week commencing", wkRange, "", "", "Current Week", `Week ${wkNo} of 10`, "", "", "Amount unit", "₹ Lakhs", ...new Array(10).fill("")],
         [
-          "Sl. No.", "Division / Sub-Division & Name of AE / AEE",
+          "Sl. No.", "Division / Sub-Division & Name of AE / AEE / EE",
           `Value of balance works as on ${bDate}`, "",
           "Cumulative target and progress up to the previous week", "", "", "",
           `Target and progress for this week (Week ${wkNo})`, "", "", "",
@@ -14642,33 +14753,58 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           "Target", "Progress", "%", ""
         ]
       ];
+      const rowTypes = ["title", "meta", "h1", "h2", "h3"];
 
-      rows.forEach((r) => {
+      const pushNumericRow = (sl, label, s, remark, type) => {
         aoa.push([
-          r.sl,
-          `${r.div} / ${r.sub}\nAE: ${r.ae}\nAEE: ${r.aee}`,
-          r.baseScp, r.baseTsp,
-          r.prevScpTgt, r.prevScpPrg, r.prevTspTgt, r.prevTspPrg,
-          r.wkScpTgt, r.wkScpPrg, r.wkTspTgt, r.wkTspPrg,
-          r.cumScpTgt, r.cumScpPrg, r.cumTspTgt, r.cumTspPrg,
-          r.combTgt, r.combPrg, `${r.combPct.toFixed(1)}%`,
-          r.remark || ""
+          sl, label,
+          Number((s.baseScp || 0).toFixed(2)), Number((s.baseTsp || 0).toFixed(2)),
+          Number((s.prevScpTgt || 0).toFixed(2)), Number((s.prevScpPrg || 0).toFixed(2)),
+          Number((s.prevTspTgt || 0).toFixed(2)), Number((s.prevTspPrg || 0).toFixed(2)),
+          Number((s.wkScpTgt || 0).toFixed(2)), Number((s.wkScpPrg || 0).toFixed(2)),
+          Number((s.wkTspTgt || 0).toFixed(2)), Number((s.wkTspPrg || 0).toFixed(2)),
+          Number((s.cumScpTgt || 0).toFixed(2)), Number((s.cumScpPrg || 0).toFixed(2)),
+          Number((s.cumTspTgt || 0).toFixed(2)), Number((s.cumTspPrg || 0).toFixed(2)),
+          Number((s.combTgt || 0).toFixed(2)), Number((s.combPrg || 0).toFixed(2)),
+          `${Number(s.combPct || 0).toFixed(1)}%`,
+          remark
         ]);
+        rowTypes.push(type);
+      };
+
+      const eeBlocksExcel = buildScpTspEeAeeSubtotalBlocks(rows);
+      eeBlocksExcel.forEach((eeBlk) => {
+        eeBlk.aeeBlocks.forEach((blk) => {
+          blk.rows.forEach((r) => {
+            pushNumericRow(
+              r.sl,
+              `${r.div} / ${r.sub}\nAE: ${r.ae}\nAEE: ${r.aee}\nEE: ${r.ee || "-"}`,
+              r,
+              r.remark || "",
+              "ae"
+            );
+          });
+          const s = blk.sub;
+          pushNumericRow(
+            "",
+            `AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${s.aee}\n${s.divSub}`,
+            s,
+            "",
+            "aee-sub"
+          );
+        });
+        const eSub = eeBlk.sub;
+        pushNumericRow(
+          "",
+          `EE Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"}): ${eSub.ee}\n${eSub.div}`,
+          eSub,
+          "",
+          "ee-sub"
+        );
       });
 
       if (gt) {
-        aoa.push([
-          "", `GRAND TOTAL (${rows.length} Officers)`,
-          Number(gt.baseScp.toFixed(2)), Number(gt.baseTsp.toFixed(2)),
-          Number(gt.prevScpTgt.toFixed(2)), Number(gt.prevScpPrg.toFixed(2)),
-          Number(gt.prevTspTgt.toFixed(2)), Number(gt.prevTspPrg.toFixed(2)),
-          Number(gt.wkScpTgt.toFixed(2)), Number(gt.wkScpPrg.toFixed(2)),
-          Number(gt.wkTspTgt.toFixed(2)), Number(gt.wkTspPrg.toFixed(2)),
-          Number(gt.cumScpTgt.toFixed(2)), Number(gt.cumScpPrg.toFixed(2)),
-          Number(gt.cumTspTgt.toFixed(2)), Number(gt.cumTspPrg.toFixed(2)),
-          Number(gt.combTgt.toFixed(2)), Number(gt.combPrg.toFixed(2)),
-          `${gt.combPct.toFixed(1)}%`, ""
-        ]);
+        pushNumericRow("", `GRAND TOTAL (${rows.length} Officers)`, gt, "", "total");
       }
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -14694,14 +14830,23 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       ];
 
       ws["!cols"] = [
-        { wch: 7 }, { wch: 30 },
+        { wch: 7 }, { wch: 34 },
         { wch: 11 }, { wch: 11 },
         { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
         { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
         { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
         { wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 28 }
       ];
-      ws["!rows"] = [{ hpt: 28 }, { hpt: 22 }, { hpt: 30 }, { hpt: 20 }, { hpt: 22 }];
+      ws["!rows"] = rowTypes.map((t) => {
+        if (t === "title") return { hpt: 28 };
+        if (t === "meta") return { hpt: 22 };
+        if (t === "h1") return { hpt: 30 };
+        if (t === "h2") return { hpt: 20 };
+        if (t === "h3") return { hpt: 22 };
+        if (t === "ae") return { hpt: 52 };
+        if (t === "aee-sub" || t === "ee-sub") return { hpt: 32 };
+        return { hpt: 26 };
+      });
 
       const border = {
         top: { style: "thin", color: { rgb: "475569" } },
@@ -14711,8 +14856,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       };
 
       const range = XLSX.utils.decode_range(ws["!ref"]);
-      const lastR = range.e.r;
-      for (let R = range.s.r; R <= lastR; R++) {
+      for (let R = range.s.r; R <= range.e.r; R++) {
+        const rType = rowTypes[R] || "ae";
         for (let C = range.s.c; C <= range.e.c; C++) {
           const addr = XLSX.utils.encode_cell({ r: R, c: C });
           if (!ws[addr]) ws[addr] = { t: "s", v: "" };
@@ -14721,14 +14866,16 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           let bold = false;
           let hAlign = (R >= 5 && (C === 1 || C === 19)) ? "left" : "center";
 
-          if (R === 0 || R === 2) { fillRgb = "1B4D3E"; fontRgb = "FFFFFF"; bold = true; hAlign = "center"; }
-          else if (R === 1) { fillRgb = "E2EFEA"; fontRgb = "1B4D3E"; bold = true; }
-          else if (R === 3) { fillRgb = "CFE3DB"; fontRgb = "0F172A"; bold = true; }
-          else if (R === 4) { fillRgb = "E6F1EC"; fontRgb = "0F172A"; bold = true; }
-          else if (R === lastR) { fillRgb = "D8ECE3"; fontRgb = "0F172A"; bold = true; }
+          if (rType === "title" || rType === "h1") { fillRgb = "1B4D3E"; fontRgb = "FFFFFF"; bold = true; hAlign = "center"; }
+          else if (rType === "meta") { fillRgb = "E2EFEA"; fontRgb = "1B4D3E"; bold = true; }
+          else if (rType === "h2") { fillRgb = "CFE3DB"; fontRgb = "0F172A"; bold = true; }
+          else if (rType === "h3") { fillRgb = "E6F1EC"; fontRgb = "0F172A"; bold = true; }
+          else if (rType === "aee-sub") { fillRgb = "FFFBEB"; fontRgb = "0F172A"; bold = true; }
+          else if (rType === "ee-sub") { fillRgb = "DBEAFE"; fontRgb = "1E3A8A"; bold = true; }
+          else if (rType === "total") { fillRgb = "D8ECE3"; fontRgb = "0F172A"; bold = true; }
 
           ws[addr].s = {
-            font: { name: "Calibri", sz: R === 0 ? 12 : 9.5, bold, color: { rgb: fontRgb } },
+            font: { name: "Calibri", sz: rType === "title" ? 12 : 9.5, bold, color: { rgb: fontRgb } },
             fill: { fgColor: { rgb: fillRgb } },
             border,
             alignment: { horizontal: hAlign, vertical: "center", wrapText: true }
@@ -14752,7 +14899,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return;
       }
       const bDate = SCP_TSP_STATE.baselineDate || STATE.todayStr || "-";
-      const wkDate = formatIsoToDDMMYYYY(SCP_TSP_STATE.weekCommencing);
+      const wkRange = formatScpTspWeekRange(SCP_TSP_STATE.weekCommencing);
       const wkNo = SCP_TSP_STATE.weekNo || 1;
       const f2 = (n) => Number(n || 0).toFixed(2);
       const nowStr = new Date().toLocaleString("en-IN", {
@@ -14760,36 +14907,53 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         hour: "2-digit", minute: "2-digit", hour12: true
       });
 
-      const aeeBlocksPdf = buildScpTspAeeSubtotalBlocks(rows);
-   const bodyRows = aeeBlocksPdf.map((blk) => {
-     const aeRowsHtml = blk.rows.map((r) => `
-       <tr>
-         <td>${r.sl}</td>
-         <td class="left"><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</span><br><b style="color:#000000;">AE: ${escapeHtml(r.ae)}</b><br>AEE: ${escapeHtml(r.aee)}</td>
-         <td>${f2(r.baseScp)}</td><td>${f2(r.baseTsp)}</td>
-         <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td>${f2(r.prevTspPrg)}</td>
-         <td>${f2(r.wkScpTgt)}</td><td>${f2(r.wkScpPrg)}</td><td>${f2(r.wkTspTgt)}</td><td>${f2(r.wkTspPrg)}</td>
-         <td>${f2(r.cumScpTgt)}</td><td>${f2(r.cumScpPrg)}</td><td>${f2(r.cumTspTgt)}</td><td>${f2(r.cumTspPrg)}</td>
-         <td>${f2(r.combTgt)}</td><td>${f2(r.combPrg)}</td><td><b>${r.combPct.toFixed(1)}%</b></td>
-         <td class="left">${escapeHtml(r.remark || "-")}</td>
-       </tr>
-     `).join("");
+      const eeBlocksPdf = buildScpTspEeAeeSubtotalBlocks(rows);
+      const bodyRows = eeBlocksPdf.map((eeBlk) => {
+        const aeeSectionsHtml = eeBlk.aeeBlocks.map((blk) => {
+          const aeRowsHtml = blk.rows.map((r) => `
+            <tr>
+              <td>${r.sl}</td>
+              <td class="left"><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</span><br><b style="color:#000000;">AE: ${escapeHtml(r.ae)}</b><br>AEE: ${escapeHtml(r.aee)}<br><span style="color:#1E40AF;font-weight:700;">EE: ${escapeHtml(r.ee || "-")}</span></td>
+              <td>${f2(r.baseScp)}</td><td>${f2(r.baseTsp)}</td>
+              <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td>${f2(r.prevTspPrg)}</td>
+              <td>${f2(r.wkScpTgt)}</td><td>${f2(r.wkScpPrg)}</td><td>${f2(r.wkTspTgt)}</td><td>${f2(r.wkTspPrg)}</td>
+              <td>${f2(r.cumScpTgt)}</td><td>${f2(r.cumScpPrg)}</td><td>${f2(r.cumTspTgt)}</td><td>${f2(r.cumTspPrg)}</td>
+              <td>${f2(r.combTgt)}</td><td>${f2(r.combPrg)}</td><td><b>${r.combPct.toFixed(1)}%</b></td>
+              <td class="left">${escapeHtml(r.remark || "-")}</td>
+            </tr>
+          `).join("");
 
-     const s = blk.sub;
-     const subRowHtml = `
-       <tr class="subtot">
-         <td></td>
-         <td class="left">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(s.aee)}<br><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(s.divSub)}</span></td>
-         <td>${f2(s.baseScp)}</td><td>${f2(s.baseTsp)}</td>
-         <td>${f2(s.prevScpTgt)}</td><td>${f2(s.prevScpPrg)}</td><td>${f2(s.prevTspTgt)}</td><td>${f2(s.prevTspPrg)}</td>
-         <td>${f2(s.wkScpTgt)}</td><td>${f2(s.wkScpPrg)}</td><td>${f2(s.wkTspTgt)}</td><td>${f2(s.wkTspPrg)}</td>
-         <td>${f2(s.cumScpTgt)}</td><td>${f2(s.cumScpPrg)}</td><td>${f2(s.cumTspTgt)}</td><td>${f2(s.cumTspPrg)}</td>
-         <td>${f2(s.combTgt)}</td><td>${f2(s.combPrg)}</td><td>${s.combPct.toFixed(1)}%</td>
-         <td>-</td>
-       </tr>
-     `;
-     return aeRowsHtml + subRowHtml;
-   }).join("");
+          const s = blk.sub;
+          const aeeSubHtml = `
+            <tr class="subtot">
+              <td></td>
+              <td class="left">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(s.aee)}<br><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(s.divSub)}</span></td>
+              <td>${f2(s.baseScp)}</td><td>${f2(s.baseTsp)}</td>
+              <td>${f2(s.prevScpTgt)}</td><td>${f2(s.prevScpPrg)}</td><td>${f2(s.prevTspTgt)}</td><td>${f2(s.prevTspPrg)}</td>
+              <td>${f2(s.wkScpTgt)}</td><td>${f2(s.wkScpPrg)}</td><td>${f2(s.wkTspTgt)}</td><td>${f2(s.wkTspPrg)}</td>
+              <td>${f2(s.cumScpTgt)}</td><td>${f2(s.cumScpPrg)}</td><td>${f2(s.cumTspTgt)}</td><td>${f2(s.cumTspPrg)}</td>
+              <td>${f2(s.combTgt)}</td><td>${f2(s.combPrg)}</td><td>${s.combPct.toFixed(1)}%</td>
+              <td>-</td>
+            </tr>
+          `;
+          return aeRowsHtml + aeeSubHtml;
+        }).join("");
+
+        const eSub = eeBlk.sub;
+        const eeSubHtml = `
+          <tr class="eesubtot">
+            <td></td>
+            <td class="left"><span style="color:#1E40AF;">EE Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"}):</span> ${escapeHtml(eSub.ee)}<br><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(eSub.div)}</span></td>
+            <td>${f2(eSub.baseScp)}</td><td>${f2(eSub.baseTsp)}</td>
+            <td>${f2(eSub.prevScpTgt)}</td><td>${f2(eSub.prevScpPrg)}</td><td>${f2(eSub.prevTspTgt)}</td><td>${f2(eSub.prevTspPrg)}</td>
+            <td>${f2(eSub.wkScpTgt)}</td><td>${f2(eSub.wkScpPrg)}</td><td>${f2(eSub.wkTspTgt)}</td><td>${f2(eSub.wkTspPrg)}</td>
+            <td>${f2(eSub.cumScpTgt)}</td><td>${f2(eSub.cumScpPrg)}</td><td>${f2(eSub.cumTspTgt)}</td><td>${f2(eSub.cumTspPrg)}</td>
+            <td>${f2(eSub.combTgt)}</td><td>${f2(eSub.combPrg)}</td><td>${eSub.combPct.toFixed(1)}%</td>
+            <td>-</td>
+          </tr>
+        `;
+        return aeeSectionsHtml + eeSubHtml;
+      }).join("");
 
       const totHtml = gt ? `
         <tr class="tot">
@@ -14822,6 +14986,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
   td.left { text-align: left; white-space: normal; }
   tbody tr:nth-child(even) td { background: #F8FAFC; }
   tr.subtot td { background: #FFFBEB !important; font-weight: 800; border-top: 1px solid #D4B483; border-bottom: 1px solid #D4B483; }
+  tr.eesubtot td { background: #DBEAFE !important; font-weight: 800; border-top: 1.2px solid #3B82F6; border-bottom: 1.2px solid #3B82F6; }
   tr.tot td { background: #D8ECE3 !important; font-weight: 800; }
 </style></head><body>
   <div class="banner">
@@ -14829,14 +14994,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     <span style="font-size:7.5pt;">Generated: ${escapeHtml(nowStr)}</span>
   </div>
   <div class="subbar">
-    <span>Week Commencing: ${escapeHtml(wkDate)} &nbsp;|&nbsp; Week ${wkNo} of 10</span>
+    <span>Week Commencing: ${escapeHtml(wkRange)} &nbsp;|&nbsp; Week ${wkNo} of 10</span>
     <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; Amount Unit: ₹ Lakhs</span>
   </div>
   <table>
     <thead>
       <tr class="h1">
         <th rowspan="3">Sl. No.</th>
-        <th rowspan="3" style="width:16%;">Division / Sub-Division<br>Name of AE / AEE</th>
+        <th rowspan="3" style="width:16%;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
         <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDate)}</th>
         <th colspan="4">Cumulative target &amp; progress up to previous week</th>
         <th colspan="4">Target &amp; progress for this week</th>
@@ -14929,6 +15094,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const wk = String(SCP_TSP_STATE.weekNo || 1);
         SCP_TSP_STATE.weekCommencing = e.target.value;
         SCP_TSP_STATE.weekDates[wk] = e.target.value;
+        updateScpTspWeekEndLabel(e.target.value);
         saveScpTspCloudPath("meta", {
           activeWeekNo: SCP_TSP_STATE.activeWeekNo,
           weekNo: SCP_TSP_STATE.activeWeekNo,
@@ -15005,6 +15171,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         renderScpTspWeeklySection();
       });
 
+      document.getElementById("scp-tsp-dl-xlsx-btn")?.addEventListener("click", exportScpTspWeeklyExcel);
       document.getElementById("scp-tsp-dl-pdf-btn")?.addEventListener("click", exportScpTspWeeklyPdf);
     })();
   // =========================================================================
