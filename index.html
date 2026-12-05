@@ -12346,35 +12346,147 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       return `${h}h ${remM}m`;
     }
 
+    function getTrackedPageInfo() {
+      const page = (typeof STATE !== "undefined" && STATE.activePage) ? STATE.activePage : "dashboard";
+      if (page === "analytics") return { key: "analytics", label: "Analytics View" };
+      if (page === "abstract") return { key: "abstract", label: "Extd. Overdue List" };
+      if (page === "allworks") {
+        const sub = (typeof STATE !== "undefined" && STATE.awAbstractBy) ? STATE.awAbstractBy : "division";
+        if (sub === "scptsp") return { key: "mmr_scptsp", label: "MMR Abstract (SCP-TSP)" };
+        if (sub === "cabs") return { key: "mmr_cabs", label: "MMR Abstract (Complete Details)" };
+        if (sub === "constituency") return { key: "mmr_constituency", label: "MMR Abstract (Mathakshethra)" };
+        return { key: "mmr_division", label: "MMR Abstract (Division Wise)" };
+      }
+      return { key: "dashboard", label: "Main Dashboard" };
+    }
+
+    function getShortISTClock() {
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      }).format(new Date());
+    }
+
     function startSessionEngagementTracker(fbUrl, logKey) {
       if (!fbUrl || !logKey) return;
       let activeMs = 0;
       let visibleSince = document.visibilityState === "visible" ? Date.now() : null;
       let clickCount = 0;
       let interacted = false;
-      let lastPatchedSec = -1;
+      let lastPatchedSig = "";
+      let pageOrderSeq = 0;
+
+      // Per-page time, clicks, visits & timestamp tracking
+      const pageStats = {};
+      const ensurePageBucket = (info) => {
+        if (!pageStats[info.key]) {
+          pageOrderSeq += 1;
+          const nowClock = getShortISTClock();
+          pageStats[info.key] = {
+            label: info.label,
+            ms: 0,
+            clicks: 0,
+            visits: 0,
+            order: pageOrderSeq,
+            firstTime: nowClock,
+            lastTime: nowClock
+          };
+        }
+        return pageStats[info.key];
+      };
+
+      let currentPage = getTrackedPageInfo();
+      ensurePageBucket(currentPage).visits = 1;
+
+      const accrueActiveTime = () => {
+        if (!visibleSince) return;
+        const now = Date.now();
+        const delta = Math.max(0, now - visibleSince);
+        activeMs += delta;
+        ensurePageBucket(currentPage).ms += delta;
+        visibleSince = now;
+      };
+
+      const syncCurrentPage = (flushOnSwitch = false) => {
+        accrueActiveTime();
+        const nextPage = getTrackedPageInfo();
+        if (nextPage.key !== currentPage.key) {
+          ensurePageBucket(currentPage).lastTime = getShortISTClock();
+          currentPage = nextPage;
+          const nextBucket = ensurePageBucket(currentPage);
+          nextBucket.visits += 1;
+          nextBucket.lastTime = getShortISTClock();
+          if (flushOnSwitch) flushEngagement(true);
+        }
+      };
+
+      const buildPageStatsPayload = () => {
+        accrueActiveTime();
+        const out = {};
+        const ordered = Object.entries(pageStats).sort((a, b) => a[1].order - b[1].order);
+        const summaryParts = [];
+        ordered.forEach(([k, st]) => {
+          const sec = Math.round(st.ms / 1000);
+          const mins = Number((sec / 60).toFixed(2));
+          const dur = formatDurationShort(sec);
+          out[k] = {
+            label: st.label,
+            sec,
+            mins,
+            time: dur,
+            clicks: st.clicks,
+            visits: st.visits,
+            order: st.order,
+            firstTime: st.firstTime,
+            lastTime: k === currentPage.key ? getShortISTClock() : st.lastTime
+          };
+          summaryParts.push(`${st.label}: ${dur} (${mins} min, ${st.clicks} clicks)`);
+        });
+        return {
+          pageStats: out,
+          pageSummary: summaryParts.join(" | ")
+        };
+      };
 
       const markActive = () => { interacted = true; };
-      document.addEventListener("click", () => { clickCount++; interacted = true; }, { passive: true });
+      document.addEventListener("click", () => {
+        syncCurrentPage(false);
+        clickCount++;
+        interacted = true;
+        const bucket = ensurePageBucket(currentPage);
+        bucket.clicks += 1;
+        bucket.lastTime = getShortISTClock();
+        // Check right after click handlers finish in case the click switched pages or abstract tabs
+        setTimeout(() => syncCurrentPage(true), 60);
+      }, { passive: true });
       document.addEventListener("touchstart", () => { interacted = true; }, { passive: true, once: true });
       document.addEventListener("keydown", markActive, { passive: true });
       window.addEventListener("scroll", markActive, { passive: true, once: true });
 
       const getActiveSeconds = () => {
-        const liveMs = visibleSince ? (Date.now() - visibleSince) : 0;
-        return Math.round((activeMs + liveMs) / 1000);
+        accrueActiveTime();
+        return Math.round(activeMs / 1000);
       };
 
       const flushEngagement = (force = false) => {
+        syncCurrentPage(false);
         const sec = getActiveSeconds();
-        if (!force && sec === lastPatchedSec) return;
-        lastPatchedSec = sec;
+        const sig = `${sec}|${clickCount}|${currentPage.key}`;
+        if (!force && sig === lastPatchedSig) return;
+        lastPatchedSig = sig;
 
+        const { pageStats: statsPayload, pageSummary } = buildPageStatsPayload();
         const patchBody = JSON.stringify({
           timeOnPageSec: sec,
           timeOnPage: formatDurationShort(sec),
           activeStatus: interacted ? `Active (${clickCount} clicks)` : "Passive (0 clicks)",
-          lastActiveIST: getVisitISTTime()
+          lastActiveIST: getVisitISTTime(),
+          currentPage: currentPage.label,
+          pageStats: statsPayload,
+          pageSummary
         });
 
         try {
@@ -12388,10 +12500,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       };
 
       const onHideOrLeave = () => {
-        if (visibleSince) {
-          activeMs += Date.now() - visibleSince;
-          visibleSince = null;
-        }
+        accrueActiveTime();
+        visibleSince = null;
+        ensurePageBucket(currentPage).lastTime = getShortISTClock();
         flushEngagement(true);
       };
 
@@ -12455,7 +12566,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         timezone: pc.timezone,
         timeOnPageSec: 0,
         timeOnPage: "0s",
-        activeStatus: "Passive (0 clicks)"
+        activeStatus: "Passive (0 clicks)",
+        currentPage: getTrackedPageInfo().label,
+        pageSummary: `${getTrackedPageInfo().label}: 0s (0 min, 0 clicks)`
       };
 
       try {
@@ -12541,6 +12654,27 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       document.getElementById("vlog-meta").textContent =
         `Total Visits: ${logsList.length} | Unique Devices: ${uniquePCs} | Unique IPs: ${uniqueIPs}`;
 
+      const formatPageBreakdownCell = (r) => {
+        if (r && r.pageStats && typeof r.pageStats === "object") {
+          const items = Object.values(r.pageStats).sort((a, b) => (a.order || 0) - (b.order || 0));
+          if (items.length) {
+            return items.map((p) => {
+              const sec = Number(p.sec || 0);
+              const minTxt = `${(sec / 60).toFixed(1)} min`;
+              const durTxt = p.time || formatDurationShort(sec);
+              const clk = Number(p.clicks || 0);
+              const isLast = r.currentPage && p.label === r.currentPage;
+              const timeRange = p.firstTime ? `<span style="color:#64748B;font-size:0.68rem;"> (${esc(p.firstTime)}${p.lastTime && p.lastTime !== p.firstTime ? ` → ${esc(p.lastTime)}` : ""})</span>` : "";
+              return `<div style="margin-bottom:4px;padding:3px 6px;border-radius:6px;background:${isLast ? "#EFF6FF" : "#F8FAFC"};border:1px solid ${isLast ? "#93C5FD" : "#E2E8F0"};line-height:1.35;">
+                <b style="color:#1E3A8A;">${esc(p.label)}</b>: <b style="color:#0F172A;">${esc(durTxt)}</b> <span style="color:#475569;">(${esc(minTxt)})</span> · <span style="color:${clk > 0 ? "#047857" : "#64748B"};font-weight:700;">${clk} click${clk === 1 ? "" : "s"}</span>${timeRange}
+              </div>`;
+            }).join("");
+          }
+        }
+        if (r && r.pageSummary) return `<span style="font-size:0.73rem;">${esc(r.pageSummary)}</span>`;
+        return `<span style="color:#94A3B8;">-</span>`;
+      };
+
       const box = document.getElementById("vlog-table-box");
       if (!logsList.length) {
         box.innerHTML = `<div style="padding:30px;text-align:center;font-weight:700;color:#475569;">No visits recorded yet.</div>`;
@@ -12557,14 +12691,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <th style="padding:9px;border:1px solid #94A3B8;">Device, OS &amp; Touch</th>
               <th style="padding:9px;border:1px solid #94A3B8;">Browser</th>
               <th style="padding:9px;border:1px solid #94A3B8;">PC Specs (Screen / CPU / RAM / GPU)</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">Time on Page &amp; Activity</th>
+              <th style="padding:9px;border:1px solid #94A3B8;">Total Time &amp; Activity</th>
+              <th style="padding:9px;border:1px solid #94A3B8;min-width:250px;">Pages Visited (Time &amp; Clicks)</th>
             </tr>
           </thead>
           <tbody>
             ${logsList.map((r, i) => `
               <tr style="background:${i % 2 === 0 ? "#FFFFFF" : "#F8FAFC"};">
                 <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;font-weight:700;">${i + 1}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-weight:700;">${esc(r.timeIST)}</td>
+                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-weight:700;">${esc(r.timeIST)}${r.lastActiveIST ? `<br><span style="color:#64748B;font-size:0.69rem;font-weight:600;">Last: ${esc(r.lastActiveIST)}</span>` : ""}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;">${formatVisitorCell(r.visitorId, r.visitCount)}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-family:monospace;">${esc(r.ip)}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.location)}</td>
@@ -12573,6 +12708,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
                 <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.browser)}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;font-size:0.74rem;">${esc(r.screen)} | ${esc(r.cpuCores)} | ${esc(r.ram)}<br><span style="color:#475569;">${esc(r.gpu)}</span></td>
                 <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-size:0.76rem;"><b>${esc(r.timeOnPage || "-")}</b><br><span style="color:${String(r.activeStatus || "").startsWith("Active") ? "#047857" : "#64748B"};font-weight:700;">${esc(r.activeStatus || "-")}</span></td>
+                <td style="padding:6px;border:1px solid #CBD5E1;font-size:0.73rem;vertical-align:top;">${formatPageBreakdownCell(r)}</td>
               </tr>
             `).join("")}
           </tbody>
@@ -12597,13 +12733,29 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       document.getElementById("vlog-xlsx-btn").onclick = () => {
         if (!logsList.length || typeof XLSX === "undefined") return;
         const aoa = [
-          ["#", "Date & Time (IST)", "Visitor ID", "Visit #", "IP Address", "Location", "ISP / Network", "Device", "OS", "Touch Capability", "Browser", "Screen", "CPU", "RAM", "GPU", "Connection", "Time on Page", "Active Interaction"]
+          ["#", "Date & Time (IST)", "Last Active (IST)", "Visitor ID", "Visit #", "IP Address", "Location", "ISP / Network", "Device", "OS", "Touch Capability", "Browser", "Screen", "CPU", "RAM", "GPU", "Connection", "Total Time", "Active Interaction", "Last Page Viewed", "Pages Visited (Time & Clicks)"]
         ];
-        logsList.forEach((r, i) => aoa.push([
-          i + 1, r.timeIST, VISITOR_ALIASES[r.visitorId] ? `${VISITOR_ALIASES[r.visitorId]} (${r.visitorId})` : r.visitorId, r.visitCount, r.ip, r.location, r.isp,
-          r.deviceType, r.os, r.touchInfo || "-", r.browser, r.screen, r.cpuCores, r.ram, r.gpu, r.network,
-          r.timeOnPage || "-", r.activeStatus || "-"
-        ]));
+        logsList.forEach((r, i) => {
+          let pagesText = r.pageSummary || "-";
+          if (r.pageStats && typeof r.pageStats === "object") {
+            const items = Object.values(r.pageStats).sort((a, b) => (a.order || 0) - (b.order || 0));
+            if (items.length) {
+              pagesText = items.map((p) => {
+                const sec = Number(p.sec || 0);
+                const mins = (sec / 60).toFixed(1);
+                const dur = p.time || formatDurationShort(sec);
+                const clk = Number(p.clicks || 0);
+                const span = p.firstTime ? ` [${p.firstTime}${p.lastTime && p.lastTime !== p.firstTime ? ` - ${p.lastTime}` : ""}]` : "";
+                return `${p.label}: ${dur} (${mins} min, ${clk} clicks)${span}`;
+              }).join(" | ");
+            }
+          }
+          aoa.push([
+            i + 1, r.timeIST, r.lastActiveIST || "-", VISITOR_ALIASES[r.visitorId] ? `${VISITOR_ALIASES[r.visitorId]} (${r.visitorId})` : r.visitorId, r.visitCount, r.ip, r.location, r.isp,
+            r.deviceType, r.os, r.touchInfo || "-", r.browser, r.screen, r.cpuCores, r.ram, r.gpu, r.network,
+            r.timeOnPage || "-", r.activeStatus || "-", r.currentPage || "-", pagesText
+          ]);
+        });
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Visitor_Logs");
         XLSX.writeFile(wb, `Website_Visitor_Logs.xlsx`);
