@@ -5024,7 +5024,7 @@
  }
   </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@600;700;800&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="[https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js](https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js)" defer></script>
 </head>
 <body>
 
@@ -10398,15 +10398,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       const isConstMode = STATE.awAbstractBy === "constituency";
-      const isCabsMode = STATE.awAbstractBy === "cabs";
-      const btnGrpDiv = document.getElementById("aw-group-div-btn");
-      const btnGrpConst = document.getElementById("aw-group-const-btn");
-      const btnGrpCabs = document.getElementById("aw-group-cabs-btn");
-      if (btnGrpDiv && btnGrpConst) {
-        btnGrpDiv.className = "aw-mode-btn" + (!isConstMode && !isCabsMode ? " active-all" : "");
-        btnGrpConst.className = "aw-mode-btn" + (isConstMode ? " active-all" : "");
-        if (btnGrpCabs) btnGrpCabs.className = "aw-mode-btn" + (isCabsMode ? " active-all" : "");
-      }
+   const isCabsMode = STATE.awAbstractBy === "cabs";
+   const isScpTspMode = STATE.awAbstractBy === "scptsp";
+   const btnGrpDiv = document.getElementById("aw-group-div-btn");
+   const btnGrpConst = document.getElementById("aw-group-const-btn");
+   const btnGrpCabs = document.getElementById("aw-group-cabs-btn");
+   const btnGrpScpTsp = document.getElementById("aw-group-scptsp-btn");
+   if (btnGrpDiv && btnGrpConst) {
+     btnGrpDiv.className = "aw-mode-btn" + (!isConstMode && !isCabsMode && !isScpTspMode ? " active-all" : "");
+     btnGrpConst.className = "aw-mode-btn" + (isConstMode ? " active-all" : "");
+     if (btnGrpCabs) btnGrpCabs.className = "aw-mode-btn" + (isCabsMode ? " active-all" : "");
+     if (btnGrpScpTsp) btnGrpScpTsp.className = "aw-mode-btn" + (isScpTspMode ? " active-all" : "");
+   }
 
       const todayDt = getTodayIST().dateObj;
       const filteredRows = baseRows.filter((r) => {
@@ -11227,7 +11230,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       if (!Array.isArray(STATE.awHiddenCols)) STATE.awHiddenCols = [];
-      cconst allActiveCols = getAwAllColIndices(
+      const allActiveCols = getAwAllColIndices(
      STATE.awAbstractBy === "constituency",
      STATE.awAbstractBy === "scptsp"
    );
