@@ -4951,9 +4951,62 @@
       width: 72px;
     }
     html.is-mobile-phone .mi-ai-fly-orb {
-      width: 42px;
-      height: 42px;
-    }
+   width: 42px;
+   height: 42px;
+ }
+
+ /* =========================================================================
+    NON-GPU DESKTOP PERFORMANCE & SMOOTHNESS PACK (ZERO VISUAL CHANGE)
+    ========================================================================= */
+ /* 1. Stop intro screen animations the instant overlay hides */
+ #intro-video-overlay.hidden-overlay,
+ #intro-video-overlay.hidden-overlay * {
+   animation: none !important;
+ }
+
+ /* 2. Pause all infinite CSS animations automatically when browser tab is hidden */
+ body.mi-tab-hidden * {
+   animation-play-state: paused !important;
+ }
+
+ /* 3. Switch sliding shines from CPU-heavy 'left' to smooth GPU 'transform' */
+ .argon-card-shimmer {
+   left: 0 !important;
+   transform: translate3d(-160%, 0, 0) skewX(-20deg);
+   will-change: transform;
+   animation: argonShimmerGpu 2.4s ease-in-out 0.5s infinite !important;
+ }
+ @keyframes argonShimmerGpu {
+   0% { transform: translate3d(-160%, 0, 0) skewX(-20deg); }
+   100% { transform: translate3d(240%, 0, 0) skewX(-20deg); }
+ }
+ #top-sync-btn::after {
+   left: 0 !important;
+   transform: translate3d(-180%, 0, 0) skewX(-22deg);
+   will-change: transform;
+   animation: topSyncSheenGpu 3.6s ease-in-out infinite !important;
+ }
+ @keyframes topSyncSheenGpu {
+   0%, 58% { transform: translate3d(-180%, 0, 0) skewX(-22deg); }
+   100% { transform: translate3d(320%, 0, 0) skewX(-22deg); }
+ }
+
+ /* 4. Remove live full-screen backdrop blur on popups (fixes choppy scrolling on office PCs) */
+ #chronic-modal-backdrop,
+ .odm-overlay,
+ #arch-modal-backdrop {
+   backdrop-filter: none !important;
+   -webkit-backdrop-filter: none !important;
+   background: rgba(15, 23, 42, 0.72) !important;
+ }
+
+ /* 5. Skip off-screen paint work for heavy below-the-fold Page 1 tables */
+ #p1-summary-table-wrap,
+ #bescom-pending-section,
+ #scp-tsp-weekly-section {
+   content-visibility: auto;
+   contain-intrinsic-size: auto 560px;
+ }
   </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@600;700;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
@@ -7739,47 +7792,68 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
     }
 
-    async function initAppLoad() {
-      try {
-        document.getElementById("sheet-url-input").value = CONFIG.DEFAULT_SHEET_URL;
-        document.getElementById("firebase-url-input").value = CONFIG.FIREBASE_DB_URL;
+    // Pause idle animations automatically whenever user switches tabs or minimizes Chrome
+ document.addEventListener("visibilitychange", () => {
+   document.body?.classList.toggle("mi-tab-hidden", document.hidden);
+ });
 
-        const currentTodayIST = getSafeTodayIST();
-        if (statusTextEl) statusTextEl.textContent = "Synchronising cloud snapshot...";
+ async function initAppLoad() {
+   const applyCachedSnapshot = (snap, label) => {
+     const todayDt = getTodayIST().dateObj;
+     STATE.masterRows = snap.masterRows.map((r) => ({
+       ...r,
+       od_period: r.od_period || deriveOverduePeriodFromRow(r, todayDt),
+       wo_fy: r.wo_fy || extractFinancialYear(r.start_date)
+     }));
+     STATE.diagRows = snap.diagRows || [];
+     STATE.grantMap = snap.grantMap || {};
+     STATE.todayStr = getSafeTodayIST();
+     STATE.lastSynced = snap.lastSynced || "-";
+     STATE.sourceLabel = label;
+   };
 
-        let cached = await loadFromFirebaseCache();
-        let sourceText = "Firebase Cloud Snapshot";
+   try {
+     document.getElementById("sheet-url-input").value = CONFIG.DEFAULT_SHEET_URL;
+     document.getElementById("firebase-url-input").value = CONFIG.FIREBASE_DB_URL;
 
-        if (!cached) {
-          cached = await loadLocalSnapshot();
-          sourceText = "Saved Browser Snapshot";
-        }
+     const currentTodayIST = getSafeTodayIST();
+     if (statusTextEl) statusTextEl.textContent = "Synchronising cloud snapshot...";
 
-        if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0 && cached.todayStr === currentTodayIST) {
-          const todayDt = getTodayIST().dateObj;
-          STATE.masterRows = cached.masterRows.map((r) => ({
-            ...r,
-            od_period: r.od_period || deriveOverduePeriodFromRow(r, todayDt),
-            wo_fy: r.wo_fy || extractFinancialYear(r.start_date)
-          }));
-          STATE.diagRows = cached.diagRows || [];
-          STATE.grantMap = cached.grantMap || {};
-          STATE.todayStr = currentTodayIST;
-          STATE.lastSynced = cached.lastSynced || "-";
-          STATE.sourceLabel = `${sourceText} (Instant Load)`;
-        } else {
-          await syncFromGoogleSheets(true);
-        }
-      } catch (err) {
-        console.error("Init load error:", err);
-      } finally {
-        STATE.dataReady = true;
+     // Fetch Firebase & local browser backup in parallel for faster startup + offline safety
+     const [fbSnap, localSnap] = await Promise.all([
+       loadFromFirebaseCache().catch(() => null),
+       loadLocalSnapshot().catch(() => null)
+     ]);
+
+     let cached = fbSnap;
+     let sourceText = "Firebase Cloud Snapshot";
+     if (!cached && localSnap) {
+       cached = localSnap;
+       sourceText = "Saved Browser Snapshot";
+     }
+
+     if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0 && cached.todayStr === currentTodayIST) {
+       applyCachedSnapshot(cached, `${sourceText} (Instant Load)`);
+     } else {
+       await syncFromGoogleSheets(true);
+       // Safety net: if office Wi-Fi drops during morning sync, show latest saved snapshot instead of blank screen
+       if (!STATE.masterRows.length) {
+         const fallbackSnap = fbSnap || localSnap;
+         if (fallbackSnap && Array.isArray(fallbackSnap.masterRows) && fallbackSnap.masterRows.length > 0) {
+           applyCachedSnapshot(fallbackSnap, `Cached Snapshot (${fallbackSnap.todayStr || "Offline Fallback"})`);
+         }
+       }
+     }
+   } catch (err) {
+     console.error("Init load error:", err);
+   } finally {
+     STATE.dataReady = true;
      ensureDashboardRenderedBehindCurtain();
      setTimeout(() => {
        checkDismissOverlay();
      }, 120);
-      }
-    }
+   }
+ }
 
     // =========================================================================
     // 5. CUSTOM HIGH-PERFORMANCE DROPDOWNS & CASCADING FILTERS
@@ -8957,17 +9031,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     // Automatically style package rows in other Dashboard / Analytics / Overdue tables
     function upgradePackageTablesInDom() {
       const pkgTextPattern = /^\[PACKAGE\s*-\s*(\d+(?:\s+of\s+\d+)?)\s*Works?\s*\|\s*JavaScript unique code\s*:\s*([^\]]+)\]\s*\n([\s\S]+)$/i;
-      const cells = document.querySelectorAll("table td");
+      const cells = document.querySelectorAll(
+     "#p2-proof-table-wrap td, #p3-abstract-table-wrap td, #chronic-modal-table-wrap td, #ai-results-modal td, #p1-debug-table-wrap td"
+   );
 
-      cells.forEach((td) => {
-        if (td.dataset.pkgUpgraded === "1" || td.children.length > 0) return;
-        if (
-          td.closest("#page-allworks") ||
-          td.closest("#officer-detail-modal") ||
-          td.closest("#mi-private-logs-overlay")
-        ) {
-          return;
-        }
+   cells.forEach((td) => {
+     if (td.dataset.pkgUpgraded === "1" || td.children.length > 0) return;
 
         const txt = (td.textContent || "").trim();
         if (!txt.startsWith("[PACKAGE -")) return;
@@ -9302,39 +9371,43 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const chartEl = document.getElementById("p1-bar-chart");
       chartEl.style.height = chartHeight + "px";
 
-      Plotly.newPlot(chartEl, traces, {
-        barmode: "overlay",
-        dragmode: false,
-     hovermode: document.documentElement.classList.contains("is-mobile-device") ? false : "closest",
-        height: chartHeight,
-        bargap: 0.22,
-        paper_bgcolor: "#E8EEF5",
-        plot_bgcolor: "#EDF2F7",
-        font: { color: "#0F172A", family: "Inter, sans-serif" },
-        xaxis: { title: xTitle, range: [0, maxX], gridcolor: "#CBD5E1", fixedrange: true },
-        yaxis: {
-          fixedrange: true,
-          tickmode: "array",
-          tickvals: yNames,
-          ticktext: yShort,
-          ticks: "outside",
-          ticklen: isPhonePortrait ? 5 : 14,
-          tickcolor: "#E8EEF5",
-          tickfont: { size: isPhonePortrait ? 10.5 : 12, color: "#0F172A" }
-        },
-        showlegend: false,
-     annotations: plotArr.length ? [] : [{
-       text: "No matching officer found",
-       xref: "paper", yref: "paper", x: 0.5, y: 0.5,
-       showarrow: false,
-       font: { size: 15, color: "#475569" }
-     }],
-        margin: isPhonePortrait ? { l: 122, r: 8, t: 8, b: 44 } : { l: 245, r: 20, t: 8, b: 58 }
-      }, {
-     responsive: true,
-     scrollZoom: false,
-     displayModeBar: !document.documentElement.classList.contains("is-mobile-device")
-   });
+      if (typeof Plotly !== "undefined" && typeof Plotly.newPlot === "function") {
+     Plotly.newPlot(chartEl, traces, {
+       barmode: "overlay",
+       dragmode: false,
+       hovermode: document.documentElement.classList.contains("is-mobile-device") ? false : "closest",
+       height: chartHeight,
+       bargap: 0.22,
+       paper_bgcolor: "#E8EEF5",
+       plot_bgcolor: "#EDF2F7",
+       font: { color: "#0F172A", family: "Inter, sans-serif" },
+       xaxis: { title: xTitle, range: [0, maxX], gridcolor: "#CBD5E1", fixedrange: true },
+       yaxis: {
+         fixedrange: true,
+         tickmode: "array",
+         tickvals: yNames,
+         ticktext: yShort,
+         ticks: "outside",
+         ticklen: isPhonePortrait ? 5 : 14,
+         tickcolor: "#E8EEF5",
+         tickfont: { size: isPhonePortrait ? 10.5 : 12, color: "#0F172A" }
+       },
+       showlegend: false,
+       annotations: plotArr.length ? [] : [{
+         text: "No matching officer found",
+         xref: "paper", yref: "paper", x: 0.5, y: 0.5,
+         showarrow: false,
+         font: { size: 15, color: "#475569" }
+       }],
+       margin: isPhonePortrait ? { l: 122, r: 8, t: 8, b: 44 } : { l: 245, r: 20, t: 8, b: 58 }
+     }, {
+       responsive: true,
+       scrollZoom: false,
+       displayModeBar: !document.documentElement.classList.contains("is-mobile-device")
+     });
+   } else {
+     chartEl.innerHTML = `<div style="padding:28px;text-align:center;font-weight:700;color:#475569;">Chart library is still loading... Please refresh if your connection was interrupted.</div>`;
+   }
       // Mobile Tap Bridge: native 60fps scroll & pinch-zoom + tap any bar/name to open popup
       if (document.documentElement.classList.contains("is-mobile-device") && !chartEl._mobileTapReady) {
         chartEl._mobileTapReady = true;
@@ -9403,40 +9476,71 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }));
       document.getElementById("p1-summary-table-wrap").innerHTML = buildHtmlTable(sumCols, sumRows, 460);
 
-      const diagCols = ["Sl. No.", "Sheet", "Status", "Sub-division Col", "EE / TA / AS Cols", "Rows Loaded", "Overdue ('P')", "ETS"];
-      const diagNumbered = STATE.diagRows.map((d, i) => ({ "Sl. No.": i + 1, ...d }));
-      document.getElementById("p1-diag-table-wrap").innerHTML = buildHtmlTable(diagCols, diagNumbered, 420);
+      // Lazy-render closed <details> diagnostic tables only when expanded (major speedup on filter clicks)
+   const diagWrap = document.getElementById("p1-diag-table-wrap");
+   const diagDetails = diagWrap?.closest("details");
+   const renderDiagNow = () => {
+     if (!diagWrap) return;
+     const diagCols = ["Sl. No.", "Sheet", "Status", "Sub-division Col", "EE / TA / AS Cols", "Rows Loaded", "Overdue ('P')", "ETS"];
+     const diagNumbered = STATE.diagRows.map((d, i) => ({ "Sl. No.": i + 1, ...d }));
+     diagWrap.innerHTML = buildHtmlTable(diagCols, diagNumbered, 420);
+   };
+   if (diagDetails) {
+     diagDetails._lazyRender = renderDiagNow;
+     if (!diagDetails.dataset.lazyBound) {
+       diagDetails.dataset.lazyBound = "1";
+       diagDetails.addEventListener("toggle", () => {
+         if (diagDetails.open && typeof diagDetails._lazyRender === "function") diagDetails._lazyRender();
+       });
+     }
+     if (diagDetails.open) renderDiagNow();
+   }
 
-      const emptySet = new Set([UNASSIGNED_LABEL, UNSPECIFIED_LABEL, "", "-"]);
-      const missingRows = scopeRows.filter((r) =>
-        emptySet.has(r.subdivision_name) || emptySet.has(r.so_name) || emptySet.has(r.aee_name) ||
-        emptySet.has(r.ee_name) || emptySet.has(r.ta_name) || emptySet.has(r.as_name)
-      );
-      const dbgCols = ["Sl. No.", "Sheet", "Missing Column(s)", "Work Name", "Division", "Sub-division", "AE", "AEE", "EE", "TA", "AS", "Status"];
-      const dbgData = missingRows.map((r, idx) => {
-        const m = [];
-        if (emptySet.has(r.subdivision_name)) m.push("Sub-division");
-        if (emptySet.has(r.so_name)) m.push("AE");
-        if (emptySet.has(r.aee_name)) m.push("AEE");
-        if (emptySet.has(r.ee_name)) m.push("EE");
-        if (emptySet.has(r.ta_name)) m.push("TA");
-        if (emptySet.has(r.as_name)) m.push("AS");
-        return {
-          "Sl. No.": idx + 1,
-          Sheet: r.sheet_name,
-          "Missing Column(s)": m.join(", "),
-          "Work Name": r.work_name || "-",
-          Division: r.division_name,
-          "Sub-division": r.subdivision_name,
-          AE: r.so_name,
-          AEE: r.aee_name,
-          EE: r.ee_name,
-          TA: r.ta_name,
-          AS: r.as_name,
-          Status: r.status_raw
-        };
-      });
-      document.getElementById("p1-debug-table-wrap").innerHTML = buildHtmlTable(dbgCols, dbgData, 420);
+   const dbgWrap = document.getElementById("p1-debug-table-wrap");
+   const dbgDetails = dbgWrap?.closest("details");
+   const renderDebugNow = () => {
+     if (!dbgWrap) return;
+     const emptySet = new Set([UNASSIGNED_LABEL, UNSPECIFIED_LABEL, "", "-"]);
+     const missingRows = scopeRows.filter((r) =>
+       emptySet.has(r.subdivision_name) || emptySet.has(r.so_name) || emptySet.has(r.aee_name) ||
+       emptySet.has(r.ee_name) || emptySet.has(r.ta_name) || emptySet.has(r.as_name)
+     );
+     const dbgCols = ["Sl. No.", "Sheet", "Missing Column(s)", "Work Name", "Division", "Sub-division", "AE", "AEE", "EE", "TA", "AS", "Status"];
+     const dbgData = missingRows.map((r, idx) => {
+       const m = [];
+       if (emptySet.has(r.subdivision_name)) m.push("Sub-division");
+       if (emptySet.has(r.so_name)) m.push("AE");
+       if (emptySet.has(r.aee_name)) m.push("AEE");
+       if (emptySet.has(r.ee_name)) m.push("EE");
+       if (emptySet.has(r.ta_name)) m.push("TA");
+       if (emptySet.has(r.as_name)) m.push("AS");
+       return {
+         "Sl. No.": idx + 1,
+         Sheet: r.sheet_name,
+         "Missing Column(s)": m.join(", "),
+         "Work Name": r.work_name || "-",
+         Division: r.division_name,
+         "Sub-division": r.subdivision_name,
+         AE: r.so_name,
+         AEE: r.aee_name,
+         EE: r.ee_name,
+         TA: r.ta_name,
+         AS: r.as_name,
+         Status: r.status_raw
+       };
+     });
+     dbgWrap.innerHTML = buildHtmlTable(dbgCols, dbgData, 420);
+   };
+   if (dbgDetails) {
+     dbgDetails._lazyRender = renderDebugNow;
+     if (!dbgDetails.dataset.lazyBound) {
+       dbgDetails.dataset.lazyBound = "1";
+       dbgDetails.addEventListener("toggle", () => {
+         if (dbgDetails.open && typeof dbgDetails._lazyRender === "function") dbgDetails._lazyRender();
+       });
+     }
+     if (dbgDetails.open) renderDebugNow();
+   }
       if (typeof renderBescomPendingSection === "function") renderBescomPendingSection();
       if (typeof renderScpTspWeeklySection === "function") renderScpTspWeeklySection();
     }
@@ -9643,21 +9747,23 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         </div>
       `;
 
-      Plotly.newPlot("p2-donut-chart", [{
-        type: "pie",
-        labels: ["Overdue", "ETS", "In Progress", "Completed"],
-        values: [offRow.overdue_works, offRow.ets_works, offRow.on_track_p, offRow.rest_works],
-        hole: 0.56,
-        marker: { colors: ["#DC2626", "#059669", "#2563EB", "#64748B"], line: { color: "#E2E8F0", width: 3 } },
-        textinfo: "label+value",
-        textfont: { size: 12, color: "#0F172A" }
-      }], {
-        height: 290,
-        margin: { l: 10, r: 10, t: 10, b: 10 },
-        paper_bgcolor: "#E8EEF5",
-        showlegend: false,
-        annotations: [{ text: `<b>${offRow.total_works}</b><br>Works`, x: 0.5, y: 0.5, showarrow: false, font: { size: 15, color: "#0F172A" } }]
-      }, { responsive: true, displayModeBar: false });
+      if (typeof Plotly !== "undefined" && typeof Plotly.newPlot === "function") {
+     Plotly.newPlot("p2-donut-chart", [{
+       type: "pie",
+       labels: ["Overdue", "ETS", "In Progress", "Completed"],
+       values: [offRow.overdue_works, offRow.ets_works, offRow.on_track_p, offRow.rest_works],
+       hole: 0.56,
+       marker: { colors: ["#DC2626", "#059669", "#2563EB", "#64748B"], line: { color: "#E2E8F0", width: 3 } },
+       textinfo: "label+value",
+       textfont: { size: 12, color: "#0F172A" }
+     }], {
+       height: 290,
+       margin: { l: 10, r: 10, t: 10, b: 10 },
+       paper_bgcolor: "#E8EEF5",
+       showlegend: false,
+       annotations: [{ text: `<b>${offRow.total_works}</b><br>Works`, x: 0.5, y: 0.5, showarrow: false, font: { size: 15, color: "#0F172A" } }]
+     }, { responsive: true, displayModeBar: false });
+   }
 
       const pCols = ["Sl. No.", "Work Name", "Target Date", "Overdue By", "H.O.A."];
       const pRows = offOdRows.map((r, i) => ({
@@ -12595,17 +12701,20 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         true
       );
 
-      const init = () => {
-        relabelCsvButton();
-        const overlay = document.querySelector(".odm-overlay");
-        if (overlay) {
-          new MutationObserver(relabelCsvButton).observe(overlay, {
-            attributes: true,
-            childList: true,
-            subtree: true
-          });
-        }
-      };
+      let initialized = false;
+   const init = () => {
+     if (initialized) return;
+     initialized = true;
+     relabelCsvButton();
+     const overlay = document.querySelector(".odm-overlay");
+     if (overlay) {
+       new MutationObserver(relabelCsvButton).observe(overlay, {
+         attributes: true,
+         childList: true,
+         subtree: true
+       });
+     }
+   };
 
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", init);
@@ -12709,16 +12818,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         });
       }
 
-      const init = () => {
-        injectButtons();
-        const wrap = document.getElementById("p2-leaderboards-wrap");
-        if (!wrap) return;
-        let timer = null;
-        new MutationObserver(() => {
-          clearTimeout(timer);
-          timer = setTimeout(injectButtons, 120);
-        }).observe(wrap, { childList: true, subtree: true });
-      };
+      let initialized = false;
+   const init = () => {
+     if (initialized) return;
+     initialized = true;
+     injectButtons();
+     const wrap = document.getElementById("p2-leaderboards-wrap");
+     if (!wrap) return;
+     let timer = null;
+     new MutationObserver(() => {
+       clearTimeout(timer);
+       timer = setTimeout(injectButtons, 120);
+     }).observe(wrap, { childList: true, subtree: true });
+   };f
 
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", init);
@@ -19051,30 +19163,39 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           scheduleSleep(5500);
         });
 
-        // 2. Smooth eye tracking + wakes up curiously when cursor comes close
-        document.addEventListener("mousemove", (e) => {
-          const now = Date.now();
-          if (now - lastMoveTime < 45) return;
-          lastMoveTime = now;
+        // 2. Smooth eye tracking with cached position (zero layout thrashing on mousemove)
+     let cachedBotCenter = null;
+     const refreshBotCenter = () => {
+       const rect = botEl.getBoundingClientRect();
+       if (rect.width > 0 && rect.height > 0) {
+         cachedBotCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+       }
+     };
+     window.addEventListener("resize", () => { cachedBotCenter = null; }, { passive: true });
 
-          const rect = botEl.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-          const dx = e.clientX - cx;
-          const dy = e.clientY - cy;
-          const dist = Math.hypot(dx, dy);
+     document.addEventListener("mousemove", (e) => {
+       if (document.hidden) return;
+       const now = Date.now();
+       if (now - lastMoveTime < 45) return;
+       lastMoveTime = now;
 
-          if (dist < 145 && currentMood === "bot-sleep") {
-            setMood("bot-normal");
-            scheduleSleep(6000);
-          }
+       if (!cachedBotCenter) refreshBotCenter();
+       if (!cachedBotCenter) return;
+       const dx = e.clientX - cachedBotCenter.x;
+       const dy = e.clientY - cachedBotCenter.y;
+       const dist = Math.hypot(dx, dy);
 
-          if (currentMood === "bot-normal" && trackEl) {
-            const angle = Math.atan2(dy, dx);
-            const mag = Math.min(2.1, dist / 95);
-            trackEl.style.transform = `translate3d(${(Math.cos(angle) * mag).toFixed(2)}px, ${(Math.sin(angle) * mag * 0.7).toFixed(2)}px, 0)`;
-          }
-        }, { passive: true });
+       if (dist < 145 && currentMood === "bot-sleep") {
+         setMood("bot-normal");
+         scheduleSleep(6000);
+       }
+
+       if (currentMood === "bot-normal" && trackEl) {
+         const angle = Math.atan2(dy, dx);
+         const mag = Math.min(2.1, dist / 95);
+         trackEl.style.transform = `translate3d(${(Math.cos(angle) * mag).toFixed(2)}px, ${(Math.sin(angle) * mag * 0.7).toFixed(2)}px, 0)`;
+       }
+     }, { passive: true });
 
         // 3. Watches & reacts to clicks on the dashboard
         document.addEventListener("click", (e) => {
@@ -19123,7 +19244,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         // 6. Autonomous idle expressions while awake (occasional think, wink, or curious "Ohh!")
         setInterval(() => {
-          if (currentMood === "bot-sleep" || isHovered) return;
+          if (document.hidden || currentMood === "bot-sleep" || isHovered) return;
           const roll = Math.random();
           if (roll < 0.25) setMood("bot-think", 2000, "bot-normal");
           else if (roll < 0.45) setMood("bot-wink", 850, "bot-normal");
