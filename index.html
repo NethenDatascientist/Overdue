@@ -5510,6 +5510,7 @@
               <label>Week commencing:
                 <span class="scp-tsp-date-range-wrap">
                   <input type="date" id="scp-tsp-week-date" class="scp-tsp-input" />
+                  <span style="font-weight:800;color:#143A2F;text-align:center;">to</span>
                   <span id="scp-tsp-week-end-lbl" class="scp-tsp-week-end-pill"></span>
                 </span>
               </label>
@@ -14075,7 +14076,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return;
       }
       const endIso = shiftIsoDays(isoStr, 6);
-      el.textContent = `to ${formatIsoToSlashDate(endIso)}`;
+      el.textContent = formatIsoToSlashDate(endIso);
     }
 
     function setScpTspSaveBadge(text, state = "ok") {
