@@ -3574,6 +3574,45 @@
       font-size: 0.68rem;
       font-weight: 800;
     }
+    /* Eye-Catching "Hide / Show Filters" Button on MMR Complete Abstract */
+    #aw-toggle-filters-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9px;
+      border: 1.5px solid #FDBA74;
+      background: linear-gradient(135deg, #EA580C 0%, #D97706 100%);
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.34);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    #aw-toggle-filters-btn:hover {
+      background: linear-gradient(135deg, #C2410C 0%, #B45309 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.44);
+    }
+    #aw-toggle-filters-btn.is-hidden-mode {
+      border-color: #6EE7B7;
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.34);
+    }
+    #aw-toggle-filters-btn.is-hidden-mode:hover {
+      background: linear-gradient(135deg, #047857 0%, #065F46 100%);
+    }
+    #page-allworks.aw-filters-hidden > .filter-grid-5,
+    #page-allworks.aw-filters-hidden > .filter-grid-aw-extra {
+      display: none !important;
+    }
+    #page-allworks.aw-filters-hidden #p4-allworks-table-wrap .ce-table-wrapper {
+      max-height: calc(100vh - 205px) !important;
+    }
     .mi-callout-btn-pri:hover {
       background: #1E40AF;
     }
@@ -5705,6 +5744,7 @@
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
           <div id="p4-meta-info" style="font-size:0.84rem;font-weight:700;color:#0F172A;"></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="aw-toggle-filters-btn" title="Hide or show all filter dropdowns for a larger table view">▲ Hide Filters</button>
             <button type="button" class="mmr-ai-inline-strip" onclick="document.getElementById('mi-ai-launcher')?.click()" title="Open MI AI Bot for complex filtering & exports">
            <span>🤖</span>
            <span>Complex filters? Ask <b>MI AI Bot</b> (<span class="kw">DABS</span> / <span class="kw">CABS</span>)</span>
@@ -11803,6 +11843,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
     document.getElementById("p4-dl-pdf-btn")?.addEventListener("click", exportAllWorksFormattedPdf);
     document.getElementById("p4-dl-xlsx-btn")?.addEventListener("click", exportAllWorksFormattedExcel);
+    document.getElementById("aw-toggle-filters-btn")?.addEventListener("click", () => {
+      const awSec = document.getElementById("page-allworks");
+      const btn = document.getElementById("aw-toggle-filters-btn");
+      if (!awSec || !btn) return;
+      const isNowHidden = awSec.classList.toggle("aw-filters-hidden");
+      btn.classList.toggle("is-hidden-mode", isNowHidden);
+      btn.textContent = isNowHidden ? "▼ Show Filters" : "▲ Hide Filters";
+    });
 
     document.getElementById("sync-btn")?.addEventListener("click", () => syncFromGoogleSheets(false));
     document.getElementById("top-sync-btn")?.addEventListener("click", () => syncFromGoogleSheets(false));
