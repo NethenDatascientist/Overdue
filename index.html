@@ -1564,7 +1564,7 @@
        ========================================================================= */
     .filter-grid-aw-extra {
       display: grid;
-      grid-template-columns: 0.78fr 0.78fr 1.54fr 0.90fr;
+      grid-template-columns: 0.68fr 0.68fr 1.96fr 0.68fr;
       gap: 10px;
       margin-bottom: 0.65rem;
     }
@@ -1678,6 +1678,21 @@
       color: #0F172A;
       letter-spacing: 0.3px;
     }
+    table.aw-abstract-table thead th.aw-col-type {
+   min-width: 165px;
+ }
+ table.aw-abstract-table tr.aw-scptsp-head-row td {
+   background: #FFFFFF !important;
+   font-weight: 800;
+   color: #0F172A;
+ }
+ table.aw-abstract-table tr.aw-scptsp-sub-row td {
+   background: #F1F5F9 !important;
+   font-weight: 800;
+   border-top: 1.5px solid #475569;
+   border-bottom: 1.5px solid #475569;
+   color: #0F172A;
+ }
     /* All Works Report: Sticky 3-Row Header, Crisp Borders, (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ), Column Numbers & Hide/Show */
     table.aw-abstract-table {
       border-collapse: separate !important;
@@ -5671,6 +5686,7 @@
               <button type="button" id="aw-group-div-btn" class="aw-mode-btn active-all">Division Wise</button>
               <button type="button" id="aw-group-const-btn" class="aw-mode-btn">Mathakshethra Wise</button>
               <button type="button" id="aw-group-cabs-btn" class="aw-mode-btn">Complete Details</button>
+              <button type="button" id="aw-group-scptsp-btn" class="aw-mode-btn">SCP - TSP Abs.</button>
             </div>
           </div>
           <div class="filter-card">
@@ -10097,14 +10113,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       if (agg.status[st] !== undefined) agg.status[st] += 1;
     }
 
-    function buildAggRowObject(slNo, divLabel, hoaLabel, agg, grantInfo, rowType, constLabel = "") {
-      const r2 = (n) => Number((Number(n) || 0).toFixed(2));
-      return {
-        rowType,
-        slNo,
-        divLabel,
-        constLabel,
-        hoaLabel,
+  function buildAggRowObject(slNo, divLabel, hoaLabel, agg, grantInfo, rowType, constLabel = "", typeLabel = "") {
+   const r2 = (n) => Number((Number(n) || 0).toFixed(2));
+   return {
+     rowType,
+     slNo,
+     divLabel,
+     constLabel,
+     hoaLabel,
+     typeLabel,
         cont_cnt: agg.cont_cnt,
         cont_est: r2(agg.cont_est),
         new_cnt: agg.new_cnt,
@@ -10122,6 +10139,165 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         bal_to_complete: r2(agg.bal_to_complete),
         status: { ...agg.status }
       };
+    }
+      // Classify a work row strictly into the 6 SCP & TSP scheme slots
+    function classifyScpTspSixHoa(r) {
+      const h = String(r?.hoa || "").toUpperCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+      const sh = String(r?.sheet_name || "").toUpperCase().replace(/[-_()]+/g, " ").replace(/\s+/g, " ").trim();
+      const txt = `${h} ${sh}`;
+      const isScp = h.startsWith("SCP") || sh.startsWith("SCP");
+      const isTsp = h.startsWith("TSP") || sh.startsWith("TSP");
+      if (!isScp && !isTsp) return "";
+      const prefix = isScp ? "SCP" : "TSP";
+      if (txt.includes("BOREWELL") || txt.includes("BORE WELL")) return `${prefix}_BOREWELL`;
+      if (txt.includes("CHECKDAM") || txt.includes("CHECK DAM")) return `${prefix}_CHECKDAM`;
+      if (/\bLIS\b/.test(txt)) return `${prefix}_LIS`;
+      return "";
+    }
+
+    function buildScpTspAbstractRows(filteredRows, f) {
+      const SCP_SLOTS = [
+        { key: "SCP_BOREWELL", letter: "a", knLabel: "ಬೋರ್‌ವೆಲ್" },
+        { key: "SCP_CHECKDAM", letter: "b", knLabel: "ಚೆಕ್‌ಡ್ಯಾಂ" },
+        { key: "SCP_LIS",      letter: "c", knLabel: "ಏತ ನೀರಾವರಿ" }
+      ];
+      const TSP_SLOTS = [
+        { key: "TSP_BOREWELL", letter: "a", knLabel: "ಬೋರ್‌ವೆಲ್" },
+        { key: "TSP_CHECKDAM", letter: "b", knLabel: "ಚೆಕ್‌ಡ್ಯಾಂ" },
+        { key: "TSP_LIS",      letter: "c", knLabel: "ಏತ ನೀರಾವರಿ" }
+      ];
+
+      const allowedSlotKeys = new Set();
+      if (!f.hoa || f.hoa.length === 0) {
+        [...SCP_SLOTS, ...TSP_SLOTS].forEach((s) => allowedSlotKeys.add(s.key));
+      } else {
+        f.hoa.forEach((hName) => {
+          const k = classifyScpTspSixHoa({ hoa: hName, sheet_name: "" });
+          if (k) allowedSlotKeys.add(k);
+        });
+      }
+
+      const scpSlotsActive = SCP_SLOTS.filter((s) => allowedSlotKeys.has(s.key));
+      const tspSlotsActive = TSP_SLOTS.filter((s) => allowedSlotKeys.has(s.key));
+
+      const scpTspRows = filteredRows.filter((r) => {
+        const k = classifyScpTspSixHoa(r);
+        return k && allowedSlotKeys.has(k);
+      });
+
+      const activeDivs = Array.from(new Set(scpTspRows.map((r) => r.division_name))).sort((a, b) => a.localeCompare(b));
+      const tableRows = [];
+
+      const appendSection = (rowsPool, divLabel, divsForGrant, isZone) => {
+        const slotAggs = new Map();
+        [...scpSlotsActive, ...tspSlotsActive].forEach((s) => slotAggs.set(s.key, createEmptyAgg()));
+        const scpSubAgg = createEmptyAgg();
+        const tspSubAgg = createEmptyAgg();
+        const secTotalAgg = createEmptyAgg();
+
+        rowsPool.forEach((r) => {
+          const k = classifyScpTspSixHoa(r);
+          if (!slotAggs.has(k)) return;
+          addRowToAgg(slotAggs.get(k), r);
+          if (k.startsWith("SCP_")) addRowToAgg(scpSubAgg, r);
+          else addRowToAgg(tspSubAgg, r);
+          addRowToAgg(secTotalAgg, r);
+        });
+
+        let grpSl = 1;
+        let secGrantNum = 0;
+        let hasAnyGrant = false;
+
+        // 1. 4702-ವಿಶೇಷ ಘಟಕ ಯೋಜನೆ (SCP)
+        if (scpSlotsActive.length > 0) {
+          tableRows.push({
+            rowType: "scptsp-head",
+            slNo: grpSl++,
+            divLabel: "",
+            constLabel: "",
+            hoaLabel: "",
+            typeLabel: "4702-ವಿಶೇಷ ಘಟಕ ಯೋಜನೆ"
+          });
+
+          const scpGrant = getGrantInfo(divLabel, "SCP BOREWELL", divsForGrant);
+          const hasScpGrant = scpGrant.html !== "-";
+          if (hasScpGrant) { secGrantNum += scpGrant.num; hasAnyGrant = true; }
+
+          scpSlotsActive.forEach((slot) => {
+            tableRows.push(buildAggRowObject(
+              slot.letter, divLabel, "ವಿಶೇಷ ಘಟಕ ಯೋಜನೆ",
+              slotAggs.get(slot.key), scpGrant, "data", "-", slot.knLabel
+            ));
+          });
+
+          const scpGrantSingle = hasScpGrant
+            ? { num: scpGrant.num, html: scpGrant.num.toFixed(2), excel: Number(scpGrant.num.toFixed(2)) }
+            : { num: 0, html: "-", excel: "-" };
+          tableRows.push(buildAggRowObject(
+            "", "", "", scpSubAgg, scpGrantSingle, "scptsp-sub", "-", "ಒಟ್ಟಾರೆ (ವಿ.ಘ.ಯೋ)"
+          ));
+        }
+
+        // 2. 4702-ಗಿರಿಜನ ಉಪಯೋಜನೆ (TSP)
+        if (tspSlotsActive.length > 0) {
+          tableRows.push({
+            rowType: "scptsp-head",
+            slNo: grpSl++,
+            divLabel: "",
+            constLabel: "",
+            hoaLabel: "",
+            typeLabel: "4702-ಗಿರಿಜನ ಉಪಯೋಜನೆ"
+          });
+
+          const tspGrant = getGrantInfo(divLabel, "TSP BOREWELL", divsForGrant);
+          const hasTspGrant = tspGrant.html !== "-";
+          if (hasTspGrant) { secGrantNum += tspGrant.num; hasAnyGrant = true; }
+
+          tspSlotsActive.forEach((slot) => {
+            tableRows.push(buildAggRowObject(
+              slot.letter, divLabel, "ಗಿರಿಜನ ಉಪಯೋಜನೆ",
+              slotAggs.get(slot.key), tspGrant, "data", "-", slot.knLabel
+            ));
+          });
+
+          const tspGrantSingle = hasTspGrant
+            ? { num: tspGrant.num, html: tspGrant.num.toFixed(2), excel: Number(tspGrant.num.toFixed(2)) }
+            : { num: 0, html: "-", excel: "-" };
+          tableRows.push(buildAggRowObject(
+            "", "", "", tspSubAgg, tspGrantSingle, "scptsp-sub", "-", "ಒಟ್ಟಾರೆ (ಗಿ.ಉ.ಯೋ)"
+          ));
+        }
+
+        // Section Grand Total (SCP + TSP)
+        const totGrantObj = hasAnyGrant
+          ? { num: secGrantNum, html: secGrantNum.toFixed(2), excel: Number(secGrantNum.toFixed(2)) }
+          : { num: 0, html: "-", excel: "-" };
+        tableRows.push(buildAggRowObject(
+          "",
+          isZone ? "" : divLabel,
+          "",
+          secTotalAgg,
+          totGrantObj,
+          isZone ? "zone-total" : "div-total",
+          "-",
+          isZone ? "ಸಣ್ಣ ನೀರಾವರಿ (ದ) ಒಟ್ಟು" : `${divLabel} ಒಟ್ಟು`
+        ));
+      };
+
+      // Zone-wise summary (when ALL or multiple divisions are selected)
+      if (f.div.length !== 1 && scpTspRows.length > 0) {
+        tableRows.push({ rowType: "divider", label: "ಸಣ್ಣ ನೀರಾವರಿ (ದ) ವಲಯ" });
+        appendSection(scpTspRows, "ದಕ್ಷಿಣ ವಲಯ", activeDivs, true);
+        tableRows.push({ rowType: "divider", label: "ವಿಭಾಗವಾರು" });
+      }
+
+      // Division-wise sections
+      activeDivs.forEach((divName) => {
+        const divRows = scpTspRows.filter((r) => r.division_name === divName);
+        appendSection(divRows, divName, [divName], false);
+      });
+
+      return { tableRows, scpTspRows, activeDivs };
     }
       function renderAllWorksPage() {
       const sec = document.getElementById("page-allworks");
@@ -10259,10 +10435,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return true;
       });
 
-      const tableRows = [];
-      const activeDivs = Array.from(new Set(filteredRows.map((r) => r.division_name))).sort((a, b) => a.localeCompare(b));
-      const cleanConst = (v) => (!v || v === UNSPECIFIED_LABEL || v === UNASSIGNED_LABEL) ? "-" : v;
-      const activeConstsAll = new Set(filteredRows.map((r) => cleanConst(r.constituency_name)).filter((x) => x !== "-"));
+      let tableRows = [];
+   let effectiveRows = filteredRows;
+   let activeDivs = Array.from(new Set(filteredRows.map((r) => r.division_name))).sort((a, b) => a.localeCompare(b));
+   const cleanConst = (v) => (!v || v === UNSPECIFIED_LABEL || v === UNASSIGNED_LABEL) ? "-" : v;
+   const activeConstsAll = new Set(filteredRows.map((r) => cleanConst(r.constituency_name)).filter((x) => x !== "-"));
+
+   if (isScpTspMode) {
+     const res = buildScpTspAbstractRows(filteredRows, f);
+     tableRows = res.tableRows;
+     effectiveRows = res.scpTspRows;
+     activeDivs = res.activeDivs;
+   } else {
 
       // 1. ZONE-WISE SUMMARY SECTION (shown when ALL or multiple divisions are selected)
       if (f.div.length !== 1 && filteredRows.length > 0) {
@@ -10372,54 +10556,67 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         ));
       });
 
-      STATE.currentAllWorksTableData = tableRows;
-      STATE.currentAllWorksFilteredRows = filteredRows;
-      STATE.awCabsShowAll = false;
-
-      const modeTag = STATE.allWorksOverdueOnly ? "OVERDUE WORKS ONLY" : "ALL WORKS";
-      const grpTag = isCabsMode ? "Complete Details (CABS)" : (isConstMode ? "Mathakshethra Wise" : "Division Wise");
-      const titleEl = document.getElementById("p4-section-title");
-      if (titleEl) {
-        if (isCabsMode) {
-          titleEl.textContent = STATE.allWorksOverdueOnly
-            ? "Complete Details (CABS) - Overdue Works List"
-            : "Complete Details (CABS) - All Works Detailed Abstract";
-        } else if (isConstMode) {
-          titleEl.textContent = STATE.allWorksOverdueOnly
-            ? "Mathakshethra Wise Abstract - Overdue Works Abstract"
-            : "Mathakshethra Wise Abstract - Zone, Division & Constituency Abstract";
-        } else {
-          titleEl.textContent = STATE.allWorksOverdueOnly
-            ? "Division Wise Abstract - Overdue Works Abstract (Zone & Division Wise)"
-            : "Division Wise Abstract - Zone & Division Wise Abstract";
-        }
       }
 
-      const fmtBadge = (arr) => (arr.length === 0 ? "ALL" : arr.length <= 2 ? arr.join(", ") : `${arr.length} Selected`);
-      const badgeEl = document.getElementById("p4-scope-badge");
-      if (badgeEl) {
-        badgeEl.textContent = `${modeTag} | ${grpTag} | Division: ${fmtBadge(f.div)} | H.O.A.: ${fmtBadge(f.hoa)} | S/F: ${fmtBadge(f.sf)} | Status: ${fmtBadge(f.status)}`;
-      }
+   STATE.currentAllWorksTableData = tableRows;
+   STATE.currentAllWorksFilteredRows = effectiveRows;
+   STATE.awCabsShowAll = false;
 
-      const metaEl = document.getElementById("p4-meta-info");
-      if (metaEl) {
-        const constInfo = isConstMode ? ` &nbsp;|&nbsp; <b>Mathakshethras Shown:</b> ${activeConstsAll.size}` : "";
-        metaEl.innerHTML = `<b>Mode:</b> ${modeTag} (${grpTag}) &nbsp;|&nbsp; <b>Total Matching Works:</b> ${filteredRows.length.toLocaleString()} &nbsp;|&nbsp; <b>Divisions Shown:</b> ${activeDivs.length}${constInfo}`;
-      }
+   const modeTag = STATE.allWorksOverdueOnly ? "OVERDUE WORKS ONLY" : "ALL WORKS";
+   const grpTag = isScpTspMode
+     ? "SCP - TSP Abstract (6 HOAs)"
+     : (isCabsMode ? "Complete Details (CABS)" : (isConstMode ? "Mathakshethra Wise" : "Division Wise"));
+   const titleEl = document.getElementById("p4-section-title");
+   if (titleEl) {
+     if (isScpTspMode) {
+       titleEl.textContent = STATE.allWorksOverdueOnly
+         ? "SCP - TSP Abstract - Overdue Works Only (Zone & Division Wise)"
+         : "SCP - TSP Abstract - Zone & Division Wise Abstract (6 HOAs)";
+     } else if (isCabsMode) {
+       titleEl.textContent = STATE.allWorksOverdueOnly
+         ? "Complete Details (CABS) - Overdue Works List"
+         : "Complete Details (CABS) - All Works Detailed Abstract";
+     } else if (isConstMode) {
+       titleEl.textContent = STATE.allWorksOverdueOnly
+         ? "Mathakshethra Wise Abstract - Overdue Works Abstract"
+         : "Mathakshethra Wise Abstract - Zone, Division & Constituency Abstract";
+     } else {
+       titleEl.textContent = STATE.allWorksOverdueOnly
+         ? "Division Wise Abstract - Overdue Works Abstract (Zone & Division Wise)"
+         : "Division Wise Abstract - Zone & Division Wise Abstract";
+     }
+   }
+
+   const fmtBadge = (arr) => (arr.length === 0 ? "ALL" : arr.length <= 2 ? arr.join(", ") : `${arr.length} Selected`);
+   const badgeEl = document.getElementById("p4-scope-badge");
+   if (badgeEl) {
+     const hoaBadgeTxt = isScpTspMode ? "SCP & TSP (6 HOAs)" : fmtBadge(f.hoa);
+     badgeEl.textContent = `${modeTag} | ${grpTag} | Division: ${fmtBadge(f.div)} | H.O.A.: ${hoaBadgeTxt} | S/F: ${fmtBadge(f.sf)} | Status: ${fmtBadge(f.status)}`;
+   }
+
+   const metaEl = document.getElementById("p4-meta-info");
+   if (metaEl) {
+     const constInfo = isConstMode ? ` &nbsp;|&nbsp; <b>Mathakshethras Shown:</b> ${activeConstsAll.size}` : "";
+     metaEl.innerHTML = `<b>Mode:</b> ${modeTag} (${grpTag}) &nbsp;|&nbsp; <b>Total Matching Works:</b> ${effectiveRows.length.toLocaleString()} &nbsp;|&nbsp; <b>Divisions Shown:</b> ${activeDivs.length}${constInfo}`;
+   }
       renderAllWorksTableOnly();
     }
 
     const AW_CONST_COL_IDX = 30;
+    const AW_SCPTSP_TYPE_COL_IDX = 31;
 
     function getAwHeaderLabel(cIdx) {
-      return cIdx === AW_CONST_COL_IDX ? "ಮತಕ್ಷೇತ್ರ" : AW_HEADERS[cIdx];
+      if (cIdx === AW_CONST_COL_IDX) return "ಮತಕ್ಷೇತ್ರ";
+      if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return "ಬೋರ್‌ವೆಲ್/ ಚೆಕ್‌ಡ್ಯಾಂ/ಏತ ನೀರಾವರಿ";
+      return AW_HEADERS[cIdx];
     }
 
-    function getAwAllColIndices(isConstMode) {
+    function getAwAllColIndices(isConstMode, isScpTspMode = false) {
       const cols = [];
       for (let i = 0; i < AW_HEADERS.length; i++) {
         cols.push(i);
         if (i === 1 && isConstMode) cols.push(AW_CONST_COL_IDX);
+        if (i === 2 && isScpTspMode) cols.push(AW_SCPTSP_TYPE_COL_IDX);
       }
       return cols;
     }
@@ -10427,13 +10624,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     function getAwVisibleColIndices() {
       if (!Array.isArray(STATE.awHiddenCols)) STATE.awHiddenCols = [];
       const hiddenSet = new Set(STATE.awHiddenCols);
-      const allCols = getAwAllColIndices(STATE.awAbstractBy === "constituency");
+      const allCols = getAwAllColIndices(
+        STATE.awAbstractBy === "constituency",
+        STATE.awAbstractBy === "scptsp"
+      );
       const vis = allCols.filter((cIdx) => !hiddenSet.has(cIdx));
       return vis.length ? vis : [0];
     }
 
     function getAwColWidth(cIdx) {
       if (cIdx === AW_CONST_COL_IDX) return 18;
+      if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return 26;
       const widths = [7, 16, 24, 14, 16, 13, 15, 14, 16, 16, 17, 20, 16, 15, 16, 15, 18];
       return cIdx < widths.length ? widths[cIdx] : 8;
     }
@@ -10445,8 +10646,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     function getAwThClass(cIdx) {
       if (cIdx === 1 || cIdx === AW_CONST_COL_IDX) return "aw-col-div";
       if (cIdx === 2) return "aw-col-hoa";
+      if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return "aw-col-type";
       if (cIdx === 11) return "aw-col-grant";
-      if (cIdx >= 17 && cIdx !== AW_CONST_COL_IDX) return "aw-col-stat";
+      if (cIdx >= 17 && cIdx !== AW_CONST_COL_IDX && cIdx !== AW_SCPTSP_TYPE_COL_IDX) return "aw-col-stat";
+      return "";
+    }
+
+    function getAwRowCssClass(rowType) {
+      if (rowType === "zone-total") return "aw-zone-total-row";
+      if (rowType === "div-total") return "aw-div-total-row";
+      if (rowType === "scptsp-head") return "aw-scptsp-head-row";
+      if (rowType === "scptsp-sub") return "aw-scptsp-sub-row";
       return "";
     }
 
@@ -10491,7 +10701,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
  function computeGrantMergeMap(tableRows) {
    const spans = new Array((tableRows || []).length).fill(1);
    const isNonData = (r) =>
-     !r || r.rowType === "divider" || r.rowType === "zone-total" || r.rowType === "div-total";
+  !r || r.rowType === "divider" || r.rowType === "zone-total" || r.rowType === "div-total" ||
+  r.rowType === "scptsp-head" || r.rowType === "scptsp-sub";
 
    const getMergeKey = (r) => {
      if (isNonData(r)) return "";
@@ -10535,7 +10746,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
    return getAwCellHtml(row, cIdx);
  }
     function getAwCellHtml(row, cIdx) {
-      if (cIdx === AW_CONST_COL_IDX) return `<td class="aw-wrap-td">${escapeHtml(row.constLabel || "-")}</td>`;
+   if (row.rowType === "scptsp-head") {
+     if (cIdx === 0) return `<td>${escapeHtml(row.slNo)}</td>`;
+     if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return `<td class="aw-wrap-td">${escapeHtml(row.typeLabel || "")}</td>`;
+     return `<td></td>`;
+   }
+   if (cIdx === AW_CONST_COL_IDX) return `<td class="aw-wrap-td">${escapeHtml(row.constLabel || "-")}</td>`;
+   if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return `<td class="aw-wrap-td">${escapeHtml(row.typeLabel || "")}</td>`;
       const fmt2 = (v) => Number(v || 0).toFixed(2);
       switch (cIdx) {
         case 0: return `<td>${escapeHtml(row.slNo)}</td>`;
@@ -10563,7 +10780,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     }
 
     function getAwCellExcel(row, cIdx) {
-      if (cIdx === AW_CONST_COL_IDX) return row.constLabel || "-";
+   if (row.rowType === "scptsp-head") {
+     if (cIdx === 0) return row.slNo;
+     if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return row.typeLabel || "";
+     return "";
+   }
+   if (cIdx === AW_CONST_COL_IDX) return row.constLabel || "-";
+   if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return row.typeLabel || "";
       switch (cIdx) {
         case 0: return row.slNo;
         case 1: return row.divLabel;
@@ -11004,7 +11227,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       if (!Array.isArray(STATE.awHiddenCols)) STATE.awHiddenCols = [];
-      const allActiveCols = getAwAllColIndices(STATE.awAbstractBy === "constituency");
+      cconst allActiveCols = getAwAllColIndices(
+     STATE.awAbstractBy === "constituency",
+     STATE.awAbstractBy === "scptsp"
+   );
       const activeSet = new Set(allActiveCols);
       const visCols = getAwVisibleColIndices();
 
@@ -11040,7 +11266,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      if (row.rowType === "divider") {
        return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
      }
-     const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
+     const trCls = getAwRowCssClass(row.rowType);
      const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("");
      return `<tr class="${trCls}">${cellsHtml}</tr>`;
    }).join("");
@@ -11148,6 +11374,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (type === "header") return { hpt: 46 };
         if (type === "colnum") return { hpt: 21 };
         if (type === "zone-total" || type === "div-total") return { hpt: 26 };
+        if (type === "scptsp-sub" || type === "scptsp-head") return { hpt: 24 };
         if (type === "divider") return { hpt: 24 };
         const grantVal = grantPos !== -1 ? String(aoa[idx][grantPos] || "") : "";
         return { hpt: grantVal.includes("\n") ? 32 : 22 };
@@ -11173,6 +11400,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           else if (mType === "colnum") { fillRgb = "EAD1DC"; isBold = true; }
           else if (mType === "zone-total") { fillRgb = "FCE4D6"; isBold = true; }
           else if (mType === "div-total") { fillRgb = "FFF2CC"; isBold = true; }
+          else if (mType === "scptsp-head") { fillRgb = "FFFFFF"; isBold = true; }
+          else if (mType === "scptsp-sub") { fillRgb = "F1F5F9"; isBold = true; }
           else if (mType === "divider") { fillRgb = "E2E8F0"; isBold = true; hAlign = "left"; }
 
           ws[addr].s = {
@@ -11183,7 +11412,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           };
 
           if (
-            !["unit", "header", "colnum", "divider"].includes(mType) &&
+            !["unit", "header", "colnum", "divider", "scptsp-head"].includes(mType) &&
             isAwNum2Col(visCols[C]) &&
             typeof ws[addr].v === "number"
           ) {
@@ -11193,10 +11422,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       const wb = XLSX.utils.book_new();
-      const isConstMode = STATE.awAbstractBy === "constituency";
-      const sheetTabName = isConstMode ? "Mathakshethra_Abstract" : (STATE.allWorksOverdueOnly ? "Overdue_Works_Report" : "All_Works_Report");
-      XLSX.utils.book_append_sheet(wb, ws, sheetTabName);
-      const basePrefix = isConstMode ? "Mathakshethra_Wise_Abstract" : "Division_Wise_Abstract";
+   const isConstMode = STATE.awAbstractBy === "constituency";
+   const isScpTspMode = STATE.awAbstractBy === "scptsp";
+   const sheetTabName = isScpTspMode
+     ? "SCP_TSP_Abstract"
+     : (isConstMode ? "Mathakshethra_Abstract" : (STATE.allWorksOverdueOnly ? "Overdue_Works_Report" : "All_Works_Report"));
+   XLSX.utils.book_append_sheet(wb, ws, sheetTabName);
+   const basePrefix = isScpTspMode
+     ? "SCP_TSP_Abstract"
+     : (isConstMode ? "Mathakshethra_Wise_Abstract" : "Division_Wise_Abstract");
       const filePrefix = STATE.allWorksOverdueOnly ? `${basePrefix}_Overdue_Only` : basePrefix;
       XLSX.writeFile(wb, `${filePrefix}_${STATE.todayStr}.xlsx`);
     }
@@ -11223,7 +11457,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         hour: "2-digit", minute: "2-digit", hour12: true
       });
       const isConstMode = STATE.awAbstractBy === "constituency";
-      const basePrefix = isConstMode ? "Mathakshethra_Wise_Abstract" : "Division_Wise_Abstract";
+   const isScpTspMode = STATE.awAbstractBy === "scptsp";
+   const basePrefix = isScpTspMode
+     ? "SCP_TSP_Abstract"
+     : (isConstMode ? "Mathakshethra_Wise_Abstract" : "Division_Wise_Abstract");
       const filePrefix = STATE.allWorksOverdueOnly ? `${basePrefix}_Overdue_Only` : basePrefix;
       const safeFileName = `${filePrefix}_${dateTag}`;
 
@@ -11239,7 +11476,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      if (row.rowType === "divider") {
        return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
      }
-     const trCls = row.rowType === "zone-total" ? "aw-zone-total-row" : (row.rowType === "div-total" ? "aw-div-total-row" : "");
+     const trCls = getAwRowCssClass(row.rowType);
      const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("");
      return `<tr class="${trCls}">${cellsHtml}</tr>`;
    }).join("");
@@ -11269,6 +11506,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     table.aw-pdf-table td.aw-wrap-td { white-space: normal; }
     table.aw-pdf-table tr.aw-zone-total-row td { background: #FCE4D6; }
     table.aw-pdf-table tr.aw-div-total-row td { background: #FFF2CC; }
+    table.aw-pdf-table tr.aw-scptsp-head-row td { background: #FFFFFF; font-weight: 700 !important; }
+    table.aw-pdf-table tr.aw-scptsp-sub-row td { background: #F1F5F9; font-weight: 700 !important; border-top: 1px solid #475569; border-bottom: 1px solid #475569; }
     table.aw-pdf-table tr.aw-section-divider td { background: #E2E8F0; text-align: left; padding-left: 8px; }
   </style>
 </head>
@@ -11555,6 +11794,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       STATE.awAbstractBy = "cabs";
       renderAllWorksPage();
     });
+    document.getElementById("aw-group-scptsp-btn")?.addEventListener("click", () => {
+   STATE.awAbstractBy = "scptsp";
+   renderAllWorksPage();
+ });
 
     document.getElementById("p4-dl-pdf-btn")?.addEventListener("click", exportAllWorksFormattedPdf);
     document.getElementById("p4-dl-xlsx-btn")?.addEventListener("click", exportAllWorksFormattedExcel);
