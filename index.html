@@ -12370,6 +12370,72 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }).format(new Date());
     }
 
+    function getTrackedPageInfo() {
+      const page = (typeof STATE !== "undefined" && STATE.activePage) ? STATE.activePage : "dashboard";
+      if (page === "analytics") return { key: "analytics", label: "Analytics View" };
+      if (page === "abstract") return { key: "abstract", label: "Extd. Overdue List" };
+      if (page === "allworks") {
+        const sub = (typeof STATE !== "undefined" && STATE.awAbstractBy) ? STATE.awAbstractBy : "division";
+        if (sub === "scptsp") return { key: "mmr_scptsp", label: "MMR Abstract (SCP-TSP)" };
+        if (sub === "cabs") return { key: "mmr_cabs", label: "MMR Abstract (Complete Details)" };
+        if (sub === "constituency") return { key: "mmr_constituency", label: "MMR Abstract (Mathakshethra)" };
+        return { key: "mmr_division", label: "MMR Abstract (Division Wise)" };
+      }
+      return { key: "dashboard", label: "Main Dashboard" };
+    }
+
+    function getShortISTClock() {
+      return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      }).format(new Date());
+    }
+
+    function getActiveFiltersSnapshot() {
+      const tags = [];
+      const page = (typeof STATE !== "undefined" && STATE.activePage) ? STATE.activePage : "dashboard";
+      if (page === "allworks" && typeof STATE !== "undefined" && STATE.awFilters) {
+        const f = STATE.awFilters;
+        const addArr = (lbl, arr) => {
+          if (Array.isArray(arr) && arr.length > 0) {
+            tags.push(`${lbl}: ${arr.length <= 2 ? arr.join(", ") : `${arr.length} selected`}`);
+          }
+        };
+        addArr("Div", f.div);
+        addArr("Sub-div", f.subdiv);
+        addArr("Dist", f.district);
+        addArr("Const", f.constituency);
+        addArr("Taluk", f.taluk);
+        addArr("Status", f.status);
+        addArr("S/F", f.sf);
+        addArr("AE", f.ae);
+        addArr("AEE", f.aee);
+        if (STATE.awCostRange && (STATE.awCostRange.min || STATE.awCostRange.max)) {
+          tags.push(`Cost: ${STATE.awCostRange.min || "0"}-${STATE.awCostRange.max || "∞"}L`);
+        }
+        if (STATE.allWorksOverdueOnly) tags.push("Mode: Overdue Only");
+      } else {
+        const checkSel = (id, lbl) => {
+          const v = document.getElementById(id)?.value;
+          if (v && v !== "ALL") tags.push(`${lbl}: ${v}`);
+        };
+        checkSel("f-div", "Div");
+        checkSel("f-subdiv", "Sub-div");
+        checkSel("f-ee", "EE");
+        checkSel("f-ta", "TA");
+        checkSel("f-as", "AS");
+        if (page === "abstract") {
+          checkSel("f-abs-period", "Period");
+          checkSel("f-abs-go", "FY");
+          checkSel("f-abs-hoa", "HOA");
+        }
+      }
+      return tags;
+    }
+
     function startSessionEngagementTracker(fbUrl, logKey) {
       if (!fbUrl || !logKey) return;
       let activeMs = 0;
@@ -12379,8 +12445,34 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       let lastPatchedSig = "";
       let pageOrderSeq = 0;
 
-      // Per-page time, clicks, visits & timestamp tracking
+      // Feature 1: Filters & Context
+      const filterTagsSeen = new Set();
+      const captureFilters = () => {
+        getActiveFiltersSnapshot().forEach((t) => {
+          if (filterTagsSeen.size < 16) filterTagsSeen.add(t);
+        });
+      };
+
+      // Feature 2: Exports, Modals & MI AI Actions
+      const exportCounts = {};
+      const actionCounts = {};
+      let aiPrompts = 0;
+      let aiFileUploads = 0;
+      let aiPopupViews = 0;
+      const bumpCount = (mapObj, label) => {
+        if (!label) return;
+        mapObj[label] = (mapObj[label] || 0) + 1;
+      };
+      const formatCountMap = (mapObj) =>
+        Object.entries(mapObj)
+          .map(([k, n]) => (n > 1 ? `${k} (×${n})` : k))
+          .join(", ");
+
+      // Feature 3: Per-Page Time, Scroll Depth & Navigation Trail
       const pageStats = {};
+      const navTrail = [];
+      let maxScrollPct = 0;
+
       const ensurePageBucket = (info) => {
         if (!pageStats[info.key]) {
           pageOrderSeq += 1;
@@ -12390,6 +12482,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             ms: 0,
             clicks: 0,
             visits: 0,
+            maxScroll: 0,
             order: pageOrderSeq,
             firstTime: nowClock,
             lastTime: nowClock
@@ -12398,8 +12491,59 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return pageStats[info.key];
       };
 
+      const pushTrail = (label) => {
+        if (!label) return;
+        if (navTrail[navTrail.length - 1] !== label) {
+          navTrail.push(label);
+          if (navTrail.length > 14) navTrail.shift();
+        }
+      };
+
       let currentPage = getTrackedPageInfo();
       ensurePageBucket(currentPage).visits = 1;
+      pushTrail(currentPage.label);
+
+      // Feature 4: Snapshot Mode & Manual Resyncs
+      let resyncCount = 0;
+      let resyncLastStatus = "";
+      let snapshotMode = (typeof STATE !== "undefined" && STATE.sourceLabel) ? STATE.sourceLabel : "Initialising...";
+
+      const refreshSnapshotLabel = () => {
+        if (typeof STATE !== "undefined" && STATE.sourceLabel && STATE.sourceLabel !== "Initialising...") {
+          snapshotMode = STATE.sourceLabel;
+        }
+      };
+
+      if (typeof syncFromGoogleSheets === "function" && !window.__miTrackSyncWrapped) {
+        window.__miTrackSyncWrapped = true;
+        const _origSync = syncFromGoogleSheets;
+        syncFromGoogleSheets = async function (...args) {
+          const isManual = args[0] === false;
+          const prevTime = typeof STATE !== "undefined" ? STATE.lastSynced : "";
+          if (isManual) {
+            resyncCount += 1;
+            resyncLastStatus = "In Progress";
+            bumpCount(actionCounts, "Manual Resync");
+            flushEngagement(true);
+          }
+          try {
+            const res = await _origSync.apply(this, args);
+            refreshSnapshotLabel();
+            if (isManual) {
+              const succeeded = typeof STATE !== "undefined" && STATE.lastSynced && STATE.lastSynced !== prevTime;
+              resyncLastStatus = succeeded ? "Success ✓" : "Error";
+              flushEngagement(true);
+            }
+            return res;
+          } catch (err) {
+            if (isManual) {
+              resyncLastStatus = "Error";
+              flushEngagement(true);
+            }
+            throw err;
+          }
+        };
+      }
 
       const accrueActiveTime = () => {
         if (!visibleSince) return;
@@ -12410,8 +12554,32 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         visibleSince = now;
       };
 
+      const measureScrollPct = () => {
+        const doc = document.documentElement;
+        const body = document.body;
+        const scrollTop = Math.max(window.scrollY || 0, doc ? doc.scrollTop : 0, body ? body.scrollTop : 0);
+        const viewH = window.innerHeight || (doc ? doc.clientHeight : 800);
+        const totalH = Math.max(doc ? doc.scrollHeight : 0, body ? body.scrollHeight : 0, viewH);
+        const pct = totalH <= viewH + 20 ? 100 : Math.min(100, Math.max(0, Math.round(((scrollTop + viewH) / totalH) * 100)));
+        if (pct > maxScrollPct) maxScrollPct = pct;
+        const b = ensurePageBucket(currentPage);
+        if (pct > b.maxScroll) b.maxScroll = pct;
+      };
+
+      let lastScrollCheck = 0;
+      window.addEventListener("scroll", () => {
+        interacted = true;
+        const now = Date.now();
+        if (now - lastScrollCheck < 400) return;
+        lastScrollCheck = now;
+        measureScrollPct();
+      }, { passive: true });
+      setTimeout(measureScrollPct, 900);
+
       const syncCurrentPage = (flushOnSwitch = false) => {
         accrueActiveTime();
+        captureFilters();
+        refreshSnapshotLabel();
         const nextPage = getTrackedPageInfo();
         if (nextPage.key !== currentPage.key) {
           ensurePageBucket(currentPage).lastTime = getShortISTClock();
@@ -12419,6 +12587,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           const nextBucket = ensurePageBucket(currentPage);
           nextBucket.visits += 1;
           nextBucket.lastTime = getShortISTClock();
+          pushTrail(currentPage.label);
+          setTimeout(measureScrollPct, 250);
           if (flushOnSwitch) flushEngagement(true);
         }
       };
@@ -12439,11 +12609,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             time: dur,
             clicks: st.clicks,
             visits: st.visits,
+            maxScroll: st.maxScroll,
             order: st.order,
             firstTime: st.firstTime,
             lastTime: k === currentPage.key ? getShortISTClock() : st.lastTime
           };
-          summaryParts.push(`${st.label}: ${dur} (${mins} min, ${st.clicks} clicks)`);
+          summaryParts.push(`${st.label}: ${dur} (${mins} min, ${st.clicks} clicks, ${st.maxScroll}% scroll)`);
         });
         return {
           pageStats: out,
@@ -12451,20 +12622,106 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         };
       };
 
+      const EXPORT_BTN_MAP = {
+        "p4-dl-xlsx-btn": "MMR Excel",
+        "p4-dl-pdf-btn": "MMR PDF",
+        "p3-dl-xlsx-btn": "Abstract Excel",
+        "p3-dl-csv-btn": "Abstract CSV",
+        "odm-dl-xlsx-btn": "Officer Excel",
+        "odm-dl-csv-btn": "Officer PDF",
+        "bdm-dl-xlsx-btn": "BESCOM Excel",
+        "bdm-dl-pdf-btn": "BESCOM PDF",
+        "chronic-dl-xlsx-btn": "Chronic Excel",
+        "chronic-dl-csv-btn": "Chronic CSV",
+        "scp-tsp-dl-pdf-btn": "SCP-TSP Weekly PDF",
+        "arm-dl-xlsx-btn": "AI Table Excel",
+        "arm-dl-pdf-btn": "AI Table PDF"
+      };
+
       const markActive = () => { interacted = true; };
-      document.addEventListener("click", () => {
+
+      // Single lightweight delegated click listener for pages, exports, modals & AI tools
+      document.addEventListener("click", (e) => {
         syncCurrentPage(false);
         clickCount++;
         interacted = true;
         const bucket = ensurePageBucket(currentPage);
         bucket.clicks += 1;
         bucket.lastTime = getShortISTClock();
-        // Check right after click handlers finish in case the click switched pages or abstract tabs
-        setTimeout(() => syncCurrentPage(true), 60);
+
+        const t = e.target;
+        let urgentFlush = false;
+
+        const btn = t && t.closest ? t.closest("button, [data-ai-export], [data-open-ai-modal], [data-bescom-ae], [data-ask-query], .lb-jpg-btn, .mi-ai-sug-chip") : null;
+        if (btn) {
+          const id = btn.id || "";
+          if (EXPORT_BTN_MAP[id]) {
+            bumpCount(exportCounts, EXPORT_BTN_MAP[id]);
+            urgentFlush = true;
+          } else if (btn.hasAttribute("data-ai-export")) {
+            bumpCount(exportCounts, btn.getAttribute("data-ai-export") === "pdf" ? "AI Chat PDF" : "AI Chat Excel");
+            urgentFlush = true;
+          } else if (btn.classList.contains("lb-jpg-btn")) {
+            bumpCount(exportCounts, "Leaderboard JPG");
+            urgentFlush = true;
+          } else if (id === "chronic-open-btn") {
+            bumpCount(actionCounts, "Chronic Overdue");
+          } else if (btn.hasAttribute("data-bescom-ae")) {
+            bumpCount(actionCounts, "BESCOM AE Modal");
+          } else if (btn.hasAttribute("data-open-ai-modal")) {
+            aiPopupViews += 1;
+            bumpCount(actionCounts, "AI Popup Table");
+            urgentFlush = true;
+          } else if (id === "mi-ai-launcher") {
+            bumpCount(actionCounts, "Opened MI AI");
+          } else if (id === "mi-ai-opt-nudi") {
+            bumpCount(actionCounts, "Nudi Converter");
+          } else if (id === "how-it-works-btn") {
+            bumpCount(actionCounts, "How It Works");
+          } else if (id === "aw-toggle-filters-btn") {
+            bumpCount(actionCounts, "Hide/Show Filters");
+          } else if (btn.classList.contains("mi-ai-sug-chip") || btn.hasAttribute("data-ask-query")) {
+            aiPrompts += 1;
+            urgentFlush = true;
+          }
+        }
+
+        setTimeout(() => {
+          captureFilters();
+          syncCurrentPage(true);
+          if (urgentFlush) flushEngagement(true);
+        }, 80);
       }, { passive: true });
+
+      // Track MI AI chat prompt submits
+      document.addEventListener("submit", (e) => {
+        if (e.target && e.target.id === "mi-ai-form") {
+          aiPrompts += 1;
+          interacted = true;
+          setTimeout(() => flushEngagement(true), 100);
+        }
+      }, true);
+
+      // Track filter dropdown changes & file uploads (MI AI file analysis + sidebar .xlsx upload)
+      document.addEventListener("change", (e) => {
+        const el = e.target;
+        if (!el) return;
+        interacted = true;
+        if (el.id === "mi-ai-file-input" && el.files && el.files.length > 0) {
+          aiFileUploads += 1;
+          const ext = (el.files[0].name || "").split(".").pop()?.toLowerCase() || "file";
+          bumpCount(actionCounts, `AI File (.${ext})`);
+          flushEngagement(true);
+        } else if (el.id === "xlsx-upload-input" && el.files && el.files.length > 0) {
+          bumpCount(actionCounts, "Uploaded .xlsx");
+          flushEngagement(true);
+        } else {
+          setTimeout(captureFilters, 60);
+        }
+      }, true);
+
       document.addEventListener("touchstart", () => { interacted = true; }, { passive: true, once: true });
       document.addEventListener("keydown", markActive, { passive: true });
-      window.addEventListener("scroll", markActive, { passive: true, once: true });
 
       const getActiveSeconds = () => {
         accrueActiveTime();
@@ -12473,8 +12730,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
       const flushEngagement = (force = false) => {
         syncCurrentPage(false);
+        measureScrollPct();
         const sec = getActiveSeconds();
-        const sig = `${sec}|${clickCount}|${currentPage.key}`;
+        const exportsStr = formatCountMap(exportCounts);
+        const actionsStr = formatCountMap(actionCounts);
+        const filtersStr = filterTagsSeen.size ? Array.from(filterTagsSeen).join(" | ") : "Default (ALL)";
+        const resyncStr = resyncCount > 0 ? `${resyncCount} Resync (${resyncLastStatus || "Done"})` : "None";
+        const trailStr = navTrail.join(" → ");
+        const aiSummary = aiPrompts > 0 || aiFileUploads > 0 || aiPopupViews > 0
+          ? `${aiPrompts} prompt${aiPrompts === 1 ? "" : "s"}${aiPopupViews ? `, ${aiPopupViews} popup` : ""}${aiFileUploads ? `, ${aiFileUploads} file` : ""}`
+          : "";
+
+        const sig = `${sec}|${clickCount}|${currentPage.key}|${maxScrollPct}|${exportsStr}|${actionsStr}|${filtersStr}|${aiSummary}|${resyncStr}|${snapshotMode}`;
         if (!force && sig === lastPatchedSig) return;
         lastPatchedSig = sig;
 
@@ -12486,7 +12753,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           lastActiveIST: getVisitISTTime(),
           currentPage: currentPage.label,
           pageStats: statsPayload,
-          pageSummary
+          pageSummary,
+          navTrail: trailStr,
+          maxScrollPct,
+          filtersUsed: filtersStr,
+          exportsUsed: exportsStr || "-",
+          actionsUsed: actionsStr || "-",
+          aiPrompts,
+          aiFileUploads,
+          aiPopupViews,
+          aiSummary: aiSummary || "-",
+          snapshotMode,
+          resyncInfo: resyncStr
         });
 
         try {
@@ -12543,6 +12821,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const ispStr = netInfo.connClass && netInfo.connClass !== "Unknown"
         ? `${netInfo.connClass} — ${baseIsp}`
         : baseIsp;
+      const initPage = getTrackedPageInfo().label;
+      const initSnap = (typeof STATE !== "undefined" && STATE.sourceLabel) ? STATE.sourceLabel : "Initialising...";
 
       const payload = {
         ts: Date.now(),
@@ -12567,8 +12847,16 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         timeOnPageSec: 0,
         timeOnPage: "0s",
         activeStatus: "Passive (0 clicks)",
-        currentPage: getTrackedPageInfo().label,
-        pageSummary: `${getTrackedPageInfo().label}: 0s (0 min, 0 clicks)`
+        currentPage: initPage,
+        navTrail: initPage,
+        maxScrollPct: 0,
+        filtersUsed: "Default (ALL)",
+        exportsUsed: "-",
+        actionsUsed: "-",
+        aiSummary: "-",
+        snapshotMode: initSnap,
+        resyncInfo: "None",
+        pageSummary: `${initPage}: 0s (0 min, 0 clicks)`
       };
 
       try {
@@ -12599,8 +12887,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         "PC-VLY8WI": "CE Office",
         "PC-2GG6YL": "CE Office -2",
         "PC-B2MTX0": "CE Office -3",
-        "PC-KKZMZD": "Nethen",
-        "PC-OW6DS3": "CE Office -4"
+        "PC-KKZMZD": "Nethen"
         // , "PC-XXXXXX": "Office PC"
       };
       const formatVisitorCell = (id, count) => {
@@ -12609,6 +12896,54 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return `<b style="color:#1E40AF;">${esc(alias)}</b> <span style="color:#475569;">(#${esc(count)})</span><br><span style="color:#64748B;font-size:0.70rem;">${esc(id)}</span>`;
         }
         return `<b>${esc(id)}</b> <span style="color:#475569;">(#${esc(count)})</span>`;
+      };
+
+      const formatPageAndFlowCell = (r) => {
+        const parts = [];
+        if (r && r.maxScrollPct !== undefined && r.maxScrollPct !== null) {
+          parts.push(`<div style="margin-bottom:4px;font-size:0.70rem;color:#334155;"><b>Max Scroll:</b> <span style="color:#1D4ED8;font-weight:800;">${esc(r.maxScrollPct)}%</span>${r.navTrail ? ` · <b>Flow:</b> <span style="color:#475569;">${esc(r.navTrail)}</span>` : ""}</div>`);
+        }
+        if (r && r.pageStats && typeof r.pageStats === "object") {
+          const items = Object.values(r.pageStats).sort((a, b) => (a.order || 0) - (b.order || 0));
+          items.forEach((p) => {
+            const sec = Number(p.sec || 0);
+            const minTxt = `${(sec / 60).toFixed(1)} min`;
+            const durTxt = p.time || formatDurationShort(sec);
+            const clk = Number(p.clicks || 0);
+            const isLast = r.currentPage && p.label === r.currentPage;
+            const scr = p.maxScroll ? ` · ${p.maxScroll}%` : "";
+            const timeRange = p.firstTime ? `<span style="color:#64748B;font-size:0.67rem;"> (${esc(p.firstTime)}${p.lastTime && p.lastTime !== p.firstTime ? ` → ${esc(p.lastTime)}` : ""})</span>` : "";
+            parts.push(`<div style="margin-bottom:3px;padding:3px 6px;border-radius:6px;background:${isLast ? "#EFF6FF" : "#F8FAFC"};border:1px solid ${isLast ? "#93C5FD" : "#E2E8F0"};line-height:1.32;">
+              <b style="color:#1E3A8A;">${esc(p.label)}</b>: <b>${esc(durTxt)}</b> <span style="color:#475569;">(${esc(minTxt)})</span> · <span style="color:${clk > 0 ? "#047857" : "#64748B"};font-weight:700;">${clk} click${clk === 1 ? "" : "s"}</span>${esc(scr)}${timeRange}
+            </div>`);
+          });
+        } else if (r && r.pageSummary) {
+          parts.push(`<span style="font-size:0.72rem;">${esc(r.pageSummary)}</span>`);
+        }
+        return parts.length ? parts.join("") : `<span style="color:#94A3B8;">-</span>`;
+      };
+
+      const formatFiltersActionsCell = (r) => {
+        const lines = [];
+        if (r && r.filtersUsed && r.filtersUsed !== "-" && r.filtersUsed !== "Default (ALL)") {
+          lines.push(`<div style="margin-bottom:3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#DBEAFE;color:#1E40AF;font-weight:800;font-size:0.68rem;">FILTERS</span> ${esc(r.filtersUsed)}</div>`);
+        }
+        if (r && r.exportsUsed && r.exportsUsed !== "-") {
+          lines.push(`<div style="margin-bottom:3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#DCFCE7;color:#166534;font-weight:800;font-size:0.68rem;">EXPORTS</span> ${esc(r.exportsUsed)}</div>`);
+        }
+        if (r && r.aiSummary && r.aiSummary !== "-") {
+          lines.push(`<div style="margin-bottom:3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#EDE9FE;color:#5B21B6;font-weight:800;font-size:0.68rem;">MI AI</span> ${esc(r.aiSummary)}</div>`);
+        }
+        if (r && r.actionsUsed && r.actionsUsed !== "-") {
+          lines.push(`<div style="margin-bottom:3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#FEF3C7;color:#92400E;font-weight:800;font-size:0.68rem;">ACTIONS</span> ${esc(r.actionsUsed)}</div>`);
+        }
+        const metaBits = [];
+        if (r && r.snapshotMode && r.snapshotMode !== "-") metaBits.push(r.snapshotMode);
+        if (r && r.resyncInfo && r.resyncInfo !== "None" && r.resyncInfo !== "-") metaBits.push(`Resync: ${r.resyncInfo}`);
+        if (metaBits.length) {
+          lines.push(`<div style="color:#64748B;font-size:0.68rem;margin-top:2px;">${esc(metaBits.join(" | "))}</div>`);
+        }
+        return lines.length ? lines.join("") : `<span style="color:#94A3B8;">Default view</span>`;
       };
 
       let overlay = document.getElementById("mi-private-logs-overlay");
@@ -12620,7 +12955,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       const isIgnored = localStorage.getItem("mi_ignore_my_visits") === "1";
-      overlay.innerHTML = `<div style="max-width:1500px;margin:0 auto;">
+      overlay.innerHTML = `<div style="max-width:1680px;margin:0 auto;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#0F172A;color:#fff;padding:14px 18px;border-radius:12px;">
           <div>
             <div style="font-size:1.1rem;font-weight:800;">Website Visitor Logs (Private Admin View)</div>
@@ -12655,61 +12990,38 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       document.getElementById("vlog-meta").textContent =
         `Total Visits: ${logsList.length} | Unique Devices: ${uniquePCs} | Unique IPs: ${uniqueIPs}`;
 
-      const formatPageBreakdownCell = (r) => {
-        if (r && r.pageStats && typeof r.pageStats === "object") {
-          const items = Object.values(r.pageStats).sort((a, b) => (a.order || 0) - (b.order || 0));
-          if (items.length) {
-            return items.map((p) => {
-              const sec = Number(p.sec || 0);
-              const minTxt = `${(sec / 60).toFixed(1)} min`;
-              const durTxt = p.time || formatDurationShort(sec);
-              const clk = Number(p.clicks || 0);
-              const isLast = r.currentPage && p.label === r.currentPage;
-              const timeRange = p.firstTime ? `<span style="color:#64748B;font-size:0.68rem;"> (${esc(p.firstTime)}${p.lastTime && p.lastTime !== p.firstTime ? ` → ${esc(p.lastTime)}` : ""})</span>` : "";
-              return `<div style="margin-bottom:4px;padding:3px 6px;border-radius:6px;background:${isLast ? "#EFF6FF" : "#F8FAFC"};border:1px solid ${isLast ? "#93C5FD" : "#E2E8F0"};line-height:1.35;">
-                <b style="color:#1E3A8A;">${esc(p.label)}</b>: <b style="color:#0F172A;">${esc(durTxt)}</b> <span style="color:#475569;">(${esc(minTxt)})</span> · <span style="color:${clk > 0 ? "#047857" : "#64748B"};font-weight:700;">${clk} click${clk === 1 ? "" : "s"}</span>${timeRange}
-              </div>`;
-            }).join("");
-          }
-        }
-        if (r && r.pageSummary) return `<span style="font-size:0.73rem;">${esc(r.pageSummary)}</span>`;
-        return `<span style="color:#94A3B8;">-</span>`;
-      };
-
       const box = document.getElementById("vlog-table-box");
       if (!logsList.length) {
         box.innerHTML = `<div style="padding:30px;text-align:center;font-weight:700;color:#475569;">No visits recorded yet.</div>`;
       } else {
-        box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.79rem;color:#0F172A;">
+        box.innerHTML = `<table style="width:100%;border-collapse:collapse;font-size:0.78rem;color:#0F172A;">
           <thead>
             <tr style="background:#DBEAFE;position:sticky;top:0;">
-              <th style="padding:9px;border:1px solid #94A3B8;">#</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">Date &amp; Time (IST)</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">Visitor ID</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">IP Address</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">Location</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">ISP / Network</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">Device, OS &amp; Touch</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">Browser</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">PC Specs (Screen / CPU / RAM / GPU)</th>
-              <th style="padding:9px;border:1px solid #94A3B8;">Total Time &amp; Activity</th>
-              <th style="padding:9px;border:1px solid #94A3B8;min-width:250px;">Pages Visited (Time &amp; Clicks)</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">#</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">Date &amp; Time (IST)</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">Visitor ID</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">IP &amp; Location</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">ISP / Network</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">Device, OS &amp; Browser</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">PC Specs</th>
+              <th style="padding:8px;border:1px solid #94A3B8;">Total Time &amp; Clicks</th>
+              <th style="padding:8px;border:1px solid #94A3B8;min-width:255px;">Pages, Scroll &amp; Flow</th>
+              <th style="padding:8px;border:1px solid #94A3B8;min-width:220px;">Filters, Exports, AI &amp; Data</th>
             </tr>
           </thead>
           <tbody>
             ${logsList.map((r, i) => `
               <tr style="background:${i % 2 === 0 ? "#FFFFFF" : "#F8FAFC"};">
                 <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;font-weight:700;">${i + 1}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-weight:700;">${esc(r.timeIST)}${r.lastActiveIST ? `<br><span style="color:#64748B;font-size:0.69rem;font-weight:600;">Last: ${esc(r.lastActiveIST)}</span>` : ""}</td>
+                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-weight:700;">${esc(r.timeIST)}${r.lastActiveIST ? `<br><span style="color:#64748B;font-size:0.68rem;font-weight:600;">Last: ${esc(r.lastActiveIST)}</span>` : ""}</td>
                 <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;">${formatVisitorCell(r.visitorId, r.visitCount)}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-family:monospace;">${esc(r.ip)}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.location)}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.isp)}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.deviceType)}<br><span style="color:#334155;">${esc(r.os)}</span><br><span style="color:#1D4ED8;font-size:0.72rem;font-weight:700;">${esc(r.touchInfo || "-")}</span></td>
-                <td style="padding:7px;border:1px solid #CBD5E1;">${esc(r.browser)}</td>
-                <td style="padding:7px;border:1px solid #CBD5E1;font-size:0.74rem;">${esc(r.screen)} | ${esc(r.cpuCores)} | ${esc(r.ram)}<br><span style="color:#475569;">${esc(r.gpu)}</span></td>
-                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-size:0.76rem;"><b>${esc(r.timeOnPage || "-")}</b><br><span style="color:${String(r.activeStatus || "").startsWith("Active") ? "#047857" : "#64748B"};font-weight:700;">${esc(r.activeStatus || "-")}</span></td>
-                <td style="padding:6px;border:1px solid #CBD5E1;font-size:0.73rem;vertical-align:top;">${formatPageBreakdownCell(r)}</td>
+                <td style="padding:7px;border:1px solid #CBD5E1;font-size:0.74rem;"><span style="font-family:monospace;font-weight:700;">${esc(r.ip)}</span><br><span style="color:#334155;">${esc(r.location)}</span></td>
+                <td style="padding:7px;border:1px solid #CBD5E1;font-size:0.74rem;">${esc(r.isp)}</td>
+                <td style="padding:7px;border:1px solid #CBD5E1;font-size:0.74rem;"><b>${esc(r.deviceType)}</b> · ${esc(r.browser)}<br><span style="color:#334155;">${esc(r.os)}</span><br><span style="color:#1D4ED8;font-size:0.70rem;font-weight:700;">${esc(r.touchInfo || "-")}</span></td>
+                <td style="padding:7px;border:1px solid #CBD5E1;font-size:0.72rem;">${esc(r.screen)} | ${esc(r.cpuCores)} | ${esc(r.ram)}<br><span style="color:#475569;">${esc(r.gpu)}</span></td>
+                <td style="padding:7px;border:1px solid #CBD5E1;white-space:nowrap;font-size:0.75rem;"><b>${esc(r.timeOnPage || "-")}</b><br><span style="color:${String(r.activeStatus || "").startsWith("Active") ? "#047857" : "#64748B"};font-weight:700;">${esc(r.activeStatus || "-")}</span></td>
+                <td style="padding:6px;border:1px solid #CBD5E1;font-size:0.72rem;vertical-align:top;">${formatPageAndFlowCell(r)}</td>
+                <td style="padding:6px;border:1px solid #CBD5E1;font-size:0.72rem;vertical-align:top;">${formatFiltersActionsCell(r)}</td>
               </tr>
             `).join("")}
           </tbody>
@@ -12734,7 +13046,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       document.getElementById("vlog-xlsx-btn").onclick = () => {
         if (!logsList.length || typeof XLSX === "undefined") return;
         const aoa = [
-          ["#", "Date & Time (IST)", "Last Active (IST)", "Visitor ID", "Visit #", "IP Address", "Location", "ISP / Network", "Device", "OS", "Touch Capability", "Browser", "Screen", "CPU", "RAM", "GPU", "Connection", "Total Time", "Active Interaction", "Last Page Viewed", "Pages Visited (Time & Clicks)"]
+          [
+            "#", "Date & Time (IST)", "Last Active (IST)", "Visitor ID", "Visit #", "IP Address",
+            "Location", "ISP / Network", "Device", "OS", "Touch Capability", "Browser",
+            "Screen", "CPU", "RAM", "GPU", "Connection", "Total Time", "Active Interaction",
+            "Max Scroll (%)", "Last Page Viewed", "Navigation Trail", "Pages Visited (Time & Clicks)",
+            "Filters & Mode Used", "Exports & Downloads", "MI AI Usage", "Key Actions",
+            "Snapshot Mode", "Manual Resyncs"
+          ]
         ];
         logsList.forEach((r, i) => {
           let pagesText = r.pageSummary || "-";
@@ -12746,15 +13065,22 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
                 const mins = (sec / 60).toFixed(1);
                 const dur = p.time || formatDurationShort(sec);
                 const clk = Number(p.clicks || 0);
+                const scr = p.maxScroll ? `, ${p.maxScroll}% scroll` : "";
                 const span = p.firstTime ? ` [${p.firstTime}${p.lastTime && p.lastTime !== p.firstTime ? ` - ${p.lastTime}` : ""}]` : "";
-                return `${p.label}: ${dur} (${mins} min, ${clk} clicks)${span}`;
+                return `${p.label}: ${dur} (${mins} min, ${clk} clicks${scr})${span}`;
               }).join(" | ");
             }
           }
           aoa.push([
-            i + 1, r.timeIST, r.lastActiveIST || "-", VISITOR_ALIASES[r.visitorId] ? `${VISITOR_ALIASES[r.visitorId]} (${r.visitorId})` : r.visitorId, r.visitCount, r.ip, r.location, r.isp,
-            r.deviceType, r.os, r.touchInfo || "-", r.browser, r.screen, r.cpuCores, r.ram, r.gpu, r.network,
-            r.timeOnPage || "-", r.activeStatus || "-", r.currentPage || "-", pagesText
+            i + 1, r.timeIST, r.lastActiveIST || "-",
+            VISITOR_ALIASES[r.visitorId] ? `${VISITOR_ALIASES[r.visitorId]} (${r.visitorId})` : r.visitorId,
+            r.visitCount, r.ip, r.location, r.isp, r.deviceType, r.os, r.touchInfo || "-",
+            r.browser, r.screen, r.cpuCores, r.ram, r.gpu, r.network,
+            r.timeOnPage || "-", r.activeStatus || "-",
+            r.maxScrollPct !== undefined && r.maxScrollPct !== null ? `${r.maxScrollPct}%` : "-",
+            r.currentPage || "-", r.navTrail || "-", pagesText,
+            r.filtersUsed || "-", r.exportsUsed || "-", r.aiSummary || "-", r.actionsUsed || "-",
+            r.snapshotMode || "-", r.resyncInfo || "-"
           ]);
         });
         const wb = XLSX.utils.book_new();
