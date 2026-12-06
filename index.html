@@ -18521,8 +18521,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           hiddenDabsCols: Array.isArray(pack.hiddenDabsCols) ? [...pack.hiddenDabsCols] : [],
           hiddenCabsCols: Array.isArray(pack.hiddenCabsCols) ? [...pack.hiddenCabsCols] : [],
           hiddenCustomCols: [],
-          dabsColOrder: [],
-          cabsColOrder: [],
+          dabsColOrder: Array.isArray(pack.dabsColOrder) ? [...pack.dabsColOrder] : [],
+       cabsColOrder: Array.isArray(pack.cabsColOrder) ? [...pack.cabsColOrder] : [],
           customColOrder: Array.isArray(pack.customPlan?.defaultColOrder) ? [...pack.customPlan.defaultColOrder] : [],
           customPlan: pack.customPlan || null,
           showAllRendered: false
@@ -18632,7 +18632,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return id;
       }
 
-      function toExportRows(workList, isBescom = false, hiddenCabsCols = []) {
+      ffunction toExportRows(workList, isBescom = false, hiddenCabsCols = [], colOrder = []) {
         if (isBescom) {
           return (workList || []).map((r, i) => ({
             "Sl. No.": i + 1,
@@ -18705,7 +18705,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     return;
   }
      if (pack?.isDabs) {
-       exportAiDabsExcel(pack.dabsRows, pack.title, pack.dabsGroupBy, pack.hiddenCols || []);
+       exportAiDabsExcel(pack.dabsRows, pack.title, pack.dabsGroupBy, pack.hiddenCols || [], pack.colOrder || []);
        return;
      }
      const rows = pack?.rows || (typeof pack?.buildRows === "function" ? (pack.rows = pack.buildRows()) : []);
@@ -18766,7 +18766,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     return;
   }
      if (pack?.isDabs) {
-       exportAiDabsPdf(pack.dabsRows, pack.title, pack.filterSummary, pack.workCount, pack.divCount, btnEl, pack.dabsGroupBy, pack.hiddenCols || []);
+       exportAiDabsPdf(pack.dabsRows, pack.title, pack.filterSummary, pack.workCount, pack.divCount, btnEl, pack.dabsGroupBy, pack.hiddenCols || [], pack.colOrder || []);
        return;
      }
      const rows = pack?.rows || (typeof pack?.buildRows === "function" ? (pack.rows = pack.buildRows()) : []);
@@ -20267,6 +20267,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       // =========================================================================
       // UNIVERSAL AI QUERY PLANNER (GEMINI FLASH -> JSON PLAN -> EXACT JS MATH)
       // =========================================================================
+      // =========================================================================
+      // UNIVERSAL AI QUERY PLANNER (GEMINI FLASH-LITE -> JSON PLAN -> EXACT JS MATH)
+      // =========================================================================
       function buildAiPlannerCatalog(ds) {
         const uniq = (arr, limit = 40) =>
           Array.from(new Set((arr || []).filter((v) => v && v !== "-" && v !== UNSPECIFIED_LABEL && v !== UNASSIGNED_LABEL)))
@@ -20282,7 +20285,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
       async function fetchAiQueryPlan(question, recentHistory, ds) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 7500);
+        const timer = setTimeout(() => ctrl.abort(), 14000);
         try {
           const resp = await fetch("/api/plan", {
             method: "POST",
@@ -20294,11 +20297,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             }),
             signal: ctrl.signal
           });
-          if (!resp.ok) return null;
-          const data = await resp.json();
-          return data && data.ok && data.plan ? data.plan : null;
-        } catch (_) {
-          return null;
+          const data = await resp.json().catch(() => null);
+          if (!resp.ok || !data || !data.ok || !data.plan) {
+            return { plan: null, error: data?.error || `HTTP ${resp.status}` };
+          }
+          return { plan: data.plan, model: data.model || "flash", error: "" };
+        } catch (err) {
+          return { plan: null, error: err?.name === "AbortError" ? "Planner timeout" : (err?.message || "Network error") };
         } finally {
           clearTimeout(timer);
         }
@@ -20335,7 +20340,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           }
         };
 
-        // Bilingual text matcher (matches exact Kannada, English transliteration, or phonetic spelling)
         const normCmp = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
         const textMatches = (cellRaw, targetRaw, mode) => {
           const tClean = String(targetRaw || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || String(targetRaw || "");
@@ -20405,7 +20409,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const def17Filtered = filtered.filter((r) => isDefaultAwHoa(r.hoa));
         const reportTitle = String(plan.title || "MI AI Query Result").trim();
 
-        // Compute exact overall totals for matched rows
         const sumCol = (fn) => filtered.reduce((acc, r) => acc + (Number(fn(r)) || 0), 0);
         const totals = {
           works: filtered.length,
@@ -20423,9 +20426,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const limitNum = Number(plan.limit) > 0 ? Math.min(50, Number(plan.limit)) : 0;
         const sortDirMult = plan.sortDir === "asc" ? 1 : -1;
+        const keepColsRaw = Array.isArray(plan.keepColumns) ? plan.keepColumns : [];
+        const hideColsRaw = Array.isArray(plan.hideColumns) ? plan.hideColumns : [];
 
         // 3A. Grouped Summary / Comparison / Ranking Mode
-        if (plan.groupBy && plan.groupBy !== "none" && AI_EXTRACT_DIMS[plan.groupBy] && plan.outputType !== "dabs") {
+        if (plan.groupBy && plan.groupBy !== "none" && AI_EXTRACT_DIMS[plan.groupBy] && plan.outputType !== "dabs" && plan.outputType !== "cabs") {
           const validMetrics = (Array.isArray(plan.metrics) ? plan.metrics : [])
             .filter((id) => AI_EXTRACT_METRICS.some((m) => m.id === id));
           if (!validMetrics.length) validMetrics.push("total_works", "est_cost", "total_exp", "bal_to_complete");
@@ -20518,14 +20523,25 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return { context, actionBtns, localFallbackHtml };
         }
 
-        // 3B. DABS Mode
+        // 3B. DABS Mode (with full keepColumns / hideColumns support)
         if (plan.outputType === "dabs" && filtered.length > 0) {
           const grpMode = plan.dabsGroupBy === "constituency" ? "constituency" : "division";
           const modeLabel = grpMode === "constituency" ? "Mathakshethra Wise" : "Division Wise";
+          const allDabsCols = getAwAllColIndices(grpMode === "constituency");
+          const validKeep = keepColsRaw.filter((c) => allDabsCols.includes(c));
+          const hiddenDabsCols = validKeep.length
+            ? allDabsCols.filter((c) => !validKeep.includes(c))
+            : hideColsRaw.filter((c) => allDabsCols.includes(c));
+          const dabsColOrder = validKeep.length ? validKeep : [];
+          const keptNames = (validKeep.length ? validKeep : allDabsCols.filter((c) => !hiddenDabsCols.includes(c)))
+            .map((c) => getAwHeaderLabel(c)).filter(Boolean);
+
           const dabs = buildAiDabsTableData(filtered, ds.divisions.length, grpMode);
           const modalId = saveResultModalPack({
             mode: "dabs",
             dabsGroupBy: grpMode,
+            hiddenDabsCols,
+            dabsColOrder,
             title: `${reportTitle} (${modeLabel})`,
             filterSummary: filterDesc,
             allRows: filtered,
@@ -20533,7 +20549,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           });
           const packId = saveDabsExportPack({
             dabsGroupBy: grpMode,
-            hiddenCols: [],
+            hiddenCols: hiddenDabsCols,
+            colOrder: dabsColOrder,
             title: `${reportTitle} (${modeLabel})`,
             filterSummary: filterDesc,
             workCount: filtered.length,
@@ -20554,15 +20571,25 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             `TODAY: ${STATE.todayStr || "-"}`,
             `LIVE DABS ABSTRACT (${modeLabel.toUpperCase()}):`,
             `APPLIED FILTERS: ${filterDesc}`,
+            `VISIBLE COLUMNS (${keptNames.length}): ${keptNames.join(" | ")}`,
             `MATCHING WORKS: ${totals.works} | Overdue: ${totals.overdue} | ETS: ${totals.ets}`,
             `FINANCIALS (₹ Lakhs): Original Est=₹${totals.est_cost}L | Contract=₹${totals.contract_amt}L | Total Exp=₹${totals.total_exp}L | Pending Bill=₹${totals.pending_bill}L | Balance=₹${totals.bal_to_complete}L`,
-            `INSTRUCTION: Summarize these exact totals clearly and point the user to the DABS Popup, Excel, and PDF buttons below.`
+            `INSTRUCTION: Confirm the applied filters, exact columns kept, and totals clearly, and direct the user to the DABS Popup, Excel, and PDF buttons below.`
           ].join("\n");
-          const localFallbackHtml = `<b>${esc(reportTitle)} (${modeLabel})</b><div class="mi-ai-card info"><b>Works:</b> ${totals.works} | <b>Est:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`;
+          const localFallbackHtml = `<b>${esc(reportTitle)} (${modeLabel})</b><div class="mi-ai-card info"><b>Works:</b> ${totals.works} | <b>Columns:</b> ${keptNames.length} | <b>Est:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`;
           return { context, actionBtns, localFallbackHtml };
         }
 
-        // 3C. Works List / CABS / Exact Summary Mode
+        // 3C. CABS / Works List / Exact Summary Mode (with full keepColumns / hideColumns support!)
+        const allCabsCols = AI_KN_COLUMNS.map((_, idx) => idx);
+        const validKeepCabs = keepColsRaw.filter((c) => c >= 0 && c < AI_KN_COLUMNS.length);
+        const hiddenCabsCols = validKeepCabs.length
+          ? allCabsCols.filter((c) => !validKeepCabs.includes(c))
+          : hideColsRaw.filter((c) => c >= 0 && c < AI_KN_COLUMNS.length);
+        const cabsColOrder = validKeepCabs.length ? validKeepCabs : [];
+        const keptColNames = (validKeepCabs.length ? validKeepCabs : allCabsCols.filter((c) => !hiddenCabsCols.includes(c)))
+          .map((c) => AI_KN_COLUMNS[c]).filter(Boolean);
+
         const sortWorkVal = (r) => {
           if (plan.sortBy === "od_days") return Number(r._odDays) || 0;
           if (plan.sortBy === "est_cost") return r._hasCost ? r._costNum : (parseFloat(r.est_cost) || 0);
@@ -20581,18 +20608,21 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             mode: "works",
             title: reportTitle,
             filterSummary: filterDesc,
+            hiddenCabsCols,
+            cabsColOrder,
             allRows: shownWorks,
             def17Rows: shownWorks
           });
           const packId = saveExportPack(
             reportTitle.replace(/[^a-zA-Z0-9_\- ]+/g, "_").slice(0, 48) || "MI_AI_Report",
-            () => toExportRows(shownWorks, isBescomOut),
+            () => toExportRows(shownWorks, isBescomOut, hiddenCabsCols, cabsColOrder),
             isBescomOut
           );
+          const colTag = validKeepCabs.length ? ` · ${validKeepCabs.length} Cols` : "";
           actionBtns = buildActionButtonsHtml({
             resultModalId: modalId,
             modalCount: shownWorks.length,
-            modalLabel: `View ${shownWorks.length} Works (Table Popup) →`,
+            modalLabel: `View ${shownWorks.length} Works (${plan.outputType === "cabs" ? "CABS" : "Table"}${colTag}) →`,
             packId,
             packCount: shownWorks.length,
             allowPdf: shownWorks.length <= 600,
@@ -20602,7 +20632,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }
 
         const sampleLines = shownWorks.slice(0, 15).map((r, i) =>
-          `${i + 1}. ${cleanAiCell(r.work_name)} | Div: ${cleanAiCell(r.division_name)} | HOA: ${cleanAiCell(r.hoa)} | Status: ${cleanAiCell(r.status_raw)} | Est: ₹${(r._hasCost ? r._costNum : 0).toFixed(2)}L | Exp: ₹${(Number(r.total_exp) || 0).toFixed(2)}L | Pend.Bill: ₹${(Number(r.pending_bill) || 0).toFixed(2)}L | Bal: ₹${(Number(r.bal_to_complete) || 0).toFixed(2)}L${r.is_overdue ? ` | Overdue: ${r.overdue_by}` : ""}`
+          `${i + 1}. ${cleanAiCell(r.work_name)} | Div: ${cleanAiCell(r.division_name)} | Taluk: ${cleanAiCell(r.taluk_name)} | HOA: ${cleanAiCell(r.hoa)} | Status: ${cleanAiCell(r.status_raw)} | Est: ₹${(r._hasCost ? r._costNum : 0).toFixed(2)}L | Exp: ₹${(Number(r.total_exp) || 0).toFixed(2)}L | Pend.Bill: ₹${(Number(r.pending_bill) || 0).toFixed(2)}L | Bal: ₹${(Number(r.bal_to_complete) || 0).toFixed(2)}L${r.is_overdue ? ` | Overdue: ${r.overdue_by}` : ""}`
         );
 
         const context = [
@@ -20610,14 +20640,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           `AI QUERY PLAN EXECUTED (100% EXACT LOCAL JS MATH):`,
           `REPORT TITLE: ${reportTitle}`,
           `APPLIED FILTERS: ${filterDesc}`,
+          `COLUMNS INCLUDED IN POPUP/EXCEL/PDF (${keptColNames.length}): ${keptColNames.join(" | ")}`,
           `TOTAL MATCHING WORKS: ${totals.works} (Overdue=${totals.overdue}, ETS=${totals.ets})`,
           `EXACT FINANCIAL TOTALS (₹ Lakhs): Original Est=₹${totals.est_cost}L | Contract=₹${totals.contract_amt}L | Revised Est=₹${totals.revised_est}L | Mar-26 Exp=₹${totals.exp_mar26}L | 2026-27 Exp=₹${totals.exp_2627}L | Total Exp=₹${totals.total_exp}L | Pending Bill=₹${totals.pending_bill}L | Balance=₹${totals.bal_to_complete}L`,
           `SAMPLE WORKS (showing ${sampleLines.length} of ${shownWorks.length}):\n${sampleLines.length ? sampleLines.join("\n") : "No matching works."}`,
-          `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY these exact numbers. Mention the Table Popup / Excel / PDF buttons below when works exist.`
+          `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY these exact numbers. Explicitly confirm the exact columns included (${keptColNames.join(", ")}) when user requested specific columns, and point them to the Table Popup / Excel / PDF buttons below.`
         ].join("\n");
 
         const localFallbackHtml = shownWorks.length
-          ? `<b>${esc(reportTitle)}</b><br><span style="font-size:0.75rem;color:#475569;">${esc(filterDesc)}</span><div class="mi-ai-card info"><b>Matching Works:</b> ${totals.works} (Overdue: ${totals.overdue}, ETS: ${totals.ets})<br><b>Est. Cost:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Pending Bill:</b> ₹${totals.pending_bill} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`
+          ? `<b>${esc(reportTitle)}</b><br><span style="font-size:0.75rem;color:#475569;">${esc(filterDesc)}</span><div class="mi-ai-card info"><b>Matching Works:</b> ${totals.works} (Overdue: ${totals.overdue}, ETS: ${totals.ets})<br><b>Columns (${keptColNames.length}):</b> ${esc(keptColNames.join(", "))}<br><b>Est. Cost:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Pending Bill:</b> ₹${totals.pending_bill} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`
           : `No works matched <b>${esc(filterDesc)}</b>.`;
 
         return { context, actionBtns, localFallbackHtml };
@@ -20638,7 +20669,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         typingRow.className = "mi-ai-msg-row bot";
         typingRow.innerHTML = `
           <div class="mi-ai-avatar">${BOT_SVG.replace('class="mi-ai-bot-svg"', 'width="16" height="16"')}</div>
-          <div class="mi-ai-bubble" style="color:#64748B;">${useUploadedDoc ? `Analyzing ${esc(uploadedDocState.fileName)}...` : "Planning & calculating live MI data..."}</div>
+          <div class="mi-ai-bubble" style="color:#64748B;">${useUploadedDoc ? `Analyzing ${esc(uploadedDocState.fileName)}...` : "Planning & extracting live MI data..."}</div>
         `;
         bodyEl.appendChild(typingRow);
         bodyEl.scrollTop = bodyEl.scrollHeight;
@@ -20651,13 +20682,20 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         // Step 1: Try Universal AI Query Planner (skipped for uploaded files, greetings, or explicit BESCOM)
         let plannedResult = null;
+        let plannerNote = "";
         let mmr = null;
         const wantsLegacyBescom = /\b(bescom|rr\s*no|rr\s*number|rr\s*pending)\b|ಬೆಸ್ಕಾಂ|ಆರ್\.?\s*ಆರ್/i.test(q);
 
         if (!useUploadedDoc && !isSimpleGreeting && !wantsLegacyBescom) {
-          const aiPlan = await fetchAiQueryPlan(q, recentHistory, ds);
-          if (aiPlan && aiPlan.usePlanner) {
-            plannedResult = executeAiQueryPlan(aiPlan, ds);
+          const planResp = await fetchAiQueryPlan(q, recentHistory, ds);
+          if (planResp.plan && planResp.plan.usePlanner) {
+            plannedResult = executeAiQueryPlan(planResp.plan, ds);
+            if (plannedResult) {
+              plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#64748B;font-weight:700;">⚡ Smart Extraction (${esc(planResp.model)})</div>`;
+            }
+          } else if (planResp.error) {
+            console.warn("AI Query Planner fallback:", planResp.error);
+            plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#B45309;font-weight:700;">⚠️ Fallback mode (${esc(planResp.error)})</div>`;
           }
         }
 
@@ -20694,16 +20732,16 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           const actionBtns = useUploadedDoc
             ? ""
             : (plannedResult ? plannedResult.actionBtns : attachGeminiActionButtons(q, data.reply, mmr));
-          appendMessage("bot", formatAiMarkdown(data.reply) + actionBtns);
+          appendMessage("bot", formatAiMarkdown(data.reply) + actionBtns + plannerNote);
         } catch (err) {
           console.warn("Gemini API fallback to local engine:", err);
           typingRow.remove();
           if (useUploadedDoc) {
             appendMessage("bot", `Gemini API is temporarily unavailable to analyze <b>${esc(uploadedDocState.fileName)}</b>. Please try asking again in a few seconds.`);
           } else if (plannedResult) {
-            appendMessage("bot", plannedResult.localFallbackHtml);
+            appendMessage("bot", plannedResult.localFallbackHtml + plannerNote);
           } else {
-            appendMessage("bot", buildLocalFallbackReply(q, mmr));
+            appendMessage("bot", buildLocalFallbackReply(q, mmr) + plannerNote);
           }
         }
       }
