@@ -5826,7 +5826,53 @@
            PAGE 5: SCP & TSP WEEKLY TARGETS AND PROGRESS
            ===================================================================== -->
       <section id="page-scptsp-weekly" style="display:none;">
-        <!-- PRESS Ctrl + V HERE TO PASTE YOUR CUT SCP & TSP WEEKLY BLOCK -->
+        <div class="scp-tsp-section-wrap" id="scp-tsp-weekly-section">
+          <div class="scp-tsp-banner">
+            <div class="scp-tsp-banner-title">SCP &amp; TSP - Weekly Targets and Progress</div>
+            <span class="scp-tsp-save-pill" id="scp-tsp-save-status">Autosave Ready ✓</span>
+          </div>
+
+          <div class="scp-tsp-subbar">
+            <div class="scp-tsp-controls-left">
+              <label>Week commencing:
+                <span class="scp-tsp-date-range-wrap">
+                  <input type="date" id="scp-tsp-week-date" class="scp-tsp-input" />
+                  <span style="font-weight:800;color:#143A2F;text-align:center;">to</span>
+                  <span id="scp-tsp-week-end-lbl" class="scp-tsp-week-end-pill"></span>
+                </span>
+              </label>
+              <label>Week:
+                <select id="scp-tsp-week-no" class="scp-tsp-input">
+                  <option value="1">Week 1 / 10</option>
+                  <option value="2">Week 2 / 10</option>
+                  <option value="3">Week 3 / 10</option>
+                  <option value="4">Week 4 / 10</option>
+                  <option value="5">Week 5 / 10</option>
+                  <option value="6">Week 6 / 10</option>
+                  <option value="7">Week 7 / 10</option>
+                  <option value="8">Week 8 / 10</option>
+                  <option value="9">Week 9 / 10</option>
+                  <option value="10">Week 10 / 10</option>
+                </select>
+              </label>
+              <span>Amount unit: <b>₹ Lakhs</b></span>
+            </div>
+
+            <div class="scp-tsp-controls-right">
+              <button type="button" id="scp-tsp-rollover-btn" class="scp-tsp-btn secondary" title="Admin Only: Snapshot this week's cumulative progress and advance to next week">🔒 Close Week &amp; Next →</button>
+              <button type="button" id="scp-tsp-relock-btn" class="scp-tsp-btn warn" title="Admin Only: Reset frozen baseline to today's live MMR values">🔒 Re-lock Baseline</button>
+              <button type="button" id="scp-tsp-dl-xlsx-btn" class="scp-tsp-btn">Download Excel (.xlsx)</button>
+              <button type="button" id="scp-tsp-dl-pdf-btn" class="scp-tsp-btn">Download PDF (.pdf)</button>
+            </div>
+          </div>
+
+          <div class="scp-tsp-toolbar">
+            <input type="search" id="scp-tsp-search" class="bescom-search-input" placeholder="🔍 Search Division, AE, AEE, EE, or Remarks..." />
+            <div id="scp-tsp-meta-info" style="font-size:0.79rem;font-weight:700;color:#1E293B;"></div>
+          </div>
+
+          <div id="scp-tsp-table-wrap"></div>
+        </div>
       </section>
     </main>
     <!-- =========================================================================
@@ -15346,12 +15392,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             { label: "Overdue List", el: () => document.getElementById("p3-abstract-table-wrap") }
           ],
           allworks: [
-            { label: "Filters", el: () => document.querySelector("#page-allworks .filter-grid-5") },
-            { label: "MMR Abstract", el: () => document.getElementById("p4-allworks-table-wrap") }
-          ],
-         scptsp: [
-           { label: "SCP & TSP Weekly", el: () => document.getElementById("scp-tsp-weekly-section") }
-          ]
+          { label: "Filters", el: () => document.querySelector("#page-allworks .filter-grid-5") },
+          { label: "MMR Abstract", el: () => document.getElementById("p4-allworks-table-wrap") }
+        ],
+        scptsp: [
+          { label: "SCP & TSP Weekly", el: () => document.getElementById("scp-tsp-weekly-section") }
+        ]
         };
 
         const specs = specsByPage[page] || [];
