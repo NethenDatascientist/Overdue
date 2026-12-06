@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY not configured on Vercel" });
 
   try {
@@ -89,39 +89,42 @@ export default async function handler(req, res) {
       "10. For 'all sheets' / 'all 21 sheets' / 'including other dept funds' use scope='all'; otherwise use scope='default17' for MMR abstracts/CABS/DABS unless overdue/ets/bescom is requested.",
       "",
       "LIVE CATALOG:",
-      `Divisions: ${JSON.stringify(catalog.divisions || [])}`,
-      `HOAs: ${JSON.stringify(catalog.hoas || [])}`,
-      `Statuses: ${JSON.stringify(catalog.statuses || [])}`,
-      `FYs: ${JSON.stringify(catalog.fys || [])}`
+      "Divisions: " + JSON.stringify(catalog.divisions || []),
+      "HOAs: " + JSON.stringify(catalog.hoas || []),
+      "Statuses: " + JSON.stringify(catalog.statuses || []),
+      "FYs: " + JSON.stringify(catalog.fys || [])
     ].join("\n");
 
     const historyText = (history || [])
       .slice(-4)
-      .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${String(m.text || "").slice(0, 240)}`)
+      .map((m) => (m.role === "user" ? "User: " : "Assistant: ") + String(m.text || "").slice(0, 240))
       .join("\n");
 
     const userPrompt = historyText
-      ? `Recent conversation:\n${historyText}\n\nNew User Question: ${question}`
-      : `User Question: ${question}`;
+      ? "Recent conversation:\n" + historyText + "\n\nNew User Question: " + question
+      : "User Question: " + question;
 
-    // Fast Flash-Lite first (best for sub-2s JSON extraction), fallback to 3.6 Flash
     const envModel = (process.env.GEMINI_PLAN_MODEL || process.env.GEMINI_MODEL || "").trim();
     const modelsToTry = [
       ...(envModel && !envModel.includes("3.8") ? [envModel] : []),
       "gemini-3.5-flash-lite",
-      "gemini-3.6-flash"
+      "gemini-3.6-flash",
+      "gemini-3.8-flash"
     ].filter((v, i, a) => v && a.indexOf(v) === i);
 
     let lastErr = "Planner failed";
     for (const model of modelsToTry) {
-      const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const timer = setTimeout(() => ctrl.abort(), 9500);
       let resp;
       try {
         resp = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: "user", parts: [{ text: userPrompt }] }],
@@ -132,7 +135,7 @@ export default async function handler(req, res) {
           signal: ctrl.signal
         });
       } catch (fetchErr) {
-        lastErr = `${model}: ${fetchErr?.name === "AbortError" ? "timeout" : fetchErr?.message || "network error"}`;
+        lastErr = model + ": " + (fetchErr && fetchErr.name === "AbortError" ? "timeout" : "network error");
         clearTimeout(timer);
         continue;
       }
@@ -140,16 +143,16 @@ export default async function handler(req, res) {
 
       if (!resp.ok) {
         const errTxt = await resp.text().catch(() => "");
-        lastErr = `${model}: HTTP ${resp.status} ${errTxt.slice(0, 120)}`;
+        lastErr = model + ": HTTP " + resp.status + " " + errTxt.slice(0, 120);
         continue;
       }
 
       const data = await resp.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const rawText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || "";
       const firstBrace = rawText.indexOf("{");
       const lastBrace = rawText.lastIndexOf("}");
       if (firstBrace === -1 || lastBrace <= firstBrace) {
-        lastErr = `${model}: non-JSON reply`;
+        lastErr = model + ": non-JSON reply";
         continue;
       }
 
@@ -176,6 +179,6 @@ export default async function handler(req, res) {
 
     return res.status(502).json({ ok: false, error: lastErr });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: String(err?.message || err) });
+    return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
   }
 }
