@@ -17454,11 +17454,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           });
         });
 
-        const sortMetric = metricDefs.find((m) => m.isAmt) || metricDefs[0];
+        const explicitSortMetric = plan.sortBy && plan.sortBy !== "name"
+          ? metricDefs.find((m) => m.id === plan.sortBy)
+          : null;
+        const sortMetric = explicitSortMetric || metricDefs.find((m) => m.isAmt) || metricDefs[0];
+        const sortDirMult = plan.sortDir === "asc" ? 1 : -1;
         const secKey = plan.secondarySortDim && compDims.some((cd) => cd.key === plan.secondarySortDim)
           ? plan.secondarySortDim
           : "";
-        const groups = Array.from(groupMap.values()).sort((a, b) => {
+        let groups = Array.from(groupMap.values()).sort((a, b) => {
           const aUn = a.key.startsWith("Unassigned") ? 1 : 0;
           const bUn = b.key.startsWith("Unassigned") ? 1 : 0;
           if (aUn !== bUn) return aUn - bUn;
@@ -17468,12 +17472,22 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             const cmp = aSec.localeCompare(bSec);
             if (cmp !== 0) return cmp;
           }
+          if (plan.sortBy === "name") {
+            return sortDirMult * a.key.localeCompare(b.key);
+          }
           if (sortMetric) {
-            const diff = (b.mVals[sortMetric.id] || 0) - (a.mVals[sortMetric.id] || 0);
+            const diff = sortDirMult * ((a.mVals[sortMetric.id] || 0) - (b.mVals[sortMetric.id] || 0));
             if (Math.abs(diff) > 1e-6) return diff;
           }
           return a.key.localeCompare(b.key);
         });
+        const planLimit = Number(plan.limit) > 0 ? Math.min(50, Number(plan.limit)) : 0;
+        if (planLimit > 0 && groups.length > planLimit) {
+          groups = groups.slice(0, planLimit);
+          metricDefs.forEach((m) => {
+            grandMetrics[m.id] = groups.reduce((acc, g) => acc + (Number(g.mVals[m.id]) || 0), 0);
+          });
+        }
 
         const allColumnsMap = new Map([
           ["__sl",  { key: "__sl",  label: "ಕ್ರ.ಸಂ (Sl. No.)", isNum: false, isAmt: false, align: "center" }],
@@ -20530,7 +20544,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }
       }
 
-      function executeAiQueryPlan(plan, ds) {
+      function executeAiQueryPlan(plan, ds, rawQuery = "") {
         if (!plan || !plan.usePlanner) return null;
 
         const NUM_FIELDS = new Set([
@@ -20577,17 +20591,51 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           return cNorm === tNorm || (cEn && tEn && cEn === tEn) || (cFold && tFold && cFold === tFold);
         };
 
+        // Safety Guard: Prevent "Total Works" from silently equaling "Overdue Works"
+        let effectiveScope = plan.scope || "default17";
+        let filters = Array.isArray(plan.filters) ? [...plan.filters] : [];
+        const planMetricsArr = Array.isArray(plan.metrics) ? plan.metrics : [];
+        const hasOdFilter = filters.some((f) => f?.field === "is_overdue" && f?.op === "eq" && (f?.values || []).map(String).includes("1"));
+        const hasEtsFilter = filters.some((f) => f?.field === "is_status_ets" && f?.op === "eq" && (f?.values || []).map(String).includes("1"));
+        const hasChronicDays = filters.some((f) => f?.field === "od_days");
+        const qText = String(rawQuery || "");
+        const explicitlyWantsTotalAndStatus =
+          /\b(total\s*(?:no\.?\s*of\s*)?works|all\s*works|vs\.?|versus|percentage|pct|%|ratio|share|out\s+of)\b|ಒಟ್ಟು\s*ಕಾಮಗಾರಿ/i.test(qText);
+        const explicitlyWantsOnlyOd = /\b(only\s+overdue|overdue\s+only|overdue\s+works\s+only)\b/i.test(qText);
+
+        if (
+          plan.groupBy && plan.groupBy !== "none" &&
+          !hasChronicDays && !explicitlyWantsOnlyOd &&
+          explicitlyWantsTotalAndStatus &&
+          (effectiveScope === "overdue" || hasOdFilter) &&
+          planMetricsArr.includes("total_works") && planMetricsArr.includes("overdue_works")
+        ) {
+          effectiveScope = "all";
+          filters = filters.filter((f) => !(f?.field === "is_overdue" && f?.op === "eq" && (f?.values || []).map(String).includes("1")));
+        }
+        if (
+          plan.groupBy && plan.groupBy !== "none" &&
+          explicitlyWantsTotalAndStatus &&
+          (effectiveScope === "ets" || hasEtsFilter) &&
+          planMetricsArr.includes("total_works") && planMetricsArr.includes("ets_works")
+        ) {
+          effectiveScope = "all";
+          filters = filters.filter((f) => !(f?.field === "is_status_ets" && f?.op === "eq" && (f?.values || []).map(String).includes("1")));
+        }
+
+        const isOverdueOnlyPool = effectiveScope === "overdue" || filters.some((f) => f?.field === "is_overdue" && f?.op === "eq" && (f?.values || []).map(String).includes("1"));
+        const isEtsOnlyPool = effectiveScope === "ets" || filters.some((f) => f?.field === "is_status_ets" && f?.op === "eq" && (f?.values || []).map(String).includes("1"));
+
         // 1. Pick base pool from scope
         let pool = ds.rows || [];
-        if (plan.scope === "bescom") pool = ds.bescomRows || [];
-        else if (plan.scope === "overdue") pool = pool.filter((r) => r.is_overdue);
-        else if (plan.scope === "ets") pool = pool.filter((r) => r.is_status_ets);
-        else if (plan.scope === "default17") pool = pool.filter((r) => isDefaultAwHoa(r.hoa));
+        if (effectiveScope === "bescom") pool = ds.bescomRows || [];
+        else if (effectiveScope === "overdue") pool = pool.filter((r) => r.is_overdue);
+        else if (effectiveScope === "ets") pool = pool.filter((r) => r.is_status_ets);
+        else if (effectiveScope === "default17") pool = pool.filter((r) => isDefaultAwHoa(r.hoa));
 
         // 2. Apply all AI-planned filters
-        const filters = Array.isArray(plan.filters) ? plan.filters : [];
         const filterSummaryParts = [];
-        if (plan.scope && plan.scope !== "all") filterSummaryParts.push(`Scope: ${plan.scope}`);
+        if (effectiveScope && effectiveScope !== "all") filterSummaryParts.push(`Scope: ${effectiveScope}`);
 
         const filtered = pool.filter((r) => {
           for (const flt of filters) {
@@ -20652,11 +20700,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         // 3A. Grouped Summary / Comparison / Ranking Mode
         if (plan.groupBy && plan.groupBy !== "none" && AI_EXTRACT_DIMS[plan.groupBy] && plan.outputType !== "dabs" && plan.outputType !== "cabs") {
-          const validMetrics = (Array.isArray(plan.metrics) ? plan.metrics : [])
+          let validMetrics = (Array.isArray(plan.metrics) ? plan.metrics : [])
             .filter((id) => AI_EXTRACT_METRICS.some((m) => m.id === id));
-          if (!validMetrics.length) validMetrics.push("total_works", "est_cost", "total_exp", "bal_to_complete");
+          if (!validMetrics.length) validMetrics.push(isOverdueOnlyPool ? "overdue_works" : "total_works", "est_cost", "total_exp", "bal_to_complete");
           if (plan.sortBy && AI_EXTRACT_METRICS.some((m) => m.id === plan.sortBy) && !validMetrics.includes(plan.sortBy)) {
             validMetrics.push(plan.sortBy);
+          }
+          // Avoid duplicate identical columns when pool is strictly Overdue-Only or ETS-Only
+          if (isOverdueOnlyPool && validMetrics.includes("overdue_works") && validMetrics.includes("total_works")) {
+            validMetrics = validMetrics.filter((id) => id !== "total_works");
+          }
+          if (isEtsOnlyPool && validMetrics.includes("ets_works") && validMetrics.includes("total_works")) {
+            validMetrics = validMetrics.filter((id) => id !== "total_works");
           }
           const validComps = (Array.isArray(plan.companions) ? plan.companions : [])
             .filter((k) => k !== plan.groupBy && AI_EXTRACT_DIMS[k])
@@ -20667,6 +20722,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             companions: validComps,
             secondarySortDim: "",
             metrics: validMetrics,
+            sortBy: plan.sortBy || validMetrics[0],
+            sortDir: plan.sortDir || "desc",
+            limit: limitNum,
             defaultColOrder: ["__sl", "__grp", ...validComps.map((k) => `comp_${k}`), ...validMetrics.map((m) => `m_${m}`)],
             hasExplicitTotalWorks: validMetrics.includes("total_works"),
             hasAmountMetric: validMetrics.some((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)?.isAmt),
@@ -20910,7 +20968,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (!useUploadedDoc && !isSimpleGreeting && !wantsLegacyBescom) {
           const planResp = await fetchAiQueryPlan(q, recentHistory, ds);
           if (planResp.plan && planResp.plan.usePlanner) {
-            plannedResult = executeAiQueryPlan(planResp.plan, ds);
+            plannedResult = executeAiQueryPlan(planResp.plan, ds, q);
             if (plannedResult) {
               plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#64748B;font-weight:700;">⚡ Smart Extraction (${esc(planResp.model)})</div>`;
             }
