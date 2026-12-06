@@ -87,6 +87,7 @@ export default async function handler(req, res) {
       "8. 'Spillover'/'ಮುಂದುವರೆದ' => work_type eq ['S']. 'Fresh'/'New'/'ಹೊಸ' => work_type eq ['F'].",
       "9. 'SCP' => hoa contains ['SCP']. 'TSP' => hoa contains ['TSP']. 'Chronic' / '2+ years overdue' => is_overdue eq ['1'] AND od_days gt ['730'].",
       "10. For 'all sheets' / 'all 21 sheets' / 'including other dept funds' use scope='all'; otherwise use scope='default17' for MMR abstracts/CABS/DABS unless overdue/ets/bescom is requested.",
+      "11. TOTAL WORKS vs OVERDUE/ETS RULE: If user asks for BOTH 'total works' and 'overdue works' (or 'ETS works', or compares total vs overdue), NEVER set scope='overdue'/'ets' and NEVER add is_overdue='1' filter—use scope='all' (or 'default17') so total_works counts ALL works and overdue_works counts only overdue works. Conversely, if user asks ONLY for overdue works (scope='overdue'), put 'overdue_works' in metrics and do NOT include 'total_works' in metrics (same for scope='ets': use 'ets_works', NOT 'total_works').",
       "",
       "LIVE CATALOG:",
       "Divisions: " + JSON.stringify(catalog.divisions || []),
