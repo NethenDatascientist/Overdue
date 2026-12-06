@@ -3847,14 +3847,19 @@
       opacity: 0;
       transition: opacity 0.25s ease;
     }
-
-    /* Hide all face layers by default; reveal active mood */
+/* Hide all face layers by default; reveal active mood */
     .mi-bot-stage .bot-face-normal,
     .mi-bot-stage .bot-face-sleep,
     .mi-bot-stage .bot-face-happy,
     .mi-bot-stage .bot-face-ohh,
     .mi-bot-stage .bot-face-think,
-    .mi-bot-stage .bot-face-wink {
+    .mi-bot-stage .bot-face-wink,
+    .mi-bot-stage .bot-face-star,
+    .mi-bot-stage .bot-face-cool,
+    .mi-bot-stage .bot-face-scan,
+    .mi-bot-stage .bot-face-alert,
+    .mi-bot-stage .bot-face-dizzy,
+    .mi-bot-stage .bot-face-yawn {
       opacity: 0;
       transition: opacity 0.16s ease;
     }
@@ -3863,7 +3868,13 @@
     .mi-bot-stage.bot-happy .bot-face-happy,
     .mi-bot-stage.bot-ohh .bot-face-ohh,
     .mi-bot-stage.bot-think .bot-face-think,
-    .mi-bot-stage.bot-wink .bot-face-wink {
+    .mi-bot-stage.bot-wink .bot-face-wink,
+    .mi-bot-stage.bot-star .bot-face-star,
+    .mi-bot-stage.bot-cool .bot-face-cool,
+    .mi-bot-stage.bot-scan .bot-face-scan,
+    .mi-bot-stage.bot-alert .bot-face-alert,
+    .mi-bot-stage.bot-dizzy .bot-face-dizzy,
+    .mi-bot-stage.bot-yawn .bot-face-yawn {
       opacity: 1;
     }
 
@@ -3917,6 +3928,36 @@
       animation: miBotZzzFloat 2.8s ease-out 1.8s infinite;
     }
 
+    /* Floating Mini Sparkle / Alert / Swirl Effect Above Bot */
+    .mi-bot-fx {
+      position: absolute;
+      top: -11px;
+      right: -7px;
+      pointer-events: none;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1;
+      opacity: 0;
+      transform: translate3d(0, 4px, 0) scale(0.6);
+      transition: opacity 0.18s ease, transform 0.22s ease;
+      text-shadow: 0 1px 5px rgba(15, 23, 42, 0.85);
+    }
+    .mi-bot-stage.bot-star .mi-bot-fx {
+      opacity: 1;
+      color: #FDE047;
+      animation: miBotFxPop 0.9s ease-in-out infinite alternate;
+    }
+    .mi-bot-stage.bot-alert .mi-bot-fx {
+      opacity: 1;
+      color: #FB923C;
+      animation: miBotFxPop 0.55s ease-in-out infinite alternate;
+    }
+    .mi-bot-stage.bot-dizzy .mi-bot-fx {
+      opacity: 1;
+      color: #C4B5FD;
+      animation: miBotFxSpin 1s linear infinite;
+    }
+
     /* 2. AWAKE / WATCHING: Natural blinking & lively float */
     .mi-bot-stage.bot-normal .mi-living-bot-svg {
       animation: miBotAliveIdle 3.8s ease-in-out infinite;
@@ -3965,6 +4006,83 @@
     }
     .mi-bot-stage.bot-wink .bot-blush {
       opacity: 0.35;
+    }
+
+    /* 7. STAR-STRUCK: Golden star eyes + joyful celebration wiggle */
+    .mi-bot-stage.bot-star .mi-living-bot-svg {
+      animation: miBotStarCheer 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .mi-bot-stage.bot-star .bot-blush {
+      opacity: 0.45;
+      fill: #FDE047;
+    }
+    .mi-bot-stage.bot-star .bot-antenna {
+      animation: miBotAntennaWiggle 0.6s ease-in-out infinite;
+    }
+    .mi-bot-stage.bot-star .bot-antenna-tip {
+      fill: #FDE047;
+    }
+
+    /* 8. COOL SHADES: Executive sunglasses + confident nod */
+    .mi-bot-stage.bot-cool .mi-living-bot-svg {
+      animation: miBotCoolNod 0.9s ease-in-out;
+    }
+    .mi-bot-stage.bot-cool .bot-shades-group {
+      animation: miBotShadesDrop 0.32s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+    }
+    .mi-bot-stage.bot-cool .bot-antenna-tip {
+      fill: #22D3EE;
+    }
+
+    /* 9. DATA SCANNER: Sweeping cyan visor beam while AI extracts data */
+    .mi-bot-stage.bot-scan .mi-living-bot-svg {
+      animation: miBotScanHover 1.4s ease-in-out infinite;
+    }
+    .mi-bot-stage.bot-scan .bot-scan-beam {
+      animation: miBotScanSweep 0.95s ease-in-out infinite alternate;
+    }
+    .mi-bot-stage.bot-scan .bot-antenna {
+      animation: miBotAntennaWiggle 0.85s ease-in-out infinite;
+    }
+    .mi-bot-stage.bot-scan .bot-antenna-tip {
+      fill: #22D3EE;
+      animation: miBotThinkPulse 0.45s ease-in-out infinite alternate;
+    }
+
+    /* 10. FOCUSED ALERT: Sharp angled eyes for Overdue / Chronic / Alert actions */
+    .mi-bot-stage.bot-alert .mi-living-bot-svg {
+      animation: miBotAlertJitter 0.46s ease-in-out;
+    }
+    .mi-bot-stage.bot-alert .bot-antenna-tip {
+      fill: #F87171;
+      animation: miBotThinkPulse 0.4s ease-in-out infinite alternate;
+    }
+
+    /* 11. DIZZY SPIN: Spiral eyes + wobbly head on rapid scroll / mouse shake */
+    .mi-bot-stage.bot-dizzy .mi-living-bot-svg {
+      animation: miBotDizzyWobble 0.85s ease-in-out infinite;
+    }
+    .mi-bot-stage.bot-dizzy .bot-dizzy-eye {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: argonSpin 0.9s linear infinite;
+    }
+    .mi-bot-stage.bot-dizzy .bot-antenna {
+      animation: miBotAntennaWiggle 0.45s ease-in-out infinite;
+    }
+    .mi-bot-stage.bot-dizzy .bot-antenna-tip {
+      fill: #C084FC;
+    }
+
+    /* 12. SLEEPY YAWN: Cute stretch before drifting into sleep */
+    .mi-bot-stage.bot-yawn .mi-living-bot-svg {
+      animation: miBotYawnStretch 1.5s ease-in-out;
+    }
+    .mi-bot-stage.bot-yawn .bot-antenna {
+      transform: rotate(-9deg);
+    }
+    .mi-bot-stage.bot-yawn .bot-antenna-tip {
+      fill: #94A3B8;
     }
     /* =========================================================================
        RESYNC ANIMATION: BOT HEAD RISES ABOVE "ASK MI AI" + 21 HOAs ABSORB IN
@@ -4216,6 +4334,52 @@
     @keyframes miBotThinkPulse {
       from { opacity: 0.45; }
       to { opacity: 1; }
+    }
+    @keyframes miBotStarCheer {
+      0% { transform: scale(0.92) rotate(0deg); }
+      30% { transform: scale(1.14) translateY(-3px) rotate(-8deg); }
+      65% { transform: scale(1.10) translateY(-2px) rotate(7deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes miBotCoolNod {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      35% { transform: translateY(-2px) rotate(-4deg); }
+      70% { transform: translateY(1px) rotate(3deg); }
+    }
+    @keyframes miBotShadesDrop {
+      0% { transform: translateY(-4px); opacity: 0.2; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes miBotScanHover {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1.8px); }
+    }
+    @keyframes miBotScanSweep {
+      0% { transform: translateX(-6px); }
+      100% { transform: translateX(6px); }
+    }
+    @keyframes miBotAlertJitter {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-2px) rotate(-4deg); }
+      45% { transform: translateX(2px) rotate(4deg); }
+      70% { transform: translateX(-1.5px) rotate(-2deg); }
+    }
+    @keyframes miBotDizzyWobble {
+      0%, 100% { transform: rotate(-9deg) translateY(0); }
+      50% { transform: rotate(9deg) translateY(-1.5px); }
+    }
+    @keyframes miBotYawnStretch {
+      0%, 100% { transform: scale(1) translateY(0); }
+      45% { transform: scale(1.06, 1.09) translateY(-2px); }
+      80% { transform: scale(0.98, 0.96) translateY(1px); }
+    }
+    @keyframes miBotFxPop {
+      0% { transform: translate3d(0, 2px, 0) scale(0.85); }
+      100% { transform: translate3d(2px, -4px, 0) scale(1.15); }
+    }
+    @keyframes miBotFxSpin {
+      0% { transform: translate3d(0, -1px, 0) rotate(0deg); }
+      100% { transform: translate3d(0, -1px, 0) rotate(360deg); }
     }
     @media (prefers-reduced-motion: reduce) {
       .mi-bot-stage *,
@@ -19612,6 +19776,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const LIVING_BOT_SVG = `
         <span class="mi-bot-stage bot-sleep" id="mi-living-bot" aria-hidden="true">
           <span class="mi-bot-zzz"><i>z</i><i>z</i><i>Z</i></span>
+          <span class="mi-bot-fx" id="mi-bot-fx">✦</span>
           <svg class="mi-living-bot-svg" viewBox="0 0 36 34" fill="none">
             <g class="bot-antenna">
               <path d="M18 10V5.2" stroke="#93C5FD" stroke-width="2.1" stroke-linecap="round"/>
@@ -19624,7 +19789,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             <ellipse class="bot-blush" cx="10.4" cy="22.8" rx="1.7" ry="0.9" fill="#38BDF8"/>
             <ellipse class="bot-blush" cx="25.6" cy="22.8" rx="1.7" ry="0.9" fill="#38BDF8"/>
 
-            <!-- Normal / Watching / Cursor-Tracking Face -->
+            <!-- 1. Normal / Watching / Cursor-Tracking Face -->
             <g class="bot-face-normal">
               <g class="bot-eyes-track">
                 <rect class="bot-eye" x="11.2" y="16.5" width="4.2" height="5" rx="2.1" fill="#38BDF8"/>
@@ -19635,21 +19800,21 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <path d="M15.4 23.6Q18 25.4 20.6 23.6" stroke="#7DD3FC" stroke-width="1.5" stroke-linecap="round"/>
             </g>
 
-            <!-- Sleeping Face -->
+            <!-- 2. Sleeping Face -->
             <g class="bot-face-sleep">
               <path d="M10.8 19.6Q13.3 21.6 15.8 19.6" stroke="#60A5FA" stroke-width="1.9" stroke-linecap="round"/>
               <path d="M20.2 19.6Q22.7 21.6 25.2 19.6" stroke="#60A5FA" stroke-width="1.9" stroke-linecap="round"/>
               <path d="M16.5 23.8H19.5" stroke="#475569" stroke-width="1.4" stroke-linecap="round"/>
             </g>
 
-            <!-- Happy Greeting Face (^ ^) -->
+            <!-- 3. Happy Greeting Face (^ ^) -->
             <g class="bot-face-happy">
               <path d="M10.8 20.2Q13.3 16.5 15.8 20.2" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
               <path d="M20.2 20.2Q22.7 16.5 25.2 20.2" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/>
               <path d="M15 23.2Q18 25.8 21 23.2" stroke="#6EE7B7" stroke-width="1.6" stroke-linecap="round"/>
             </g>
 
-            <!-- Surprised "Ohh!" Face -->
+            <!-- 4. Surprised "Ohh!" Face -->
             <g class="bot-face-ohh">
               <circle cx="13.2" cy="18.6" r="2.4" fill="#38BDF8"/>
               <circle cx="22.8" cy="18.6" r="2.4" fill="#38BDF8"/>
@@ -19658,7 +19823,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <circle cx="18" cy="23.7" r="1.8" stroke="#FDE047" stroke-width="1.6" fill="#061024"/>
             </g>
 
-            <!-- Thinking Face -->
+            <!-- 5. Thinking Face -->
             <g class="bot-face-think">
               <rect x="11" y="18.5" width="4.6" height="2.2" rx="1.1" fill="#FBBF24"/>
               <circle cx="23.1" cy="17.2" r="2.3" fill="#38BDF8"/>
@@ -19666,12 +19831,69 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <path d="M15.4 23.8Q16.7 22.9 18 23.8T20.6 23.8" stroke="#FBBF24" stroke-width="1.5" stroke-linecap="round"/>
             </g>
 
-            <!-- Playful Wink Face -->
+            <!-- 6. Playful Wink Face -->
             <g class="bot-face-wink">
               <rect x="11.2" y="16.5" width="4.2" height="5" rx="2.1" fill="#38BDF8"/>
               <circle cx="12.5" cy="17.8" r="0.85" fill="#E0F2FE"/>
               <path d="M20.2 19.3Q22.7 16.9 25.2 19.3" stroke="#38BDF8" stroke-width="2.1" stroke-linecap="round"/>
               <path d="M15.2 23.4Q18 25.5 21 23.2" stroke="#7DD3FC" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- 7. Star-Struck Celebration Face (★ ★) -->
+            <g class="bot-face-star">
+              <path d="M13.2 15.8L14 17.7L16 17.9L14.5 19.2L14.9 21.1L13.2 20.1L11.5 21.1L11.9 19.2L10.4 17.9L12.4 17.7Z" fill="#FDE047"/>
+              <path d="M22.8 15.8L23.6 17.7L25.6 17.9L24.1 19.2L24.5 21.1L22.8 20.1L21.1 21.1L21.5 19.2L20 17.9L22 17.7Z" fill="#FDE047"/>
+              <path d="M14.8 22.9Q18 26.2 21.2 22.9" stroke="#FDE047" stroke-width="1.7" stroke-linecap="round"/>
+            </g>
+
+            <!-- 8. Cool Executive Shades Face -->
+            <g class="bot-face-cool">
+              <g class="bot-shades-group">
+                <rect x="9.6" y="16.4" width="7.2" height="4.4" rx="1.6" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="1.1"/>
+                <rect x="19.2" y="16.4" width="7.2" height="4.4" rx="1.6" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="1.1"/>
+                <path d="M16.8 18.2H19.2" stroke="#E0F2FE" stroke-width="1.3"/>
+                <path d="M11 19.6L13.2 17.2" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
+                <path d="M20.6 19.6L22.8 17.2" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
+              </g>
+              <path d="M15.6 23.7Q18.8 24.8 21.4 23.1" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- 9. Live Data Scanner Face -->
+            <g class="bot-face-scan">
+              <rect x="9.8" y="18.2" width="16.4" height="2.4" rx="1.2" fill="#0C4A6E"/>
+              <rect class="bot-scan-beam" x="15.2" y="17.6" width="5.6" height="3.6" rx="1.8" fill="#22D3EE"/>
+              <circle cx="14" cy="23.7" r="0.9" fill="#38BDF8"/>
+              <circle cx="18" cy="23.7" r="0.9" fill="#22D3EE"/>
+              <circle cx="22" cy="23.7" r="0.9" fill="#38BDF8"/>
+            </g>
+
+            <!-- 10. Focused Overdue Alert Face -->
+            <g class="bot-face-alert">
+              <path d="M10.8 16.5L15.6 18.2" stroke="#FB923C" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M25.2 16.5L20.4 18.2" stroke="#FB923C" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="13.2" cy="19.6" r="1.7" fill="#F87171"/>
+              <circle cx="22.8" cy="19.6" r="1.7" fill="#F87171"/>
+              <path d="M15.2 24.1Q18 22.8 20.8 24.1" stroke="#FBBF24" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- 11. Dizzy Spiral Face (@ @) -->
+            <g class="bot-face-dizzy">
+              <g class="bot-dizzy-eye">
+                <circle cx="13.2" cy="18.7" r="2.4" stroke="#C084FC" stroke-width="1.4" stroke-dasharray="10 3" fill="none"/>
+                <circle cx="13.2" cy="18.7" r="0.9" fill="#E9D5FF"/>
+              </g>
+              <g class="bot-dizzy-eye">
+                <circle cx="22.8" cy="18.7" r="2.4" stroke="#C084FC" stroke-width="1.4" stroke-dasharray="10 3" fill="none"/>
+                <circle cx="22.8" cy="18.7" r="0.9" fill="#E9D5FF"/>
+              </g>
+              <path d="M15.2 23.8Q16.6 22.7 18 23.8T20.8 23.8" stroke="#C084FC" stroke-width="1.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- 12. Sleepy Yawn Face -->
+            <g class="bot-face-yawn">
+              <path d="M10.8 18.8Q13.3 17.6 15.8 18.8" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M20.2 18.8Q22.7 17.6 25.2 18.8" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round"/>
+              <ellipse cx="18" cy="23.4" rx="2.1" ry="2.5" stroke="#93C5FD" stroke-width="1.5" fill="#061024"/>
             </g>
           </svg>
         </span>
@@ -20745,28 +20967,49 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }
       }
 
-      // Living Robot Brain: Sleep -> Wake on Hover -> Track Mouse -> React to Dashboard & Chat
+      // Living Robot Brain: 12 Expressions + Head Tilt + Typing + Fast-Scroll Dizzy + Sleepy Yawn
       (function initLivingBot() {
         const botEl = launcher.querySelector("#mi-living-bot");
         if (!botEl) return;
 
+        const svgEl = botEl.querySelector(".mi-living-bot-svg");
         const trackEl = botEl.querySelector(".bot-eyes-track");
-        const MOODS = ["bot-sleep", "bot-normal", "bot-happy", "bot-ohh", "bot-think", "bot-wink"];
+        const fxEl = botEl.querySelector("#mi-bot-fx");
+        const MOODS = [
+          "bot-sleep", "bot-normal", "bot-happy", "bot-ohh", "bot-think", "bot-wink",
+          "bot-star", "bot-cool", "bot-scan", "bot-alert", "bot-dizzy", "bot-yawn"
+        ];
         let currentMood = "bot-sleep";
         let isHovered = false;
         let sleepTimer = null;
         let revertTimer = null;
+        let yawnTimer = null;
         let lastMoveTime = 0;
+        let lastMouseX = 0;
+        let shakeFlipCount = 0;
+        let lastShakeDir = 0;
+        let lastShakeTime = 0;
+        let petCount = 0;
+        let lastPetTime = 0;
 
         function setMood(mood, durationMs = 0, nextMood = "bot-normal") {
           clearTimeout(revertTimer);
+          clearTimeout(yawnTimer);
           MOODS.forEach((m) => botEl.classList.remove(m));
           botEl.classList.add(mood);
           currentMood = mood;
 
-          if (mood === "bot-sleep" && trackEl) {
-            trackEl.style.transform = "translate3d(0, 0, 0)";
+          if (fxEl) {
+            if (mood === "bot-star") fxEl.textContent = "✦";
+            else if (mood === "bot-alert") fxEl.textContent = "!";
+            else if (mood === "bot-dizzy") fxEl.textContent = "◌";
           }
+
+          if (mood !== "bot-normal") {
+            if (trackEl) trackEl.style.transform = "translate3d(0, 0, 0)";
+            if (svgEl) svgEl.style.transform = "";
+          }
+
           if (durationMs > 0) {
             revertTimer = setTimeout(() => {
               if (currentMood === mood) {
@@ -20776,16 +21019,23 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           }
         }
 
-        function scheduleSleep(delayMs = 7500) {
+        function scheduleSleep(delayMs = 8000) {
           clearTimeout(sleepTimer);
+          clearTimeout(yawnTimer);
           sleepTimer = setTimeout(() => {
-            if (!isHovered && !panel.classList.contains("open")) {
-              setMood("bot-sleep");
+            if (!isHovered && !panel.classList.contains("open") && currentMood !== "bot-scan") {
+              // Cute sleepy yawn right before drifting off to sleep
+              setMood("bot-yawn");
+              yawnTimer = setTimeout(() => {
+                if (!isHovered && !panel.classList.contains("open") && currentMood === "bot-yawn") {
+                  setMood("bot-sleep");
+                }
+              }, 1650);
             }
           }, delayMs);
         }
 
-        function wakeAndReact(mood = "bot-happy", holdMs = 1400, sleepAfterMs = 7500) {
+        function wakeAndReact(mood = "bot-happy", holdMs = 1400, sleepAfterMs = 8000) {
           botEl.classList.remove("bot-hop");
           void botEl.offsetWidth;
           botEl.classList.add("bot-hop");
@@ -20796,106 +21046,193 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         // Starts peacefully sleeping
         setMood("bot-sleep");
 
-        // 1. Hover over the button -> Wakes up with a happy hop (or wink if already awake)
+        // 1. Hover & "Petting" over the Ask MI AI pill
         launcher.addEventListener("mouseenter", () => {
           isHovered = true;
           clearTimeout(sleepTimer);
-          wakeAndReact(currentMood === "bot-sleep" ? "bot-happy" : "bot-wink", 1050, 9000);
+          clearTimeout(yawnTimer);
+          const now = Date.now();
+          if (now - lastPetTime < 2200) petCount++;
+          else petCount = 1;
+          lastPetTime = now;
+
+          if (petCount >= 3) {
+            petCount = 0;
+            wakeAndReact("bot-star", 1600, 9500);
+          } else {
+            wakeAndReact(currentMood === "bot-sleep" || currentMood === "bot-yawn" ? "bot-happy" : "bot-wink", 1100, 9000);
+          }
         });
         launcher.addEventListener("mouseleave", () => {
           isHovered = false;
-          setMood("bot-normal");
-          scheduleSleep(5500);
+          if (currentMood !== "bot-scan") setMood("bot-normal");
+          scheduleSleep(6000);
         });
 
-        // 2. Smooth eye tracking with cached position (zero layout thrashing on mousemove)
-     let cachedBotCenter = null;
-     const refreshBotCenter = () => {
-       const rect = botEl.getBoundingClientRect();
-       if (rect.width > 0 && rect.height > 0) {
-         cachedBotCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-       }
-     };
-     window.addEventListener("resize", () => { cachedBotCenter = null; }, { passive: true });
+        // 2. Smooth Eye Tracking + Subtle Head Tilt + Mouse-Shake Dizzy Easter Egg
+        let cachedBotCenter = null;
+        const refreshBotCenter = () => {
+          const rect = botEl.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            cachedBotCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+          }
+        };
+        window.addEventListener("resize", () => { cachedBotCenter = null; }, { passive: true });
 
-     document.addEventListener("mousemove", (e) => {
-       if (document.hidden) return;
-       const now = Date.now();
-       if (now - lastMoveTime < 45) return;
-       lastMoveTime = now;
+        document.addEventListener("mousemove", (e) => {
+          if (document.hidden) return;
+          const now = Date.now();
+          if (now - lastMoveTime < 45) return;
+          lastMoveTime = now;
 
-       if (!cachedBotCenter) refreshBotCenter();
-       if (!cachedBotCenter) return;
-       const dx = e.clientX - cachedBotCenter.x;
-       const dy = e.clientY - cachedBotCenter.y;
-       const dist = Math.hypot(dx, dy);
+          if (!cachedBotCenter) refreshBotCenter();
+          if (!cachedBotCenter) return;
+          const dx = e.clientX - cachedBotCenter.x;
+          const dy = e.clientY - cachedBotCenter.y;
+          const dist = Math.hypot(dx, dy);
 
-       if (dist < 145 && currentMood === "bot-sleep") {
-         setMood("bot-normal");
-         scheduleSleep(6000);
-       }
+          // Detect rapid left-right mouse wiggle near the bot -> cute dizzy spin!
+          if (dist < 220 && currentMood !== "bot-scan" && currentMood !== "bot-dizzy") {
+            const stepX = e.clientX - lastMouseX;
+            if (Math.abs(stepX) > 28) {
+              const dir = stepX > 0 ? 1 : -1;
+              if (dir !== lastShakeDir && now - lastShakeTime < 260) {
+                shakeFlipCount++;
+              } else if (now - lastShakeTime >= 420) {
+                shakeFlipCount = 1;
+              }
+              lastShakeDir = dir;
+              lastShakeTime = now;
+              if (shakeFlipCount >= 4) {
+                shakeFlipCount = 0;
+                wakeAndReact("bot-dizzy", 1700, 8000);
+                return;
+              }
+            }
+          }
+          lastMouseX = e.clientX;
 
-       if (currentMood === "bot-normal" && trackEl) {
-         const angle = Math.atan2(dy, dx);
-         const mag = Math.min(2.1, dist / 95);
-         trackEl.style.transform = `translate3d(${(Math.cos(angle) * mag).toFixed(2)}px, ${(Math.sin(angle) * mag * 0.7).toFixed(2)}px, 0)`;
-       }
-     }, { passive: true });
+          if (dist < 155 && (currentMood === "bot-sleep" || currentMood === "bot-yawn")) {
+            setMood("bot-normal");
+            scheduleSleep(6500);
+          }
 
-        // 3. Watches & reacts to clicks on the dashboard
+          if (currentMood === "bot-normal" && trackEl) {
+            const angle = Math.atan2(dy, dx);
+            const mag = Math.min(2.2, dist / 90);
+            trackEl.style.transform = `translate3d(${(Math.cos(angle) * mag).toFixed(2)}px, ${(Math.sin(angle) * mag * 0.7).toFixed(2)}px, 0)`;
+            if (svgEl && dist < 320) {
+              const tilt = Math.max(-7, Math.min(7, dx / 42));
+              svgEl.style.transform = `rotate(${tilt.toFixed(1)}deg)`;
+            } else if (svgEl) {
+              svgEl.style.transform = "";
+            }
+          }
+        }, { passive: true });
+
+        // 3. Context-Aware Reactions to Dashboard Clicks & Exports
         document.addEventListener("click", (e) => {
           if (e.target.closest("#mi-ai-launcher")) {
             wakeAndReact("bot-happy", 1200, 10000);
             return;
           }
+          if (e.target.closest("[data-age-bucket], .p1-age-card, #aw-mode-od-btn")) {
+            wakeAndReact("bot-alert", 1800, 8000);
+            return;
+          }
           const btn = e.target.closest("button, .custom-select-trigger, .custom-option, .tab-btn, .chronic-yr-btn");
           if (!btn) return;
+          const id = btn.id || "";
           const txt = (btn.textContent || "").toLowerCase();
 
-          if (/chronic|sync|download|pdf|excel|complete details|analytics/.test(txt)) {
-            wakeAndReact("bot-ohh", 1900, 7500);
+          if (/dl-xlsx|dl-pdf|dl-csv/.test(id) || /download|excel|pdf|jpg/.test(txt) || btn.hasAttribute("data-ai-export")) {
+            wakeAndReact("bot-star", 2000, 8500);
+          } else if (["page-switch-btn", "allworks-switch-btn", "abstract-switch-btn", "scptsp-switch-btn"].includes(id) || /analytics|complete abstract|scp tsp weekly/.test(txt)) {
+            wakeAndReact("bot-cool", 2100, 8500);
+          } else if (/chronic|overdue/.test(txt)) {
+            wakeAndReact("bot-alert", 1800, 8000);
+          } else if (/sync/.test(txt)) {
+            wakeAndReact("bot-scan", 2200, 8500);
           } else if (btn.classList.contains("custom-select-trigger") || btn.classList.contains("custom-option")) {
-            wakeAndReact("bot-think", 1800, 7000);
+            wakeAndReact("bot-think", 1700, 7500);
           } else {
-            wakeAndReact("bot-normal", 0, 6500);
+            wakeAndReact("bot-ohh", 1100, 7000);
           }
         }, true);
 
-        // 4. Peeks up when user scrolls the page
+        // 4. Typing inside MI AI input -> Bot eagerly looks up & reacts to your typing
+        let typingIdleTimer = null;
+        if (inputEl) {
+          inputEl.addEventListener("input", () => {
+            clearTimeout(sleepTimer);
+            clearTimeout(typingIdleTimer);
+            if (currentMood !== "bot-scan") {
+              setMood("bot-normal");
+              if (trackEl) trackEl.style.transform = "translate3d(0, -1.9px, 0)";
+              if (svgEl) svgEl.style.transform = "rotate(-4deg) translateY(-1px)";
+            }
+            typingIdleTimer = setTimeout(() => {
+              if (panel.classList.contains("open") && currentMood === "bot-normal") {
+                setMood("bot-wink", 750, "bot-normal");
+              }
+            }, 950);
+          });
+        }
+
+        // 5. Scroll Reaction: Normal scroll -> peeks up | Super-fast scroll -> gets dizzy!
         let scrollWakeCooldown = 0;
+        let lastScrollY = window.scrollY || 0;
+        let lastScrollTs = 0;
         window.addEventListener("scroll", () => {
           const now = Date.now();
-          if (now - scrollWakeCooldown < 4500) return;
+          const curY = window.scrollY || 0;
+          const dt = Math.max(16, now - lastScrollTs);
+          const speed = Math.abs(curY - lastScrollY) / dt;
+          lastScrollY = curY;
+          lastScrollTs = now;
+
+          if (speed > 4.2 && now - scrollWakeCooldown > 3500 && currentMood !== "bot-scan") {
+            scrollWakeCooldown = now;
+            wakeAndReact("bot-dizzy", 1600, 7000);
+            return;
+          }
+          if (now - scrollWakeCooldown < 4200) return;
           scrollWakeCooldown = now;
-          if (currentMood === "bot-sleep") {
+          if (currentMood === "bot-sleep" || currentMood === "bot-yawn") {
             setMood("bot-normal");
-            if (trackEl) trackEl.style.transform = "translate3d(0, -1.4px, 0)";
-            scheduleSleep(4500);
+            if (trackEl) trackEl.style.transform = "translate3d(0, -1.5px, 0)";
+            scheduleSleep(5500);
           }
         }, { passive: true });
 
-        // 5. Syncs with MI AI chat replies (Thinking while fetching -> Happy when answer arrives)
+        // 6. Syncs with MI AI Chat Replies (Laser Scan while extracting -> Star/Happy on reply)
         const bodyObs = new MutationObserver(() => {
           if (!panel.classList.contains("open")) return;
           const txt = (bodyEl?.lastElementChild?.textContent || "").toLowerCase();
-          if (txt.includes("filtering live") || txt.includes("analyzing")) {
+          if (txt.includes("planning & extracting") || txt.includes("filtering live") || txt.includes("analyzing")) {
             clearTimeout(sleepTimer);
-            setMood("bot-think");
+            clearTimeout(yawnTimer);
+            setMood("bot-scan");
+          } else if (txt.includes("smart extraction") || txt.includes("download excel")) {
+            wakeAndReact("bot-star", 2000, 12000);
           } else {
             wakeAndReact("bot-happy", 1700, 12000);
           }
         });
         if (bodyEl) bodyObs.observe(bodyEl, { childList: true });
 
-        // 6. Autonomous idle expressions while awake (occasional think, wink, or curious "Ohh!")
+        // 7. Autonomous Idle Personality while awake
         setInterval(() => {
-          if (document.hidden || currentMood === "bot-sleep" || isHovered) return;
+          if (document.hidden || currentMood === "bot-sleep" || currentMood === "bot-scan" || currentMood === "bot-yawn" || isHovered) return;
           const roll = Math.random();
-          if (roll < 0.25) setMood("bot-think", 2000, "bot-normal");
-          else if (roll < 0.45) setMood("bot-wink", 850, "bot-normal");
-          else if (roll < 0.60) setMood("bot-ohh", 1300, "bot-normal");
-        }, 4200);
+          if (roll < 0.20) setMood("bot-think", 1900, "bot-normal");
+          else if (roll < 0.38) setMood("bot-wink", 900, "bot-normal");
+          else if (roll < 0.52) setMood("bot-cool", 2100, "bot-normal");
+          else if (roll < 0.64) setMood("bot-ohh", 1250, "bot-normal");
+          else if (roll < 0.72) setMood("bot-star", 1300, "bot-normal");
+        }, 4400);
       })();
+      
       launcher.addEventListener("click", () => togglePanel());
       document.getElementById("mi-ai-close")?.addEventListener("click", () => togglePanel(false));
 
