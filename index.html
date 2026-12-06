@@ -1102,16 +1102,21 @@
 
     /* Dedicated SCP & TSP Weekly Page Spacing */
     #page-scptsp-weekly .scp-tsp-section-wrap {
-   margin-top: 0;
- }
- #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
-   max-height: calc(100vh - 115px) !important;
-   margin-bottom: 52px !important;
- }
- html.is-mobile-phone #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
-   max-height: calc(100dvh - 160px) !important;
-   margin-bottom: 14px !important;
- }
+      margin-top: 0;
+    }
+    /* Adjust 115px SMALLER (e.g. 95px) for more rows, or LARGER (e.g. 135px) for less height */
+    #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
+      max-height: calc(100vh - 115px) !important;
+      margin-bottom: 6px !important;
+    }
+    html.is-mobile-phone #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
+      max-height: calc(100dvh - 140px) !important;
+      margin-bottom: 10px !important;
+    }
+    /* Remove extra bottom page padding so tables sit right above Ask MI AI */
+    .main-container {
+      padding-bottom: 0.75rem;
+    }
 
     .exec-section-banner {
       display: flex;
@@ -2542,7 +2547,7 @@
     }
 
       /* =========================================================================
-       SCP & TSP — WEEKLY TARGETS AND PROGRESS TABLE
+       SCP & TSP — WEEKLY TARGETS AND PROGRESS TABLE (MATCHING BLUE THEME)
        ========================================================================= */
     .scp-tsp-section-wrap {
       margin-top: 1.5rem;
@@ -2553,15 +2558,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: linear-gradient(135deg, #1B4D3E 0%, #143A2F 100%);
+      background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%);
       color: #FFFFFF;
-      padding: 10px 16px;
+      padding: 9px 16px;
       border-radius: 10px 10px 0 0;
-      border: 1px solid #143A2F;
+      border: 1px solid #1E3A8A;
     }
     .scp-tsp-banner-title {
       font-family: 'Montserrat', sans-serif;
-      font-size: 1.05rem;
+      font-size: 1.04rem;
       font-weight: 800;
       letter-spacing: 0.2px;
     }
@@ -2570,14 +2575,14 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 14px;
-      background: #E2EFEA;
-      border: 1px solid #94A3B8;
+      gap: 8px 14px;
+      background: #DBEAFE;
+      border: 1px solid #93C5FD;
       border-top: none;
-      padding: 8px 14px;
+      padding: 7px 14px;
       font-size: 0.80rem;
       font-weight: 700;
-      color: #143A2F;
+      color: #1E3A8A;
     }
     .scp-tsp-controls-left,
     .scp-tsp-controls-right {
@@ -2596,14 +2601,26 @@
       font-size: 0.78rem;
       font-weight: 700;
     }
+    .scp-tsp-unit-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1.5px solid #2563EB;
+      color: #DC2626;
+      font-size: 0.75rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
     .scp-tsp-save-pill {
       display: inline-flex;
       align-items: center;
       padding: 3px 10px;
       border-radius: 999px;
-      background: #DCFCE7;
-      border: 1px solid #86EFAC;
-      color: #166534;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      color: #1E40AF;
       font-size: 0.72rem;
       font-weight: 800;
       white-space: nowrap;
@@ -2611,8 +2628,8 @@
     .scp-tsp-btn {
       padding: 6px 11px;
       border-radius: 8px;
-      border: 1px solid #1B4D3E;
-      background: #1B4D3E;
+      border: 1px solid #1E3A8A;
+      background: linear-gradient(180deg, #1E40AF 0%, #1E3A8A 100%);
       color: #FFFFFF;
       font-family: inherit;
       font-size: 0.76rem;
@@ -2622,16 +2639,16 @@
       transition: background 0.14s ease, transform 0.14s ease;
     }
     .scp-tsp-btn:hover {
-      background: #143A2F;
+      background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
       transform: translateY(-1px);
     }
     .scp-tsp-btn.secondary {
       background: #FFFFFF;
-      color: #1B4D3E;
-      border-color: #1B4D3E;
+      color: #1E3A8A;
+      border-color: #1E40AF;
     }
     .scp-tsp-btn.secondary:hover {
-      background: #D5E6DF;
+      background: #EFF6FF;
     }
     .scp-tsp-btn.warn {
       background: #FEF2F2;
@@ -2646,8 +2663,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin: 8px 0;
+      gap: 8px;
+      margin: 6px 0;
     }
     table.scp-tsp-table {
       width: 100%;
@@ -2674,24 +2691,34 @@
     table.scp-tsp-table td:first-child {
       border-left: 1px solid #94A3B8;
     }
+    table.scp-tsp-table thead tr.st-unit-row th {
+      background: #F8FAFC !important;
+      color: #DC2626 !important;
+      text-align: right !important;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-top: 1px solid #475569;
+      border-bottom: 1px solid #94A3B8;
+    }
     table.scp-tsp-table thead tr.st-hdr-top th {
-      background: #1B4D3E;
+      background: #1E3A8A;
       color: #FFFFFF;
       font-weight: 800;
       font-size: 0.69rem;
-      border-top: 1px solid #143A2F;
-      border-color: #3B6E5C;
+      border-top: 1px solid #1E3A8A;
+      border-color: #3B82F6;
       line-height: 1.22;
     }
     table.scp-tsp-table thead tr.st-hdr-mid th {
-      background: #CFE3DB;
+      background: #BFDBFE;
       color: #0F172A;
       font-weight: 800;
       font-size: 0.69rem;
       border-color: #64748B;
     }
     table.scp-tsp-table thead tr.st-hdr-sub th {
-      background: #E6F1EC;
+      background: #DBEAFE;
       color: #0F172A;
       font-weight: 800;
       font-size: 0.68rem;
@@ -2702,31 +2729,71 @@
       background: #F8FAFC;
     }
     table.scp-tsp-table tbody tr:hover td {
-      background: #ECFDF5;
+      background: #EFF6FF;
     }
     table.scp-tsp-table td.st-officer {
       text-align: left;
-      width: 145px;
-      min-width: 138px;
-      max-width: 155px;
-      padding: 5px 5px;
-      line-height: 1.28;
+      width: 175px;
+      min-width: 162px;
+      max-width: 195px;
+      padding: 5px 6px;
+      line-height: 1.32;
       white-space: normal;
       word-break: break-word;
     }
     .st-div-line {
       font-weight: 800;
-      color: #1B4D3E;
-      font-size: 0.70rem;
+      color: #1E3A8A;
+      font-size: 0.69rem;
+      margin-bottom: 3px;
+      padding-bottom: 2px;
+      border-bottom: 1px dashed #CBD5E1;
+    }
+    .st-role-row {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .st-role-tag {
+      display: inline-block;
+      min-width: 28px;
+      text-align: center;
+      padding: 0.5px 4px;
+      border-radius: 4px;
+      font-size: 0.61rem;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      flex-shrink: 0;
+    }
+    .st-role-tag.ae {
+      background: #1E3A8A;
+      color: #FFFFFF;
+    }
+    .st-role-tag.aee {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #F59E0B;
+    }
+    .st-role-tag.ee {
+      background: #E0E7FF;
+      color: #3730A3;
+      border: 1px solid #818CF8;
     }
     .st-ae-line {
       color: #0F172A;
-      font-size: 0.72rem;
+      font-size: 0.73rem;
       font-weight: 800;
     }
     .st-aee-line {
-      color: #475569;
-      font-size: 0.68rem;
+      color: #78350F;
+      font-size: 0.69rem;
+      font-weight: 700;
+    }
+    .st-ee-line {
+      color: #312E81;
+      font-size: 0.69rem;
+      font-weight: 700;
     }
     table.scp-tsp-table td.st-base {
       background: #F1F5F9;
@@ -2737,16 +2804,16 @@
       font-weight: 700;
     }
     table.scp-tsp-table td.st-cum {
-      background: #F0FDF4;
+      background: #EFF6FF;
       font-weight: 700;
     }
     table.scp-tsp-table td.st-comb {
-      background: #E6F1EC;
+      background: #DBEAFE;
       font-weight: 800;
-      color: #143A2F;
+      color: #1E3A8A;
     }
     table.scp-tsp-table td.st-pct {
-      background: #E6F1EC;
+      background: #DBEAFE;
       font-weight: 800;
       color: #1E3A8A;
     }
@@ -2763,35 +2830,30 @@
       border-radius: 7px;
       background: #FFFFFF;
       border: 1px solid #64748B;
-      color: #143A2F;
+      color: #1E3A8A;
       font-size: 0.78rem;
       font-weight: 800;
       white-space: nowrap;
     }
-    .st-ee-line {
-      color: #1E40AF;
-      font-size: 0.68rem;
-      font-weight: 700;
-    }
     table.scp-tsp-table tr.st-aee-subtotal-row td {
       background: #FFFBEB !important;
       font-weight: 800;
-      border-top: 1.5px solid #D4B483;
-      border-bottom: 1.5px solid #D4B483;
+      border-top: 1.5px solid #F59E0B;
+      border-bottom: 1.5px solid #F59E0B;
       color: #0F172A;
     }
     table.scp-tsp-table tr.st-ee-subtotal-row td {
-      background: #DBEAFE !important;
+      background: #E0E7FF !important;
       font-weight: 800;
-      border-top: 1.5px solid #3B82F6;
-      border-bottom: 1.5px solid #3B82F6;
+      border-top: 1.5px solid #4F46E5;
+      border-bottom: 1.5px solid #4F46E5;
       color: #0F172A;
     }
     table.scp-tsp-table tr.st-total-row td {
-      background: #D8ECE3 !important;
+      background: #BFDBFE !important;
       font-weight: 800;
-      border-top: 2px solid #143A2F;
-      border-bottom: 2px solid #143A2F;
+      border-top: 2px solid #1E3A8A;
+      border-bottom: 2px solid #1E3A8A;
       color: #0F172A;
     }
     table.scp-tsp-table td.st-remark-td {
@@ -2815,8 +2877,8 @@
     }
     .st-remark-input:focus {
       outline: none;
-      border-color: #1B4D3E;
-      box-shadow: 0 0 0 2.5px rgba(27, 77, 62, 0.2);
+      border-color: #2563EB;
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.2);
     }
     /* =========================================================================
        SCROLL-FLOW SECTION INDEX (AUTO-HIDES 1s AFTER SCROLL STOPS, PC ONLY)
@@ -5843,7 +5905,7 @@
               <label>Week commencing:
                 <span class="scp-tsp-date-range-wrap">
                   <input type="date" id="scp-tsp-week-date" class="scp-tsp-input" />
-                  <span style="font-weight:800;color:#143A2F;text-align:center;">to</span>
+                  <span style="font-weight:800;color:#1E3A8A;text-align:center;">to</span>
                   <span id="scp-tsp-week-end-lbl" class="scp-tsp-week-end-pill"></span>
                 </span>
               </label>
@@ -5861,7 +5923,7 @@
                   <option value="10">Week 10 / 10</option>
                 </select>
               </label>
-              <span>Amount unit: <b>₹ Lakhs</b></span>
+              <span class="scp-tsp-unit-pill">All Financial Values in ₹ Lakhs</span>
             </div>
 
             <div class="scp-tsp-controls-right">
@@ -14798,9 +14860,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <td class="st-sl">${r.sl}</td>
               <td class="st-officer">
                 <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
-                <div class="st-ae-line"><b>AE: ${escapeHtml(r.ae)}</b></div>
-                <div class="st-aee-line"><b>AEE:</b> ${escapeHtml(r.aee)}</div>
-                <div class="st-ee-line"><b>EE:</b> ${escapeHtml(r.ee)}</div>
+                <div class="st-role-row st-ae-line"><span class="st-role-tag ae">AE</span><span>${escapeHtml(r.ae)}</span></div>
+                <div class="st-role-row st-aee-line"><span class="st-role-tag aee">AEE</span><span>${escapeHtml(r.aee)}</span></div>
+                <div class="st-role-row st-ee-line"><span class="st-role-tag ee">EE</span><span>${escapeHtml(r.ee)}</span></div>
               </td>
               <td class="st-base">${f2(r.baseScp)}</td>
               <td class="st-base">${f2(r.baseTsp)}</td>
@@ -14830,9 +14892,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             <tr class="st-aee-subtotal-row">
               <td></td>
               <td class="st-officer" style="padding-left:6px;">
-                <div style="color:#92400E;font-size:0.70rem;">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</div>
-                <div style="color:#0F172A;font-size:0.72rem;">${escapeHtml(s.aee)}</div>
-                <div style="color:#1B4D3E;font-size:0.68rem;font-weight:700;">${escapeHtml(s.divSub)}</div>
+                <div class="st-role-row"><span class="st-role-tag aee">AEE</span><span style="color:#92400E;font-size:0.70rem;">Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</span></div>
+                <div style="color:#0F172A;font-size:0.73rem;margin-top:2px;">${escapeHtml(s.aee)}</div>
+                <div style="color:#1E3A8A;font-size:0.68rem;font-weight:700;">${escapeHtml(s.divSub)}</div>
               </td>
               ${renderSubtotalCells(s)}
             </tr>
@@ -14845,9 +14907,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           <tr class="st-ee-subtotal-row">
             <td></td>
             <td class="st-officer" style="padding-left:6px;">
-              <div style="color:#1E40AF;font-size:0.70rem;">EE Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"})</div>
-              <div style="color:#0F172A;font-size:0.72rem;">${escapeHtml(eSub.ee)}</div>
-              <div style="color:#1B4D3E;font-size:0.68rem;font-weight:700;">${escapeHtml(eSub.div)}</div>
+              <div class="st-role-row"><span class="st-role-tag ee">EE</span><span style="color:#3730A3;font-size:0.70rem;">Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"})</span></div>
+              <div style="color:#0F172A;font-size:0.73rem;margin-top:2px;">${escapeHtml(eSub.ee)}</div>
+              <div style="color:#1E3A8A;font-size:0.68rem;font-weight:700;">${escapeHtml(eSub.div)}</div>
             </td>
             ${renderSubtotalCells(eSub)}
           </tr>
@@ -14858,7 +14920,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const totRowHtml = `
         <tr class="st-total-row">
           <td></td>
-          <td style="text-align:left;padding-left:10px;">GRAND TOTAL (${computed.length} Officers)</td>
+          <td style="text-align:left;padding-left:10px;">GRAND TOTAL (${computed.length} Officers)<div style="font-size:0.66rem;color:#1E3A8A;">All amounts in ₹ Lakhs</div></td>
           <td>${f2(gt.baseScp)}</td>
           <td>${f2(gt.baseTsp)}</td>
           <td>${f2(gt.prevScpTgt)}</td>
@@ -14884,14 +14946,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         <div class="ce-table-wrapper" style="max-height:620px;">
           <table class="scp-tsp-table">
             <thead>
+              <tr class="st-unit-row">
+                <th colspan="20">All financial values are in ₹ Lakhs (except Sl. No. &amp; %)</th>
+              </tr>
               <tr class="st-hdr-top">
                 <th rowspan="3" style="min-width:32px;width:32px;">Sl.<br>No.</th>
-                <th rowspan="3" style="min-width:138px;width:148px;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
-                <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDateLbl)}</th>
-                <th colspan="4">Cumulative target and progress up to the previous week</th>
-                <th colspan="4">Target and progress for this week (Week ${weekIdx} / 10)</th>
-                <th colspan="4">Cumulative target and progress up to this week</th>
-                <th colspan="3" rowspan="2">Combined SCP + TSP<br>up to this week</th>
+                <th rowspan="3" style="min-width:162px;width:175px;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
+                <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDateLbl)}<br><span style="font-weight:700;color:#BFDBFE;">(₹ in Lakhs)</span></th>
+                <th colspan="4">Cumulative target and progress up to the previous week (₹ in Lakhs)</th>
+                <th colspan="4">Target and progress for this week — Week ${weekIdx} / 10 (₹ in Lakhs)</th>
+                <th colspan="4">Cumulative target and progress up to this week (₹ in Lakhs)</th>
+                <th colspan="3" rowspan="2">Combined SCP + TSP<br>up to this week<br><span style="font-weight:700;color:#BFDBFE;">(₹ in Lakhs)</span></th>
                 <th rowspan="3" style="min-width:132px;width:140px;">Remarks</th>
               </tr>
               <tr class="st-hdr-mid">
@@ -14925,15 +14990,15 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const wkNo = SCP_TSP_STATE.weekNo || 1;
 
       const aoa = [
-        ["SCP & TSP — Weekly Targets and Progress", ...new Array(19).fill("")],
-        ["Week commencing", wkRange, "", "", "Current Week", `Week ${wkNo} of 10`, "", "", "Amount unit", "₹ Lakhs", ...new Array(10).fill("")],
+        ["SCP & TSP — Weekly Targets and Progress (All Financial Values in ₹ Lakhs)", ...new Array(19).fill("")],
+        ["Week commencing", wkRange, "", "", "Current Week", `Week ${wkNo} of 10`, "", "", "Amount unit", "All values in ₹ Lakhs", ...new Array(10).fill("")],
         [
           "Sl. No.", "Division / Sub-Division & Name of AE / AEE / EE",
-          `Value of balance works as on ${bDate}`, "",
-          "Cumulative target and progress up to the previous week", "", "", "",
-          `Target and progress for this week (Week ${wkNo})`, "", "", "",
-          "Cumulative target and progress up to this week", "", "", "",
-          "Combined SCP + TSP up to this week", "", "",
+          `Value of balance works as on ${bDate} (₹ Lakhs)`, "",
+          "Cumulative target and progress up to previous week (₹ Lakhs)", "", "", "",
+          `Target and progress for this week — Week ${wkNo} (₹ Lakhs)`, "", "", "",
+          "Cumulative target and progress up to this week (₹ Lakhs)", "", "", "",
+          "Combined SCP + TSP up to this week (₹ Lakhs)", "", "",
           "Remarks"
         ],
         [
@@ -14976,7 +15041,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           blk.rows.forEach((r) => {
             pushNumericRow(
               r.sl,
-              `${r.div} / ${r.sub}\nAE: ${r.ae}\nAEE: ${r.aee}\nEE: ${r.ee || "-"}`,
+              `${r.div} / ${r.sub}\n[AE]  ${r.ae}\n[AEE] ${r.aee}\n[EE]  ${r.ee || "-"}`,
               r,
               r.remark || "",
               "ae"
@@ -14985,7 +15050,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           const s = blk.sub;
           pushNumericRow(
             "",
-            `AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${s.aee}\n${s.divSub}`,
+            `[AEE SUBTOTAL - ${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}] ${s.aee}\n${s.divSub}`,
             s,
             "",
             "aee-sub"
@@ -14994,7 +15059,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const eSub = eeBlk.sub;
         pushNumericRow(
           "",
-          `EE Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"}): ${eSub.ee}\n${eSub.div}`,
+          `[EE SUBTOTAL - ${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"}] ${eSub.ee}\n${eSub.div}`,
           eSub,
           "",
           "ee-sub"
@@ -15002,7 +15067,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
 
       if (gt) {
-        pushNumericRow("", `GRAND TOTAL (${rows.length} Officers)`, gt, "", "total");
+        pushNumericRow("", `GRAND TOTAL (${rows.length} Officers) — ₹ Lakhs`, gt, "", "total");
       }
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -15028,7 +15093,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       ];
 
       ws["!cols"] = [
-        { wch: 7 }, { wch: 34 },
+        { wch: 7 }, { wch: 36 },
         { wch: 11 }, { wch: 11 },
         { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
         { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
@@ -15038,10 +15103,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       ws["!rows"] = rowTypes.map((t) => {
         if (t === "title") return { hpt: 28 };
         if (t === "meta") return { hpt: 22 };
-        if (t === "h1") return { hpt: 30 };
+        if (t === "h1") return { hpt: 32 };
         if (t === "h2") return { hpt: 20 };
         if (t === "h3") return { hpt: 22 };
-        if (t === "ae") return { hpt: 52 };
+        if (t === "ae") return { hpt: 54 };
         if (t === "aee-sub" || t === "ee-sub") return { hpt: 32 };
         return { hpt: 26 };
       });
@@ -15064,13 +15129,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           let bold = false;
           let hAlign = (R >= 5 && (C === 1 || C === 19)) ? "left" : "center";
 
-          if (rType === "title" || rType === "h1") { fillRgb = "1B4D3E"; fontRgb = "FFFFFF"; bold = true; hAlign = "center"; }
-          else if (rType === "meta") { fillRgb = "E2EFEA"; fontRgb = "1B4D3E"; bold = true; }
-          else if (rType === "h2") { fillRgb = "CFE3DB"; fontRgb = "0F172A"; bold = true; }
-          else if (rType === "h3") { fillRgb = "E6F1EC"; fontRgb = "0F172A"; bold = true; }
-          else if (rType === "aee-sub") { fillRgb = "FFFBEB"; fontRgb = "0F172A"; bold = true; }
-          else if (rType === "ee-sub") { fillRgb = "DBEAFE"; fontRgb = "1E3A8A"; bold = true; }
-          else if (rType === "total") { fillRgb = "D8ECE3"; fontRgb = "0F172A"; bold = true; }
+          if (rType === "title" || rType === "h1") { fillRgb = "1E3A8A"; fontRgb = "FFFFFF"; bold = true; hAlign = "center"; }
+          else if (rType === "meta") { fillRgb = "DBEAFE"; fontRgb = "1E3A8A"; bold = true; }
+          else if (rType === "h2") { fillRgb = "BFDBFE"; fontRgb = "0F172A"; bold = true; }
+          else if (rType === "h3") { fillRgb = "DBEAFE"; fontRgb = "0F172A"; bold = true; }
+          else if (rType === "aee-sub") { fillRgb = "FFFBEB"; fontRgb = "92400E"; bold = true; }
+          else if (rType === "ee-sub") { fillRgb = "E0E7FF"; fontRgb = "3730A3"; bold = true; }
+          else if (rType === "total") { fillRgb = "BFDBFE"; fontRgb = "0F172A"; bold = true; }
 
           ws[addr].s = {
             font: { name: "Calibri", sz: rType === "title" ? 12 : 9.5, bold, color: { rgb: fontRgb } },
@@ -15111,7 +15176,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           const aeRowsHtml = blk.rows.map((r) => `
             <tr>
               <td>${r.sl}</td>
-              <td class="left"><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</span><br><b style="color:#000000;">AE: ${escapeHtml(r.ae)}</b><br>AEE: ${escapeHtml(r.aee)}<br><span style="color:#1E40AF;font-weight:700;">EE: ${escapeHtml(r.ee || "-")}</span></td>
+              <td class="left">
+                <div style="color:#1E3A8A;font-weight:700;margin-bottom:2px;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
+                <div><span class="badge ae">AE</span> <b>${escapeHtml(r.ae)}</b></div>
+                <div><span class="badge aee">AEE</span> <span style="color:#78350F;font-weight:700;">${escapeHtml(r.aee)}</span></div>
+                <div><span class="badge ee">EE</span> <span style="color:#312E81;font-weight:700;">${escapeHtml(r.ee || "-")}</span></div>
+              </td>
               <td>${f2(r.baseScp)}</td><td>${f2(r.baseTsp)}</td>
               <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td>${f2(r.prevTspPrg)}</td>
               <td>${f2(r.wkScpTgt)}</td><td>${f2(r.wkScpPrg)}</td><td>${f2(r.wkTspTgt)}</td><td>${f2(r.wkTspPrg)}</td>
@@ -15125,7 +15195,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           const aeeSubHtml = `
             <tr class="subtot">
               <td></td>
-              <td class="left">AEE Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(s.aee)}<br><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(s.divSub)}</span></td>
+              <td class="left"><span class="badge aee">AEE</span> Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(s.aee)}<br><span style="color:#1E3A8A;font-weight:700;">${escapeHtml(s.divSub)}</span></td>
               <td>${f2(s.baseScp)}</td><td>${f2(s.baseTsp)}</td>
               <td>${f2(s.prevScpTgt)}</td><td>${f2(s.prevScpPrg)}</td><td>${f2(s.prevTspTgt)}</td><td>${f2(s.prevTspPrg)}</td>
               <td>${f2(s.wkScpTgt)}</td><td>${f2(s.wkScpPrg)}</td><td>${f2(s.wkTspTgt)}</td><td>${f2(s.wkTspPrg)}</td>
@@ -15141,7 +15211,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const eeSubHtml = `
           <tr class="eesubtot">
             <td></td>
-            <td class="left"><span style="color:#1E40AF;">EE Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"}):</span> ${escapeHtml(eSub.ee)}<br><span style="color:#1B4D3E;font-weight:700;">${escapeHtml(eSub.div)}</span></td>
+            <td class="left"><span class="badge ee">EE</span> Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"}): ${escapeHtml(eSub.ee)}<br><span style="color:#1E3A8A;font-weight:700;">${escapeHtml(eSub.div)}</span></td>
             <td>${f2(eSub.baseScp)}</td><td>${f2(eSub.baseTsp)}</td>
             <td>${f2(eSub.prevScpTgt)}</td><td>${f2(eSub.prevScpPrg)}</td><td>${f2(eSub.prevTspTgt)}</td><td>${f2(eSub.prevTspPrg)}</td>
             <td>${f2(eSub.wkScpTgt)}</td><td>${f2(eSub.wkScpPrg)}</td><td>${f2(eSub.wkTspTgt)}</td><td>${f2(eSub.wkTspPrg)}</td>
@@ -15156,7 +15226,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const totHtml = gt ? `
         <tr class="tot">
           <td></td>
-          <td class="left">GRAND TOTAL (${rows.length} Officers)</td>
+          <td class="left">GRAND TOTAL (${rows.length} Officers) — ₹ Lakhs</td>
           <td>${f2(gt.baseScp)}</td><td>${f2(gt.baseTsp)}</td>
           <td>${f2(gt.prevScpTgt)}</td><td>${f2(gt.prevScpPrg)}</td><td>${f2(gt.prevTspTgt)}</td><td>${f2(gt.prevTspPrg)}</td>
           <td>${f2(gt.wkScpTgt)}</td><td>${f2(gt.wkScpPrg)}</td><td>${f2(gt.wkTspTgt)}</td><td>${f2(gt.wkTspPrg)}</td>
@@ -15172,20 +15242,25 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
   @page { size: A4 landscape; margin: 5mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { margin: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; }
-  .banner { background: #1B4D3E; color: #FFFFFF; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 10.5pt; }
-  .subbar { background: #E2EFEA; color: #1B4D3E; padding: 5px 12px; font-size: 7.5pt; font-weight: 700; border: 0.8px solid #475569; border-top: none; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .banner { background: #1E3A8A; color: #FFFFFF; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 10.5pt; }
+  .subbar { background: #DBEAFE; color: #1E3A8A; padding: 5px 12px; font-size: 7.5pt; font-weight: 700; border: 0.8px solid #475569; border-top: none; margin-bottom: 6px; display: flex; justify-content: space-between; }
   table { width: 100%; border-collapse: collapse; font-size: 6pt; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
-  th, td { border: 0.7px solid #475569; padding: 3px 2.5px; text-align: center; vertical-align: middle; line-height: 1.25; }
-  tr.h1 th { background: #1B4D3E; color: #FFFFFF; font-weight: 700; }
-  tr.h2 th { background: #CFE3DB; color: #0F172A; font-weight: 700; }
-  tr.h3 th { background: #E6F1EC; color: #0F172A; font-weight: 700; }
+  th, td { border: 0.7px solid #475569; padding: 3px 2.5px; text-align: center; vertical-align: middle; line-height: 1.28; }
+  tr.u0 th { background: #F8FAFC; color: #DC2626; text-align: right; font-weight: 800; font-size: 6.5pt; padding: 3px 6px; }
+  tr.h1 th { background: #1E3A8A; color: #FFFFFF; font-weight: 700; }
+  tr.h2 th { background: #BFDBFE; color: #0F172A; font-weight: 700; }
+  tr.h3 th { background: #DBEAFE; color: #0F172A; font-weight: 700; }
   td.left { text-align: left; white-space: normal; }
   tbody tr:nth-child(even) td { background: #F8FAFC; }
-  tr.subtot td { background: #FFFBEB !important; font-weight: 800; border-top: 1px solid #D4B483; border-bottom: 1px solid #D4B483; }
-  tr.eesubtot td { background: #DBEAFE !important; font-weight: 800; border-top: 1.2px solid #3B82F6; border-bottom: 1.2px solid #3B82F6; }
-  tr.tot td { background: #D8ECE3 !important; font-weight: 800; }
+  tr.subtot td { background: #FFFBEB !important; font-weight: 800; border-top: 1px solid #F59E0B; border-bottom: 1px solid #F59E0B; }
+  tr.eesubtot td { background: #E0E7FF !important; font-weight: 800; border-top: 1.2px solid #4F46E5; border-bottom: 1.2px solid #4F46E5; }
+  tr.tot td { background: #BFDBFE !important; font-weight: 800; border-top: 1.4px solid #1E3A8A; border-bottom: 1.4px solid #1E3A8A; }
+  .badge { display: inline-block; min-width: 19px; text-align: center; padding: 0.5px 3px; border-radius: 3px; font-size: 5.2pt; font-weight: 800; }
+  .badge.ae { background: #1E3A8A; color: #FFFFFF; }
+  .badge.aee { background: #FEF3C7; color: #92400E; border: 0.5px solid #F59E0B; }
+  .badge.ee { background: #E0E7FF; color: #3730A3; border: 0.5px solid #818CF8; }
 </style></head><body>
   <div class="banner">
     <span>SCP &amp; TSP — Weekly Targets and Progress</span>
@@ -15193,18 +15268,21 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
   </div>
   <div class="subbar">
     <span>Week Commencing: ${escapeHtml(wkRange)} &nbsp;|&nbsp; Week ${wkNo} of 10</span>
-    <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; Amount Unit: ₹ Lakhs</span>
+    <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; <b style="color:#DC2626;">All Financial Values in ₹ Lakhs</b></span>
   </div>
   <table>
     <thead>
+      <tr class="u0">
+        <th colspan="20">All financial values are in ₹ Lakhs (except Sl. No. &amp; %)</th>
+      </tr>
       <tr class="h1">
         <th rowspan="3">Sl. No.</th>
-        <th rowspan="3" style="width:16%;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
-        <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDate)}</th>
-        <th colspan="4">Cumulative target &amp; progress up to previous week</th>
-        <th colspan="4">Target &amp; progress for this week</th>
-        <th colspan="4">Cumulative target &amp; progress up to this week</th>
-        <th colspan="3" rowspan="2">Combined SCP + TSP<br>up to this week</th>
+        <th rowspan="3" style="width:17%;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
+        <th colspan="2" rowspan="2">Value of balance works<br>as on ${escapeHtml(bDate)}<br>(₹ in Lakhs)</th>
+        <th colspan="4">Cumulative target &amp; progress up to previous week (₹ Lakhs)</th>
+        <th colspan="4">Target &amp; progress for this week (₹ Lakhs)</th>
+        <th colspan="4">Cumulative target &amp; progress up to this week (₹ Lakhs)</th>
+        <th colspan="3" rowspan="2">Combined SCP + TSP<br>up to this week<br>(₹ in Lakhs)</th>
         <th rowspan="3" style="width:12%;">Remarks</th>
       </tr>
       <tr class="h2">
