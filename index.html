@@ -20264,6 +20264,365 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           });
         }).join("\n");
       }
+      // =========================================================================
+      // UNIVERSAL AI QUERY PLANNER (GEMINI FLASH -> JSON PLAN -> EXACT JS MATH)
+      // =========================================================================
+      function buildAiPlannerCatalog(ds) {
+        const uniq = (arr, limit = 40) =>
+          Array.from(new Set((arr || []).filter((v) => v && v !== "-" && v !== UNSPECIFIED_LABEL && v !== UNASSIGNED_LABEL)))
+            .sort((a, b) => String(a).localeCompare(String(b)))
+            .slice(0, limit);
+        return {
+          divisions: (ds.divisions || []).map((d) => `${d.raw} (${d.enName || d.raw})`),
+          hoas: (ds.hoas || []).map((h) => h.raw),
+          statuses: uniq((ds.rows || []).map((r) => r._statusUp), 25),
+          fys: uniq((ds.rows || []).map((r) => r.go_fy), 20)
+        };
+      }
+
+      async function fetchAiQueryPlan(question, recentHistory, ds) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 7500);
+        try {
+          const resp = await fetch("/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question,
+              history: recentHistory,
+              catalog: buildAiPlannerCatalog(ds)
+            }),
+            signal: ctrl.signal
+          });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          return data && data.ok && data.plan ? data.plan : null;
+        } catch (_) {
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function executeAiQueryPlan(plan, ds) {
+        if (!plan || !plan.usePlanner) return null;
+
+        const NUM_FIELDS = new Set([
+          "est_cost", "contract_amt", "revised_est", "exp_mar26", "exp_2627",
+          "total_exp", "pending_bill", "bal_to_complete", "od_days",
+          "is_overdue", "is_status_ets", "is_rrr"
+        ]);
+
+        const getFieldVal = (r, field) => {
+          switch (field) {
+            case "est_cost": return r._hasCost ? r._costNum : (parseFloat(r.est_cost) || 0);
+            case "contract_amt": return Number(r.contract_amt) || 0;
+            case "revised_est": return Number(r.revised_est) || 0;
+            case "exp_mar26": return Number(r.exp_mar26) || 0;
+            case "exp_2627": return Number(r.exp_2627) || 0;
+            case "total_exp": return Number(r.total_exp) || 0;
+            case "pending_bill": return Number(r.pending_bill) || 0;
+            case "bal_to_complete": return Number(r.bal_to_complete) || 0;
+            case "od_days": return Number(r._odDays) >= 0 ? Number(r._odDays) : 0;
+            case "is_overdue": return r.is_overdue ? 1 : 0;
+            case "is_status_ets": return r.is_status_ets ? 1 : 0;
+            case "is_rrr": return r.is_rrr ? 1 : 0;
+            case "work_type": return r.is_new_work ? "F" : "S";
+            case "status_raw": return r._statusUp || String(r.status_raw || "").toUpperCase().trim();
+            case "wo_fy": return r._woFy || r.wo_fy || "";
+            case "go_fy": return r.go_fy || r.approved_year || "";
+            default: return String(r[field] ?? "");
+          }
+        };
+
+        // Bilingual text matcher (matches exact Kannada, English transliteration, or phonetic spelling)
+        const normCmp = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+        const textMatches = (cellRaw, targetRaw, mode) => {
+          const tClean = String(targetRaw || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || String(targetRaw || "");
+          const cNorm = normCmp(cellRaw);
+          const tNorm = normCmp(tClean);
+          if (!tNorm) return true;
+          const cEn = normCmp(kannadaToEnglish(cellRaw));
+          const tEn = normCmp(kannadaToEnglish(tClean));
+          const cFold = phoneticFold(cellRaw);
+          const tFold = phoneticFold(tClean);
+          if (mode === "contains") {
+            return cNorm.includes(tNorm) || (cEn && tEn && cEn.includes(tEn)) || (cFold && tFold && cFold.includes(tFold));
+          }
+          return cNorm === tNorm || (cEn && tEn && cEn === tEn) || (cFold && tFold && cFold === tFold);
+        };
+
+        // 1. Pick base pool from scope
+        let pool = ds.rows || [];
+        if (plan.scope === "bescom") pool = ds.bescomRows || [];
+        else if (plan.scope === "overdue") pool = pool.filter((r) => r.is_overdue);
+        else if (plan.scope === "ets") pool = pool.filter((r) => r.is_status_ets);
+        else if (plan.scope === "default17") pool = pool.filter((r) => isDefaultAwHoa(r.hoa));
+
+        // 2. Apply all AI-planned filters
+        const filters = Array.isArray(plan.filters) ? plan.filters : [];
+        const filterSummaryParts = [];
+        if (plan.scope && plan.scope !== "all") filterSummaryParts.push(`Scope: ${plan.scope}`);
+
+        const filtered = pool.filter((r) => {
+          for (const flt of filters) {
+            const field = flt?.field;
+            const op = flt?.op;
+            const vals = Array.isArray(flt?.values) ? flt.values.filter((v) => v !== null && v !== undefined && String(v).trim() !== "") : [];
+            if (!field || !op || !vals.length) continue;
+
+            if (NUM_FIELDS.has(field)) {
+              const numVal = Number(getFieldVal(r, field)) || 0;
+              const targetNum = parseFloat(String(vals[0]).replace(/,/g, ""));
+              if (isNaN(targetNum)) continue;
+              if (op === "eq" && numVal !== targetNum) return false;
+              if (op === "neq" && numVal === targetNum) return false;
+              if (op === "gt" && !(numVal > targetNum)) return false;
+              if (op === "gte" && !(numVal >= targetNum)) return false;
+              if (op === "lt" && !(numVal < targetNum)) return false;
+              if (op === "lte" && !(numVal <= targetNum)) return false;
+              if (op === "in" && !vals.some((v) => parseFloat(v) === numVal)) return false;
+              if (op === "not_in" && vals.some((v) => parseFloat(v) === numVal)) return false;
+            } else {
+              const cellStr = String(getFieldVal(r, field) || "");
+              if (op === "eq" && !vals.some((v) => textMatches(cellStr, v, "eq"))) return false;
+              if (op === "neq" && vals.some((v) => textMatches(cellStr, v, "eq"))) return false;
+              if (op === "in" && !vals.some((v) => textMatches(cellStr, v, "eq") || textMatches(cellStr, v, "contains"))) return false;
+              if (op === "not_in" && vals.some((v) => textMatches(cellStr, v, "eq") || textMatches(cellStr, v, "contains"))) return false;
+              if (op === "contains" && !vals.some((v) => textMatches(cellStr, v, "contains"))) return false;
+              if (op === "not_contains" && vals.some((v) => textMatches(cellStr, v, "contains"))) return false;
+            }
+          }
+          return true;
+        });
+
+        filters.forEach((flt) => {
+          if (flt?.field && Array.isArray(flt.values) && flt.values.length) {
+            filterSummaryParts.push(`${flt.field} ${flt.op} ${flt.values.join(", ")}`);
+          }
+        });
+        const filterDesc = filterSummaryParts.length ? filterSummaryParts.join(" | ") : "All Works (South Zone)";
+        const def17Filtered = filtered.filter((r) => isDefaultAwHoa(r.hoa));
+        const reportTitle = String(plan.title || "MI AI Query Result").trim();
+
+        // Compute exact overall totals for matched rows
+        const sumCol = (fn) => filtered.reduce((acc, r) => acc + (Number(fn(r)) || 0), 0);
+        const totals = {
+          works: filtered.length,
+          overdue: filtered.filter((r) => r.is_overdue).length,
+          ets: filtered.filter((r) => r.is_status_ets).length,
+          est_cost: Number(sumCol((r) => (r._hasCost ? r._costNum : parseFloat(r.est_cost) || 0)).toFixed(2)),
+          contract_amt: Number(sumCol((r) => r.contract_amt).toFixed(2)),
+          revised_est: Number(sumCol((r) => r.revised_est).toFixed(2)),
+          exp_mar26: Number(sumCol((r) => r.exp_mar26).toFixed(2)),
+          exp_2627: Number(sumCol((r) => r.exp_2627).toFixed(2)),
+          total_exp: Number(sumCol((r) => r.total_exp).toFixed(2)),
+          pending_bill: Number(sumCol((r) => r.pending_bill).toFixed(2)),
+          bal_to_complete: Number(sumCol((r) => r.bal_to_complete).toFixed(2))
+        };
+
+        const limitNum = Number(plan.limit) > 0 ? Math.min(50, Number(plan.limit)) : 0;
+        const sortDirMult = plan.sortDir === "asc" ? 1 : -1;
+
+        // 3A. Grouped Summary / Comparison / Ranking Mode
+        if (plan.groupBy && plan.groupBy !== "none" && AI_EXTRACT_DIMS[plan.groupBy] && plan.outputType !== "dabs") {
+          const validMetrics = (Array.isArray(plan.metrics) ? plan.metrics : [])
+            .filter((id) => AI_EXTRACT_METRICS.some((m) => m.id === id));
+          if (!validMetrics.length) validMetrics.push("total_works", "est_cost", "total_exp", "bal_to_complete");
+          if (plan.sortBy && AI_EXTRACT_METRICS.some((m) => m.id === plan.sortBy) && !validMetrics.includes(plan.sortBy)) {
+            validMetrics.push(plan.sortBy);
+          }
+          const validComps = (Array.isArray(plan.companions) ? plan.companions : [])
+            .filter((k) => k !== plan.groupBy && AI_EXTRACT_DIMS[k])
+            .slice(0, 3);
+
+          const customPlan = {
+            groupBy: plan.groupBy,
+            companions: validComps,
+            secondarySortDim: "",
+            metrics: validMetrics,
+            defaultColOrder: ["__sl", "__grp", ...validComps.map((k) => `comp_${k}`), ...validMetrics.map((m) => `m_${m}`)],
+            hasExplicitTotalWorks: validMetrics.includes("total_works"),
+            hasAmountMetric: validMetrics.some((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)?.isAmt),
+            wantsExcel: true,
+            wantsPdf: true
+          };
+
+          const summary = buildAiCustomExtractTable(filtered, customPlan);
+          const sortKey = plan.sortBy === "name"
+            ? "__grp"
+            : (validMetrics.includes(plan.sortBy) ? `m_${plan.sortBy}` : `m_${validMetrics[0]}`);
+
+          summary.rows.sort((a, b) => {
+            if (sortKey === "__grp") return sortDirMult * String(a.__grp || "").localeCompare(String(b.__grp || ""));
+            return sortDirMult * ((Number(a[sortKey]) || 0) - (Number(b[sortKey]) || 0));
+          });
+          if (limitNum > 0) summary.rows = summary.rows.slice(0, limitNum);
+          summary.rows.forEach((r, idx) => { r.__sl = idx + 1; });
+          summary.groupCount = summary.rows.length;
+
+          const topLines = summary.rows.slice(0, 25).map((r) => {
+            const comps = summary.compDims.map((cd) => `${cd.short}: ${r[`comp_${cd.key}`]}`).join(" | ");
+            const mets = summary.metricDefs
+              .map((m) => `${m.id}=${m.isAmt ? `₹${Number(r[`m_${m.id}`]).toFixed(2)}L` : r[`m_${m.id}`]}`)
+              .join(", ");
+            return `${r.__sl}. ${r.__grp}${comps ? ` [${comps}]` : ""} -> ${mets}`;
+          });
+          const totLine = summary.metricDefs
+            .map((m) => `${m.label}: ${m.isAmt ? `₹${Number(summary.grandMetrics[m.id]).toFixed(2)} Lakhs` : summary.grandMetrics[m.id]}`)
+            .join(" | ");
+
+          let actionBtns = "";
+          if (filtered.length > 0) {
+            const modalId = saveResultModalPack({
+              mode: "custom",
+              customPlan,
+              title: reportTitle,
+              filterSummary: filterDesc,
+              allRows: filtered,
+              def17Rows: def17Filtered.length ? def17Filtered : filtered
+            });
+            const packId = saveCustomSummaryExportPack({
+              summary,
+              title: reportTitle,
+              filterSummary: filterDesc,
+              workCount: filtered.length
+            });
+            actionBtns = buildActionButtonsHtml({
+              resultModalId: modalId,
+              modalCount: summary.groupCount,
+              modalLabel: `View ${summary.dim.short}-Wise Table (${summary.groupCount}) →`,
+              packId,
+              packCount: summary.groupCount,
+              allowPdf: true,
+              pdfLabel: "Download Summary PDF",
+              xlsxLabel: "Download Excel (.xlsx)"
+            });
+          }
+
+          const context = [
+            `TODAY: ${STATE.todayStr || "-"}`,
+            `AI QUERY PLAN EXECUTED (100% EXACT LOCAL JS MATH):`,
+            `REPORT TITLE: ${reportTitle}`,
+            `APPLIED FILTERS: ${filterDesc}`,
+            `MATCHING WORKS: ${filtered.length} | GROUPS SHOWN: ${summary.groupCount}`,
+            `EXACT GRAND TOTALS (ALL FINANCIAL AMOUNTS IN ₹ LAKHS): ${totLine}`,
+            `ROWS (sorted by ${plan.sortBy || validMetrics[0]} ${plan.sortDir || "desc"}):\n${topLines.length ? topLines.join("\n") : "No matching rows."}`,
+            `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY the exact numbers above. Keep it crisp and scannable, highlight top findings, and mention the Table Popup / Excel / PDF buttons below.`
+          ].join("\n");
+
+          const localFallbackHtml = filtered.length
+            ? `<b>${esc(reportTitle)}</b><br><span style="font-size:0.75rem;color:#475569;">${esc(filterDesc)}</span><div class="mi-ai-card info"><b>Matching Works:</b> ${filtered.length} | <b>Groups:</b> ${summary.groupCount}<br>${esc(totLine)}</div><div style="margin-top:6px;font-size:0.76rem;line-height:1.45;">${topLines.slice(0, 8).map(esc).join("<br>")}</div>${actionBtns}`
+            : `No works matched <b>${esc(filterDesc)}</b>.`;
+
+          return { context, actionBtns, localFallbackHtml };
+        }
+
+        // 3B. DABS Mode
+        if (plan.outputType === "dabs" && filtered.length > 0) {
+          const grpMode = plan.dabsGroupBy === "constituency" ? "constituency" : "division";
+          const modeLabel = grpMode === "constituency" ? "Mathakshethra Wise" : "Division Wise";
+          const dabs = buildAiDabsTableData(filtered, ds.divisions.length, grpMode);
+          const modalId = saveResultModalPack({
+            mode: "dabs",
+            dabsGroupBy: grpMode,
+            title: `${reportTitle} (${modeLabel})`,
+            filterSummary: filterDesc,
+            allRows: filtered,
+            def17Rows: def17Filtered.length ? def17Filtered : filtered
+          });
+          const packId = saveDabsExportPack({
+            dabsGroupBy: grpMode,
+            hiddenCols: [],
+            title: `${reportTitle} (${modeLabel})`,
+            filterSummary: filterDesc,
+            workCount: filtered.length,
+            divCount: dabs.activeDivs.length,
+            dabsRows: dabs.tableRows
+          });
+          const actionBtns = buildActionButtonsHtml({
+            resultModalId: modalId,
+            modalCount: filtered.length,
+            modalLabel: `View ${modeLabel} DABS Popup (${filtered.length}) →`,
+            packId,
+            packCount: filtered.length,
+            allowPdf: true,
+            pdfLabel: "Download DABS PDF",
+            xlsxLabel: "Download DABS Excel"
+          });
+          const context = [
+            `TODAY: ${STATE.todayStr || "-"}`,
+            `LIVE DABS ABSTRACT (${modeLabel.toUpperCase()}):`,
+            `APPLIED FILTERS: ${filterDesc}`,
+            `MATCHING WORKS: ${totals.works} | Overdue: ${totals.overdue} | ETS: ${totals.ets}`,
+            `FINANCIALS (₹ Lakhs): Original Est=₹${totals.est_cost}L | Contract=₹${totals.contract_amt}L | Total Exp=₹${totals.total_exp}L | Pending Bill=₹${totals.pending_bill}L | Balance=₹${totals.bal_to_complete}L`,
+            `INSTRUCTION: Summarize these exact totals clearly and point the user to the DABS Popup, Excel, and PDF buttons below.`
+          ].join("\n");
+          const localFallbackHtml = `<b>${esc(reportTitle)} (${modeLabel})</b><div class="mi-ai-card info"><b>Works:</b> ${totals.works} | <b>Est:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`;
+          return { context, actionBtns, localFallbackHtml };
+        }
+
+        // 3C. Works List / CABS / Exact Summary Mode
+        const sortWorkVal = (r) => {
+          if (plan.sortBy === "od_days") return Number(r._odDays) || 0;
+          if (plan.sortBy === "est_cost") return r._hasCost ? r._costNum : (parseFloat(r.est_cost) || 0);
+          if (["contract_amt", "revised_est", "exp_mar26", "exp_2627", "total_exp", "pending_bill", "bal_to_complete"].includes(plan.sortBy)) {
+            return Number(r[plan.sortBy]) || 0;
+          }
+          return r._hasCost ? r._costNum : (parseFloat(r.est_cost) || 0);
+        };
+        const sortedWorks = [...filtered].sort((a, b) => sortDirMult * (sortWorkVal(a) - sortWorkVal(b)));
+        const shownWorks = limitNum > 0 ? sortedWorks.slice(0, limitNum) : sortedWorks;
+
+        let actionBtns = "";
+        if (shownWorks.length > 0) {
+          const isBescomOut = plan.scope === "bescom";
+          const modalId = saveResultModalPack({
+            mode: "works",
+            title: reportTitle,
+            filterSummary: filterDesc,
+            allRows: shownWorks,
+            def17Rows: shownWorks
+          });
+          const packId = saveExportPack(
+            reportTitle.replace(/[^a-zA-Z0-9_\- ]+/g, "_").slice(0, 48) || "MI_AI_Report",
+            () => toExportRows(shownWorks, isBescomOut),
+            isBescomOut
+          );
+          actionBtns = buildActionButtonsHtml({
+            resultModalId: modalId,
+            modalCount: shownWorks.length,
+            modalLabel: `View ${shownWorks.length} Works (Table Popup) →`,
+            packId,
+            packCount: shownWorks.length,
+            allowPdf: shownWorks.length <= 600,
+            pdfLabel: `Download PDF (${shownWorks.length})`,
+            xlsxLabel: `Download Excel (${shownWorks.length})`
+          });
+        }
+
+        const sampleLines = shownWorks.slice(0, 15).map((r, i) =>
+          `${i + 1}. ${cleanAiCell(r.work_name)} | Div: ${cleanAiCell(r.division_name)} | HOA: ${cleanAiCell(r.hoa)} | Status: ${cleanAiCell(r.status_raw)} | Est: ₹${(r._hasCost ? r._costNum : 0).toFixed(2)}L | Exp: ₹${(Number(r.total_exp) || 0).toFixed(2)}L | Pend.Bill: ₹${(Number(r.pending_bill) || 0).toFixed(2)}L | Bal: ₹${(Number(r.bal_to_complete) || 0).toFixed(2)}L${r.is_overdue ? ` | Overdue: ${r.overdue_by}` : ""}`
+        );
+
+        const context = [
+          `TODAY: ${STATE.todayStr || "-"}`,
+          `AI QUERY PLAN EXECUTED (100% EXACT LOCAL JS MATH):`,
+          `REPORT TITLE: ${reportTitle}`,
+          `APPLIED FILTERS: ${filterDesc}`,
+          `TOTAL MATCHING WORKS: ${totals.works} (Overdue=${totals.overdue}, ETS=${totals.ets})`,
+          `EXACT FINANCIAL TOTALS (₹ Lakhs): Original Est=₹${totals.est_cost}L | Contract=₹${totals.contract_amt}L | Revised Est=₹${totals.revised_est}L | Mar-26 Exp=₹${totals.exp_mar26}L | 2026-27 Exp=₹${totals.exp_2627}L | Total Exp=₹${totals.total_exp}L | Pending Bill=₹${totals.pending_bill}L | Balance=₹${totals.bal_to_complete}L`,
+          `SAMPLE WORKS (showing ${sampleLines.length} of ${shownWorks.length}):\n${sampleLines.length ? sampleLines.join("\n") : "No matching works."}`,
+          `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY these exact numbers. Mention the Table Popup / Excel / PDF buttons below when works exist.`
+        ].join("\n");
+
+        const localFallbackHtml = shownWorks.length
+          ? `<b>${esc(reportTitle)}</b><br><span style="font-size:0.75rem;color:#475569;">${esc(filterDesc)}</span><div class="mi-ai-card info"><b>Matching Works:</b> ${totals.works} (Overdue: ${totals.overdue}, ETS: ${totals.ets})<br><b>Est. Cost:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Pending Bill:</b> ₹${totals.pending_bill} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`
+          : `No works matched <b>${esc(filterDesc)}</b>.`;
+
+        return { context, actionBtns, localFallbackHtml };
+      }
+
       async function handleAsk(question) {
         const q = String(question || "").trim();
         if (!q) return;
@@ -20273,31 +20632,47 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const isExplicitMmr = /\b(mmr|dabs|cabs|bescom|south\s*zone)\b/i.test(q);
         const useUploadedDoc = Boolean(uploadedDocState) && !isExplicitMmr;
+        const isSimpleGreeting = /^(hi|hello|hey|namaste|namaskara|thanks|thank you|ok|okay|bye|good morning|good afternoon|good evening|ನಮಸ್ಕಾರ)[!.,?\s]*$/i.test(q);
 
         const typingRow = document.createElement("div");
         typingRow.className = "mi-ai-msg-row bot";
         typingRow.innerHTML = `
           <div class="mi-ai-avatar">${BOT_SVG.replace('class="mi-ai-bot-svg"', 'width="16" height="16"')}</div>
-          <div class="mi-ai-bubble" style="color:#64748B;">${useUploadedDoc ? `Analyzing ${esc(uploadedDocState.fileName)}...` : "Filtering live MI data..."}</div>
+          <div class="mi-ai-bubble" style="color:#64748B;">${useUploadedDoc ? `Analyzing ${esc(uploadedDocState.fileName)}...` : "Planning & calculating live MI data..."}</div>
         `;
         bodyEl.appendChild(typingRow);
         bodyEl.scrollTop = bodyEl.scrollHeight;
 
         const ds = getAiDataset();
-        const mmr = useUploadedDoc ? null : parseMmrQueryFilters(q, ds);
+        const recentHistory = chatHistory.slice(-4).map((m) => ({
+          role: m.role,
+          text: String(m.text || "").slice(0, 500)
+        }));
+
+        // Step 1: Try Universal AI Query Planner (skipped for uploaded files, greetings, or explicit BESCOM)
+        let plannedResult = null;
+        let mmr = null;
+        const wantsLegacyBescom = /\b(bescom|rr\s*no|rr\s*number|rr\s*pending)\b|ಬೆಸ್ಕಾಂ|ಆರ್\.?\s*ಆರ್/i.test(q);
+
+        if (!useUploadedDoc && !isSimpleGreeting && !wantsLegacyBescom) {
+          const aiPlan = await fetchAiQueryPlan(q, recentHistory, ds);
+          if (aiPlan && aiPlan.usePlanner) {
+            plannedResult = executeAiQueryPlan(aiPlan, ds);
+          }
+        }
+
+        // Automatic fallback to existing parser whenever Planner isn't used or API is busy
+        if (!useUploadedDoc && !plannedResult) {
+          mmr = parseMmrQueryFilters(q, ds);
+        }
 
         try {
           const context = useUploadedDoc
             ? buildUploadedFileContext(q, uploadedDocState)
-            : buildLiveContextForGemini(q, mmr);
-
-          const recentHistory = chatHistory.slice(-4).map((m) => ({
-            role: m.role,
-            text: String(m.text || "").slice(0, 500)
-          }));
+            : (plannedResult ? plannedResult.context : buildLiveContextForGemini(q, mmr));
 
           const aiAbort = new AbortController();
-          const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 18000 : 10000);
+          const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 18000 : 12000);
           let resp;
           try {
             resp = await fetch("/api/chat", {
@@ -20316,13 +20691,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
           typingRow.remove();
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: data.reply });
-          const actionBtns = useUploadedDoc ? "" : attachGeminiActionButtons(q, data.reply, mmr);
+          const actionBtns = useUploadedDoc
+            ? ""
+            : (plannedResult ? plannedResult.actionBtns : attachGeminiActionButtons(q, data.reply, mmr));
           appendMessage("bot", formatAiMarkdown(data.reply) + actionBtns);
         } catch (err) {
           console.warn("Gemini API fallback to local engine:", err);
           typingRow.remove();
           if (useUploadedDoc) {
             appendMessage("bot", `Gemini API is temporarily unavailable to analyze <b>${esc(uploadedDocState.fileName)}</b>. Please try asking again in a few seconds.`);
+          } else if (plannedResult) {
+            appendMessage("bot", plannedResult.localFallbackHtml);
           } else {
             appendMessage("bot", buildLocalFallbackReply(q, mmr));
           }
