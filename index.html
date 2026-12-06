@@ -18632,7 +18632,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         return id;
       }
 
-      ffunction toExportRows(workList, isBescom = false, hiddenCabsCols = [], colOrder = []) {
+      function toExportRows(workList, isBescom = false, hiddenCabsCols = [], colOrder = []) {
         if (isBescom) {
           return (workList || []).map((r, i) => ({
             "Sl. No.": i + 1,
