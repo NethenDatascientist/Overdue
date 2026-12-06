@@ -1041,6 +1041,165 @@
       border-radius: 10px;
       padding: 9px 11px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+    }
+    .p1-age-card:hover {
+      transform: translateY(-2px);
+      border-color: #BE123C;
+      box-shadow: 0 6px 16px rgba(190, 18, 60, 0.22);
+      filter: brightness(0.99);
+    }
+    .p1-age-card:active {
+      transform: translateY(0);
+    }
+    .kpi-card.kpi-clickable {
+      cursor: pointer;
+    }
+    .kpi-card.kpi-clickable:hover {
+      box-shadow: 0 6px 16px rgba(180, 83, 9, 0.24);
+    }
+
+    /* Compact Tabs for 7 Ageing Buckets inside Overdue Dossier Modal */
+    .chronic-yr-btn {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      gap: 6px;
+    }
+
+    /* Top-Right Theme Switcher Pills (Warm Paper / Soft Slate) */
+    .mi-theme-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+    }
+    .mi-theme-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1.5px solid #CBD5E1;
+      background: rgba(255, 255, 255, 0.92);
+      color: #334155;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+    }
+    .mi-theme-pill:hover {
+      transform: translateY(-1px);
+      border-color: #94A3B8;
+      background: #FFFFFF;
+      color: #0F172A;
+    }
+    .mi-theme-pill.active[data-theme="warm"] {
+      background: #FFFDF8;
+      border-color: #D97706;
+      color: #92400E;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.18);
+    }
+    .mi-theme-pill.active[data-theme="slate"] {
+      background: #FFFFFF;
+      border-color: #2563EB;
+      color: #1E3A8A;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.18);
+    }
+    .mi-theme-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .mi-theme-swatch.warm {
+      background: linear-gradient(135deg, #F59E0B 0%, #EA580C 55%, #EC4899 100%);
+    }
+    .mi-theme-swatch.slate {
+      background: linear-gradient(135deg, #94A3B8 0%, #64748B 100%);
+    }
+    html.is-mobile-phone .mi-theme-switcher {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    html.is-mobile-phone .mi-theme-pill {
+      justify-content: center;
+      padding: 7px 6px !important;
+      font-size: 0.72rem !important;
+    }
+    html.is-mobile-phone .header-right-actions {
+      grid-template-columns: 1fr !important;
+    }
+
+    /* =========================================================================
+       WARM PAPER THEME (Smooth Switchable Palette — Soft Slate is Default)
+       ========================================================================= */
+    body {
+      transition: background-color 0.28s ease;
+    }
+    html.theme-warm-paper body {
+      background: #F3EFE6;
+      color: #1C1917;
+    }
+    html.theme-warm-paper .sidebar {
+      background: linear-gradient(180deg, #EAE3D5 0%, #F1ECE1 100%);
+      border-right-color: #C7BDA9;
+    }
+    html.theme-warm-paper .mi-status-bar {
+      background: #EAE3D5;
+      border-color: #C7BDA9;
+      color: #1C1917;
+    }
+    html.theme-warm-paper .filter-card,
+    html.theme-warm-paper .inline-radio-bar,
+    html.theme-warm-paper details.exec-expander {
+      background: linear-gradient(145deg, #FAF7F0 0%, #F1EBE0 100%);
+      border-color: #C9BFA9;
+    }
+    html.theme-warm-paper .custom-select-trigger {
+      background-color: #FFFDF9;
+      border-color: #C4B89E;
+    }
+    html.theme-warm-paper .exec-section-banner {
+      background: linear-gradient(90deg, #E8E0D0 0%, #F2ECE0 100%);
+      border-color: #C7BDA9;
+    }
+    html.theme-warm-paper .chart-box,
+    html.theme-warm-paper .ce-table-wrapper,
+    html.theme-warm-paper .chronic-modal-window {
+      background: #EFECE3;
+      border-color: #C7BDA9;
+    }
+    html.theme-warm-paper table.ce-overdue-table thead th {
+      background: #E4DCCB;
+      color: #1C1917;
+    }
+    html.theme-warm-paper table.ce-overdue-table tbody tr {
+      background: #FAF7F0;
+      border-bottom-color: #DDD5C4;
+    }
+    html.theme-warm-paper table.ce-overdue-table tbody tr:nth-child(even) {
+      background: #F2ECE0;
+    }
+    html.theme-warm-paper .truth-audit-box {
+      background: linear-gradient(145deg, #EFE9DC 0%, #FAF7F0 100%);
+      border-color: #C7BDA9;
+    }
+    html.theme-warm-paper .tab-btn:not(.active),
+    html.theme-warm-paper .chronic-yr-btn:not(.active) {
+      background: #EFE9DC;
+      border-color: #C4B89E;
+    }
+    html.theme-warm-paper #sidebar-toggle-btn {
+      background: #EAE3D5;
+      border-color: #8C7F6A;
     }
 
     .exec-section-banner {
@@ -5388,11 +5547,16 @@
         </div>
         <h1 class="main-title" id="page-main-title">Minor Irrigation - Overdue Works Dashboard</h1>
         <div class="header-right-actions">
-          <button type="button" id="chronic-open-btn" class="btn-chronic-urgent">
-            <span class="urgent-beacon-dot"></span>
-            <span>Chronic Overdue</span>
-            <span class="chronic-cnt-pill" id="hdr-chronic-badge">0</span>
-          </button>
+          <div class="mi-theme-switcher" role="group" aria-label="Dashboard Theme">
+            <button type="button" id="theme-warm-btn" class="mi-theme-pill" data-theme="warm" title="Switch to Warm Paper theme">
+              <span class="mi-theme-swatch warm" aria-hidden="true"></span>
+              <span>Warm Paper</span>
+            </button>
+            <button type="button" id="theme-slate-btn" class="mi-theme-pill active" data-theme="slate" title="Switch to Soft Slate theme">
+              <span class="mi-theme-swatch slate" aria-hidden="true"></span>
+              <span>Soft Slate</span>
+            </button>
+          </div>
           <button type="button" id="page-switch-btn" class="btn-primary" style="width:auto;min-width:155px;">Analytics View →</button>
         </div>
       </div>
@@ -5868,7 +6032,7 @@
     <div class="chronic-modal-window">
       <div class="chronic-modal-header">
         <div class="chronic-modal-title">
-          <span>Chronic Overdue Works Dossier</span>
+          <span id="chronic-modal-heading-text">Overdue Works Dossier</span>
           <span class="exec-scope-badge" id="chronic-modal-scope-badge">All Divisions</span>
         </div>
         <button type="button" class="chronic-close-btn" id="chronic-close-btn">✕ Close Window (Esc)</button>
@@ -5876,17 +6040,33 @@
 
       <div class="chronic-modal-toolbar">
         <div class="chronic-year-tabs">
-          <button type="button" class="chronic-yr-btn active" data-yr="2">
-            <span>2+ Years Overdue</span>
-            <span class="yr-pill" id="cnt-yr-2">0</span>
+          <button type="button" class="chronic-yr-btn" data-yr="u6m">
+            <span>Under 6 Mos</span>
+            <span class="yr-pill" id="cnt-yr-u6m">0</span>
           </button>
-          <button type="button" class="chronic-yr-btn" data-yr="3">
-            <span>3+ Years Overdue</span>
-            <span class="yr-pill" id="cnt-yr-3">0</span>
+          <button type="button" class="chronic-yr-btn" data-yr="6m1y">
+            <span>6 Mos – 1 Yr</span>
+            <span class="yr-pill" id="cnt-yr-6m1y">0</span>
           </button>
-          <button type="button" class="chronic-yr-btn" data-yr="4">
-            <span>4+ Years Overdue</span>
-            <span class="yr-pill" id="cnt-yr-4">0</span>
+          <button type="button" class="chronic-yr-btn" data-yr="1to2">
+            <span>1 – 2 Yrs</span>
+            <span class="yr-pill" id="cnt-yr-1to2">0</span>
+          </button>
+          <button type="button" class="chronic-yr-btn" data-yr="2to3">
+            <span>2 – 3 Yrs</span>
+            <span class="yr-pill" id="cnt-yr-2to3">0</span>
+          </button>
+          <button type="button" class="chronic-yr-btn" data-yr="3to4">
+            <span>3 – 4 Yrs</span>
+            <span class="yr-pill" id="cnt-yr-3to4">0</span>
+          </button>
+          <button type="button" class="chronic-yr-btn" data-yr="4plus">
+            <span>4+ Yrs</span>
+            <span class="yr-pill" id="cnt-yr-4plus">0</span>
+          </button>
+          <button type="button" class="chronic-yr-btn active" data-yr="2plus">
+            <span>2+ Yrs (Chronic)</span>
+            <span class="yr-pill" id="cnt-yr-2plus">0</span>
           </button>
         </div>
 
@@ -9283,11 +9463,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
   <div class="kpi-label">Total Works (Inc.HOA:ODF)</div>
   <div class="kpi-val">${totalAssignedAll.toLocaleString()}</div>
 </div>
-        <div class="kpi-card kpi-rose">
+      <div class="kpi-card kpi-rose">
           <div class="kpi-label">Overdue Works (Status: Progress)</div>
           <div class="kpi-val">${totalOverdueAll.toLocaleString()} (${overallOdPct}%)</div>
         </div>
-        <div class="kpi-card kpi-amber">
+        <div class="kpi-card kpi-amber kpi-clickable" data-age-bucket="2plus" title="Click to view all Chronic Overdue (&gt;2 Years) works">
           <div class="kpi-label">Chronic Overdue (&gt;2 Yrs)</div>
           <div class="kpi-val">${chronicCount.toLocaleString()}</div>
         </div>
@@ -9304,16 +9484,16 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       odRows.forEach((r) => { if (treeCounts[r.tree_bucket] !== undefined) treeCounts[r.tree_bucket]++; });
 
       const bucketsMeta = [
-        ["UNDER 6 MONTHS", treeCounts["Under 6 Months"], "first"],
-        ["6 MONTHS – 1 YR", treeCounts["6 Months to 1 Year"], "mid"],
-        ["1 – 2 YEARS", treeCounts["1 - 2 Years"], "mid"],
-        ["2 – 3 YEARS", treeCounts["2 - 3 Years"], "parent_col"],
-        ["3 – 4 YEARS", treeCounts["3 - 4 Years"], "mid"],
-        ["4+ YEARS", treeCounts["4+ Years"], "last"]
+        ["UNDER 6 MONTHS", treeCounts["Under 6 Months"], "first", "u6m"],
+        ["6 MONTHS – 1 YR", treeCounts["6 Months to 1 Year"], "mid", "6m1y"],
+        ["1 – 2 YEARS", treeCounts["1 - 2 Years"], "mid", "1to2"],
+        ["2 – 3 YEARS", treeCounts["2 - 3 Years"], "parent_col", "2to3"],
+        ["3 – 4 YEARS", treeCounts["3 - 4 Years"], "mid", "3to4"],
+        ["4+ YEARS", treeCounts["4+ Years"], "last", "4plus"]
       ];
       const denomOd = Math.max(totalOverdueAll, 1);
 
-      const cardsHtml = bucketsMeta.map(([lbl, val, pos]) => {
+      const cardsHtml = bucketsMeta.map(([lbl, val, pos, bKey]) => {
         const pct = totalOverdueAll > 0 ? ((val / denomOd) * 100).toFixed(1) : "0.0";
         const hLine = pos === "first" ? "left:50%;right:-0.5rem;" : pos === "last" ? "left:-0.5rem;right:50%;" : "left:-0.5rem;right:-0.5rem;";
         const dot = pos === "parent_col"
@@ -9326,7 +9506,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               ${dot}
               <div style="width:1.5px;height:13px;background:rgba(190,18,60,0.55);margin:0 auto;"></div>
             </div>
-            <div class="p1-age-card">
+            <div class="p1-age-card" role="button" tabindex="0" data-age-bucket="${bKey}" title="Click to view ${lbl} overdue works">
               <div style="display:flex;align-items:center;gap:5px;min-width:0;">
                 <span style="font-size:0.68rem;color:#881337;font-weight:800;white-space:nowrap;">${lbl} :</span>
                 <span style="font-size:1.1rem;font-weight:800;color:#0F172A;">${val.toLocaleString()}</span>
@@ -9487,8 +9667,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
        hovermode: document.documentElement.classList.contains("is-mobile-device") ? false : "closest",
        height: chartHeight,
        bargap: 0.22,
-       paper_bgcolor: "#E8EEF5",
-       plot_bgcolor: "#EDF2F7",
+       paper_bgcolor: document.documentElement.classList.contains("theme-warm-paper") ? "#EFECE3" : "#E8EEF5",
+       plot_bgcolor: document.documentElement.classList.contains("theme-warm-paper") ? "#F7F4EC" : "#EDF2F7",
        font: { color: "#0F172A", family: "Inter, sans-serif" },
        xaxis: { title: xTitle, range: [0, maxX], gridcolor: "#CBD5E1", fixedrange: true },
        yaxis: {
@@ -9762,7 +9942,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           <div class="kpi-val" style="color:#065F46;">${totEts.toLocaleString()} (${etsPct}%)</div>
           <div class="kpi-sub">Estimation to be Sanctioned</div>
         </div>
-        <div class="kpi-card kpi-amber">
+        <div class="kpi-card kpi-amber kpi-clickable" data-age-bucket="2plus" title="Click to view all Chronic Overdue (&gt;2 Years) works">
           <div class="kpi-label">Total Delayed Exposure</div>
           <div class="kpi-val" style="color:#92400E;">${totDelayed.toLocaleString()}</div>
           <div class="kpi-sub">Overdue ('P') + 'ETS' Combined</div>
@@ -11717,42 +11897,83 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     // =========================================================================
     // 9. CHRONIC OVERDUE MODAL & GLOBAL EVENT LISTENERS
     // =========================================================================
+    const AGE_BUCKET_META = {
+      u6m:    { label: "Under 6 Months Overdue",    fileTag: "Under_6_Months" },
+      "6m1y": { label: "6 Months – 1 Year Overdue", fileTag: "6_Months_to_1_Year" },
+      "1to2": { label: "1 – 2 Years Overdue",       fileTag: "1_to_2_Years" },
+      "2to3": { label: "2 – 3 Years Overdue",       fileTag: "2_to_3_Years" },
+      "3to4": { label: "3 – 4 Years Overdue",       fileTag: "3_to_4_Years" },
+      "4plus":{ label: "4+ Years Overdue",          fileTag: "4_Plus_Years" },
+      "2plus":{ label: "2+ Years Chronic Overdue",  fileTag: "Chronic_2_Plus_Years" }
+    };
+
     function getChronicFilteredSets(scopeRows) {
-      const odRows = scopeRows.filter((r) => r.is_overdue);
-      const yr2 = odRows.filter((r) =>
+      const viewChoice = document.querySelector('input[name="p1-view"]:checked')?.value || "Assistant Engineer";
+      const includeUnassigned = document.getElementById("chk-unassigned")?.checked ?? true;
+      const groupKey = viewChoice === "Assistant Engineer" ? "so_name" : "aee_name";
+      const validRows = (scopeRows || []).filter((r) => {
+        if (!r[groupKey]) return false;
+        if (!includeUnassigned && r[groupKey] === UNASSIGNED_LABEL) return false;
+        return true;
+      });
+      const odRows = validRows.filter((r) => r.is_overdue);
+      const u6m = odRows.filter((r) => r.tree_bucket === "Under 6 Months");
+      const m6y1 = odRows.filter((r) => r.tree_bucket === "6 Months to 1 Year");
+      const y1to2 = odRows.filter((r) => r.tree_bucket === "1 - 2 Years");
+      const y2to3 = odRows.filter((r) => r.tree_bucket === "2 - 3 Years");
+      const y3to4 = odRows.filter((r) => r.tree_bucket === "3 - 4 Years");
+      const y4plus = odRows.filter((r) => r.tree_bucket === "4+ Years");
+      const y2plus = odRows.filter((r) =>
         r.tree_bucket === "2 - 3 Years" || r.tree_bucket === "3 - 4 Years" || r.tree_bucket === "4+ Years"
       );
-      const yr3 = odRows.filter((r) =>
-        r.tree_bucket === "3 - 4 Years" || r.tree_bucket === "4+ Years"
-      );
-      const yr4 = odRows.filter((r) =>
-        r.tree_bucket === "4+ Years"
-      );
-      return { "2": yr2, "3": yr3, "4": yr4 };
+      return {
+        u6m,
+        "6m1y": m6y1,
+        "1to2": y1to2,
+        "2to3": y2to3,
+        "3to4": y3to4,
+        "4plus": y4plus,
+        "2plus": y2plus
+      };
     }
 
     function updateChronicHeaderCount() {
       const badgeEl = document.getElementById("hdr-chronic-badge");
       if (!badgeEl) return;
       const sets = getChronicFilteredSets(getFilteredScopeRows());
-      badgeEl.textContent = sets["2"].length.toLocaleString();
+      badgeEl.textContent = (sets["2plus"] || []).length.toLocaleString();
+    }
+
+    function openOverdueBucketModal(bucketKey) {
+      const key = AGE_BUCKET_META[bucketKey] ? bucketKey : "2plus";
+      STATE.activeChronicYr = key;
+      document.querySelectorAll(".chronic-yr-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-yr") === key);
+      });
+      renderChronicModalContent();
+      document.getElementById("chronic-modal-backdrop")?.classList.add("open");
     }
 
     function renderChronicModalContent() {
       const scopeRows = getFilteredScopeRows();
       const sets = getChronicFilteredSets(scopeRows);
 
-      const c2 = document.getElementById("cnt-yr-2");
-      const c3 = document.getElementById("cnt-yr-3");
-      const c4 = document.getElementById("cnt-yr-4");
-      const scopeBadge = document.getElementById("chronic-modal-scope-badge");
+      Object.keys(AGE_BUCKET_META).forEach((k) => {
+        const el = document.getElementById(`cnt-yr-${k}`);
+        if (el) el.textContent = (sets[k] || []).length.toLocaleString();
+      });
 
-      if (c2) c2.textContent = sets["2"].length.toLocaleString();
-      if (c3) c3.textContent = sets["3"].length.toLocaleString();
-      if (c4) c4.textContent = sets["4"].length.toLocaleString();
+      const activeKey = AGE_BUCKET_META[STATE.activeChronicYr] ? STATE.activeChronicYr : "2plus";
+      STATE.activeChronicYr = activeKey;
+      const metaInfo = AGE_BUCKET_META[activeKey];
+
+      const scopeBadge = document.getElementById("chronic-modal-scope-badge");
       if (scopeBadge) scopeBadge.textContent = getFilterScopeLabel();
 
-      const activeRows = sets[STATE.activeChronicYr] || [];
+      const headingEl = document.getElementById("chronic-modal-heading-text");
+      if (headingEl) headingEl.textContent = `Overdue Works Dossier — ${metaInfo.label}`;
+
+      const activeRows = sets[activeKey] || [];
       const cols = [
         "Sl. No.", "Work Name", "Division", "Sub-division",
         "Assistant Engineer", "Assistant Executive Engineer",
@@ -11782,7 +12003,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const hoas = Array.from(new Set(formattedRows.map((r) => r["H.O.A."]))).join(", ");
       const metaEl = document.getElementById("chronic-modal-meta");
       if (metaEl) {
-        metaEl.innerHTML = `<b>Selected Category:</b> ${STATE.activeChronicYr}+ Years Overdue &nbsp;|&nbsp; <b>Total Chronic Works:</b> ${formattedRows.length.toLocaleString()} &nbsp;|&nbsp; <b>Account Heads (H.O.A.):</b> ${escapeHtml(hoas || "-")}`;
+        metaEl.innerHTML = `<b>Selected Category:</b> ${escapeHtml(metaInfo.label)} &nbsp;|&nbsp; <b>Total Matching Works:</b> ${formattedRows.length.toLocaleString()} &nbsp;|&nbsp; <b>Account Heads (H.O.A.):</b> ${escapeHtml(hoas || "-")}`;
       }
 
       const wrapEl = document.getElementById("chronic-modal-table-wrap");
@@ -11980,10 +12201,62 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       });
     });
 
-    document.getElementById("chronic-open-btn")?.addEventListener("click", () => {
-      renderChronicModalContent();
-      document.getElementById("chronic-modal-backdrop")?.classList.add("open");
+    // Open Overdue Works Dossier when clicking any of the 6 Ageing Cards or Chronic Overdue KPI card
+    ["p1-ageing-tree", "p1-kpi-grid"].forEach((wrapId) => {
+      const container = document.getElementById(wrapId);
+      if (!container) return;
+      container.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-age-bucket]");
+        if (!card) return;
+        openOverdueBucketModal(card.getAttribute("data-age-bucket"));
+      });
+      container.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const card = e.target.closest("[data-age-bucket]");
+        if (!card) return;
+        e.preventDefault();
+        openOverdueBucketModal(card.getAttribute("data-age-bucket"));
+      });
     });
+
+    // Warm Paper / Soft Slate Top-Right Theme Switcher
+    (function initDashboardThemeSwitcher() {
+      const KEY = "mi_dashboard_theme";
+      const warmBtn = document.getElementById("theme-warm-btn");
+      const slateBtn = document.getElementById("theme-slate-btn");
+
+      const applyTheme = (mode, save = true) => {
+        const isWarm = mode === "warm";
+        document.documentElement.classList.toggle("theme-warm-paper", isWarm);
+        warmBtn?.classList.toggle("active", isWarm);
+        slateBtn?.classList.toggle("active", !isWarm);
+        if (save) {
+          try { localStorage.setItem(KEY, isWarm ? "warm" : "slate"); } catch (_) {}
+        }
+        // Sync Plotly chart canvas background immediately without rebuilding chart
+        if (typeof Plotly !== "undefined" && typeof Plotly.relayout === "function") {
+          const paperBg = isWarm ? "#EFECE3" : "#E8EEF5";
+          const plotBg = isWarm ? "#F7F4EC" : "#EDF2F7";
+          const barEl = document.getElementById("p1-bar-chart");
+          if (barEl && Array.isArray(barEl.data) && barEl.data.length) {
+            Plotly.relayout(barEl, { paper_bgcolor: paperBg, plot_bgcolor: plotBg, "yaxis.tickcolor": paperBg }).catch(() => {});
+          }
+          const donutEl = document.getElementById("p2-donut-chart");
+          if (donutEl && Array.isArray(donutEl.data) && donutEl.data.length) {
+            Plotly.relayout(donutEl, { paper_bgcolor: paperBg }).catch(() => {});
+          }
+        }
+      };
+
+      let saved = "slate";
+      try {
+        if (localStorage.getItem(KEY) === "warm") saved = "warm";
+      } catch (_) {}
+      applyTheme(saved, false);
+
+      warmBtn?.addEventListener("click", () => applyTheme("warm", true));
+      slateBtn?.addEventListener("click", () => applyTheme("slate", true));
+    })();
 
     document.getElementById("chronic-close-btn")?.addEventListener("click", () => {
       document.getElementById("chronic-modal-backdrop")?.classList.remove("open");
@@ -12031,10 +12304,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     }
 
     document.getElementById("chronic-dl-xlsx-btn")?.addEventListener("click", () => {
-      triggerDownloadXlsx(STATE.currentChronicExportRows, `Chronic_${STATE.activeChronicYr}Yrs_Plus`, `Chronic_Overdue_${STATE.activeChronicYr}Yrs_Plus_${STATE.todayStr}.xlsx`);
+      const tag = (AGE_BUCKET_META[STATE.activeChronicYr]?.fileTag) || "Overdue";
+      triggerDownloadXlsx(STATE.currentChronicExportRows, tag.slice(0, 31), `Overdue_${tag}_${STATE.todayStr}.xlsx`);
     });
     document.getElementById("chronic-dl-csv-btn")?.addEventListener("click", () => {
-      triggerDownloadCsv(STATE.currentChronicExportRows, `Chronic_Overdue_${STATE.activeChronicYr}Yrs_Plus_${STATE.todayStr}.csv`);
+      const tag = (AGE_BUCKET_META[STATE.activeChronicYr]?.fileTag) || "Overdue";
+      triggerDownloadCsv(STATE.currentChronicExportRows, `Overdue_${tag}_${STATE.todayStr}.csv`);
     });
 
     document.getElementById("p3-dl-xlsx-btn")?.addEventListener("click", () => {
