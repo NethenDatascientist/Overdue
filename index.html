@@ -25,6 +25,7 @@
     })();
   </script>
   <title>Minor Irrigation - Overdue Works Dashboard</title>
+  <link rel="icon" type="image/png" href="The-Karnataka-Government-Kannada-Logo-Vector.svg-.png" />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1101,11 +1102,16 @@
 
     /* Dedicated SCP & TSP Weekly Page Spacing */
     #page-scptsp-weekly .scp-tsp-section-wrap {
-      margin-top: 0.25rem;
-    }
-    #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
-      max-height: calc(100vh - 280px) !important;
-    }
+   margin-top: 0;
+ }
+ #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
+   max-height: calc(100vh - 175px) !important;
+   margin-bottom: 52px !important;
+ }
+ html.is-mobile-phone #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
+   max-height: calc(100dvh - 160px) !important;
+   margin-bottom: 14px !important;
+ }
 
     .exec-section-banner {
       display: flex;
@@ -11778,7 +11784,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       if (scpSec) scpSec.style.display = "none";
       const globalFilterBar = document.getElementById("f-div")?.closest(".filter-grid-5");
       if (globalFilterBar) {
-        globalFilterBar.style.display = STATE.activePage === "allworks" ? "none" : "";
+        globalFilterBar.style.display = (STATE.activePage === "allworks" || STATE.activePage === "scptsp") ? "none" : "";
       }
 
       if (STATE.activePage === "dashboard") {
@@ -14617,7 +14623,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           : `🔒 Close Week ${activeIdx} & Next →`;
       }
 
-      const scopeRows = typeof getFilteredScopeRows === "function" ? getFilteredScopeRows() : (STATE.masterRows || []);
+      if (!window._awCollapsedCache || window._awCollapsedCache.ref !== STATE.masterRows) {
+     window._awCollapsedCache = {
+       ref: STATE.masterRows,
+       rows: typeof collapsePackageRows === "function" ? collapsePackageRows(STATE.masterRows || []) : (STATE.masterRows || [])
+     };
+   }
+   const scopeRows = window._awCollapsedCache.rows;
       const groups = aggregateCurrentScpTspGroups(scopeRows);
 
       const q = (document.getElementById("scp-tsp-search")?.value || "").trim().toLowerCase();
