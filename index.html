@@ -7918,7 +7918,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
     }
     async function syncFromGoogleSheets(skipRender = false) {
-      const btn = document.getElementById("sync-btn");
+   if (window.__miSyncInFlight) return;
+   window.__miSyncInFlight = true;
+   const btn = document.getElementById("sync-btn");
    const topSyncBtn = document.getElementById("top-sync-btn");
    const topSyncLbl = document.getElementById("top-sync-btn-label");
    if (btn) {
@@ -7930,12 +7932,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      topSyncBtn.classList.add("is-syncing");
    }
    if (topSyncLbl) topSyncLbl.textContent = "Syncing 21 HOA Sheets (10-15 secs.)";
-      if (statusTextEl) statusTextEl.textContent = "Downloading & parsing 21 Google Worksheets...";
-      let syncSucceeded = false;
+   if (statusTextEl) statusTextEl.textContent = "Downloading & parsing 21 Google Worksheets...";
+   let syncSucceeded = false;
    if (!skipRender) startMiSyncBotAnimation();
-      try {
-        const sheetUrl = document.getElementById("sheet-url-input").value.trim() || CONFIG.DEFAULT_SHEET_URL;
-        const resp = await fetch(`/api/sheet?url=${encodeURIComponent(sheetUrl)}`);
+   try {
+     const sheetUrl = document.getElementById("sheet-url-input").value.trim() || CONFIG.DEFAULT_SHEET_URL;
+     const resp = await fetchWithTimeout(`/api/sheet?url=${encodeURIComponent(sheetUrl)}`, { cache: "no-store" }, 60000);
         if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
         const arrayBuffer = await resp.arrayBuffer();
         const parsed = await parseWorkbookArrayBuffer(arrayBuffer);
@@ -7977,9 +7979,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
        topSyncBtn.classList.remove("is-syncing");
      }
      if (topSyncLbl) topSyncLbl.textContent = "Sync latest data from Google Sheets";
-        stopMiSyncBotAnimation(syncSucceeded);
-      }
-    }
+     window.__miSyncInFlight = false;
+     stopMiSyncBotAnimation(syncSucceeded);
+   }
+ }
 
     // Pause idle animations automatically whenever user switches tabs or minimizes Chrome
  document.addEventListener("visibilitychange", () => {
@@ -9595,8 +9598,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
        displayModeBar: !document.documentElement.classList.contains("is-mobile-device")
      });
    } else {
-     chartEl.innerHTML = `<div style="padding:28px;text-align:center;font-weight:700;color:#475569;">Chart library is still loading... Please refresh if your connection was interrupted.</div>`;
-   }
+  chartEl.innerHTML = `<div style="padding:28px;text-align:center;font-weight:700;color:#475569;">Loading interactive chart...</div>`;
+  if (!window.__miPlotlyRetryBound) {
+    window.__miPlotlyRetryBound = true;
+    window.addEventListener("load", () => {
+      if (typeof Plotly !== "undefined" && STATE.activePage === "dashboard") {
+        if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
+        renderDashboardPage();
+      }
+    }, { once: true });
+  }
+}
       // Mobile Tap Bridge: native 60fps scroll & pinch-zoom + tap any bar/name to open popup
       if (document.documentElement.classList.contains("is-mobile-device") && !chartEl._mobileTapReady) {
         chartEl._mobileTapReady = true;
@@ -9841,7 +9853,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           <div class="kpi-val" style="color:#065F46;">${totEts.toLocaleString()} (${etsPct}%)</div>
           <div class="kpi-sub">Estimation to be Sanctioned</div>
         </div>
-        <div class="kpi-card kpi-amber kpi-clickable" data-age-bucket="2plus" title="Click to view all Chronic Overdue (&gt;2 Years) works">
+        <div class="kpi-card kpi-amber">
           <div class="kpi-label">Total Delayed Exposure</div>
           <div class="kpi-val" style="color:#92400E;">${totDelayed.toLocaleString()}</div>
           <div class="kpi-sub">Overdue ('P') + 'ETS' Combined</div>
@@ -10475,9 +10487,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const sec = document.getElementById("page-allworks");
       if (!sec) return;
 
-      const collapsedMaster = typeof collapsePackageRows === "function"
-        ? collapsePackageRows(STATE.masterRows)
-        : STATE.masterRows;
+      if (!window._awCollapsedCache || window._awCollapsedCache.ref !== STATE.masterRows) {
+     window._awCollapsedCache = {
+       ref: STATE.masterRows,
+       rows: typeof collapsePackageRows === "function" ? collapsePackageRows(STATE.masterRows) : STATE.masterRows
+     };
+   }
+   const collapsedMaster = window._awCollapsedCache.rows;
       const baseRows = STATE.allWorksOverdueOnly
         ? collapsedMaster.filter((r) => r.is_overdue)
         : collapsedMaster;
@@ -11998,13 +12014,14 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       renderActivePage();
     });
     document.getElementById("allworks-switch-btn")?.addEventListener("click", () => {
-      document.getElementById("scptsp-switch-btn")?.addEventListener("click", () => {
-      STATE.activePage = STATE.activePage === "scptsp" ? "dashboard" : "scptsp";
-      renderActivePage();
-    });
-      STATE.activePage = STATE.activePage === "allworks" ? "dashboard" : "allworks";
-      renderActivePage();
-    });
+   STATE.activePage = STATE.activePage === "allworks" ? "dashboard" : "allworks";
+   renderActivePage();
+ });
+
+ document.getElementById("scptsp-switch-btn")?.addEventListener("click", () => {
+   STATE.activePage = STATE.activePage === "scptsp" ? "dashboard" : "scptsp";
+   renderActivePage();
+ });
 
 
     document.getElementById("aw-mode-all-btn")?.addEventListener("click", () => {
@@ -12164,23 +12181,35 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     });
 
     function triggerDownloadXlsx(rows, sheetName, fileName) {
-      if (!rows || !rows.length) return;
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, sheetName);
-      XLSX.writeFile(wb, fileName);
-    }
+   if (!rows || !rows.length) return;
+   if (typeof XLSX === "undefined") {
+     alert("Excel export library is still loading. Please wait 2 seconds and click again.");
+     return;
+   }
+   const ws = XLSX.utils.json_to_sheet(rows);
+   const wb = XLSX.utils.book_new();
+   XLSX.utils.book_append_sheet(wb, ws, sheetName);
+   XLSX.writeFile(wb, fileName);
+ }
 
-    function triggerDownloadCsv(rows, fileName) {
-      if (!rows || !rows.length) return;
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const csv = "\uFEFF" + XLSX.utils.sheet_to_csv(ws);
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = fileName;
-      a.click();
-    }
+ function triggerDownloadCsv(rows, fileName) {
+   if (!rows || !rows.length) return;
+   if (typeof XLSX === "undefined") {
+     alert("Export library is still loading. Please wait 2 seconds and click again.");
+     return;
+   }
+   const ws = XLSX.utils.json_to_sheet(rows);
+   const csv = "\uFEFF" + XLSX.utils.sheet_to_csv(ws);
+   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+   const url = URL.createObjectURL(blob);
+   const a = document.createElement("a");
+   a.href = url;
+   a.download = fileName;
+   document.body.appendChild(a);
+   a.click();
+   document.body.removeChild(a);
+   setTimeout(() => URL.revokeObjectURL(url), 1500);
+ }
 
     document.getElementById("chronic-dl-xlsx-btn")?.addEventListener("click", () => {
       const tag = (AGE_BUCKET_META[STATE.activeChronicYr]?.fileTag) || "Overdue";
@@ -12832,6 +12861,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         "chronic-dl-xlsx-btn": "Chronic Excel",
         "chronic-dl-csv-btn": "Chronic CSV",
         "scp-tsp-dl-pdf-btn": "SCP-TSP Weekly PDF",
+        "scp-tsp-dl-xlsx-btn": "SCP-TSP Weekly Excel",
         "arm-dl-xlsx-btn": "AI Table Excel",
         "arm-dl-pdf-btn": "AI Table PDF"
       };
