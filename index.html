@@ -12918,6 +12918,20 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       let aiPrompts = 0;
       let aiFileUploads = 0;
       let aiPopupViews = 0;
+      const aiPromptLog = [];
+      const recordAiPrompt = (rawText) => {
+        const cleaned = String(rawText || "").replace(/\s+/g, " ").trim();
+        if (!cleaned) return false;
+        aiPrompts += 1;
+        if (aiPromptLog.length < 25) {
+          aiPromptLog.push({
+            t: getShortISTClock(),
+            p: currentPage.label,
+            q: cleaned.slice(0, 220)
+          });
+        }
+        return true;
+      };
       const bumpCount = (mapObj, label) => {
         if (!label) return;
         mapObj[label] = (mapObj[label] || 0) + 1;
@@ -13141,8 +13155,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           } else if (id === "aw-toggle-filters-btn") {
             bumpCount(actionCounts, "Hide/Show Filters");
           } else if (btn.classList.contains("mi-ai-sug-chip") || btn.hasAttribute("data-ask-query")) {
-            aiPrompts += 1;
-            urgentFlush = true;
+            const pTxt = btn.hasAttribute("data-ask-query") ? btn.getAttribute("data-ask-query") : btn.textContent;
+            if (recordAiPrompt(pTxt)) urgentFlush = true;
           }
         }
 
@@ -13152,6 +13166,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           if (urgentFlush) flushEngagement(true);
         }, 80);
       }, { passive: true });
+
+      // Track MI AI chat prompt submits (capture phase reads text before input clears)
+      document.addEventListener("submit", (e) => {
+        if (e.target && e.target.id === "mi-ai-form") {
+          const typed = document.getElementById("mi-ai-input")?.value || "";
+          if (recordAiPrompt(typed)) {
+            interacted = true;
+            setTimeout(() => flushEngagement(true), 100);
+          }
+        }
+      }, true);
 
       // Track MI AI chat prompt submits
       document.addEventListener("submit", (e) => {
@@ -13201,7 +13226,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           ? `${aiPrompts} prompt${aiPrompts === 1 ? "" : "s"}${aiPopupViews ? `, ${aiPopupViews} popup` : ""}${aiFileUploads ? `, ${aiFileUploads} file` : ""}`
           : "";
 
-        const sig = `${sec}|${clickCount}|${currentPage.key}|${maxScrollPct}|${exportsStr}|${actionsStr}|${filtersStr}|${aiSummary}|${resyncStr}|${snapshotMode}`;
+        const aiPromptsText = aiPromptLog.length
+          ? aiPromptLog.map((x, idx) => `${idx + 1}. [${x.t}] ${x.q}`).join(" | ")
+          : "-";
+
+        const sig = `${sec}|${clickCount}|${currentPage.key}|${maxScrollPct}|${exportsStr}|${actionsStr}|${filtersStr}|${aiSummary}|${aiPromptLog.length}|${resyncStr}|${snapshotMode}`;
         if (!force && sig === lastPatchedSig) return;
         lastPatchedSig = sig;
 
@@ -13223,6 +13252,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           aiFileUploads,
           aiPopupViews,
           aiSummary: aiSummary || "-",
+          aiPromptLog,
+          aiPromptsText,
           snapshotMode,
           resyncInfo: resyncStr
         });
@@ -13396,6 +13427,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (r && r.aiSummary && r.aiSummary !== "-") {
           lines.push(`<div style="margin-bottom:3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#EDE9FE;color:#5B21B6;font-weight:800;font-size:0.68rem;">MI AI</span> ${esc(r.aiSummary)}</div>`);
         }
+        const pArr = r && r.aiPromptLog
+          ? (Array.isArray(r.aiPromptLog) ? r.aiPromptLog : (typeof r.aiPromptLog === "object" ? Object.values(r.aiPromptLog) : []))
+          : [];
+        if (pArr.length) {
+          const pItemsHtml = pArr.map((item, idx) => {
+            const qTxt = typeof item === "string" ? item : (item?.q || "");
+            const tTxt = typeof item === "object" && item?.t ? `<span style="color:#64748B;font-size:0.65rem;">[${esc(item.t)}]</span> ` : "";
+            return `<div style="margin-top:2px;padding:3px 6px;border-radius:5px;background:#F5F3FF;border-left:2.5px solid #7C3AED;color:#1E1B4B;font-size:0.70rem;line-height:1.32;word-break:break-word;"><b>${idx + 1}.</b> ${tTxt}${esc(qTxt)}</div>`;
+          }).join("");
+          lines.push(`<div style="margin-bottom:4px;max-height:145px;overflow-y:auto;">${pItemsHtml}</div>`);
+        } else if (r && r.aiPromptsText && r.aiPromptsText !== "-") {
+          lines.push(`<div style="margin-bottom:4px;padding:3px 6px;border-radius:5px;background:#F5F3FF;border-left:2.5px solid #7C3AED;color:#1E1B4B;font-size:0.70rem;line-height:1.32;">${esc(r.aiPromptsText)}</div>`);
+        }
         if (r && r.actionsUsed && r.actionsUsed !== "-") {
           lines.push(`<div style="margin-bottom:3px;"><span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#FEF3C7;color:#92400E;font-weight:800;font-size:0.68rem;">ACTIONS</span> ${esc(r.actionsUsed)}</div>`);
         }
@@ -13513,7 +13557,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             "Location", "ISP / Network", "Device", "OS", "Touch Capability", "Browser",
             "Screen", "CPU", "RAM", "GPU", "Connection", "Total Time", "Active Interaction",
             "Max Scroll (%)", "Last Page Viewed", "Navigation Trail", "Pages Visited (Time & Clicks)",
-            "Filters & Mode Used", "Exports & Downloads", "MI AI Usage", "Key Actions",
+            "Filters & Mode Used", "Exports & Downloads", "MI AI Usage", "AI Prompts Asked", "Key Actions",
             "Snapshot Mode", "Manual Resyncs"
           ]
         ];
@@ -13533,6 +13577,17 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               }).join(" | ");
             }
           }
+          let promptsText = r.aiPromptsText || "-";
+          if (r.aiPromptLog) {
+            const pArr = Array.isArray(r.aiPromptLog) ? r.aiPromptLog : (typeof r.aiPromptLog === "object" ? Object.values(r.aiPromptLog) : []);
+            if (pArr.length) {
+              promptsText = pArr.map((item, idx) => {
+                const qTxt = typeof item === "string" ? item : (item?.q || "");
+                const tTxt = typeof item === "object" && item?.t ? `[${item.t}] ` : "";
+                return `${idx + 1}. ${tTxt}${qTxt}`;
+              }).join(" | ");
+            }
+          }
           aoa.push([
             i + 1, r.timeIST, r.lastActiveIST || "-",
             VISITOR_ALIASES[r.visitorId] ? `${VISITOR_ALIASES[r.visitorId]} (${r.visitorId})` : r.visitorId,
@@ -13541,7 +13596,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             r.timeOnPage || "-", r.activeStatus || "-",
             r.maxScrollPct !== undefined && r.maxScrollPct !== null ? `${r.maxScrollPct}%` : "-",
             r.currentPage || "-", r.navTrail || "-", pagesText,
-            r.filtersUsed || "-", r.exportsUsed || "-", r.aiSummary || "-", r.actionsUsed || "-",
+            r.filtersUsed || "-", r.exportsUsed || "-", r.aiSummary || "-", promptsText, r.actionsUsed || "-",
             r.snapshotMode || "-", r.resyncInfo || "-"
           ]);
         });
