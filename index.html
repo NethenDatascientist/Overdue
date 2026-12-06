@@ -1030,6 +1030,7 @@
     }
 
     .p1-age-card {
+      position: relative;
       width: 100%;
       display: flex;
       align-items: center;
@@ -1055,10 +1056,40 @@
       transform: translateY(0);
     }
     .kpi-card.kpi-clickable {
+      position: relative;
       cursor: pointer;
+      user-select: none;
     }
     .kpi-card.kpi-clickable:hover {
       box-shadow: 0 6px 16px rgba(180, 83, 9, 0.24);
+    }
+
+    /* "Clickable" Hover Badge on All Clickable KPI & Ageing Cards */
+    .p1-age-card::after,
+    .kpi-card.kpi-clickable::after {
+      content: "Clickable";
+      position: absolute;
+      top: -11px;
+      right: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #0F172A;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 25;
+    }
+    .p1-age-card:hover::after,
+    .kpi-card.kpi-clickable:hover::after {
+      opacity: 1;
+      transform: translateY(0);
     }
 
     /* Compact Tabs for 7 Ageing Buckets inside Overdue Dossier Modal */
@@ -1068,138 +1099,12 @@
       gap: 6px;
     }
 
-    /* Top-Right Theme Switcher Pills (Warm Paper / Soft Slate) */
-    .mi-theme-switcher {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: nowrap;
+    /* Dedicated SCP & TSP Weekly Page Spacing */
+    #page-scptsp-weekly .scp-tsp-section-wrap {
+      margin-top: 0.25rem;
     }
-    .mi-theme-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 13px;
-      border-radius: 999px;
-      border: 1.5px solid #CBD5E1;
-      background: rgba(255, 255, 255, 0.92);
-      color: #334155;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
-    }
-    .mi-theme-pill:hover {
-      transform: translateY(-1px);
-      border-color: #94A3B8;
-      background: #FFFFFF;
-      color: #0F172A;
-    }
-    .mi-theme-pill.active[data-theme="warm"] {
-      background: #FFFDF8;
-      border-color: #D97706;
-      color: #92400E;
-      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.18);
-    }
-    .mi-theme-pill.active[data-theme="slate"] {
-      background: #FFFFFF;
-      border-color: #2563EB;
-      color: #1E3A8A;
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.18);
-    }
-    .mi-theme-swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      display: inline-block;
-    }
-    .mi-theme-swatch.warm {
-      background: linear-gradient(135deg, #F59E0B 0%, #EA580C 55%, #EC4899 100%);
-    }
-    .mi-theme-swatch.slate {
-      background: linear-gradient(135deg, #94A3B8 0%, #64748B 100%);
-    }
-    html.is-mobile-phone .mi-theme-switcher {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
-    }
-    html.is-mobile-phone .mi-theme-pill {
-      justify-content: center;
-      padding: 7px 6px !important;
-      font-size: 0.72rem !important;
-    }
-    html.is-mobile-phone .header-right-actions {
-      grid-template-columns: 1fr !important;
-    }
-
-    /* =========================================================================
-       WARM PAPER THEME (Smooth Switchable Palette — Soft Slate is Default)
-       ========================================================================= */
-    body {
-      transition: background-color 0.28s ease;
-    }
-    html.theme-warm-paper body {
-      background: #F3EFE6;
-      color: #1C1917;
-    }
-    html.theme-warm-paper .sidebar {
-      background: linear-gradient(180deg, #EAE3D5 0%, #F1ECE1 100%);
-      border-right-color: #C7BDA9;
-    }
-    html.theme-warm-paper .mi-status-bar {
-      background: #EAE3D5;
-      border-color: #C7BDA9;
-      color: #1C1917;
-    }
-    html.theme-warm-paper .filter-card,
-    html.theme-warm-paper .inline-radio-bar,
-    html.theme-warm-paper details.exec-expander {
-      background: linear-gradient(145deg, #FAF7F0 0%, #F1EBE0 100%);
-      border-color: #C9BFA9;
-    }
-    html.theme-warm-paper .custom-select-trigger {
-      background-color: #FFFDF9;
-      border-color: #C4B89E;
-    }
-    html.theme-warm-paper .exec-section-banner {
-      background: linear-gradient(90deg, #E8E0D0 0%, #F2ECE0 100%);
-      border-color: #C7BDA9;
-    }
-    html.theme-warm-paper .chart-box,
-    html.theme-warm-paper .ce-table-wrapper,
-    html.theme-warm-paper .chronic-modal-window {
-      background: #EFECE3;
-      border-color: #C7BDA9;
-    }
-    html.theme-warm-paper table.ce-overdue-table thead th {
-      background: #E4DCCB;
-      color: #1C1917;
-    }
-    html.theme-warm-paper table.ce-overdue-table tbody tr {
-      background: #FAF7F0;
-      border-bottom-color: #DDD5C4;
-    }
-    html.theme-warm-paper table.ce-overdue-table tbody tr:nth-child(even) {
-      background: #F2ECE0;
-    }
-    html.theme-warm-paper .truth-audit-box {
-      background: linear-gradient(145deg, #EFE9DC 0%, #FAF7F0 100%);
-      border-color: #C7BDA9;
-    }
-    html.theme-warm-paper .tab-btn:not(.active),
-    html.theme-warm-paper .chronic-yr-btn:not(.active) {
-      background: #EFE9DC;
-      border-color: #C4B89E;
-    }
-    html.theme-warm-paper #sidebar-toggle-btn {
-      background: #EAE3D5;
-      border-color: #8C7F6A;
+    #page-scptsp-weekly #scp-tsp-table-wrap .ce-table-wrapper {
+      max-height: calc(100vh - 280px) !important;
     }
 
     .exec-section-banner {
@@ -5547,16 +5452,7 @@
         </div>
         <h1 class="main-title" id="page-main-title">Minor Irrigation - Overdue Works Dashboard</h1>
         <div class="header-right-actions">
-          <div class="mi-theme-switcher" role="group" aria-label="Dashboard Theme">
-            <button type="button" id="theme-warm-btn" class="mi-theme-pill" data-theme="warm" title="Switch to Warm Paper theme">
-              <span class="mi-theme-swatch warm" aria-hidden="true"></span>
-              <span>Warm Paper</span>
-            </button>
-            <button type="button" id="theme-slate-btn" class="mi-theme-pill active" data-theme="slate" title="Switch to Soft Slate theme">
-              <span class="mi-theme-swatch slate" aria-hidden="true"></span>
-              <span>Soft Slate</span>
-            </button>
-          </div>
+          <button type="button" id="scptsp-switch-btn" class="btn-primary" style="width:auto;white-space:nowrap;padding:0.48rem 0.9rem;">SCP TSP Weekly</button>
           <button type="button" id="page-switch-btn" class="btn-primary" style="width:auto;min-width:155px;">Analytics View →</button>
         </div>
       </div>
@@ -5661,54 +5557,6 @@
           </div>
 
           <div id="bescom-ae-table-wrap"></div>
-        </div>
-      <!-- SCP & TSP — WEEKLY TARGETS AND PROGRESS SECTION -->
-        <div class="scp-tsp-section-wrap" id="scp-tsp-weekly-section">
-          <div class="scp-tsp-banner">
-            <div class="scp-tsp-banner-title">SCP &amp; TSP - Weekly Targets and Progress</div>
-            <span class="scp-tsp-save-pill" id="scp-tsp-save-status">Autosave Ready ✓</span>
-          </div>
-
-          <div class="scp-tsp-subbar">
-            <div class="scp-tsp-controls-left">
-              <label>Week commencing:
-                <span class="scp-tsp-date-range-wrap">
-                  <input type="date" id="scp-tsp-week-date" class="scp-tsp-input" />
-                  <span style="font-weight:800;color:#143A2F;text-align:center;">to</span>
-                  <span id="scp-tsp-week-end-lbl" class="scp-tsp-week-end-pill"></span>
-                </span>
-              </label>
-              <label>Week:
-                <select id="scp-tsp-week-no" class="scp-tsp-input">
-                  <option value="1">Week 1 / 10</option>
-                  <option value="2">Week 2 / 10</option>
-                  <option value="3">Week 3 / 10</option>
-                  <option value="4">Week 4 / 10</option>
-                  <option value="5">Week 5 / 10</option>
-                  <option value="6">Week 6 / 10</option>
-                  <option value="7">Week 7 / 10</option>
-                  <option value="8">Week 8 / 10</option>
-                  <option value="9">Week 9 / 10</option>
-                  <option value="10">Week 10 / 10</option>
-                </select>
-              </label>
-              <span>Amount unit: <b>₹ Lakhs</b></span>
-            </div>
-
-            <div class="scp-tsp-controls-right">
-              <button type="button" id="scp-tsp-rollover-btn" class="scp-tsp-btn secondary" title="Admin Only: Snapshot this week's cumulative progress and advance to next week">🔒 Close Week &amp; Next →</button>
-              <button type="button" id="scp-tsp-relock-btn" class="scp-tsp-btn warn" title="Admin Only: Reset frozen baseline to today's live MMR values">🔒 Re-lock Baseline</button>
-              <button type="button" id="scp-tsp-dl-xlsx-btn" class="scp-tsp-btn">Download Excel (.xlsx)</button>
-              <button type="button" id="scp-tsp-dl-pdf-btn" class="scp-tsp-btn">Download PDF (.pdf)</button>
-            </div>
-          </div>
-
-          <div class="scp-tsp-toolbar">
-            <input type="search" id="scp-tsp-search" class="bescom-search-input" placeholder="🔍 Search Division, AE, AEE, EE, or Remarks..." />
-            <div id="scp-tsp-meta-info" style="font-size:0.79rem;font-weight:700;color:#1E293B;"></div>
-          </div>
-
-          <div id="scp-tsp-table-wrap"></div>
         </div>
       </section>
 
@@ -5973,6 +5821,12 @@
       </div>
 
         <div id="p4-allworks-table-wrap"></div>
+      </section>
+      <!-- =====================================================================
+           PAGE 5: SCP & TSP WEEKLY TARGETS AND PROGRESS
+           ===================================================================== -->
+      <section id="page-scptsp-weekly" style="display:none;">
+        <!-- PRESS Ctrl + V HERE TO PASTE YOUR CUT SCP & TSP WEEKLY BLOCK -->
       </section>
     </main>
     <!-- =========================================================================
@@ -9831,7 +9685,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      if (dbgDetails.open) renderDebugNow();
    }
       if (typeof renderBescomPendingSection === "function") renderBescomPendingSection();
-      if (typeof renderScpTspWeeklySection === "function") renderScpTspWeeklySection();
     }
 
     function buildHtmlTable(columns, rows, maxHeight = 540) {
@@ -11849,15 +11702,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const anSec = document.getElementById("page-analytics");
       const absSec = document.getElementById("page-abstract");
       const awSec = document.getElementById("page-allworks");
+      const scpSec = document.getElementById("page-scptsp-weekly");
       const titleEl = document.getElementById("page-main-title");
       const switchBtn = document.getElementById("page-switch-btn");
       const absBtn = document.getElementById("abstract-switch-btn");
       const awBtn = document.getElementById("allworks-switch-btn");
+      const scpBtn = document.getElementById("scptsp-switch-btn");
 
       if (dashSec) dashSec.style.display = "none";
       if (anSec) anSec.style.display = "none";
       if (absSec) absSec.style.display = "none";
       if (awSec) awSec.style.display = "none";
+      if (scpSec) scpSec.style.display = "none";
       const globalFilterBar = document.getElementById("f-div")?.closest(".filter-grid-5");
       if (globalFilterBar) {
         globalFilterBar.style.display = STATE.activePage === "allworks" ? "none" : "";
@@ -11869,6 +11725,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (switchBtn) switchBtn.textContent = "Analytics View →";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "MMR Complete Abstract";
+        if (scpBtn) scpBtn.textContent = "SCP TSP Weekly";
         renderDashboardPage();
       } else if (STATE.activePage === "analytics") {
         if (anSec) anSec.style.display = "block";
@@ -11876,6 +11733,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (switchBtn) switchBtn.textContent = "← Main Dashboard";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "MMR Complete Abstract";
+        if (scpBtn) scpBtn.textContent = "SCP TSP Weekly";
         renderAnalyticsPage();
       } else if (STATE.activePage === "abstract") {
         if (absSec) absSec.style.display = "block";
@@ -11883,6 +11741,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (switchBtn) switchBtn.textContent = "Analytics View →";
         if (absBtn) absBtn.textContent = "← Main Dashboard";
         if (awBtn) awBtn.textContent = "MMR Complete Abstract";
+        if (scpBtn) scpBtn.textContent = "SCP TSP Weekly";
         renderAbstractPage();
       } else if (STATE.activePage === "allworks") {
         if (awSec) awSec.style.display = "block";
@@ -11890,7 +11749,16 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (switchBtn) switchBtn.textContent = "Analytics View →";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "← Main Dashboard";
+        if (scpBtn) scpBtn.textContent = "SCP TSP Weekly";
         renderAllWorksPage();
+      } else if (STATE.activePage === "scptsp") {
+        if (scpSec) scpSec.style.display = "block";
+        if (titleEl) titleEl.textContent = "SCP & TSP - Weekly Targets and Progress";
+        if (switchBtn) switchBtn.textContent = "Analytics View →";
+        if (absBtn) absBtn.textContent = "Extd. Overdue List";
+        if (awBtn) awBtn.textContent = "MMR Complete Abstract";
+        if (scpBtn) scpBtn.textContent = "← Main Dashboard";
+        if (typeof renderScpTspWeeklySection === "function") renderScpTspWeeklySection();
       }
     }
 
@@ -12084,6 +11952,10 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       renderActivePage();
     });
     document.getElementById("allworks-switch-btn")?.addEventListener("click", () => {
+      document.getElementById("scptsp-switch-btn")?.addEventListener("click", () => {
+      STATE.activePage = STATE.activePage === "scptsp" ? "dashboard" : "scptsp";
+      renderActivePage();
+    });
       STATE.activePage = STATE.activePage === "allworks" ? "dashboard" : "allworks";
       renderActivePage();
     });
@@ -12218,45 +12090,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         openOverdueBucketModal(card.getAttribute("data-age-bucket"));
       });
     });
-
-    // Warm Paper / Soft Slate Top-Right Theme Switcher
-    (function initDashboardThemeSwitcher() {
-      const KEY = "mi_dashboard_theme";
-      const warmBtn = document.getElementById("theme-warm-btn");
-      const slateBtn = document.getElementById("theme-slate-btn");
-
-      const applyTheme = (mode, save = true) => {
-        const isWarm = mode === "warm";
-        document.documentElement.classList.toggle("theme-warm-paper", isWarm);
-        warmBtn?.classList.toggle("active", isWarm);
-        slateBtn?.classList.toggle("active", !isWarm);
-        if (save) {
-          try { localStorage.setItem(KEY, isWarm ? "warm" : "slate"); } catch (_) {}
-        }
-        // Sync Plotly chart canvas background immediately without rebuilding chart
-        if (typeof Plotly !== "undefined" && typeof Plotly.relayout === "function") {
-          const paperBg = isWarm ? "#EFECE3" : "#E8EEF5";
-          const plotBg = isWarm ? "#F7F4EC" : "#EDF2F7";
-          const barEl = document.getElementById("p1-bar-chart");
-          if (barEl && Array.isArray(barEl.data) && barEl.data.length) {
-            Plotly.relayout(barEl, { paper_bgcolor: paperBg, plot_bgcolor: plotBg, "yaxis.tickcolor": paperBg }).catch(() => {});
-          }
-          const donutEl = document.getElementById("p2-donut-chart");
-          if (donutEl && Array.isArray(donutEl.data) && donutEl.data.length) {
-            Plotly.relayout(donutEl, { paper_bgcolor: paperBg }).catch(() => {});
-          }
-        }
-      };
-
-      let saved = "slate";
-      try {
-        if (localStorage.getItem(KEY) === "warm") saved = "warm";
-      } catch (_) {}
-      applyTheme(saved, false);
-
-      warmBtn?.addEventListener("click", () => applyTheme("warm", true));
-      slateBtn?.addEventListener("click", () => applyTheme("slate", true));
-    })();
 
     document.getElementById("chronic-close-btn")?.addEventListener("click", () => {
       document.getElementById("chronic-modal-backdrop")?.classList.remove("open");
@@ -12692,6 +12525,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const page = (typeof STATE !== "undefined" && STATE.activePage) ? STATE.activePage : "dashboard";
       if (page === "analytics") return { key: "analytics", label: "Analytics View" };
       if (page === "abstract") return { key: "abstract", label: "Extd. Overdue List" };
+      if (page === "scptsp") return { key: "scptsp_weekly", label: "SCP TSP Weekly" };
       if (page === "allworks") {
         const sub = (typeof STATE !== "undefined" && STATE.awAbstractBy) ? STATE.awAbstractBy : "division";
         if (sub === "scptsp") return { key: "mmr_scptsp", label: "MMR Abstract (SCP-TSP)" };
@@ -15501,9 +15335,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             { label: "KPI Overview", el: () => document.getElementById("p1-kpi-grid") },
             { label: "Officer Chart", el: () => document.getElementById("p1-chart-title")?.closest(".exec-section-banner") || document.getElementById("p1-bar-chart") },
             { label: "Summary Table", el: () => document.getElementById("p1-summary-table-wrap")?.previousElementSibling || document.getElementById("p1-summary-table-wrap") },
-            { label: "BESCOM Pending RR NO.", el: () => document.getElementById("bescom-pending-section") },
-            { label: "SCP & TSP Weekly", el: () => document.getElementById("scp-tsp-weekly-section") }
-            
+            { label: "BESCOM Pending RR NO.", el: () => document.getElementById("bescom-pending-section") }   
           ],
           analytics: [
             { label: "Officer Analytics", el: () => document.getElementById("p2-truth-verdict-box")?.closest(".filter-card") },
@@ -15516,6 +15348,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           allworks: [
             { label: "Filters", el: () => document.querySelector("#page-allworks .filter-grid-5") },
             { label: "MMR Abstract", el: () => document.getElementById("p4-allworks-table-wrap") }
+          ],
+         scptsp: [
+           { label: "SCP & TSP Weekly", el: () => document.getElementById("scp-tsp-weekly-section") }
           ]
         };
 
@@ -15857,7 +15692,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         });
       }, { passive: true });
 
-      ["page-switch-btn", "abstract-switch-btn", "allworks-switch-btn"].forEach((id) => {
+      ["page-switch-btn", "abstract-switch-btn", "allworks-switch-btn", "scptsp-switch-btn"].forEach((id) => {
         document.getElementById(id)?.addEventListener("click", () => {
           setTimeout(() => updateOnScroll(false), 120);
         });
