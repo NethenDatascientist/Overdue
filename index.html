@@ -19361,7 +19361,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         // rowspan="2" merges all 10 weekly date headers cleanly across both header rows
         const weekThs = weekRanges
-          .map((rng) => `<th rowspan="2">${esc(rng).replace(" to ", "<br>to<br>")}</th>`)
+          .map((rng) => `<th rowspan="2">${esc(rng).replace(" to ", "<br>to<br>")}<br><span class="th-unit">(₹ in Lakhs)</span></th>`)
           .join("");
         const gt = makeEmptySum("ALL", {});
         items.forEach((it) => addItemToSum(gt, it));
@@ -19506,6 +19506,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     font-weight: 700;
     font-size: 6.3pt;
   }
+  .th-unit { display: block; font-size: 5.4pt; font-weight: 700; margin-top: 2px; white-space: nowrap; }
   /* Regular AE Data Rows: Strictly Non-Bold & Centered */
   tbody.ae-pair td {
     font-weight: 400;
@@ -19569,11 +19570,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         <th rowspan="2">Sub-Division</th>
         <th colspan="2">Officer / Engineer</th>
         <th rowspan="2">Scheme</th>
-        <th rowspan="2">Value of balance works<br>as on ${esc(bDate)}</th>
+        <th rowspan="2">Value of balance works<br>as on ${esc(bDate)}<br><span class="th-unit">(₹ in Lakhs)</span></th>
         ${weekThs}
       </tr>
       <tr>
-        <th>Name of AE / AEE / EE</th>
+        <th>Name</th>
         <th>Designation</th>
       </tr>
     </thead>
