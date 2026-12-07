@@ -19279,47 +19279,158 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const origTxt = btnEl ? btnEl.textContent : "";
         if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening PDF..."; }
 
+        const r2 = (n) => Number((Number(n) || 0).toFixed(2));
         const f2 = (n) => Number(n || 0).toFixed(2);
+        const normName = (s) => (typeof scpTspNormName === "function")
+          ? scpTspNormName(s)
+          : String(s || "").trim().toLowerCase();
         const nowStr = new Date().toLocaleString("en-IN", {
           day: "2-digit", month: "2-digit", year: "numeric",
           hour: "2-digit", minute: "2-digit", hour12: true
         });
 
-        const weekThs = weekRanges.map((rng) => `<th>${esc(rng).replace(" to ", "<br>to<br>")}</th>`).join("");
-        const gtScpBase = items.reduce((s, r) => s + r.baseScp, 0);
-        const gtTspBase = items.reduce((s, r) => s + r.baseTsp, 0);
-        const gtScpWks = new Array(10).fill(0);
-        const gtTspWks = new Array(10).fill(0);
+        const makeEmptySum = (div, extra) => ({
+          div,
+          ...extra,
+          aeCount: 0,
+          aeeCount: 0,
+          baseScp: 0,
+          baseTsp: 0,
+          scpWeeks: new Array(10).fill(0),
+          tspWeeks: new Array(10).fill(0)
+        });
+        const addItemToSum = (s, it) => {
+          s.aeCount += 1;
+          s.baseScp = r2(s.baseScp + (Number(it.baseScp) || 0));
+          s.baseTsp = r2(s.baseTsp + (Number(it.baseTsp) || 0));
+          for (let i = 0; i < 10; i++) {
+            s.scpWeeks[i] = r2(s.scpWeeks[i] + (Number(it.scpWeeks?.[i]) || 0));
+            s.tspWeeks[i] = r2(s.tspWeeks[i] + (Number(it.tspWeeks?.[i]) || 0));
+          }
+        };
 
-        const bodyBlocks = items.map((r) => {
-          r.scpWeeks.forEach((v, i) => { gtScpWks[i] += v; });
-          r.tspWeeks.forEach((v, i) => { gtTspWks[i] += v; });
-          const scpTds = r.scpWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
-          const tspTds = r.tspWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
-          return `
-            <tbody class="ae-pair">
+        // Group items into EE -> AEE -> AE hierarchy (same order as SCP TSP Weekly page)
+        const eeBlocks = [];
+        let curEe = null;
+        let curAee = null;
+        const closeAee = () => {
+          if (!curAee) return;
+          if (curEe) {
+            curEe.aeeBlocks.push(curAee);
+            curEe.sub.aeeCount = curEe.aeeBlocks.length;
+          }
+          curAee = null;
+        };
+        const closeEe = () => {
+          closeAee();
+          if (!curEe) return;
+          eeBlocks.push(curEe);
+          curEe = null;
+        };
+
+        items.forEach((it) => {
+          const eeName = it.ee || "-";
+          const aeeName = it.aee || "-";
+          const eeKey = `${it.div}||${normName(eeName)}`;
+          const aeeKey = `${eeKey}||${normName(aeeName)}`;
+
+          if (!curEe || curEe.eeKey !== eeKey) {
+            closeEe();
+            curEe = { eeKey, aeeBlocks: [], sub: makeEmptySum(it.div, { ee: eeName }) };
+          }
+          if (!curAee || curAee.aeeKey !== aeeKey) {
+            closeAee();
+            curAee = { aeeKey, rows: [], sub: makeEmptySum(it.div, { aee: aeeName, ee: eeName }) };
+          }
+          curAee.rows.push(it);
+          addItemToSum(curAee.sub, it);
+          addItemToSum(curEe.sub, it);
+        });
+        closeEe();
+
+        const weekThs = weekRanges.map((rng) => `<th>${esc(rng).replace(" to ", "<br>to<br>")}</th>`).join("");
+        const gt = makeEmptySum("ALL", {});
+        items.forEach((it) => addItemToSum(gt, it));
+
+        const bodyBlocks = eeBlocks.map((eeBlk) => {
+          const aeeSectionsHtml = eeBlk.aeeBlocks.map((blk) => {
+            const aePairsHtml = blk.rows.map((r) => {
+              const scpTds = r.scpWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+              const tspTds = r.tspWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+              return `
+                <tbody class="ae-pair">
+                  <tr>
+                    <td rowspan="2" class="sl-td">${r.sl}</td>
+                    <td rowspan="2" class="txt-td">${esc(r.div)}</td>
+                    <td rowspan="2" class="txt-td">${esc(r.sub)}</td>
+                    <td rowspan="2" class="ae-td">${esc(r.ae)}</td>
+                    <td rowspan="2" class="desig-td">A.E.</td>
+                    <td class="scheme-td">SCP</td>
+                    <td class="base-td">${f2(r.baseScp)}</td>
+                    ${scpTds}
+                  </tr>
+                  <tr>
+                    <td class="scheme-td">TSP</td>
+                    <td class="base-td">${f2(r.baseTsp)}</td>
+                    ${tspTds}
+                  </tr>
+                </tbody>
+              `;
+            }).join("");
+
+            const s = blk.sub;
+            const aeeScpTds = s.scpWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+            const aeeTspTds = s.tspWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+            const aeeSubHtml = `
+              <tbody class="aee-pair">
+                <tr>
+                  <td rowspan="2"></td>
+                  <td rowspan="2" class="sub-div-td">${esc(s.div)}</td>
+                  <td rowspan="2"></td>
+                  <td rowspan="2" class="sub-name-td">${esc(s.aee)}<br><span class="sub-cnt">(${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</span></td>
+                  <td rowspan="2" class="desig-td">A.E.E.</td>
+                  <td class="scheme-td">SCP</td>
+                  <td>${f2(s.baseScp)}</td>
+                  ${aeeScpTds}
+                </tr>
+                <tr>
+                  <td class="scheme-td">TSP</td>
+                  <td>${f2(s.baseTsp)}</td>
+                  ${aeeTspTds}
+                </tr>
+              </tbody>
+            `;
+            return aePairsHtml + aeeSubHtml;
+          }).join("");
+
+          const eSub = eeBlk.sub;
+          const eeScpTds = eSub.scpWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+          const eeTspTds = eSub.tspWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+          const eeSubHtml = `
+            <tbody class="ee-pair">
               <tr>
-                <td rowspan="2" class="sl-td">${r.sl}</td>
-                <td rowspan="2" class="txt-td">${esc(r.div)}</td>
-                <td rowspan="2" class="txt-td">${esc(r.sub)}</td>
-                <td rowspan="2" class="ae-td">${esc(r.ae)}</td>
-                <td rowspan="2" class="desig-td">${esc(r.designation)}</td>
+                <td rowspan="2"></td>
+                <td rowspan="2" class="sub-div-td">${esc(eSub.div)}</td>
+                <td rowspan="2"></td>
+                <td rowspan="2" class="sub-name-td">${esc(eSub.ee)}<br><span class="sub-cnt">(${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"})</span></td>
+                <td rowspan="2" class="desig-td">E.E.</td>
                 <td class="scheme-td">SCP</td>
-                <td class="base-td">${f2(r.baseScp)}</td>
-                ${scpTds}
+                <td>${f2(eSub.baseScp)}</td>
+                ${eeScpTds}
               </tr>
               <tr>
                 <td class="scheme-td">TSP</td>
-                <td class="base-td">${f2(r.baseTsp)}</td>
-                ${tspTds}
+                <td>${f2(eSub.baseTsp)}</td>
+                ${eeTspTds}
               </tr>
             </tbody>
           `;
+          return aeeSectionsHtml + eeSubHtml;
         }).join("");
 
-        const gtScpTds = gtScpWks.map((v) => `<td>${f2(v)}</td>`).join("");
-        const gtTspTds = gtTspWks.map((v) => `<td>${f2(v)}</td>`).join("");
-        const gtCombTds = gtScpWks.map((v, i) => `<td>${f2(v + gtTspWks[i])}</td>`).join("");
+        const gtScpTds = gt.scpWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+        const gtTspTds = gt.tspWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+        const gtCombTds = gt.scpWeeks.map((v, i) => `<td>${f2(r2(v + gt.tspWeeks[i]))}</td>`).join("");
 
         const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>SCP_TSP_Weekly_Target</title>
@@ -19352,17 +19463,22 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
   }
   .doc-main-title { font-size: 13pt; font-weight: 800; color: #0F172A; letter-spacing: 0.2px; }
   .doc-sub-info { font-size: 7.6pt; font-weight: 700; color: #334155; }
-  table { width: 100%; border-collapse: collapse; font-size: 6.4pt; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 6.3pt; font-variant-numeric: tabular-nums; }
   thead { display: table-header-group; }
-  tbody.ae-pair, tbody.tot-pair { break-inside: avoid; page-break-inside: avoid; }
-  th, td { border: 0.75px solid #334155; padding: 3.5px 3px; text-align: center; vertical-align: middle; line-height: 1.25; }
-  thead th { background: #CFE2F3; color: #0F172A; font-weight: 800; font-size: 6.3pt; }
-  td.sl-td { font-weight: 700; width: 26px; }
+  tbody.ae-pair, tbody.aee-pair, tbody.ee-pair, tbody.tot-pair { break-inside: avoid; page-break-inside: avoid; }
+  th, td { border: 0.75px solid #334155; padding: 3.3px 2.8px; text-align: center; vertical-align: middle; line-height: 1.25; }
+  thead th { background: #CFE2F3; color: #0F172A; font-weight: 800; font-size: 6.2pt; }
+  td.sl-td { font-weight: 700; width: 25px; }
   td.txt-td { text-align: center; font-weight: 600; white-space: normal; max-width: 72px; }
-  td.ae-td { text-align: left; font-weight: 700; white-space: normal; min-width: 96px; max-width: 118px; padding-left: 5px; }
-  td.desig-td { font-weight: 700; white-space: nowrap; width: 46px; }
-  td.scheme-td { background: #ECFDF5; font-weight: 800; color: #0F172A; width: 32px; }
+  td.ae-td { text-align: left; font-weight: 700; white-space: normal; min-width: 96px; max-width: 120px; padding-left: 5px; }
+  td.desig-td { font-weight: 800; white-space: nowrap; width: 42px; }
+  td.scheme-td { background: #ECFDF5 !important; font-weight: 800; color: #0F172A; width: 32px; }
   td.base-td { font-weight: 700; background: #F8FAFC; }
+  td.sub-div-td { font-weight: 700; color: #334155; font-size: 6pt; white-space: normal; }
+  td.sub-name-td { text-align: center; font-weight: 800; white-space: normal; padding: 3.5px 4px; }
+  .sub-cnt { font-weight: 700; font-size: 5.8pt; color: #475569; }
+  tbody.aee-pair tr td { background: #FFFBEB; font-weight: 800; color: #0F172A; border-top-color: #D97706; }
+  tbody.ee-pair tr td { background: #DBEAFE; font-weight: 800; color: #0F172A; border-top-color: #2563EB; }
   tbody.tot-pair tr td { background: #E2E8F0; font-weight: 800; color: #0F172A; border-top: 1.2px solid #0F172A; }
   tbody.tot-pair tr.comb-tot td { background: #CFE2F3; border-bottom: 1.4px solid #0F172A; }
 </style></head><body>
@@ -19386,26 +19502,26 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         ${weekThs}
       </tr>
       <tr>
-        <th>Name of AE</th>
+        <th>Name of AE / AEE / EE</th>
         <th>Designation</th>
       </tr>
     </thead>
     ${bodyBlocks}
     <tbody class="tot-pair">
       <tr>
-        <td colspan="5" rowspan="2" style="text-align:left;padding-left:8px;">GRAND TOTAL (${items.length} Officers)</td>
+        <td colspan="5" rowspan="2" style="text-align:left;padding-left:8px;">GRAND TOTAL (${items.length} AEs)</td>
         <td class="scheme-td">SCP</td>
-        <td>${f2(gtScpBase)}</td>
+        <td>${f2(gt.baseScp)}</td>
         ${gtScpTds}
       </tr>
       <tr>
         <td class="scheme-td">TSP</td>
-        <td>${f2(gtTspBase)}</td>
+        <td>${f2(gt.baseTsp)}</td>
         ${gtTspTds}
       </tr>
       <tr class="comb-tot">
         <td colspan="6" style="text-align:left;padding-left:8px;">COMBINED TOTAL (SCP + TSP)</td>
-        <td>${f2(gtScpBase + gtTspBase)}</td>
+        <td>${f2(r2(gt.baseScp + gt.baseTsp))}</td>
         ${gtCombTds}
       </tr>
     </tbody>
@@ -19426,7 +19542,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           iframe.contentWindow.print();
           if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
         }, 350);
-      }  
+      }
       function downloadAiPdf(pack, btnEl) {
         if (pack?.isScpTspTargetPdf) {
          exportAiScpTspTargetPdf(pack, btnEl);
@@ -21495,20 +21611,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               return arr;
             };
 
-            const subCounters = new Map();
             const items = activeGroups.map((g, idx) => {
               const baseObj = SCP_TSP_STATE?.baseline?.[g.safeKey] || { scp: g.curScpBal, tsp: g.curTspBal };
               const baseScp = r2(baseObj.scp);
               const baseTsp = r2(baseObj.tsp);
-              const subKey = `${g.div}||${g.sub}`;
-              const aeNum = (subCounters.get(subKey) || 0) + 1;
-              subCounters.set(subKey, aeNum);
               return {
                 sl: idx + 1,
                 div: g.div,
                 sub: g.sub,
                 ae: g.ae,
-                designation: `A.E. -${aeNum}`,
+                aee: g.aee || "-",
+                ee: g.ee || "-",
+                designation: "A.E.",
                 baseScp,
                 baseTsp,
                 scpWeeks: build10Weeks(baseScp),
