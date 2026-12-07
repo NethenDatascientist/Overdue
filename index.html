@@ -19281,16 +19281,23 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const r2 = (n) => Number((Number(n) || 0).toFixed(2));
         const f2 = (n) => Number(n || 0).toFixed(2);
+        const normVal = (v) => {
+          const s = String(v ?? "").trim();
+          if (!s || s === "-" || s === "—" || s === "–" || /^unassigned\b/i.test(s) || /^not\s+specified\b/i.test(s)) {
+            return "UNASSIGNED";
+          }
+          return s;
+        };
         const normName = (s) => (typeof scpTspNormName === "function")
-          ? scpTspNormName(s)
-          : String(s || "").trim().toLowerCase();
+          ? scpTspNormName(normVal(s))
+          : normVal(s).toLowerCase();
         const nowStr = new Date().toLocaleString("en-IN", {
           day: "2-digit", month: "2-digit", year: "numeric",
           hour: "2-digit", minute: "2-digit", hour12: true
         });
 
         const makeEmptySum = (div, extra) => ({
-          div,
+          div: normVal(div),
           ...extra,
           aeCount: 0,
           aeeCount: 0,
@@ -19329,26 +19336,33 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         };
 
         items.forEach((it) => {
-          const eeName = it.ee || "-";
-          const aeeName = it.aee || "-";
-          const eeKey = `${it.div}||${normName(eeName)}`;
+          const divName = normVal(it.div);
+          const subName = normVal(it.sub);
+          const aeName = normVal(it.ae);
+          const eeName = normVal(it.ee);
+          const aeeName = normVal(it.aee);
+          const cleanIt = { ...it, div: divName, sub: subName, ae: aeName, aee: aeeName, ee: eeName };
+          const eeKey = `${divName}||${normName(eeName)}`;
           const aeeKey = `${eeKey}||${normName(aeeName)}`;
 
           if (!curEe || curEe.eeKey !== eeKey) {
             closeEe();
-            curEe = { eeKey, aeeBlocks: [], sub: makeEmptySum(it.div, { ee: eeName }) };
+            curEe = { eeKey, aeeBlocks: [], sub: makeEmptySum(divName, { ee: eeName }) };
           }
           if (!curAee || curAee.aeeKey !== aeeKey) {
             closeAee();
-            curAee = { aeeKey, rows: [], sub: makeEmptySum(it.div, { aee: aeeName, ee: eeName }) };
+            curAee = { aeeKey, rows: [], sub: makeEmptySum(divName, { aee: aeeName, ee: eeName }) };
           }
-          curAee.rows.push(it);
-          addItemToSum(curAee.sub, it);
-          addItemToSum(curEe.sub, it);
+          curAee.rows.push(cleanIt);
+          addItemToSum(curAee.sub, cleanIt);
+          addItemToSum(curEe.sub, cleanIt);
         });
         closeEe();
 
-        const weekThs = weekRanges.map((rng) => `<th>${esc(rng).replace(" to ", "<br>to<br>")}</th>`).join("");
+        // rowspan="2" merges all 10 weekly date headers cleanly across both header rows
+        const weekThs = weekRanges
+          .map((rng) => `<th rowspan="2">${esc(rng).replace(" to ", "<br>to<br>")}</th>`)
+          .join("");
         const gt = makeEmptySum("ALL", {});
         items.forEach((it) => addItemToSum(gt, it));
 
@@ -19438,66 +19452,123 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 <style>
   @page { size: A4 landscape; margin: 6mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { margin: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; background: #FFFFFF; }
+  body { margin: 0; font-family: "Segoe UI", "Nirmala UI", "Noto Sans Kannada", Arial, sans-serif; color: #000000; background: #FFFFFF; }
   .sys-meta-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 3px 2px 5px 2px;
-    border-bottom: 1px solid #CBD5E1;
+    padding: 2px 2px 4px 2px;
+    border-bottom: 0.75px solid #94A3B8;
     margin-bottom: 6px;
     font-family: "Consolas", "SFMono-Regular", "Segoe UI", monospace;
-    font-size: 7.2pt;
+    font-size: 7pt;
+    font-weight: 400;
     color: #475569;
     letter-spacing: 0.15px;
   }
-  .sys-meta-left { font-weight: 700; color: #334155; }
-  .sys-meta-url { color: #1E3A8A; font-weight: 700; }
+  .sys-meta-url { color: #1E3A8A; }
   .sys-meta-sep { color: #94A3B8; margin: 0 5px; }
-  .doc-title-bar {
+  .doc-header-block {
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .doc-main-title {
+    font-size: 12.5pt;
+    font-weight: 700;
+    color: #000000;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .doc-meta-line {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 7px;
+    align-items: center;
+    font-size: 7.4pt;
+    font-weight: 400;
+    color: #1E293B;
+    margin-top: 3px;
     padding: 0 2px;
   }
-  .doc-main-title { font-size: 13pt; font-weight: 800; color: #0F172A; letter-spacing: 0.2px; }
-  .doc-sub-info { font-size: 7.6pt; font-weight: 700; color: #334155; }
-  table { width: 100%; border-collapse: collapse; font-size: 6.3pt; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 6.4pt; font-variant-numeric: tabular-nums; }
   thead { display: table-header-group; }
   tbody.ae-pair, tbody.aee-pair, tbody.ee-pair, tbody.tot-pair { break-inside: avoid; page-break-inside: avoid; }
-  th, td { border: 0.75px solid #334155; padding: 3.3px 2.8px; text-align: center; vertical-align: middle; line-height: 1.25; }
-  thead th { background: #CFE2F3; color: #0F172A; font-weight: 800; font-size: 6.2pt; }
-  td.sl-td { font-weight: 700; width: 25px; }
-  td.txt-td { text-align: center; font-weight: 600; white-space: normal; max-width: 72px; }
-  td.ae-td { text-align: left; font-weight: 700; white-space: normal; min-width: 96px; max-width: 120px; padding-left: 5px; }
-  td.desig-td { font-weight: 800; white-space: nowrap; width: 42px; }
-  td.scheme-td { background: #ECFDF5 !important; font-weight: 800; color: #0F172A; width: 32px; }
-  td.base-td { font-weight: 700; background: #F8FAFC; }
-  td.sub-div-td { font-weight: 700; color: #334155; font-size: 6pt; white-space: normal; }
-  td.sub-name-td { text-align: center; font-weight: 800; white-space: normal; padding: 3.5px 4px; }
-  .sub-cnt { font-weight: 700; font-size: 5.8pt; color: #475569; }
-  tbody.aee-pair tr td { background: #FFFBEB; font-weight: 800; color: #0F172A; border-top-color: #D97706; }
-  tbody.ee-pair tr td { background: #DBEAFE; font-weight: 800; color: #0F172A; border-top-color: #2563EB; }
-  tbody.tot-pair tr td { background: #E2E8F0; font-weight: 800; color: #0F172A; border-top: 1.2px solid #0F172A; }
-  tbody.tot-pair tr.comb-tot td { background: #CFE2F3; border-bottom: 1.4px solid #0F172A; }
+  th, td {
+    border: 0.75px solid #000000;
+    padding: 3.3px 2.8px;
+    text-align: center;
+    vertical-align: middle;
+    line-height: 1.25;
+  }
+  /* Column headings: Bold & Centered (Govt Format) */
+  thead th {
+    background: #D9E2F3;
+    color: #000000;
+    font-weight: 700;
+    font-size: 6.3pt;
+  }
+  /* Regular AE Data Rows: Strictly Non-Bold & Centered */
+  tbody.ae-pair td {
+    font-weight: 400;
+    text-align: center;
+    color: #000000;
+    background: #FFFFFF;
+  }
+  td.sl-td { width: 25px; }
+  td.txt-td { white-space: normal; max-width: 72px; }
+  td.ae-td { white-space: normal; min-width: 96px; max-width: 120px; }
+  td.desig-td { white-space: nowrap; width: 42px; }
+  tbody.ae-pair td.scheme-td { background: #F2F9F5; width: 32px; }
+  tbody.ae-pair td.base-td { background: #F8FAFC; }
+  /* AEE & EE Subtotal Rows: Bold & Centered */
+  td.sub-div-td { font-size: 6.1pt; white-space: normal; }
+  td.sub-name-td { white-space: normal; padding: 3.5px 4px; }
+  .sub-cnt { font-size: 5.8pt; }
+  tbody.aee-pair tr td {
+    background: #FFF9E6;
+    font-weight: 700;
+    text-align: center;
+    color: #000000;
+  }
+  tbody.aee-pair tr td.scheme-td { background: #F2F9F5; width: 32px; }
+  tbody.ee-pair tr td {
+    background: #E8F0FE;
+    font-weight: 700;
+    text-align: center;
+    color: #000000;
+  }
+  tbody.ee-pair tr td.scheme-td { background: #F2F9F5; width: 32px; }
+  /* Grand Total & Combined Total Rows: Non-Bold & Centered */
+  tbody.tot-pair tr td {
+    background: #EDEDED;
+    font-weight: 400;
+    text-align: center;
+    color: #000000;
+  }
+  tbody.tot-pair tr td.scheme-td { background: #F2F9F5; width: 32px; }
+  tbody.tot-pair tr.comb-tot td {
+    background: #D9E2F3;
+    border-bottom: 1.25px solid #000000;
+  }
 </style></head><body>
   <div class="sys-meta-bar">
-    <div class="sys-meta-left"><span class="sys-meta-url">https://ae-aee-overdue.vercel.app</span><span class="sys-meta-sep">|</span><span>MI AI Bot</span></div>
-    <div>Generated: ${esc(nowStr)} &nbsp;|&nbsp; All Values in ₹ Lakhs</div>
+    <div><span class="sys-meta-url">https://ae-aee-overdue.vercel.app</span><span class="sys-meta-sep">|</span><span>MI AI Bot</span></div>
+    <div>Generated: ${esc(nowStr)}</div>
   </div>
-  <div class="doc-title-bar">
+  <div class="doc-header-block">
     <div class="doc-main-title">SCP TSP Weekly Target</div>
-    <div class="doc-sub-info">Scope: ${esc(scopeText)} &nbsp;|&nbsp; Baseline: ${esc(bDate)} &nbsp;|&nbsp; Officers: ${items.length}</div>
+    <div class="doc-meta-line">
+      <span>Scope: ${esc(scopeText)} &nbsp;|&nbsp; Baseline: ${esc(bDate)} &nbsp;|&nbsp; Officers: ${items.length}</span>
+      <span>(Amount in ₹ Lakhs)</span>
+    </div>
   </div>
   <table>
     <thead>
       <tr>
         <th rowspan="2">Sl. No.</th>
-        <th rowspan="2">div</th>
-        <th rowspan="2">Sub div</th>
-        <th colspan="2">Officer/Engineer</th>
-        <th rowspan="2"></th>
+        <th rowspan="2">Division</th>
+        <th rowspan="2">Sub-Division</th>
+        <th colspan="2">Officer / Engineer</th>
+        <th rowspan="2">Scheme</th>
         <th rowspan="2">Value of balance works<br>as on ${esc(bDate)}</th>
         ${weekThs}
       </tr>
@@ -19509,7 +19580,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     ${bodyBlocks}
     <tbody class="tot-pair">
       <tr>
-        <td colspan="5" rowspan="2" style="text-align:left;padding-left:8px;">GRAND TOTAL (${items.length} AEs)</td>
+        <td colspan="5" rowspan="2">GRAND TOTAL (${items.length} AEs)</td>
         <td class="scheme-td">SCP</td>
         <td>${f2(gt.baseScp)}</td>
         ${gtScpTds}
@@ -19520,7 +19591,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         ${gtTspTds}
       </tr>
       <tr class="comb-tot">
-        <td colspan="6" style="text-align:left;padding-left:8px;">COMBINED TOTAL (SCP + TSP)</td>
+        <td colspan="6">COMBINED TOTAL (SCP + TSP)</td>
         <td>${f2(r2(gt.baseScp + gt.baseTsp))}</td>
         ${gtCombTds}
       </tr>
