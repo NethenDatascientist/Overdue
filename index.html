@@ -19489,16 +19489,23 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     margin-top: 3px;
     padding: 0 2px;
   }
-  table { width: 100%; border-collapse: collapse; font-size: 6.4pt; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 6.4pt; font-variant-numeric: tabular-nums; }
   thead { display: table-header-group; }
-  tbody.ae-pair, tbody.aee-pair, tbody.ee-pair, tbody.tot-pair { break-inside: avoid; page-break-inside: avoid; }
+  tr, tbody.ae-pair, tbody.aee-pair, tbody.ee-pair, tbody.tot-pair { break-inside: avoid; page-break-inside: avoid; }
   th, td {
-    border: 0.75px solid #000000;
+    border-top: none;
+    border-left: none;
+    border-right: 0.75px solid #000000;
+    border-bottom: 0.75px solid #000000;
     padding: 3.3px 2.8px;
     text-align: center;
     vertical-align: middle;
     line-height: 1.25;
   }
+  thead tr:first-child th { border-top: 0.75px solid #000000; }
+  thead tr:first-child th:first-child,
+  tbody tr:first-child td:first-child,
+  tbody.tot-pair tr.comb-tot td:first-child { border-left: 0.75px solid #000000; }
   /* Column headings: Bold & Centered (Govt Format) */
   thead th {
     background: #D9E2F3;
