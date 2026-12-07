@@ -19284,7 +19284,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const normVal = (v) => {
           const s = String(v ?? "").trim();
           if (!s || s === "-" || s === "—" || s === "–" || /^unassigned\b/i.test(s) || /^not\s+specified\b/i.test(s)) {
-            return "UNASSIGNED";
+            return "-";
           }
           return s;
         };
@@ -19298,6 +19298,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const makeEmptySum = (div, extra) => ({
           div: normVal(div),
+          subs: [],
+          subLabel: "-",
           ...extra,
           aeCount: 0,
           aeeCount: 0,
@@ -19308,6 +19310,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         });
         const addItemToSum = (s, it) => {
           s.aeCount += 1;
+          const subClean = normVal(it.sub);
+          if (subClean && subClean !== "-" && !s.subs.includes(subClean)) {
+            s.subs.push(subClean);
+          }
+          s.subLabel = s.subs.length ? s.subs.join(", ") : "-";
           s.baseScp = r2(s.baseScp + (Number(it.baseScp) || 0));
           s.baseTsp = r2(s.baseTsp + (Number(it.baseTsp) || 0));
           for (let i = 0; i < 10; i++) {
@@ -19400,7 +19407,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
                 <tr>
                   <td rowspan="2"></td>
                   <td rowspan="2" class="sub-div-td">${esc(s.div)}</td>
-                  <td rowspan="2"></td>
+                  <td rowspan="2" class="sub-div-td">${esc(s.subLabel)}</td>
                   <td rowspan="2" class="sub-name-td">${esc(s.aee)}<br><span class="sub-cnt">(${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</span></td>
                   <td rowspan="2" class="desig-td">A.E.E.</td>
                   <td class="scheme-td">SCP</td>
