@@ -14934,7 +14934,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }
         const g = map.get(safeKey);
         if (g.ee === "-" && ee !== "-") g.ee = ee;
-        const bal = Number(r.bal_to_complete) || 0;
+        const bal = (Number(r.bal_to_complete) || 0) - (Number(r.pending_bill) || 0);
         if (isScp) { g.curScpBal += bal; g.scpCnt += 1; }
         if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
       });
