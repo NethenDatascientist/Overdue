@@ -1,4 +1,4 @@
-testing<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -2936,19 +2936,40 @@ testing<!DOCTYPE html>
       border: 1px solid #818CF8;
     }
     .st-ae-line {
+      background: #EFF6FF;
+      border-left: 3px solid #1D4ED8;
+      border-radius: 5px;
+      padding: 2px 6px;
+      margin: 3px 0 4px 0;
       color: #0F172A;
-      font-size: 0.73rem;
+      font-size: 0.75rem;
       font-weight: 800;
     }
-    .st-aee-line {
-      color: #78350F;
-      font-size: 0.68rem;
-      font-weight: 700;
-    }
+    .st-aee-line,
     .st-ee-line {
-      color: #312E81;
-      font-size: 0.68rem;
-      font-weight: 700;
+      color: #475569;
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding-left: 2px;
+      line-height: 1.28;
+    }
+    .st-sub-role-lbl {
+      font-weight: 800;
+      color: #64748B;
+      min-width: 26px;
+      display: inline-block;
+    }
+    .st-unit-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E3A8A;
+      font-size: 0.71rem;
+      font-weight: 800;
+      white-space: nowrap;
     }
     table.scp-tsp-table td.st-base {
       background: #F8FAFC;
@@ -6271,15 +6292,7 @@ testing<!DOCTYPE html>
            PAGE 5: SCP & TSP WEEKLY TARGETS AND PROGRESS
            ===================================================================== -->
       <section id="page-scptsp-weekly" style="display:none;">
-        <div class="scp-tsp-section-wrap" id="scp-tsp-weekly-section">
-          <div class="scp-tsp-banner">
-            <div class="scp-tsp-banner-left">
-              <div class="scp-tsp-banner-title">SCP &amp; TSP — Weekly Targets and Progress</div>
-              <span class="scp-tsp-banner-unit">₹ in Lakhs</span>
-            </div>
-            <span class="scp-tsp-save-pill" id="scp-tsp-save-status">Autosave Ready ✓</span>
-          </div>
-
+        <div class="scp-tsp-section-wrap" id="scp-tsp-weekly-section" style="border-top:3px solid #1D4ED8;">
           <div class="scp-tsp-subbar">
             <div class="scp-tsp-controls-left">
               <label>Week commencing:
@@ -6303,6 +6316,8 @@ testing<!DOCTYPE html>
                   <option value="10">Week 10 / 10</option>
                 </select>
               </label>
+              <span class="st-unit-chip">₹ in Lakhs</span>
+              <span class="scp-tsp-save-pill" id="scp-tsp-save-status">Autosave Ready ✓</span>
             </div>
 
             <div class="scp-tsp-controls-right">
@@ -15164,15 +15179,27 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const baseScp = r2(baseObj.scp);
         const baseTsp = r2(baseObj.tsp);
-        const fullWkScp = r2(baseScp / 10);
-        const fullWkTsp = r2(baseTsp / 10);
+        const baseScp = r2(baseObj.scp);
+        const baseTsp = r2(baseObj.tsp);
         const wk1Scp = r2((baseScp / 10) / 2);
         const wk1Tsp = r2((baseTsp / 10) / 2);
-        const baseWkScp = weekIdx === 1 ? wk1Scp : fullWkScp;
-        const baseWkTsp = weekIdx === 1 ? wk1Tsp : fullWkTsp;
+        const remAfterWk1Scp = Math.max(0, r2(baseScp - wk1Scp));
+        const remAfterWk1Tsp = Math.max(0, r2(baseTsp - wk1Tsp));
 
-        const prevScpTgt = weekIdx === 1 ? 0 : r2(wk1Scp + fullWkScp * (weekIdx - 2));
-        const prevTspTgt = weekIdx === 1 ? 0 : r2(wk1Tsp + fullWkTsp * (weekIdx - 2));
+        const calcCumTarget = (baseVal, wk1Val, remVal, w) => {
+          if (w <= 0) return 0;
+          if (w === 1) return wk1Val;
+          if (w >= 10) return baseVal;
+          return r2(Math.min(baseVal, wk1Val + (remVal * (w - 1)) / 9));
+        };
+
+        const prevScpTgt = weekIdx === 1 ? 0 : calcCumTarget(baseScp, wk1Scp, remAfterWk1Scp, weekIdx - 1);
+        const prevTspTgt = weekIdx === 1 ? 0 : calcCumTarget(baseTsp, wk1Tsp, remAfterWk1Tsp, weekIdx - 1);
+        const cumScpTgt = calcCumTarget(baseScp, wk1Scp, remAfterWk1Scp, weekIdx);
+        const cumTspTgt = calcCumTarget(baseTsp, wk1Tsp, remAfterWk1Tsp, weekIdx);
+        const baseWkScp = weekIdx === 1 ? wk1Scp : r2(cumScpTgt - prevScpTgt);
+        const baseWkTsp = weekIdx === 1 ? wk1Tsp : r2(cumTspTgt - prevTspTgt);
+
         const prevScpPrg = weekIdx === 1 ? 0 : r2(prevObj.scp);
         const prevTspPrg = weekIdx === 1 ? 0 : r2(prevObj.tsp);
         const prevRemScp = r2(baseScp - prevScpPrg);
@@ -15201,9 +15228,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
 
         const wkScpPrg = r2(cumScpPrg - prevScpPrg);
         const wkTspPrg = r2(cumTspPrg - prevTspPrg);
-
-        const cumScpTgt = weekIdx === 1 ? wk1Scp : r2(Math.min(baseScp, wk1Scp + fullWkScp * (weekIdx - 1)));
-        const cumTspTgt = weekIdx === 1 ? wk1Tsp : r2(Math.min(baseTsp, wk1Tsp + fullWkTsp * (weekIdx - 1)));
 
         const combTgt = r2(cumScpTgt + cumTspTgt);
         const combPrg = r2(cumScpPrg + cumTspPrg);
@@ -15309,8 +15333,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <td class="st-officer st-grp-end">
                 <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
                 <div class="st-role-row st-ae-line"><span class="st-role-tag ae">AE</span><span>${escapeHtml(r.ae)}</span></div>
-                <div class="st-role-row st-aee-line"><span class="st-role-tag aee">AEE</span><span>${escapeHtml(r.aee)}</span></div>
-                <div class="st-role-row st-ee-line"><span class="st-role-tag ee">EE</span><span>${escapeHtml(r.ee)}</span></div>
+                <div class="st-aee-line"><span class="st-sub-role-lbl">AEE:</span> ${escapeHtml(r.aee)}</div>
+                <div class="st-ee-line"><span class="st-sub-role-lbl">EE:</span> ${escapeHtml(r.ee)}</div>
               </td>
               <td class="st-base">${fmtNum(r.baseScp)}</td>
               <td class="st-base st-grp-end">${fmtNum(r.baseTsp)}</td>
@@ -15402,7 +15426,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
                 <th rowspan="3" class="st-grp-end" style="min-width:168px;width:180px;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
                 <th colspan="2" rowspan="2" class="st-grp-end">Value of balance works<br>as on ${escapeHtml(bDateLbl)}<br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
                 <th colspan="4" class="st-grp-end">Cumulative up to previous week<br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
-                <th colspan="4" class="st-hdr-active st-grp-end">This week — Week ${weekIdx} / 10<br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
+                <th colspan="4" class="st-hdr-active st-grp-end"><span id="scp-tsp-cur-wk-title">Current week - Week ${weekIdx} (${escapeHtml(formatScpTspWeekRange(displayWeekDate))})</span><br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
                 <th colspan="4" class="st-grp-end">Cumulative up to this week<br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
                 <th colspan="3" rowspan="2" class="st-hdr-comb st-grp-end">Combined SCP + TSP<br>up to this week<br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
                 <th rowspan="3" style="min-width:132px;width:142px;">Remarks</th>
@@ -15444,7 +15468,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           "Sl. No.", "Division / Sub-Division & Name of AE / AEE / EE",
           `Value of balance works as on ${bDate} (₹ Lakhs)`, "",
           "Cumulative target and progress up to previous week (₹ Lakhs)", "", "", "",
-          `Target and progress for this week — Week ${wkNo} (₹ Lakhs)`, "", "", "",
+          `Current week - Week ${wkNo} (${wkRange}) (₹ Lakhs)`, "", "", "",
           "Cumulative target and progress up to this week (₹ Lakhs)", "", "", "",
           "Combined SCP + TSP up to this week (₹ Lakhs)", "", "",
           "Remarks"
@@ -15627,8 +15651,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
               <td class="left grp-end">
                 <div style="color:#1D4ED8;font-weight:700;margin-bottom:2px;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
                 <div><span class="badge ae">AE</span> <b>${escapeHtml(r.ae)}</b></div>
-                <div><span class="badge aee">AEE</span> <span style="color:#78350F;font-weight:700;">${escapeHtml(r.aee)}</span></div>
-                <div><span class="badge ee">EE</span> <span style="color:#312E81;font-weight:700;">${escapeHtml(r.ee || "-")}</span></div>
+                <div style="color:#475569;font-size:5.6pt;"><b>AEE:</b> ${escapeHtml(r.aee)}</div>
+                <div style="color:#475569;font-size:5.6pt;"><b>EE:</b> ${escapeHtml(r.ee || "-")}</div>
               </td>
               <td>${f2(r.baseScp)}</td><td class="grp-end">${f2(r.baseTsp)}</td>
               <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td class="grp-end">${f2(r.prevTspPrg)}</td>
@@ -15728,7 +15752,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         <th rowspan="3" class="grp-end" style="width:17%;">Division / Sub-Division<br>Name of AE / AEE / EE</th>
         <th colspan="2" rowspan="2" class="grp-end">Value of balance works<br>as on ${escapeHtml(bDate)}<br>(₹ in Lakhs)</th>
         <th colspan="4" class="grp-end">Cumulative up to previous week (₹ Lakhs)</th>
-        <th colspan="4" class="h1-active grp-end">This week — Week ${wkNo} / 10 (₹ Lakhs)</th>
+        <th colspan="4" class="h1-active grp-end">Current week - Week ${wkNo} (${escapeHtml(wkRange)})<br>(₹ Lakhs)</th>
         <th colspan="4" class="grp-end">Cumulative up to this week (₹ Lakhs)</th>
         <th colspan="3" rowspan="2" class="h1-comb grp-end">Combined SCP + TSP<br>up to this week<br>(₹ in Lakhs)</th>
         <th rowspan="3" style="width:12%;">Remarks</th>
@@ -15819,6 +15843,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         SCP_TSP_STATE.weekCommencing = e.target.value;
         SCP_TSP_STATE.weekDates[wk] = e.target.value;
         updateScpTspWeekEndLabel(e.target.value);
+        const hdrEl = document.getElementById("scp-tsp-cur-wk-title");
+        if (hdrEl) hdrEl.textContent = `Current week - Week ${wk} (${formatScpTspWeekRange(e.target.value)})`;
         saveScpTspCloudPath("meta", {
           activeWeekNo: SCP_TSP_STATE.activeWeekNo,
           weekNo: SCP_TSP_STATE.activeWeekNo,
