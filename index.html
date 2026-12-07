@@ -10130,16 +10130,18 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
 
       const sumCols = ["Sl. No.", viewChoice, "Total Works Assigned", "Overdue Works ('P')", "ETS Works ('ETS')", "Rest of Works", "Ongoing Works ('P')", "Overdue %"];
-      const sumRows = summaryList.map((r, i) => ({
-        "Sl. No.": i + 1,
-        [viewChoice]: r.name,
-        "Total Works Assigned": r.total_works,
-        "Overdue Works ('P')": r.overdue_works,
-        "ETS Works ('ETS')": r.ets_works,
-        "Rest of Works": r.rest_works,
-        "Ongoing Works ('P')": r.ongoing_p_works,
-        "Overdue %": `${r.overdue_pct.toFixed(1)}%`
-      }));
+      const activeSummaryList = summaryList.filter((r) => (Number(r.overdue_works) || 0) > 0);
+   const sumRows = activeSummaryList.map((r, i) => ({
+     "Sl. No.": i + 1,
+     [viewChoice]: r.name,
+     "Total Works Assigned": r.total_works,
+     "Overdue Works ('P')": r.overdue_works,
+     "ETS Works ('ETS')": r.ets_works,
+     "Rest of Works": r.rest_works,
+     "Ongoing Works ('P')": r.ongoing_p_works,
+     "Overdue %": `${r.overdue_pct.toFixed(1)}%`
+   }));
+   document.getElementById("p1-summary-table-wrap").innerHTML = buildHtmlTable(sumCols, sumRows, 460);
       STATE.currentOfficerSummaryCols = sumCols;
    STATE.currentOfficerSummaryRows = sumRows;
    STATE.currentOfficerSummaryMeta = {
