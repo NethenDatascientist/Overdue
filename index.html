@@ -14749,7 +14749,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const day = String(d.getUTCDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
     }
-
+      function formatIsoToDDMMYYYY(isoStr) {
+   if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || "-";
+   const [y, m, d] = isoStr.split("-");
+   return `${d}-${m}-${y}`;
+ }
     function formatIsoToSlashDate(isoStr) {
       if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return "-";
       const [y, m, d] = isoStr.split("-");
@@ -15068,11 +15072,16 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     async function ensureScpTspBaselineInitialized(forceRelock = false) {
       const hasLocalBaseline = SCP_TSP_STATE.baseline && Object.keys(SCP_TSP_STATE.baseline).length > 0;
       if (!forceRelock) {
-        if (hasLocalBaseline || SCP_TSP_STATE.cloudBaselineExists || !SCP_TSP_STATE.cloudFetchOk) return;
+        if (hasLocalBaseline || SCP_TSP_STATE.cloudBaselineExists || !SCP_TSP_STATE.cloudFetchOk) return true;
       }
 
       const allGroups = aggregateCurrentScpTspGroups(STATE.masterRows || [], !forceRelock);
-      if (!allGroups.length) return;
+      if (!allGroups.length) {
+        if (forceRelock) {
+          alert("No SCP/TSP works with Progress Status = 'CP' were found in the loaded data. Make sure data has finished loading and Status values are 'CP'.");
+        }
+        return false;
+      }
 
       const newBaseline = {};
       const newPrev = {};
@@ -15097,16 +15106,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         SCP_TSP_STATE.weekHistory = {};
       }
 
-      await saveScpTspCloudPath("baseline", SCP_TSP_STATE.baseline);
-      await saveScpTspCloudPath("prevProgress", SCP_TSP_STATE.prevProgress);
-      await saveScpTspCloudPath("weekHistory", SCP_TSP_STATE.weekHistory);
-      await saveScpTspCloudPath("meta", {
-        activeWeekNo: SCP_TSP_STATE.activeWeekNo,
-        weekNo: SCP_TSP_STATE.activeWeekNo,
-        weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso(),
-        weekDates: SCP_TSP_STATE.weekDates,
-        baselineDate: SCP_TSP_STATE.baselineDate
-      });
+      await Promise.all([
+        saveScpTspCloudPath("baseline", SCP_TSP_STATE.baseline),
+        saveScpTspCloudPath("prevProgress", SCP_TSP_STATE.prevProgress),
+        saveScpTspCloudPath("weekHistory", SCP_TSP_STATE.weekHistory),
+        saveScpTspCloudPath("meta", {
+          activeWeekNo: SCP_TSP_STATE.activeWeekNo,
+          weekNo: SCP_TSP_STATE.activeWeekNo,
+          weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso(),
+          weekDates: SCP_TSP_STATE.weekDates,
+          baselineDate: SCP_TSP_STATE.baselineDate
+        })
+      ]);
+      return true;
     }
 
     async function renderScpTspWeeklySection() {
@@ -15919,22 +15931,25 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         renderScpTspWeeklySection();
       });
 
-      document.getElementById("scp-tsp-relock-btn")?.addEventListener("click", async () => {
-        if (!(await verifyScpTspAdmin("Re-lock Baseline"))) return;
-        if (!confirm("Re-lock the constant baseline using today's live MMR balance values? This resets week history and restarts at Week 1.")) return;
-        await ensureScpTspBaselineInitialized(true);
-        renderScpTspWeeklySection();
+      document.getElementById("scp-tsp-relock-btn")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        try {
+          if (!(await verifyScpTspAdmin("Re-lock Baseline"))) return;
+          if (!confirm("Re-lock the constant baseline using today's live CP balance values (Balance - Pending Bill)? This resets week history and restarts at Week 1.")) return;
+          if (btn) { btn.disabled = true; btn.textContent = "Re-locking..."; }
+          const ok = await ensureScpTspBaselineInitialized(true);
+          if (ok) await renderScpTspWeeklySection();
+        } catch (err) {
+          console.error("Re-lock Baseline failed:", err);
+          alert("Re-lock Baseline error: " + (err?.message || err));
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "🔒 Re-lock Baseline"; }
+        }
       });
 
       document.getElementById("scp-tsp-dl-xlsx-btn")?.addEventListener("click", exportScpTspWeeklyExcel);
       document.getElementById("scp-tsp-dl-pdf-btn")?.addEventListener("click", exportScpTspWeeklyPdf);
     })();
-  // =========================================================================
-    // SCROLL-FLOW SECTION INDEX (CURVED LETTER FLIGHT + 1s AUTO-FADE)
-    // =========================================================================
-    // =========================================================================
-    // SCROLL-FLOW SECTION INDEX (BIDIRECTIONAL LETTER FLOW + FAST-SCROLL GUARD)
-    // =========================================================================
     // =========================================================================
     // SCROLL-FLOW SECTION INDEX (CLEAN SINGLE-STREAM RIBBON + 1s AUTO-FADE)
     // =========================================================================
