@@ -13038,30 +13038,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const page = (typeof STATE !== "undefined" && STATE.activePage) ? STATE.activePage : "dashboard";
       if (page === "analytics") return { key: "analytics", label: "Analytics View" };
       if (page === "abstract") return { key: "abstract", label: "Extd. Overdue List" };
-      if (page === "allworks") {
-        const sub = (typeof STATE !== "undefined" && STATE.awAbstractBy) ? STATE.awAbstractBy : "division";
-        if (sub === "scptsp") return { key: "mmr_scptsp", label: "MMR Abstract (SCP-TSP)" };
-        if (sub === "cabs") return { key: "mmr_cabs", label: "MMR Abstract (Complete Details)" };
-        if (sub === "constituency") return { key: "mmr_constituency", label: "MMR Abstract (Mathakshethra)" };
-        return { key: "mmr_division", label: "MMR Abstract (Division Wise)" };
-      }
-      return { key: "dashboard", label: "Main Dashboard" };
-    }
-
-    function getShortISTClock() {
-      return new Intl.DateTimeFormat("en-IN", {
-        timeZone: "Asia/Kolkata",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true
-      }).format(new Date());
-    }
-
-    function getTrackedPageInfo() {
-      const page = (typeof STATE !== "undefined" && STATE.activePage) ? STATE.activePage : "dashboard";
-      if (page === "analytics") return { key: "analytics", label: "Analytics View" };
-      if (page === "abstract") return { key: "abstract", label: "Extd. Overdue List" };
       if (page === "scptsp") return { key: "scptsp_weekly", label: "SCP TSP Weekly" };
       if (page === "allworks") {
         const sub = (typeof STATE !== "undefined" && STATE.awAbstractBy) ? STATE.awAbstractBy : "division";
@@ -13098,14 +13074,28 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         addArr("Dist", f.district);
         addArr("Const", f.constituency);
         addArr("Taluk", f.taluk);
+        addArr("Period", f.period);
+        addArr("FY", f.go);
+        addArr("WO-FY", f.wo);
         addArr("Status", f.status);
         addArr("S/F", f.sf);
+        addArr("EE", f.ee);
+        addArr("TA", f.ta);
+        addArr("AS", f.as);
         addArr("AE", f.ae);
         addArr("AEE", f.aee);
+        if (Array.isArray(f.hoa) && f.hoa.length > 0 && f.hoa.length < 15) {
+          addArr("HOA", f.hoa);
+        }
         if (STATE.awCostRange && (STATE.awCostRange.min || STATE.awCostRange.max)) {
           tags.push(`Cost: ${STATE.awCostRange.min || "0"}-${STATE.awCostRange.max || "∞"}L`);
         }
         if (STATE.allWorksOverdueOnly) tags.push("Mode: Overdue Only");
+      } else if (page === "scptsp") {
+        const wkVal = document.getElementById("scp-tsp-week-no")?.value;
+        if (wkVal && wkVal !== "1") tags.push(`SCP-TSP Week ${wkVal}`);
+        const stSearch = (document.getElementById("scp-tsp-search")?.value || "").trim();
+        if (stSearch) tags.push(`Search: ${stSearch.slice(0, 24)}`);
       } else {
         const checkSel = (id, lbl) => {
           const v = document.getElementById(id)?.value;
@@ -13116,29 +13106,46 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         checkSel("f-ee", "EE");
         checkSel("f-ta", "TA");
         checkSel("f-as", "AS");
+        if (page === "dashboard") {
+          const p1View = document.querySelector('input[name="p1-view"]:checked')?.value;
+          if (p1View && p1View !== "Assistant Engineer") tags.push("View: AEE");
+          const p1Sort = document.querySelector('input[name="p1-sort"]:checked')?.value;
+          if (p1Sort && p1Sort !== "count") tags.push("Sort: Overdue %");
+        }
         if (page === "abstract") {
           checkSel("f-abs-period", "Period");
           checkSel("f-abs-go", "FY");
+          checkSel("f-abs-wo", "WO-FY");
           checkSel("f-abs-hoa", "HOA");
+          if (STATE.absCostRange && (STATE.absCostRange.min || STATE.absCostRange.max)) {
+            tags.push(`Cost: ${STATE.absCostRange.min || "0"}-${STATE.absCostRange.max || "∞"}L`);
+          }
         }
       }
       return tags;
     }
 
-    function startSessionEngagementTracker(fbUrl, logKey) {
-      if (!fbUrl || !logKey) return;
+    // Early Session Engagement Tracker (attaches at 0ms, before /api/visit completes)
+    let __miSessionTracker = null;
+
+    function createEarlySessionTracker() {
+      if (__miSessionTracker) return __miSessionTracker;
+
+      let boundFbUrl = "";
+      let boundLogKey = "";
       let activeMs = 0;
       let visibleSince = document.visibilityState === "visible" ? Date.now() : null;
       let clickCount = 0;
       let interacted = false;
       let lastPatchedSig = "";
       let pageOrderSeq = 0;
+      let flushDebounceTimer = null;
 
       // Feature 1: Filters & Context
       const filterTagsSeen = new Set();
       const captureFilters = () => {
         getActiveFiltersSnapshot().forEach((t) => {
-          if (filterTagsSeen.size < 16) filterTagsSeen.add(t);
+          if (filterTagsSeen.size < 20) filterTagsSeen.add(t);
         });
       };
 
@@ -13227,7 +13234,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             resyncCount += 1;
             resyncLastStatus = "In Progress";
             bumpCount(actionCounts, "Manual Resync");
-            flushEngagement(true);
+            flushEngagement(true, false);
           }
           try {
             const res = await _origSync.apply(this, args);
@@ -13235,13 +13242,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
             if (isManual) {
               const succeeded = typeof STATE !== "undefined" && STATE.lastSynced && STATE.lastSynced !== prevTime;
               resyncLastStatus = succeeded ? "Success ✓" : "Error";
-              flushEngagement(true);
+              flushEngagement(true, false);
             }
             return res;
           } catch (err) {
             if (isManual) {
               resyncLastStatus = "Error";
-              flushEngagement(true);
+              flushEngagement(true, false);
             }
             throw err;
           }
@@ -13267,33 +13274,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (pct > maxScrollPct) maxScrollPct = pct;
         const b = ensurePageBucket(currentPage);
         if (pct > b.maxScroll) b.maxScroll = pct;
-      };
-
-      let lastScrollCheck = 0;
-      window.addEventListener("scroll", () => {
-        interacted = true;
-        const now = Date.now();
-        if (now - lastScrollCheck < 400) return;
-        lastScrollCheck = now;
-        measureScrollPct();
-      }, { passive: true });
-      setTimeout(measureScrollPct, 900);
-
-      const syncCurrentPage = (flushOnSwitch = false) => {
-        accrueActiveTime();
-        captureFilters();
-        refreshSnapshotLabel();
-        const nextPage = getTrackedPageInfo();
-        if (nextPage.key !== currentPage.key) {
-          ensurePageBucket(currentPage).lastTime = getShortISTClock();
-          currentPage = nextPage;
-          const nextBucket = ensurePageBucket(currentPage);
-          nextBucket.visits += 1;
-          nextBucket.lastTime = getShortISTClock();
-          pushTrail(currentPage.label);
-          setTimeout(measureScrollPct, 250);
-          if (flushOnSwitch) flushEngagement(true);
-        }
       };
 
       const buildPageStatsPayload = () => {
@@ -13325,116 +13305,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         };
       };
 
-      const EXPORT_BTN_MAP = {
-        "p4-dl-xlsx-btn": "MMR Excel",
-        "p4-dl-pdf-btn": "MMR PDF",
-        "p3-dl-xlsx-btn": "Abstract Excel",
-        "p3-dl-csv-btn": "Abstract CSV",
-        "odm-dl-xlsx-btn": "Officer Excel",
-        "odm-dl-csv-btn": "Officer PDF",
-        "bdm-dl-xlsx-btn": "BESCOM Excel",
-        "bdm-dl-pdf-btn": "BESCOM PDF",
-        "chronic-dl-xlsx-btn": "Chronic Excel",
-        "chronic-dl-csv-btn": "Chronic CSV",
-        "scp-tsp-dl-pdf-btn": "SCP-TSP Weekly PDF",
-        "scp-tsp-dl-xlsx-btn": "SCP-TSP Weekly Excel",
-        "arm-dl-xlsx-btn": "AI Table Excel",
-        "arm-dl-pdf-btn": "AI Table PDF"
-      };
-
-      const markActive = () => { interacted = true; };
-
-      // Single lightweight delegated click listener for pages, exports, modals & AI tools
-      document.addEventListener("click", (e) => {
-        syncCurrentPage(false);
-        clickCount++;
-        interacted = true;
-        const bucket = ensurePageBucket(currentPage);
-        bucket.clicks += 1;
-        bucket.lastTime = getShortISTClock();
-
-        const t = e.target;
-        let urgentFlush = false;
-
-        const btn = t && t.closest ? t.closest("button, [data-ai-export], [data-open-ai-modal], [data-bescom-ae], [data-ask-query], .lb-jpg-btn, .mi-ai-sug-chip") : null;
-        if (btn) {
-          const id = btn.id || "";
-          if (EXPORT_BTN_MAP[id]) {
-            bumpCount(exportCounts, EXPORT_BTN_MAP[id]);
-            urgentFlush = true;
-          } else if (btn.hasAttribute("data-ai-export")) {
-            bumpCount(exportCounts, btn.getAttribute("data-ai-export") === "pdf" ? "AI Chat PDF" : "AI Chat Excel");
-            urgentFlush = true;
-          } else if (btn.classList.contains("lb-jpg-btn")) {
-            bumpCount(exportCounts, "Leaderboard JPG");
-            urgentFlush = true;
-          } else if (id === "chronic-open-btn") {
-            bumpCount(actionCounts, "Chronic Overdue");
-          } else if (btn.hasAttribute("data-bescom-ae")) {
-            bumpCount(actionCounts, "BESCOM AE Modal");
-          } else if (btn.hasAttribute("data-open-ai-modal")) {
-            aiPopupViews += 1;
-            bumpCount(actionCounts, "AI Popup Table");
-            urgentFlush = true;
-          } else if (id === "mi-ai-launcher") {
-            bumpCount(actionCounts, "Opened MI AI");
-          } else if (id === "mi-ai-opt-nudi") {
-            bumpCount(actionCounts, "Nudi Converter");
-          } else if (id === "how-it-works-btn") {
-            bumpCount(actionCounts, "How It Works");
-          } else if (id === "aw-toggle-filters-btn") {
-            bumpCount(actionCounts, "Hide/Show Filters");
-          } else if (btn.classList.contains("mi-ai-sug-chip") || btn.hasAttribute("data-ask-query")) {
-            const pTxt = btn.hasAttribute("data-ask-query") ? btn.getAttribute("data-ask-query") : btn.textContent;
-            if (recordAiPrompt(pTxt)) urgentFlush = true;
-          }
-        }
-
-        setTimeout(() => {
-          captureFilters();
-          syncCurrentPage(true);
-          if (urgentFlush) flushEngagement(true);
-        }, 80);
-      }, { passive: true });
-
-      // Track MI AI chat prompt submits (capture phase reads text before input clears)
-      document.addEventListener("submit", (e) => {
-        if (e.target && e.target.id === "mi-ai-form") {
-          const typed = document.getElementById("mi-ai-input")?.value || "";
-          if (recordAiPrompt(typed)) {
-            interacted = true;
-            setTimeout(() => flushEngagement(true), 100);
-          }
-        }
-      }, true);
-
-      // Track filter dropdown changes & file uploads (MI AI file analysis + sidebar .xlsx upload)
-      document.addEventListener("change", (e) => {
-        const el = e.target;
-        if (!el) return;
-        interacted = true;
-        if (el.id === "mi-ai-file-input" && el.files && el.files.length > 0) {
-          aiFileUploads += 1;
-          const ext = (el.files[0].name || "").split(".").pop()?.toLowerCase() || "file";
-          bumpCount(actionCounts, `AI File (.${ext})`);
-          flushEngagement(true);
-        } else if (el.id === "xlsx-upload-input" && el.files && el.files.length > 0) {
-          bumpCount(actionCounts, "Uploaded .xlsx");
-          flushEngagement(true);
-        } else {
-          setTimeout(captureFilters, 60);
-        }
-      }, true);
-
-      document.addEventListener("touchstart", () => { interacted = true; }, { passive: true, once: true });
-      document.addEventListener("keydown", markActive, { passive: true });
-
       const getActiveSeconds = () => {
         accrueActiveTime();
         return Math.round(activeMs / 1000);
       };
 
-      const flushEngagement = (force = false) => {
+      const buildEngagementSnapshot = () => {
         syncCurrentPage(false);
         measureScrollPct();
         const sec = getActiveSeconds();
@@ -13446,17 +13322,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const aiSummary = aiPrompts > 0 || aiFileUploads > 0 || aiPopupViews > 0
           ? `${aiPrompts} prompt${aiPrompts === 1 ? "" : "s"}${aiPopupViews ? `, ${aiPopupViews} popup` : ""}${aiFileUploads ? `, ${aiFileUploads} file` : ""}`
           : "";
-
         const aiPromptsText = aiPromptLog.length
           ? aiPromptLog.map((x, idx) => `${idx + 1}. [${x.t}] ${x.q}`).join(" | ")
           : "-";
+        const { pageStats: statsPayload, pageSummary } = buildPageStatsPayload();
 
         const sig = `${sec}|${clickCount}|${currentPage.key}|${maxScrollPct}|${exportsStr}|${actionsStr}|${filtersStr}|${aiSummary}|${aiPromptLog.length}|${resyncStr}|${snapshotMode}`;
-        if (!force && sig === lastPatchedSig) return;
-        lastPatchedSig = sig;
-
-        const { pageStats: statsPayload, pageSummary } = buildPageStatsPayload();
-        const patchBody = JSON.stringify({
+        const data = {
           timeOnPageSec: sec,
           timeOnPage: formatDurationShort(sec),
           activeStatus: interacted ? `Active (${clickCount} clicks)` : "Passive (0 clicks)",
@@ -13477,23 +13349,194 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           aiPromptsText,
           snapshotMode,
           resyncInfo: resyncStr
-        });
+        };
+        return { sig, data };
+      };
+
+      const flushEngagement = (force = false, useKeepalive = false) => {
+        if (!boundFbUrl || !boundLogKey) return;
+        const { sig, data } = buildEngagementSnapshot();
+        if (!force && sig === lastPatchedSig) return;
+        lastPatchedSig = sig;
 
         try {
-          fetch(`${fbUrl}/mi_visit_logs/${logKey}.json`, {
+          const opts = {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: patchBody,
-            keepalive: true
-          }).catch(() => {});
+            body: JSON.stringify(data)
+          };
+          // Use keepalive only on page unload so active flushes never hit browser keepalive+CORS drops
+          if (useKeepalive) opts.keepalive = true;
+          fetch(`${boundFbUrl}/mi_visit_logs/${boundLogKey}.json`, opts).catch(() => {});
         } catch (_) {}
       };
+
+      const scheduleQuickFlush = (delayMs = 600) => {
+        clearTimeout(flushDebounceTimer);
+        flushDebounceTimer = setTimeout(() => {
+          flushEngagement(false, false);
+        }, delayMs);
+      };
+
+      let lastScrollCheck = 0;
+      window.addEventListener("scroll", () => {
+        interacted = true;
+        const now = Date.now();
+        if (now - lastScrollCheck < 400) return;
+        lastScrollCheck = now;
+        measureScrollPct();
+      }, { passive: true });
+      setTimeout(measureScrollPct, 900);
+
+      const syncCurrentPage = (flushOnSwitch = false) => {
+        accrueActiveTime();
+        captureFilters();
+        refreshSnapshotLabel();
+        const nextPage = getTrackedPageInfo();
+        if (nextPage.key !== currentPage.key) {
+          ensurePageBucket(currentPage).lastTime = getShortISTClock();
+          currentPage = nextPage;
+          const nextBucket = ensurePageBucket(currentPage);
+          nextBucket.visits += 1;
+          nextBucket.lastTime = getShortISTClock();
+          pushTrail(currentPage.label);
+          setTimeout(measureScrollPct, 250);
+          if (flushOnSwitch) flushEngagement(true, false);
+        }
+      };
+
+      const EXPORT_BTN_MAP = {
+        "p4-dl-xlsx-btn": "MMR Excel",
+        "p4-dl-pdf-btn": "MMR PDF",
+        "p3-dl-xlsx-btn": "Abstract Excel",
+        "p3-dl-csv-btn": "Abstract CSV",
+        "odm-dl-xlsx-btn": "Officer Excel",
+        "odm-dl-csv-btn": "Officer CSV",
+        "bdm-dl-xlsx-btn": "BESCOM Excel",
+        "bdm-dl-pdf-btn": "BESCOM PDF",
+        "chronic-dl-xlsx-btn": "Chronic Excel",
+        "chronic-dl-csv-btn": "Chronic CSV",
+        "scp-tsp-dl-pdf-btn": "SCP-TSP Weekly PDF",
+        "scp-tsp-dl-xlsx-btn": "SCP-TSP Weekly Excel",
+        "arm-dl-xlsx-btn": "AI Table Excel",
+        "arm-dl-pdf-btn": "AI Table PDF"
+      };
+
+      const markActive = () => { interacted = true; };
+
+      // CAPTURE-PHASE click listener so e.stopPropagation() on custom filter dropdowns NEVER blocks tracking
+      document.addEventListener("click", (e) => {
+        syncCurrentPage(false);
+        clickCount++;
+        interacted = true;
+        const bucket = ensurePageBucket(currentPage);
+        bucket.clicks += 1;
+        bucket.lastTime = getShortISTClock();
+
+        const t = e.target;
+        let urgentFlush = false;
+
+        const isFilterOptClick = Boolean(t && t.closest && t.closest(".custom-option, .custom-select-trigger"));
+        const ageCard = t && t.closest ? t.closest("[data-age-bucket], .p1-age-card") : null;
+        const btn = t && t.closest ? t.closest("button, [data-ai-export], [data-open-ai-modal], [data-bescom-ae], [data-ask-query], .lb-jpg-btn, .mi-ai-sug-chip") : null;
+
+        if (ageCard) {
+          bumpCount(actionCounts, "Ageing/Chronic Card");
+          urgentFlush = true;
+        } else if (btn) {
+          const id = btn.id || "";
+          if (EXPORT_BTN_MAP[id]) {
+            bumpCount(exportCounts, EXPORT_BTN_MAP[id]);
+            urgentFlush = true;
+          } else if (btn.hasAttribute("data-ai-export")) {
+            bumpCount(exportCounts, btn.getAttribute("data-ai-export") === "pdf" ? "AI Chat PDF" : "AI Chat Excel");
+            urgentFlush = true;
+          } else if (btn.classList.contains("lb-jpg-btn")) {
+            bumpCount(exportCounts, "Leaderboard JPG");
+            urgentFlush = true;
+          } else if (id === "chronic-open-btn") {
+            bumpCount(actionCounts, "Chronic Overdue");
+            urgentFlush = true;
+          } else if (btn.hasAttribute("data-bescom-ae")) {
+            bumpCount(actionCounts, "BESCOM AE Modal");
+            urgentFlush = true;
+          } else if (btn.hasAttribute("data-open-ai-modal")) {
+            aiPopupViews += 1;
+            bumpCount(actionCounts, "AI Popup Table");
+            urgentFlush = true;
+          } else if (id === "mi-ai-launcher") {
+            bumpCount(actionCounts, "Opened MI AI");
+            urgentFlush = true;
+          } else if (id === "mi-ai-opt-nudi") {
+            bumpCount(actionCounts, "Nudi Converter");
+            urgentFlush = true;
+          } else if (id === "how-it-works-btn") {
+            bumpCount(actionCounts, "How It Works");
+            urgentFlush = true;
+          } else if (id === "aw-toggle-filters-btn") {
+            bumpCount(actionCounts, "Hide/Show Filters");
+            urgentFlush = true;
+          } else if (id === "scp-tsp-rollover-btn") {
+            bumpCount(actionCounts, "SCP-TSP Close Week");
+            urgentFlush = true;
+          } else if (id === "scp-tsp-relock-btn") {
+            bumpCount(actionCounts, "SCP-TSP Re-lock");
+            urgentFlush = true;
+          } else if (btn.classList.contains("mi-ai-sug-chip") || btn.hasAttribute("data-ask-query")) {
+            const pTxt = btn.hasAttribute("data-ask-query") ? btn.getAttribute("data-ask-query") : btn.textContent;
+            if (recordAiPrompt(pTxt)) urgentFlush = true;
+          }
+        }
+
+        setTimeout(() => {
+          captureFilters();
+          syncCurrentPage(true);
+          if (urgentFlush) flushEngagement(true, false);
+          else if (isFilterOptClick) scheduleQuickFlush(450);
+          else scheduleQuickFlush(1200);
+        }, 110);
+      }, { capture: true, passive: true });
+
+      // Track MI AI chat prompt submits (capture phase reads text before input clears)
+      document.addEventListener("submit", (e) => {
+        if (e.target && e.target.id === "mi-ai-form") {
+          const typed = document.getElementById("mi-ai-input")?.value || "";
+          if (recordAiPrompt(typed)) {
+            interacted = true;
+            setTimeout(() => flushEngagement(true, false), 120);
+          }
+        }
+      }, true);
+
+      // Track filter dropdown changes, cost/search inputs & file uploads
+      document.addEventListener("change", (e) => {
+        const el = e.target;
+        if (!el) return;
+        interacted = true;
+        if (el.id === "mi-ai-file-input" && el.files && el.files.length > 0) {
+          aiFileUploads += 1;
+          const ext = (el.files[0].name || "").split(".").pop()?.toLowerCase() || "file";
+          bumpCount(actionCounts, `AI File (.${ext})`);
+          flushEngagement(true, false);
+        } else if (el.id === "xlsx-upload-input" && el.files && el.files.length > 0) {
+          bumpCount(actionCounts, "Uploaded .xlsx");
+          flushEngagement(true, false);
+        } else {
+          setTimeout(() => {
+            captureFilters();
+            scheduleQuickFlush(450);
+          }, 80);
+        }
+      }, true);
+
+      document.addEventListener("touchstart", () => { interacted = true; }, { passive: true, once: true });
+      document.addEventListener("keydown", markActive, { passive: true });
 
       const onHideOrLeave = () => {
         accrueActiveTime();
         visibleSince = null;
         ensurePageBucket(currentPage).lastTime = getShortISTClock();
-        flushEngagement(true);
+        flushEngagement(true, true);
       };
 
       document.addEventListener("visibilitychange", () => {
@@ -13504,18 +13547,38 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       window.addEventListener("pagehide", onHideOrLeave);
       window.addEventListener("beforeunload", onHideOrLeave);
 
-      // Quick mobile pings at 5s and 15s, then every 20s while visible
-      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false); }, 5000);
-      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false); }, 15000);
+      // Periodic heartbeats while visible
+      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false, false); }, 5000);
+      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false, false); }, 15000);
       setInterval(() => {
-        if (document.visibilityState === "visible") flushEngagement(false);
+        if (document.visibilityState === "visible") flushEngagement(false, false);
       }, 20000);
+
+      __miSessionTracker = {
+        getSnapshotData: () => buildEngagementSnapshot().data,
+        bindLogTarget: (fbUrl, logKey) => {
+          boundFbUrl = fbUrl;
+          boundLogKey = logKey;
+          // Immediately sync anything captured before Firebase returned logKey
+          setTimeout(() => flushEngagement(true, false), 250);
+        }
+      };
+      return __miSessionTracker;
+    }
+
+    function startSessionEngagementTracker(fbUrl, logKey) {
+      if (!fbUrl || !logKey) return;
+      const tracker = createEarlySessionTracker();
+      tracker.bindLogTarget(fbUrl, logKey);
     }
 
     async function logCurrentVisit() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("logs") === "1") return;
       if (localStorage.getItem("mi_ignore_my_visits") === "1") return;
+
+      // Start capturing clicks, filters, exports & AI prompts immediately (0ms)
+      const tracker = createEarlySessionTracker();
 
       const fbUrl = typeof getFirebaseBaseUrl === "function" ? getFirebaseBaseUrl() : "";
       if (!fbUrl) return;
@@ -13524,7 +13587,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       let netInfo = { ip: "Unknown", city: "", region: "", country: "", isp: "", org: "" };
 
       try {
-        const resp = await fetch("/api/visit", { cache: "no-store" });
+        const resp = await fetchWithTimeout("/api/visit", { cache: "no-store" }, 3500);
         if (resp.ok) netInfo = await resp.json();
       } catch (_) {}
 
@@ -13533,9 +13596,8 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const ispStr = netInfo.connClass && netInfo.connClass !== "Unknown"
         ? `${netInfo.connClass} — ${baseIsp}`
         : baseIsp;
-      const initPage = getTrackedPageInfo().label;
-      const initSnap = (typeof STATE !== "undefined" && STATE.sourceLabel) ? STATE.sourceLabel : "Initialising...";
 
+      const earlySnap = tracker.getSnapshotData();
       const payload = {
         ts: Date.now(),
         timeIST: getVisitISTTime(),
@@ -13556,31 +13618,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         gpu: pc.gpu,
         network: pc.network,
         timezone: pc.timezone,
-        timeOnPageSec: 0,
-        timeOnPage: "0s",
-        activeStatus: "Passive (0 clicks)",
-        currentPage: initPage,
-        navTrail: initPage,
-        maxScrollPct: 0,
-        filtersUsed: "Default (ALL)",
-        exportsUsed: "-",
-        actionsUsed: "-",
-        aiSummary: "-",
-        snapshotMode: initSnap,
-        resyncInfo: "None",
-        pageSummary: `${initPage}: 0s (0 min, 0 clicks)`
+        ...earlySnap
       };
 
       try {
-        const postResp = await fetch(`${fbUrl}/mi_visit_logs.json`, {
+        const postResp = await fetchWithTimeout(`${fbUrl}/mi_visit_logs.json`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
-        });
+        }, 6500);
         if (postResp.ok) {
           const resJson = await postResp.json();
           if (resJson && resJson.name) {
-            startSessionEngagementTracker(fbUrl, resJson.name);
+            tracker.bindLogTarget(fbUrl, resJson.name);
           }
         }
       } catch (_) {}
@@ -13827,15 +13877,19 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       };
     }
 
-    // Run logger silently in background after page loads, or open viewer if ?logs=1 is in URL
-    setTimeout(() => {
+      // Start visit logger & engagement tracking immediately after parse (or open viewer if ?logs=1)
+    (() => {
       const params = new URLSearchParams(window.location.search);
       if (params.get("logs") === "1") {
-        openPrivateLogsViewer();
+        setTimeout(() => openPrivateLogsViewer(), 600);
       } else {
-        logCurrentVisit();
+        // Attach tracker immediately so 0ms clicks/filters/AI actions are never missed
+        if (localStorage.getItem("mi_ignore_my_visits") !== "1") {
+          createEarlySessionTracker();
+        }
+        setTimeout(() => logCurrentVisit(), 350);
       }
-    }, 1200);
+    })();
      // Keep "Controls" cleanly aligned beside the ☰ button
     (function fixSidebarHeaderLayout() {
       const apply = () => {
