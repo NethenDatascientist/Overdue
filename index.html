@@ -19267,8 +19267,172 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         XLSX.writeFile(wb, `${safeName}_${STATE.todayStr || "Report"}.xlsx`);
       }
 
-        function downloadAiPdf(pack, btnEl) {
-          if (pack?.isCustomSummary) {
+      function exportAiScpTspTargetPdf(pack, btnEl) {
+        const items = pack?.items || [];
+        const weekRanges = pack?.weekRanges || [];
+        const bDate = pack?.baselineDate || STATE.todayStr || "-";
+        const scopeText = pack?.scopeText || "All Divisions (South Zone)";
+        if (!items.length) {
+          alert("No SCP & TSP target rows available to export.");
+          return;
+        }
+        const origTxt = btnEl ? btnEl.textContent : "";
+        if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening PDF..."; }
+
+        const f2 = (n) => Number(n || 0).toFixed(2);
+        const nowStr = new Date().toLocaleString("en-IN", {
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit", hour12: true
+        });
+
+        const weekThs = weekRanges.map((rng) => `<th>${esc(rng).replace(" to ", "<br>to<br>")}</th>`).join("");
+        const gtScpBase = items.reduce((s, r) => s + r.baseScp, 0);
+        const gtTspBase = items.reduce((s, r) => s + r.baseTsp, 0);
+        const gtScpWks = new Array(10).fill(0);
+        const gtTspWks = new Array(10).fill(0);
+
+        const bodyBlocks = items.map((r) => {
+          r.scpWeeks.forEach((v, i) => { gtScpWks[i] += v; });
+          r.tspWeeks.forEach((v, i) => { gtTspWks[i] += v; });
+          const scpTds = r.scpWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+          const tspTds = r.tspWeeks.map((v) => `<td>${f2(v)}</td>`).join("");
+          return `
+            <tbody class="ae-pair">
+              <tr>
+                <td rowspan="2" class="sl-td">${r.sl}</td>
+                <td rowspan="2" class="txt-td">${esc(r.div)}</td>
+                <td rowspan="2" class="txt-td">${esc(r.sub)}</td>
+                <td rowspan="2" class="ae-td">${esc(r.ae)}</td>
+                <td rowspan="2" class="desig-td">${esc(r.designation)}</td>
+                <td class="scheme-td">SCP</td>
+                <td class="base-td">${f2(r.baseScp)}</td>
+                ${scpTds}
+              </tr>
+              <tr>
+                <td class="scheme-td">TSP</td>
+                <td class="base-td">${f2(r.baseTsp)}</td>
+                ${tspTds}
+              </tr>
+            </tbody>
+          `;
+        }).join("");
+
+        const gtScpTds = gtScpWks.map((v) => `<td>${f2(v)}</td>`).join("");
+        const gtTspTds = gtTspWks.map((v) => `<td>${f2(v)}</td>`).join("");
+        const gtCombTds = gtScpWks.map((v, i) => `<td>${f2(v + gtTspWks[i])}</td>`).join("");
+
+        const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>SCP_TSP_Weekly_Target</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
+<style>
+  @page { size: A4 landscape; margin: 6mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; background: #FFFFFF; }
+  .sys-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 2px 5px 2px;
+    border-bottom: 1px solid #CBD5E1;
+    margin-bottom: 6px;
+    font-family: "Consolas", "SFMono-Regular", "Segoe UI", monospace;
+    font-size: 7.2pt;
+    color: #475569;
+    letter-spacing: 0.15px;
+  }
+  .sys-meta-left { font-weight: 700; color: #334155; }
+  .sys-meta-url { color: #1E3A8A; font-weight: 700; }
+  .sys-meta-sep { color: #94A3B8; margin: 0 5px; }
+  .doc-title-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 7px;
+    padding: 0 2px;
+  }
+  .doc-main-title { font-size: 13pt; font-weight: 800; color: #0F172A; letter-spacing: 0.2px; }
+  .doc-sub-info { font-size: 7.6pt; font-weight: 700; color: #334155; }
+  table { width: 100%; border-collapse: collapse; font-size: 6.4pt; font-variant-numeric: tabular-nums; }
+  thead { display: table-header-group; }
+  tbody.ae-pair, tbody.tot-pair { break-inside: avoid; page-break-inside: avoid; }
+  th, td { border: 0.75px solid #334155; padding: 3.5px 3px; text-align: center; vertical-align: middle; line-height: 1.25; }
+  thead th { background: #CFE2F3; color: #0F172A; font-weight: 800; font-size: 6.3pt; }
+  td.sl-td { font-weight: 700; width: 26px; }
+  td.txt-td { text-align: center; font-weight: 600; white-space: normal; max-width: 72px; }
+  td.ae-td { text-align: left; font-weight: 700; white-space: normal; min-width: 96px; max-width: 118px; padding-left: 5px; }
+  td.desig-td { font-weight: 700; white-space: nowrap; width: 46px; }
+  td.scheme-td { background: #ECFDF5; font-weight: 800; color: #0F172A; width: 32px; }
+  td.base-td { font-weight: 700; background: #F8FAFC; }
+  tbody.tot-pair tr td { background: #E2E8F0; font-weight: 800; color: #0F172A; border-top: 1.2px solid #0F172A; }
+  tbody.tot-pair tr.comb-tot td { background: #CFE2F3; border-bottom: 1.4px solid #0F172A; }
+</style></head><body>
+  <div class="sys-meta-bar">
+    <div class="sys-meta-left"><span class="sys-meta-url">https://ae-aee-overdue.vercel.app</span><span class="sys-meta-sep">|</span><span>MI AI Bot</span></div>
+    <div>Generated: ${esc(nowStr)} &nbsp;|&nbsp; All Values in ₹ Lakhs</div>
+  </div>
+  <div class="doc-title-bar">
+    <div class="doc-main-title">SCP TSP Weekly Target</div>
+    <div class="doc-sub-info">Scope: ${esc(scopeText)} &nbsp;|&nbsp; Baseline: ${esc(bDate)} &nbsp;|&nbsp; Officers: ${items.length}</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th rowspan="2">Sl. No.</th>
+        <th rowspan="2">div</th>
+        <th rowspan="2">Sub div</th>
+        <th colspan="2">Officer/Engineer</th>
+        <th rowspan="2"></th>
+        <th rowspan="2">Value of balance works<br>as on ${esc(bDate)}</th>
+        ${weekThs}
+      </tr>
+      <tr>
+        <th>Name of AE</th>
+        <th>Designation</th>
+      </tr>
+    </thead>
+    ${bodyBlocks}
+    <tbody class="tot-pair">
+      <tr>
+        <td colspan="5" rowspan="2" style="text-align:left;padding-left:8px;">GRAND TOTAL (${items.length} Officers)</td>
+        <td class="scheme-td">SCP</td>
+        <td>${f2(gtScpBase)}</td>
+        ${gtScpTds}
+      </tr>
+      <tr>
+        <td class="scheme-td">TSP</td>
+        <td>${f2(gtTspBase)}</td>
+        ${gtTspTds}
+      </tr>
+      <tr class="comb-tot">
+        <td colspan="6" style="text-align:left;padding-left:8px;">COMBINED TOTAL (SCP + TSP)</td>
+        <td>${f2(gtScpBase + gtTspBase)}</td>
+        ${gtCombTds}
+      </tr>
+    </tbody>
+  </table>
+</body></html>`;
+
+        const old = document.getElementById("mi-ai-scptsp-pdf-frame");
+        if (old) old.remove();
+        const iframe = document.createElement("iframe");
+        iframe.id = "mi-ai-scptsp-pdf-frame";
+        iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
+        document.body.appendChild(iframe);
+        iframe.contentWindow.document.open();
+        iframe.contentWindow.document.write(html);
+        iframe.contentWindow.document.close();
+        setTimeout(() => {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+        }, 350);
+      }  
+      function downloadAiPdf(pack, btnEl) {
+        if (pack?.isScpTspTargetPdf) {
+         exportAiScpTspTargetPdf(pack, btnEl);
+         return;
+       }  
+        if (pack?.isCustomSummary) {
     exportAiCustomSummaryPdf(pack.summary, pack.title, pack.filterSummary, pack.workCount, btnEl);
     return;
   }
@@ -21272,7 +21436,130 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const isExplicitMmr = /\b(mmr|dabs|cabs|bescom|south\s*zone)\b/i.test(q);
         const useUploadedDoc = Boolean(uploadedDocState) && !isExplicitMmr;
         const isSimpleGreeting = /^(hi|hello|hey|namaste|namaskara|thanks|thank you|ok|okay|bye|good morning|good afternoon|good evening|ನಮಸ್ಕಾರ)[!.,?\s]*$/i.test(q);
+        // Direct Keyword Handler: "SCP TSP Target export" (PDF-only 10-week target sheet)
+        if (/\bscp[\s\-&]*tsp\s+target\s+export\b/i.test(q)) {
+          const typingRow = document.createElement("div");
+          typingRow.className = "mi-ai-msg-row bot";
+          typingRow.innerHTML = `
+            <div class="mi-ai-avatar">${BOT_SVG.replace('class="mi-ai-bot-svg"', 'width="16" height="16"')}</div>
+            <div class="mi-ai-bubble" style="color:#64748B;">Preparing SCP TSP Weekly Target PDF...</div>
+          `;
+          bodyEl.appendChild(typingRow);
+          bodyEl.scrollTop = bodyEl.scrollHeight;
 
+          try {
+            if (typeof loadScpTspCloudState === "function") await loadScpTspCloudState();
+            if (typeof ensureScpTspBaselineInitialized === "function") await ensureScpTspBaselineInitialized(false);
+
+            const dsNow = getAiDataset();
+            const qCleanForDiv = q.replace(/\bscp[\s\-&]*tsp\s+target\s+export\b/gi, "").trim();
+            const matchedDivs = qCleanForDiv
+              ? (dsNow.divisions || []).filter((d) => {
+                  const ql = qCleanForDiv.toLowerCase();
+                  return ql.includes(String(d.raw || "").toLowerCase()) ||
+                    (d.enName && ql.includes(String(d.enName).toLowerCase())) ||
+                    (d.folded && phoneticFold(qCleanForDiv).includes(d.folded));
+                })
+              : [];
+
+            const rawGroups = typeof aggregateCurrentScpTspGroups === "function"
+              ? aggregateCurrentScpTspGroups(STATE.masterRows || [], true)
+              : [];
+            const activeGroups = matchedDivs.length
+              ? rawGroups.filter((g) => matchedDivs.some((d) => d.raw === g.div))
+              : rawGroups;
+
+            const r2 = (n) => Number((Number(n) || 0).toFixed(2));
+            const w1Start = SCP_TSP_STATE?.weekDates?.["1"] || SCP_TSP_STATE?.weekCommencing || (typeof getScpTspTodayIso === "function" ? getScpTspTodayIso() : "");
+            const weekRanges = [];
+            for (let w = 0; w < 10; w++) {
+              const sIso = typeof shiftIsoDays === "function" ? shiftIsoDays(w1Start, w * 7) : w1Start;
+              const rng = typeof formatScpTspWeekRange === "function" ? formatScpTspWeekRange(sIso) : `Week ${w + 1}`;
+              weekRanges.push(rng);
+            }
+
+            const build10Weeks = (baseVal) => {
+              const base = r2(baseVal);
+              const wk1 = r2((base / 10) / 2);
+              const rem = Math.max(0, r2(base - wk1));
+              const calcCum = (w) => {
+                if (w <= 0) return 0;
+                if (w === 1) return wk1;
+                if (w >= 10) return base;
+                return r2(Math.min(base, wk1 + (rem * (w - 1)) / 9));
+              };
+              const arr = [];
+              for (let w = 1; w <= 10; w++) {
+                arr.push(w === 1 ? wk1 : r2(calcCum(w) - calcCum(w - 1)));
+              }
+              return arr;
+            };
+
+            const subCounters = new Map();
+            const items = activeGroups.map((g, idx) => {
+              const baseObj = SCP_TSP_STATE?.baseline?.[g.safeKey] || { scp: g.curScpBal, tsp: g.curTspBal };
+              const baseScp = r2(baseObj.scp);
+              const baseTsp = r2(baseObj.tsp);
+              const subKey = `${g.div}||${g.sub}`;
+              const aeNum = (subCounters.get(subKey) || 0) + 1;
+              subCounters.set(subKey, aeNum);
+              return {
+                sl: idx + 1,
+                div: g.div,
+                sub: g.sub,
+                ae: g.ae,
+                designation: `A.E. -${aeNum}`,
+                baseScp,
+                baseTsp,
+                scpWeeks: build10Weeks(baseScp),
+                tspWeeks: build10Weeks(baseTsp)
+              };
+            });
+
+            typingRow.remove();
+            if (!items.length) {
+              appendMessage("bot", "No SCP/TSP target records found for the requested scope.");
+              return;
+            }
+
+            const totScp = r2(items.reduce((s, r) => s + r.baseScp, 0));
+            const totTsp = r2(items.reduce((s, r) => s + r.baseTsp, 0));
+            const bDate = SCP_TSP_STATE?.baselineDate || STATE.todayStr || "-";
+            const scopeText = matchedDivs.length
+              ? matchedDivs.map((d) => d.raw).join(", ")
+              : "All Divisions (South Zone)";
+
+            const packId = `pack_${++aiPackSeq}`;
+            aiExportPacks.set(packId, {
+              isScpTspTargetPdf: true,
+              items,
+              weekRanges,
+              baselineDate: bDate,
+              scopeText
+            });
+            if (aiExportPacks.size > 15) aiExportPacks.delete(aiExportPacks.keys().next().value);
+
+            const pdfOnlyBtn = `
+              <div class="mi-ai-action-row">
+                <button type="button" class="mi-ai-action-btn pdf-btn" data-ai-export="pdf" data-pack-id="${esc(packId)}">Download PDF (${items.length} Officers)</button>
+              </div>
+            `;
+            const replyHtml = `
+              <b>SCP TSP Weekly Target</b> is ready for export.<br>
+              <div class="mi-ai-card info">
+                <b>Scope:</b> ${esc(scopeText)} &nbsp;|&nbsp; <b>Baseline:</b> ${esc(bDate)}<br>
+                <b>Officers:</b> ${items.length} &nbsp;|&nbsp; <b>SCP:</b> ₹${totScp.toLocaleString("en-IN", { minimumFractionDigits: 2 })} L &nbsp;|&nbsp; <b>TSP:</b> ₹${totTsp.toLocaleString("en-IN", { minimumFractionDigits: 2 })} L
+              </div>
+              ${pdfOnlyBtn}
+            `;
+            chatHistory.push({ role: "user", text: q }, { role: "assistant", text: `SCP TSP Weekly Target PDF ready for ${items.length} officers (${scopeText}).` });
+            appendMessage("bot", replyHtml);
+          } catch (err) {
+            typingRow.remove();
+            appendMessage("bot", `Could not build SCP TSP Weekly Target PDF: ${esc(err?.message || err)}`);
+          }
+          return;
+        }
         const typingRow = document.createElement("div");
         typingRow.className = "mi-ai-msg-row bot";
         typingRow.innerHTML = `
