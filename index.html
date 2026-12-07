@@ -14907,17 +14907,28 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       }
     }
 
-    function aggregateCurrentScpTspGroups(sourceRows) {
+    function aggregateCurrentScpTspGroups(sourceRows, includeLockedBaseline = true) {
       const clean = (v) => {
         const s = String(v ?? "").trim();
         if (!s || s === UNSPECIFIED_LABEL || s === UNASSIGNED_LABEL) return "-";
         return s;
       };
+      // Read raw uncollapsed rows so mixed-status packages count only works with Status = "CP"
+      const rawPool = (Array.isArray(STATE.masterRows) && STATE.masterRows.length)
+        ? STATE.masterRows
+        : (sourceRows || []);
+      const lockedMap = (includeLockedBaseline && SCP_TSP_STATE && SCP_TSP_STATE.baseline)
+        ? SCP_TSP_STATE.baseline
+        : {};
       const map = new Map();
-      (sourceRows || []).forEach((r) => {
+
+      rawPool.forEach((r) => {
         const isScp = isScpWorkRow(r);
         const isTsp = isTspWorkRow(r);
         if (!isScp && !isTsp) return;
+
+        const statusUp = String(r.status_raw || "").toUpperCase().trim();
+        const isCp = statusUp === "CP";
 
         const div = clean(r.division_name);
         const sub = clean(r.subdivision_name);
@@ -14925,6 +14936,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         const aee = clean(r.aee_name);
         const ee = clean(r.ee_name);
         const safeKey = scpTspSafeKey(`${div}||${sub}||${ae}||${aee}`);
+
+        const lockedBase = lockedMap[safeKey];
+        const hasLockedBase = Boolean(
+          lockedBase && ((Number(lockedBase.scp) || 0) !== 0 || (Number(lockedBase.tsp) || 0) !== 0)
+        );
+        if (!isCp && !hasLockedBase) return;
 
         if (!map.has(safeKey)) {
           map.set(safeKey, {
@@ -14934,9 +14951,11 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }
         const g = map.get(safeKey);
         if (g.ee === "-" && ee !== "-") g.ee = ee;
-        const bal = (Number(r.bal_to_complete) || 0) - (Number(r.pending_bill) || 0);
-        if (isScp) { g.curScpBal += bal; g.scpCnt += 1; }
-        if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
+        if (isCp) {
+          const bal = (Number(r.bal_to_complete) || 0) - (Number(r.pending_bill) || 0);
+          if (isScp) { g.curScpBal += bal; g.scpCnt += 1; }
+          if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
+        }
       });
 
       return Array.from(map.values()).sort((a, b) =>
@@ -15052,10 +15071,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         if (hasLocalBaseline || SCP_TSP_STATE.cloudBaselineExists || !SCP_TSP_STATE.cloudFetchOk) return;
       }
 
-      const allMaster = typeof collapsePackageRows === "function"
-        ? collapsePackageRows(STATE.masterRows || [])
-        : (STATE.masterRows || []);
-      const allGroups = aggregateCurrentScpTspGroups(allMaster);
+      const allGroups = aggregateCurrentScpTspGroups(STATE.masterRows || [], !forceRelock);
       if (!allGroups.length) return;
 
       const newBaseline = {};
