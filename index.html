@@ -5994,9 +5994,12 @@
         </div>
 
         <div class="exec-section-banner">
-          <div class="exec-section-title">Officer-Wise Summary Table</div>
-          <div class="exec-scope-badge" id="p1-scope-badge-3"></div>
-        </div>
+       <div class="exec-section-title">Officer-Wise Summary Table</div>
+       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+         <div class="exec-scope-badge" id="p1-scope-badge-3"></div>
+         <button type="button" id="p1-summary-dl-pdf-btn" class="btn-primary" style="width:auto;padding:0.34rem 0.8rem;font-size:0.78rem;white-space:nowrap;">Download PDF (.pdf)</button>
+       </div>
+     </div>
         <div id="p1-summary-table-wrap"></div>
 
         <details class="exec-expander">
@@ -10137,6 +10140,12 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         "Ongoing Works ('P')": r.ongoing_p_works,
         "Overdue %": `${r.overdue_pct.toFixed(1)}%`
       }));
+      STATE.currentOfficerSummaryCols = sumCols;
+   STATE.currentOfficerSummaryRows = sumRows;
+   STATE.currentOfficerSummaryMeta = {
+     scope: scopeLabel,
+     cadre: viewChoice
+   };
       document.getElementById("p1-summary-table-wrap").innerHTML = buildHtmlTable(sumCols, sumRows, 460);
 
       // Lazy-render closed <details> diagnostic tables only when expanded (major speedup on filter clicks)
@@ -10207,6 +10216,87 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       if (typeof renderBescomPendingSection === "function") renderBescomPendingSection();
     }
 
+    function exportOfficerSummaryPdf(btnEl) {
+      const cols = STATE.currentOfficerSummaryCols || [];
+      const rows = STATE.currentOfficerSummaryRows || [];
+      const meta = STATE.currentOfficerSummaryMeta || {};
+      if (!rows.length || !cols.length) {
+        alert("No Officer-Wise Summary rows available to export to PDF.");
+        return;
+      }
+      const origTxt = btnEl ? btnEl.textContent : "";
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening PDF..."; }
+
+      const escPdf = (v) => String(v ?? "-").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+      const nowStr = new Date().toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: true
+      });
+      const scopeText = meta.scope || (typeof getFilterScopeLabel === "function" ? getFilterScopeLabel() : "All Divisions");
+      const cadreLabel = meta.cadre || "Officer";
+
+      const ths = cols.map((c) => `<th>${escPdf(c)}</th>`).join("");
+      const bodyTrs = rows.map((r) => {
+        const tds = cols.map((c, idx) => {
+          const val = String(r[c] ?? "-");
+          const isOdOrPct = c === "Overdue Works ('P')" || c === "Overdue %";
+          const isName = idx === 1;
+          const cls = isName ? ' class="name-td"' : (isOdOrPct ? ' class="od-td"' : "");
+          return `<td${cls}>${escPdf(val)}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+
+      const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Officer_Wise_Summary_${escPdf(STATE.todayStr || "Report")}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
+<style>
+  @page { size: A4 landscape; margin: 7mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; background: #FFFFFF; }
+  .banner { background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%); color: #FFFFFF; padding: 8px 14px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 10.5pt; }
+  .subbar { background: #EFF6FF; color: #1E3A8A; border: 0.75px solid #93C5FD; border-top: none; padding: 5px 14px; font-size: 7.6pt; font-weight: 700; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 7.4pt; font-variant-numeric: tabular-nums; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td { border: 0.75px solid #64748B; padding: 4.5px 6px; text-align: center; vertical-align: middle; line-height: 1.28; }
+  thead th { background: #DBEAFE; color: #0F172A; font-weight: 800; }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
+  td.name-td { text-align: left; font-weight: 700; padding-left: 8px; }
+  td.od-td { color: #B91C1C; font-weight: 800; }
+</style></head><body>
+  <div class="banner">
+    <span>Officer-Wise Summary Table (${escPdf(cadreLabel)})</span>
+    <span style="font-size:7.6pt;font-weight:700;">Date: ${escPdf(STATE.todayStr || "-")} &nbsp;|&nbsp; Generated: ${escPdf(nowStr)} IST</span>
+  </div>
+  <div class="subbar">
+    <span>${escPdf(scopeText)}</span>
+    <span>Officers Shown: ${rows.length}</span>
+  </div>
+  <table>
+    <thead><tr>${ths}</tr></thead>
+    <tbody>${bodyTrs}</tbody>
+  </table>
+</body></html>`;
+
+      const old = document.getElementById("p1-summary-pdf-frame");
+      if (old) old.remove();
+      const iframe = document.createElement("iframe");
+      iframe.id = "p1-summary-pdf-frame";
+      iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
+      document.body.appendChild(iframe);
+      iframe.contentWindow.document.open();
+      iframe.contentWindow.document.write(html);
+      iframe.contentWindow.document.close();
+      setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+      }, 350);
+    }
     function buildHtmlTable(columns, rows, maxHeight = 540) {
       if (!rows.length) {
         return `<div class="filter-card" style="padding:12px;font-weight:700;">No matching overdue works in the selected scope.</div>`;
@@ -12688,6 +12778,9 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
     document.getElementById("p3-dl-csv-btn")?.addEventListener("click", () => {
       triggerDownloadCsv(STATE.currentAbstractExportRows, `Division_Wise_Abstract_${STATE.todayStr}.csv`);
     });
+    document.getElementById("p1-summary-dl-pdf-btn")?.addEventListener("click", (e) => {
+   exportOfficerSummaryPdf(e.currentTarget);
+   });
 
     (function initScrollHudRuler() {
       const root = document.getElementById("scroll-hud-root");
@@ -13408,6 +13501,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const EXPORT_BTN_MAP = {
         "p4-dl-xlsx-btn": "MMR Excel",
         "p4-dl-pdf-btn": "MMR PDF",
+        "p1-summary-dl-pdf-btn": "Officer Summary PDF",
         "p3-dl-xlsx-btn": "Abstract Excel",
         "p3-dl-csv-btn": "Abstract CSV",
         "odm-dl-xlsx-btn": "Officer Excel",
