@@ -13408,15 +13408,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
         }
       }, true);
 
-      // Track MI AI chat prompt submits
-      document.addEventListener("submit", (e) => {
-        if (e.target && e.target.id === "mi-ai-form") {
-          aiPrompts += 1;
-          interacted = true;
-          setTimeout(() => flushEngagement(true), 100);
-        }
-      }, true);
-
       // Track filter dropdown changes & file uploads (MI AI file analysis + sidebar .xlsx upload)
       document.addEventListener("change", (e) => {
         const el = e.target;
@@ -15177,8 +15168,6 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
           ? { scp: 0, tsp: 0 }
           : (prevWeekSnapMap?.[g.safeKey] || { scp: 0, tsp: 0 });
 
-        const baseScp = r2(baseObj.scp);
-        const baseTsp = r2(baseObj.tsp);
         const baseScp = r2(baseObj.scp);
         const baseTsp = r2(baseObj.tsp);
         const wk1Scp = r2((baseScp / 10) / 2);
