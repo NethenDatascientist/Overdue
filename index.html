@@ -34,8 +34,6 @@
 
   <!-- Plotly.js (Basic: Bar & Pie) & SheetJS (XLSX) -->
   <script src="https://cdn.plot.ly/plotly-basic-2.32.0.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
-
   <style>
     :root {
       color-scheme: light !important;
@@ -5578,7 +5576,6 @@
    contain-intrinsic-size: auto 560px;
  }
   </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" defer></script>
 </head>
 <body>
 
@@ -6636,8 +6633,25 @@
             }, 500);
           }
           setTimeout(playMiAiStackEntrance, 260);
+          setTimeout(preloadExportToolsInBackground, 400);
         });
       });
+    }
+      function preloadExportToolsInBackground() {
+      if (window.__miBgToolsQueued) return;
+      window.__miBgToolsQueued = true;
+      const loadScript = (src) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.async = true;
+        document.head.appendChild(s);
+      };
+      if (typeof XLSX === "undefined") {
+        loadScript("https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js");
+      }
+      if (typeof mammoth === "undefined") {
+        loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
+      }
     }
       function playMiAiStackEntrance() {
       if (window._miAiStackAnimPlayed) return;
