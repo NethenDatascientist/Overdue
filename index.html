@@ -35,8 +35,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet">
 
   <!-- Non-blocking Libraries (load in parallel without delaying dashboard boot) -->
-  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js" async onload="window.__onPlotlyReady && window.__onPlotlyReady()"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" async></script>
+  <!-- Plotly.js & SheetJS (XLSX) -->
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
 
   <style>
     :root {
@@ -5635,7 +5636,7 @@
    contain-intrinsic-size: auto 560px;
  }
   </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js" defer></script>
 </head>
 <body>
 
@@ -8447,18 +8448,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
    document.body?.classList.toggle("mi-tab-hidden", document.hidden);
  });
 
- window.__onPlotlyReady = function () {
-   if (typeof Plotly === "undefined") return;
-   if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
-   if (STATE.dataReady && STATE.activePage === "dashboard" && typeof renderDashboardPage === "function") {
-     renderDashboardPage();
-   }
- };
-
  async function initAppLoad() {
-   if (window.__miInitStarted) return;
-   window.__miInitStarted = true;
-
    const applyCachedSnapshot = (snap, label) => {
      const todayDt = getTodayIST().dateObj;
      STATE.masterRows = snap.masterRows.map((r) => ({
@@ -8473,55 +8463,31 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
      STATE.sourceLabel = label;
    };
 
-   const finishBoot = () => {
-     STATE.dataReady = true;
-     ensureDashboardRenderedBehindCurtain();
-     setTimeout(() => {
-       checkDismissOverlay();
-     }, 60);
-   };
-
    try {
-     const sheetInp = document.getElementById("sheet-url-input");
-     const fbInp = document.getElementById("firebase-url-input");
-     if (sheetInp) sheetInp.value = CONFIG.DEFAULT_SHEET_URL;
-     if (fbInp) fbInp.value = CONFIG.FIREBASE_DB_URL;
+     document.getElementById("sheet-url-input").value = CONFIG.DEFAULT_SHEET_URL;
+     document.getElementById("firebase-url-input").value = CONFIG.FIREBASE_DB_URL;
 
      const currentTodayIST = getSafeTodayIST();
-     if (statusTextEl) statusTextEl.textContent = "Loading dashboard snapshot...";
+     if (statusTextEl) statusTextEl.textContent = "Synchronising cloud snapshot...";
 
-     // Start Firebase fetch in background while reading fast local IndexedDB
-     const fbPromise = loadFromFirebaseCache().catch(() => null);
-     const localSnap = await loadLocalSnapshot().catch(() => null);
+     // Fetch Firebase & local browser backup in parallel for faster startup + offline safety
+     const [fbSnap, localSnap] = await Promise.all([
+       loadFromFirebaseCache().catch(() => null),
+       loadLocalSnapshot().catch(() => null)
+     ]);
 
-     const hasValidLocalToday = Boolean(
-       localSnap && Array.isArray(localSnap.masterRows) && localSnap.masterRows.length > 0 && localSnap.todayStr === currentTodayIST
-     );
-
-     if (hasValidLocalToday) {
-       // Unlock immediately from browser cache (~20ms), then silently update if cloud is newer
-       applyCachedSnapshot(localSnap, "Browser Snapshot (Instant Load)");
-       finishBoot();
-
-       fbPromise.then((fbSnap) => {
-         if (fbSnap && Array.isArray(fbSnap.masterRows) && fbSnap.masterRows.length > 0 && fbSnap.todayStr === currentTodayIST) {
-           saveLocalSnapshot(fbSnap);
-           if (fbSnap.lastSynced && fbSnap.lastSynced !== STATE.lastSynced) {
-             applyCachedSnapshot(fbSnap, "Firebase Cloud Snapshot (Updated ✓)");
-             populateFilterDropdowns(false);
-             renderActivePage();
-           }
-         }
-       }).catch(() => {});
-       return;
+     let cached = fbSnap;
+     let sourceText = "Firebase Cloud Snapshot";
+     if (!cached && localSnap) {
+       cached = localSnap;
+       sourceText = "Saved Browser Snapshot";
      }
 
-     const fbSnap = await fbPromise;
-     if (fbSnap && Array.isArray(fbSnap.masterRows) && fbSnap.masterRows.length > 0 && fbSnap.todayStr === currentTodayIST) {
-       applyCachedSnapshot(fbSnap, "Firebase Cloud Snapshot (Instant Load)");
-       saveLocalSnapshot(fbSnap); // Save locally so next visit opens instantly
+     if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0 && cached.todayStr === currentTodayIST) {
+       applyCachedSnapshot(cached, `${sourceText} (Instant Load)`);
      } else {
        await syncFromGoogleSheets(true);
+       // Safety net: if office Wi-Fi drops during morning sync, show latest saved snapshot instead of blank screen
        if (!STATE.masterRows.length) {
          const fallbackSnap = fbSnap || localSnap;
          if (fallbackSnap && Array.isArray(fallbackSnap.masterRows) && fallbackSnap.masterRows.length > 0) {
@@ -8532,10 +8498,13 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
    } catch (err) {
      console.error("Init load error:", err);
    } finally {
-     if (!STATE.dataReady) finishBoot();
+     STATE.dataReady = true;
+     ensureDashboardRenderedBehindCurtain();
+     setTimeout(() => {
+       checkDismissOverlay();
+     }, 120);
    }
  }
-
     // =========================================================================
     // 5. CUSTOM HIGH-PERFORMANCE DROPDOWNS & CASCADING FILTERS
     // =========================================================================
@@ -13092,7 +13061,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       displayPct = readPagePct();
       paintHud(displayPct);
     })();
-    initAppLoad();
+    window.addEventListener("DOMContentLoaded", initAppLoad);
     // =========================================================================
     // VISITOR TELEMETRY LOGGER + PRIVATE VIEWER (?logs=1)
     // =========================================================================
