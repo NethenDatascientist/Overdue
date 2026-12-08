@@ -9668,23 +9668,80 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
  }
 
  let _pkgScopeCache = { sig: "", masterRef: null, rows: null };
+ let _multiDivOfficerCache = { masterRef: null, map: null };
+
+ function getMultiDivisionOfficerMap() {
+   const allRows = STATE.masterRows || [];
+   if (_multiDivOfficerCache.masterRef === allRows && _multiDivOfficerCache.map) {
+     return _multiDivOfficerCache.map;
+   }
+   const cols = ["so_name", "aee_name", "ta_name", "as_name", "ee_name"];
+   const tracker = {};
+   cols.forEach((col) => { tracker[col] = new Map(); });
+
+   allRows.forEach((r) => {
+     const div = String(r.division_name || "").trim();
+     if (!div || div === UNSPECIFIED_LABEL || div === UNASSIGNED_LABEL || div === "-") return;
+     cols.forEach((col) => {
+       const nm = String(r[col] || "").trim();
+       if (!nm || nm === UNSPECIFIED_LABEL || nm === UNASSIGNED_LABEL || nm === "-") return;
+       if (!tracker[col].has(nm)) tracker[col].set(nm, new Set());
+       tracker[col].get(nm).add(div);
+     });
+   });
+
+   const multiSets = {};
+   cols.forEach((col) => {
+     const s = new Set();
+     tracker[col].forEach((divs, nm) => {
+       if (divs.size > 1) s.add(nm);
+     });
+     multiSets[col] = s;
+   });
+
+   _multiDivOfficerCache = { masterRef: allRows, map: multiSets };
+   return multiSets;
+ }
+
+ function splitMultiDivisionOfficers(rows) {
+   if (!Array.isArray(rows) || !rows.length) return rows || [];
+   const multiSets = getMultiDivisionOfficerMap();
+   const cols = ["so_name", "aee_name", "ta_name", "as_name", "ee_name"];
+
+   return rows.map((r) => {
+     const div = String(r.division_name || "").trim();
+     if (!div || div === UNSPECIFIED_LABEL || div === UNASSIGNED_LABEL || div === "-") return r;
+
+     let changed = false;
+     let next = null;
+     cols.forEach((col) => {
+       const nm = String(r[col] || "").trim();
+       if (nm && multiSets[col].has(nm) && !nm.includes(`(${div})`)) {
+         if (!changed) {
+           next = { ...r };
+           changed = true;
+         }
+         next[col] = `${nm} (${div})`;
+       }
+     });
+     return changed ? next : r;
+   });
+ }
 
  if (typeof getFilteredScopeRows === "function" && !window.__pkgScopeWrapped) {
    window.__pkgScopeWrapped = true;
    const _origGetFilteredScopeRows = getFilteredScopeRows;
    getFilteredScopeRows = function () {
-     
      const sig = getScopeCacheSignature();
      if (_pkgScopeCache.sig === sig && _pkgScopeCache.masterRef === STATE.masterRows && _pkgScopeCache.rows) {
        return _pkgScopeCache.rows;
      }
      const rawRows = _origGetFilteredScopeRows.apply(this, arguments);
-     const collapsed = collapsePackageRows(rawRows);
+     const collapsed = splitMultiDivisionOfficers(collapsePackageRows(rawRows));
      _pkgScopeCache = { sig, masterRef: STATE.masterRows, rows: collapsed };
      return collapsed;
    };
  }
-
     // Automatically style package rows in other Dashboard / Analytics / Overdue tables
     function upgradePackageTablesInDom() {
       const pkgTextPattern = /^\[PACKAGE\s*-\s*(\d+(?:\s+of\s+\d+)?)\s*Works?\s*\|\s*JavaScript unique code\s*:\s*([^\]]+)\]\s*\n([\s\S]+)$/i;
@@ -9916,7 +9973,7 @@ Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers
       const isPhonePortrait = document.documentElement.classList.contains("is-mobile-phone");
    const plotArr = [...chartSource].reverse();
    const yNames = plotArr.map((r) => r.name);
-   const yMaxChars = isPhonePortrait ? 15 : 28;
+   const yMaxChars = isPhonePortrait ? 15 : 36;
    const yShort = plotArr.map((r) =>
      (r.name.length <= yMaxChars ? r.name : r.name.slice(0, yMaxChars - 1) + "…") +
      (isPhonePortrait ? "\u00A0" : "\u00A0\u00A0\u00A0")
