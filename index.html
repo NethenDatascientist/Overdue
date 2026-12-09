@@ -2544,15 +2544,17 @@
     }
 
       /* =========================================================================
-       SCP & TSP — WEEKLY TARGETS AND PROGRESS (EXECUTIVE SLATE-NAVY REDESIGN)
+       SCP & TSP — WEEKLY TARGETS AND PROGRESS (EXECUTIVE CE EDITION)
        ========================================================================= */
     .scp-tsp-section-wrap {
       margin-top: 0;
       background: #FFFFFF;
-      border: 1px solid #CBD5E1;
+      border: 1px solid #E2E8F0;
       border-radius: 12px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
       overflow: hidden;
+      font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
     .scp-tsp-banner {
       display: flex;
@@ -2560,10 +2562,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 62%, #1D4ED8 100%);
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #1E3A8A 100%);
       color: #FFFFFF;
-      padding: 10px 16px;
-      border-bottom: 2px solid #2563EB;
+      padding: 12px 18px;
+      border-bottom: 1px solid #1E293B;
     }
     .scp-tsp-banner-left {
       display: flex;
@@ -2572,50 +2574,42 @@
       flex-wrap: wrap;
     }
     .scp-tsp-banner-title {
-      font-family: 'Montserrat', sans-serif;
+      font-family: 'Montserrat', 'Inter', sans-serif;
       font-size: 1.02rem;
       font-weight: 800;
-      letter-spacing: 0.15px;
+      letter-spacing: -0.01em;
       color: #FFFFFF;
     }
     .scp-tsp-banner-unit {
       display: inline-flex;
       align-items: center;
       padding: 2px 9px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(191, 219, 254, 0.45);
-      color: #E0F2FE;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #E2E8F0;
       font-size: 0.70rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
+      font-weight: 600;
       white-space: nowrap;
     }
-    .scp-tsp-save-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 11px;
-      border-radius: 999px;
-      background: #ECFDF5;
-      border: 1px solid #6EE7B7;
-      color: #065F46;
-      font-size: 0.71rem;
-      font-weight: 800;
-      white-space: nowrap;
-    }
+    /* Top Controls Bar — Automatic Clearance for Top-Left Menu Button on Desktop */
     .scp-tsp-subbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px 14px;
-      background: #F8FAFC;
+      gap: 10px 16px;
+      background: #FFFFFF;
       border-bottom: 1px solid #E2E8F0;
-      padding: 8px 14px;
+      padding: 11px 18px;
       font-size: 0.78rem;
-      font-weight: 700;
-      color: #334155;
+      font-weight: 600;
+      color: #475569;
+    }
+    @media (min-width: 769px) {
+      .sidebar.collapsed ~ .main-container .scp-tsp-subbar {
+        padding-left: 56px;
+      }
     }
     .scp-tsp-controls-left,
     .scp-tsp-controls-right {
@@ -2627,26 +2621,33 @@
     .scp-tsp-controls-left label {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      color: #334155;
-      font-weight: 700;
+      gap: 7px;
+      color: #475569;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
     }
     .scp-tsp-input {
-      padding: 5px 9px;
-      border-radius: 8px;
+      padding: 6px 10px;
+      border-radius: 7px;
       border: 1px solid #CBD5E1;
-      background: #FFFFFF;
+      background: #F8FAFC;
       color: #0F172A;
       font-family: inherit;
       font-size: 0.77rem;
-      font-weight: 700;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      font-weight: 600;
+      box-shadow: none;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .scp-tsp-input:hover {
+      border-color: #94A3B8;
+      background: #FFFFFF;
     }
     .scp-tsp-input:focus {
       outline: none;
-      border-color: #2563EB;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+      background: #FFFFFF;
+      border-color: #1E3A8A;
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.10);
     }
     .scp-tsp-date-range-wrap {
       display: inline-flex;
@@ -2656,127 +2657,185 @@
     }
     .scp-tsp-date-to {
       font-size: 0.74rem;
-      font-weight: 800;
-      color: #64748B;
+      font-weight: 600;
+      color: #94A3B8;
       text-transform: lowercase;
     }
     .scp-tsp-week-end-pill {
       display: inline-flex;
       align-items: center;
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: #EFF6FF;
-      border: 1px solid #BFDBFE;
-      color: #1E3A8A;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      color: #1E293B;
       font-size: 0.77rem;
-      font-weight: 800;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
+    .st-unit-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      color: #475569;
+      font-size: 0.71rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .scp-tsp-save-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      color: #166534;
+      font-size: 0.71rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    /* Restrained Executive Action Buttons */
     .scp-tsp-btn {
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid #1E40AF;
-      background: linear-gradient(180deg, #2563EB 0%, #1E40AF 100%);
+      padding: 6px 13px;
+      border-radius: 7px;
+      border: 1px solid #1E3A8A;
+      background: #1E3A8A;
       color: #FFFFFF;
       font-family: inherit;
       font-size: 0.75rem;
-      font-weight: 700;
+      font-weight: 600;
+      letter-spacing: 0.01em;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2px 5px rgba(30, 64, 175, 0.22);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
     }
     .scp-tsp-btn:hover {
-      filter: brightness(1.06);
+      background: #172554;
+      border-color: #172554;
       transform: translateY(-1px);
-      box-shadow: 0 4px 10px rgba(30, 64, 175, 0.28);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
     }
     .scp-tsp-btn.excel {
-      border-color: #047857;
-      background: linear-gradient(180deg, #059669 0%, #047857 100%);
-      box-shadow: 0 2px 5px rgba(4, 120, 87, 0.22);
+      border-color: #0F766E;
+      background: #0F766E;
+      box-shadow: 0 1px 2px rgba(15, 118, 110, 0.16);
+    }
+    .scp-tsp-btn.excel:hover {
+      background: #115E59;
+      border-color: #115E59;
     }
     .scp-tsp-btn.secondary {
       background: #FFFFFF;
-      color: #1E3A8A;
-      border: 1px solid #93C5FD;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      color: #1E293B;
+      border: 1px solid #CBD5E1;
+      box-shadow: none;
     }
     .scp-tsp-btn.secondary:hover {
-      background: #EFF6FF;
-      border-color: #2563EB;
+      background: #F8FAFC;
+      border-color: #94A3B8;
+      color: #0F172A;
     }
     .scp-tsp-btn.warn {
-      background: #FFF1F2;
-      color: #BE123C;
-      border: 1px solid #FDA4AF;
+      background: #FFFFFF;
+      color: #9F1239;
+      border: 1px solid #FECDD3;
       box-shadow: none;
     }
     .scp-tsp-btn.warn:hover {
-      background: #FFE4E6;
-      border-color: #FB7185;
+      background: #FFF1F2;
+      border-color: #FDA4AF;
     }
+    /* Secondary Toolbar: Search & Clean Executive KPI Strip */
     .scp-tsp-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px 12px;
-      padding: 7px 14px;
-      background: #FFFFFF;
+      gap: 10px 14px;
+      padding: 9px 18px;
+      background: #F8FAFC;
       border-bottom: 1px solid #E2E8F0;
       margin: 0;
     }
     .scp-tsp-toolbar .bescom-search-input {
-      width: 280px;
-      padding: 6px 11px;
-      border-radius: 8px;
+      width: 300px;
+      padding: 7px 12px;
+      border-radius: 7px;
       border: 1px solid #CBD5E1;
-      background: #F8FAFC;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
       font-size: 0.78rem;
+      font-weight: 500;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .scp-tsp-toolbar .bescom-search-input::placeholder {
+      color: #94A3B8;
     }
     .scp-tsp-toolbar .bescom-search-input:focus {
+      outline: none;
       background: #FFFFFF;
+      border-color: #1E3A8A;
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.09);
     }
     .st-meta-strip {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
     .st-meta-chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 3px 9px;
+      gap: 5px;
+      padding: 5px 11px;
       border-radius: 7px;
-      background: #F1F5F9;
+      background: #FFFFFF;
       border: 1px solid #E2E8F0;
-      color: #334155;
-      font-size: 0.73rem;
-      font-weight: 700;
+      color: #64748B;
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     .st-meta-chip b {
       color: #0F172A;
-      font-weight: 800;
+      font-weight: 700;
     }
     .st-meta-chip.accent {
-      background: #EFF6FF;
-      border-color: #BFDBFE;
-      color: #1E3A8A;
+      background: #FFFFFF;
+      border-color: #CBD5E1;
+      border-left: 3px solid #1E3A8A;
+      color: #475569;
     }
     .st-meta-chip.accent b {
-      color: #1D4ED8;
+      color: #1E3A8A;
     }
     .st-meta-chip.prg {
-      background: #ECFDF5;
-      border-color: #A7F3D0;
-      color: #065F46;
+      background: #FFFFFF;
+      border-color: #CBD5E1;
+      border-left: 3px solid #047857;
+      color: #475569;
     }
     .st-meta-chip.prg b {
       color: #047857;
     }
+    .st-meta-chip.neg {
+      background: #FFF1F2;
+      border-color: #FECDD3;
+      border-left: 3px solid #BE123C;
+      color: #881337;
+    }
+    .st-meta-chip.neg b {
+      color: #BE123C;
+    }
+    /* Table Container & Financial Typography */
     #scp-tsp-table-wrap .ce-table-wrapper {
       border: none;
       border-radius: 0;
@@ -2788,23 +2847,31 @@
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      font-size: 0.71rem;
+      font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+      font-size: 0.76rem;
       font-variant-numeric: tabular-nums;
-      color: #0F172A;
+      color: #1E293B;
       background: #FFFFFF;
     }
     table.scp-tsp-table thead {
       position: sticky;
       top: 0;
       z-index: 12;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
     table.scp-tsp-table th,
     table.scp-tsp-table td {
-      border-right: 1px solid #CBD5E1;
-      border-bottom: 1px solid #CBD5E1;
-      padding: 5px 4px;
+      border-right: 1px solid #EEF2F6;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 8px 7px;
       text-align: center;
       vertical-align: middle;
+    }
+    /* Right-align all 16 financial numeric columns (Cols 3-18) so decimals align cleanly */
+    table.scp-tsp-table tbody td:nth-child(n+3):nth-child(-n+18) {
+      text-align: right;
+      padding-right: 9px;
+      white-space: nowrap;
     }
     table.scp-tsp-table th:first-child,
     table.scp-tsp-table td:first-child {
@@ -2814,302 +2881,345 @@
     table.scp-tsp-table td:last-child {
       border-right: none;
     }
-    /* Crisp Vertical Group Dividers Between the 5 Logical Financial Sections */
+    /* Crisp Vertical Dividers Between the 5 Logical Financial Groups */
     table.scp-tsp-table th.st-grp-end,
     table.scp-tsp-table td.st-grp-end {
-      border-right: 2px solid #94A3B8 !important;
+      border-right: 1.5px solid #CBD5E1 !important;
     }
+    /* 3-Tier Boardroom Header Hierarchy */
     table.scp-tsp-table thead tr.st-hdr-top th {
-      background: #162E66;
-      color: #FFFFFF;
-      font-weight: 800;
-      font-size: 0.68rem;
-      letter-spacing: 0.15px;
+      background: #0F172A;
+      color: #F8FAFC;
+      font-weight: 700;
+      font-size: 0.70rem;
+      letter-spacing: 0.02em;
       border-top: none;
-      border-color: rgba(148, 163, 184, 0.35);
-      line-height: 1.25;
-      padding: 7px 5px;
+      border-right-color: rgba(255, 255, 255, 0.10);
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+      line-height: 1.32;
+      padding: 9px 7px;
+    }
+    table.scp-tsp-table thead tr.st-hdr-top th.st-grp-end {
+      border-right: 1.5px solid rgba(255, 255, 255, 0.22) !important;
     }
     table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active {
-      background: #1D4ED8;
+      background: #1E3A8A;
+      box-shadow: inset 0 3px 0 #60A5FA;
     }
     table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-comb {
-      background: #0F172A;
+      background: #1E293B;
+      box-shadow: inset 0 3px 0 #94A3B8;
     }
     .st-hdr-unit {
       display: inline-block;
-      font-weight: 700;
-      font-size: 0.62rem;
+      font-weight: 500;
+      font-size: 0.64rem;
+      color: #94A3B8;
+      margin-top: 2px;
+    }
+    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active .st-hdr-unit {
       color: #BFDBFE;
-      margin-top: 1px;
     }
     table.scp-tsp-table thead tr.st-hdr-mid th {
-      background: #E0ECFF;
-      color: #1E3A8A;
-      font-weight: 800;
+      background: #F1F5F9;
+      color: #1E293B;
+      font-weight: 700;
       font-size: 0.67rem;
-      letter-spacing: 0.3px;
-      border-color: #94A3B8;
-      padding: 4px 3px;
+      letter-spacing: 0.06em;
+      border-right-color: #E2E8F0;
+      border-bottom-color: #CBD5E1;
+      padding: 5px 4px;
     }
     table.scp-tsp-table thead tr.st-hdr-mid th.st-mid-tsp {
-      background: #E8E7FE;
-      color: #3730A3;
+      background: #EEF2FF;
+      color: #312E81;
     }
     table.scp-tsp-table thead tr.st-hdr-sub th {
-      background: #F1F5F9;
-      color: #334155;
-      font-weight: 800;
+      background: #F8FAFC;
+      color: #475569;
+      font-weight: 700;
       font-size: 0.65rem;
       text-transform: uppercase;
-      letter-spacing: 0.25px;
-      border-color: #94A3B8;
-      border-bottom: 2px solid #475569;
-      min-width: 48px;
-      padding: 4px 3px;
+      letter-spacing: 0.05em;
+      border-right-color: #E2E8F0;
+      border-bottom: 2px solid #334155;
+      min-width: 56px;
+      padding: 6px 5px;
     }
+    /* Body Rows — Breathing Room & Subtle Zebra Striping */
     table.scp-tsp-table tbody tr td {
       background: #FFFFFF;
       transition: background-color 0.12s ease;
     }
     table.scp-tsp-table tbody tr:nth-child(even) td {
-      background: #F8FAFC;
+      background: #FAFBFD;
     }
     table.scp-tsp-table tbody tr:hover td {
-      background: #EFF6FF !important;
+      background: #F1F5FD !important;
     }
     table.scp-tsp-table td.st-sl {
       color: #64748B;
-      font-weight: 800;
-      font-size: 0.70rem;
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-align: center;
     }
+    /* Clean, Uncluttered Officer Hierarchy Cell */
     table.scp-tsp-table td.st-officer {
       text-align: left;
-      width: 180px;
-      min-width: 168px;
-      max-width: 200px;
-      padding: 6px 7px;
-      line-height: 1.32;
+      width: 205px;
+      min-width: 185px;
+      max-width: 225px;
+      padding: 8px 10px;
+      line-height: 1.38;
       white-space: normal;
       word-break: break-word;
     }
     .st-div-line {
-      font-weight: 800;
-      color: #1D4ED8;
+      font-weight: 600;
+      color: #475569;
       font-size: 0.68rem;
       margin-bottom: 3px;
-      padding-bottom: 2px;
-      border-bottom: 1px dashed #E2E8F0;
+      padding-bottom: 0;
+      border-bottom: none;
     }
     .st-role-row {
       display: flex;
-      align-items: baseline;
-      gap: 5px;
-      margin-top: 2px;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
     }
     .st-role-tag {
-      display: inline-block;
-      min-width: 27px;
-      text-align: center;
-      padding: 1px 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      padding: 1px 5px;
       border-radius: 4px;
-      font-size: 0.59rem;
-      font-weight: 900;
-      letter-spacing: 0.25px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
       flex-shrink: 0;
     }
     .st-role-tag.ae {
-      background: #0F172A;
-      color: #FFFFFF;
+      background: #E2E8F0;
+      color: #0F172A;
     }
     .st-role-tag.aee {
       background: #FEF3C7;
       color: #92400E;
-      border: 1px solid #F59E0B;
+      border: 1px solid #FDE68A;
     }
     .st-role-tag.ee {
       background: #E0E7FF;
       color: #3730A3;
-      border: 1px solid #818CF8;
+      border: 1px solid #C7D2FE;
     }
     .st-ae-line {
-      background: #EFF6FF;
-      border-left: 3px solid #1D4ED8;
-      border-radius: 5px;
-      padding: 2px 6px;
-      margin: 3px 0 4px 0;
+      background: transparent;
+      border-left: none;
+      border-radius: 0;
+      padding: 0;
+      margin: 2px 0 4px 0;
       color: #0F172A;
-      font-size: 0.75rem;
-      font-weight: 800;
+      font-size: 0.81rem;
+      font-weight: 700;
+      line-height: 1.35;
     }
     .st-aee-line,
     .st-ee-line {
-      color: #475569;
-      font-size: 0.65rem;
-      font-weight: 600;
-      padding-left: 2px;
-      line-height: 1.28;
+      color: #64748B;
+      font-size: 0.68rem;
+      font-weight: 500;
+      padding-left: 0;
+      line-height: 1.35;
     }
     .st-sub-role-lbl {
-      font-weight: 800;
-      color: #64748B;
-      min-width: 26px;
+      font-weight: 700;
+      color: #94A3B8;
+      min-width: 27px;
       display: inline-block;
     }
-    .st-unit-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #EFF6FF;
-      border: 1px solid #BFDBFE;
-      color: #1E3A8A;
-      font-size: 0.71rem;
-      font-weight: 800;
-      white-space: nowrap;
-    }
+    /* Subtle Semantic Column Tints */
     table.scp-tsp-table td.st-base {
       background: #F8FAFC;
-      font-weight: 700;
-      color: #1E293B;
+      font-weight: 600;
+      color: #0F172A;
     }
     table.scp-tsp-table td.st-wk-col {
-      background: #FAFDFE;
+      background: #FBFDFF;
     }
     table.scp-tsp-table td.st-prg {
       color: #047857;
-      font-weight: 800;
+      font-weight: 700;
     }
     table.scp-tsp-table td.st-cum {
-      background: #F5F9FF;
-      font-weight: 700;
-    }
-    table.scp-tsp-table td.st-comb {
-      background: #EEF4FF;
-      font-weight: 800;
-      color: #1E3A8A;
-    }
-    table.scp-tsp-table td.st-pct {
-      background: #EEF4FF;
-      font-weight: 800;
-    }
-    .st-zero-val {
-      color: #94A3B8;
+      background: #F8FAFD;
       font-weight: 600;
     }
-    .st-bal-sub {
-      font-size: 0.63rem;
+    table.scp-tsp-table td.st-comb {
+      background: #F3F6FC;
       font-weight: 700;
+      color: #0F172A;
+    }
+    table.scp-tsp-table td.st-pct {
+      background: #F3F6FC;
+      font-weight: 700;
+      text-align: center !important;
+      padding-right: 7px !important;
+    }
+    /* Numeric States: Quiet Zero, Deep Emerald Positive, Executive Crimson Negative */
+    .st-zero-val {
+      color: #CBD5E1;
+      font-weight: 500;
+    }
+    .st-neg-val {
+      color: #B91C1C !important;
+      font-weight: 700;
+    }
+    .st-pos-val {
+      color: #047857;
+      font-weight: 700;
+    }
+    .st-bal-sub {
+      font-size: 0.64rem;
+      font-weight: 500;
       color: #64748B;
       white-space: nowrap;
-      margin-top: 1px;
+      margin-top: 2px;
     }
     .st-cf-sub {
       font-size: 0.63rem;
-      font-weight: 700;
+      font-weight: 600;
       color: #B45309;
       white-space: nowrap;
-      margin-top: 1px;
+      margin-top: 2px;
     }
+    /* Refined Status Pills */
     .st-pct-pill {
       display: inline-block;
-      padding: 2px 6px;
-      border-radius: 999px;
-      font-size: 0.68rem;
-      font-weight: 800;
+      min-width: 50px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.70rem;
+      font-weight: 700;
+      text-align: center;
       white-space: nowrap;
     }
     .st-pct-pill.zero {
       background: #F1F5F9;
       color: #64748B;
-      border: 1px solid #CBD5E1;
+      border: 1px solid #E2E8F0;
+    }
+    .st-pct-pill.neg {
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
     }
     .st-pct-pill.low {
-      background: #FEF3C7;
-      color: #92400E;
-      border: 1px solid #FCD34D;
+      background: #FFFBEB;
+      color: #B45309;
+      border: 1px solid #FDE68A;
     }
     .st-pct-pill.mid {
-      background: #DBEAFE;
-      color: #1E40AF;
-      border: 1px solid #93C5FD;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
     }
     .st-pct-pill.high {
-      background: #DCFCE7;
-      color: #166534;
-      border: 1px solid #86EFAC;
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
     }
-    /* Hierarchical Subtotals: AEE (Warm Ivory-Amber) -> EE (Soft Indigo) -> Grand Total (Executive Navy) */
+    /* Hierarchical Subtotals: AEE (Warm Sand) -> EE (Soft Slate-Indigo) -> Grand Total (Executive Navy) */
     table.scp-tsp-table tr.st-aee-subtotal-row td {
-      background: #FFFDF0 !important;
-      font-weight: 800;
-      border-top: 1.5px solid #F59E0B;
+      background: #FFFBEB !important;
+      font-weight: 700;
+      border-top: 1px solid #FCD34D;
       border-bottom: 1.5px solid #F59E0B;
       color: #0F172A;
     }
     table.scp-tsp-table tr.st-aee-subtotal-row td:first-child {
-      box-shadow: inset 4px 0 0 #F59E0B;
+      box-shadow: inset 3px 0 0 #D97706;
     }
     table.scp-tsp-table tr.st-ee-subtotal-row td {
       background: #EEF2FF !important;
-      font-weight: 800;
-      border-top: 1.5px solid #4F46E5;
+      font-weight: 700;
+      border-top: 1px solid #A5B4FC;
       border-bottom: 1.5px solid #4F46E5;
       color: #0F172A;
     }
     table.scp-tsp-table tr.st-ee-subtotal-row td:first-child {
-      box-shadow: inset 4px 0 0 #4F46E5;
+      box-shadow: inset 3px 0 0 #4338CA;
     }
     table.scp-tsp-table tr.st-total-row td {
       background: #0F172A !important;
-      color: #FFFFFF !important;
-      font-weight: 800;
-      border-top: 2px solid #2563EB;
+      color: #F8FAFC !important;
+      font-weight: 700;
+      border-top: 2px solid #1E3A8A;
       border-bottom: 2px solid #0F172A;
-      border-right-color: rgba(148, 163, 184, 0.35);
-      padding-top: 7px;
-      padding-bottom: 7px;
+      border-right-color: rgba(255, 255, 255, 0.12);
+      padding-top: 10px;
+      padding-bottom: 10px;
     }
     table.scp-tsp-table tr.st-total-row .st-zero-val {
-      color: #94A3B8;
+      color: #64748B;
+    }
+    table.scp-tsp-table tr.st-total-row .st-neg-val {
+      color: #FCA5A5 !important;
+    }
+    table.scp-tsp-table tr.st-total-row .st-pos-val {
+      color: #6EE7B7 !important;
     }
     table.scp-tsp-table tr.st-total-row .st-bal-sub {
       color: #93C5FD;
     }
     table.scp-tsp-table tr.st-total-row .st-pct-pill {
-      background: #2563EB;
+      background: #1E3A8A;
       color: #FFFFFF;
-      border-color: #60A5FA;
+      border-color: #3B82F6;
     }
+    table.scp-tsp-table tr.st-total-row .st-pct-pill.neg {
+      background: #991B1B;
+      color: #FEE2E2;
+      border-color: #F87171;
+    }
+    /* Seamless Remarks Column (No Clunky Resize Triangle + Clearance from Scroll HUD) */
     table.scp-tsp-table td.st-remark-td {
-      padding: 4px;
-      min-width: 132px;
-      width: 142px;
+      padding: 6px 28px 6px 8px;
+      min-width: 164px;
+      width: 174px;
+      text-align: left !important;
     }
     .st-remark-input {
       width: 100%;
-      min-width: 124px;
-      padding: 4px 6px;
-      border: 1px solid #E2E8F0;
+      min-width: 130px;
+      padding: 6px 8px;
+      border: 1px solid transparent;
       border-radius: 6px;
-      background: #F8FAFC;
-      color: #0F172A;
+      background: transparent;
+      color: #1E293B;
       font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
-      font-size: 0.70rem;
-      font-weight: 600;
-      resize: vertical;
-      line-height: 1.25;
+      font-size: 0.72rem;
+      font-weight: 500;
+      resize: none;
+      line-height: 1.35;
       transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
-    .st-remark-input:hover {
-      border-color: #94A3B8;
+    .st-remark-input::placeholder {
+      color: #CBD5E1;
+    }
+    table.scp-tsp-table tbody tr:hover .st-remark-input {
+      border-color: #CBD5E1;
       background: #FFFFFF;
+    }
+    table.scp-tsp-table tbody tr:hover .st-remark-input::placeholder {
+      color: #94A3B8;
     }
     .st-remark-input:focus {
       outline: none;
       background: #FFFFFF;
-      border-color: #2563EB;
-      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.18);
+      border-color: #1E3A8A;
+      box-shadow: 0 0 0 2.5px rgba(30, 58, 138, 0.14);
     }
     /* =========================================================================
        SCROLL-FLOW SECTION INDEX (AUTO-HIDES 1s AFTER SCROLL STOPS, PC ONLY)
@@ -15409,15 +15519,16 @@
       const metaEl = document.getElementById("scp-tsp-meta-info");
       if (metaEl) {
         const modeBadge = isViewingClosedWeek
-          ? `<span class="st-meta-chip" style="background:#FEF3C7;border-color:#FCD34D;color:#92400E;">Viewing Closed Week ${weekIdx} (Live: W${activeIdx})</span>`
+          ? `<span class="st-meta-chip" style="background:#FFFBEB;border-color:#FDE68A;color:#92400E;">Viewing Closed Week ${weekIdx} (Live: W${activeIdx})</span>`
           : (weekIdx > activeIdx
             ? `<span class="st-meta-chip accent">Previewing Week ${weekIdx} (Live: W${activeIdx})</span>`
             : "");
+        const prgChipCls = gt.combPrg < -0.004 ? "neg" : "prg";
         metaEl.innerHTML = `${modeBadge}
-          <span class="st-meta-chip">Officers: <b>${computed.length}</b></span>
-          <span class="st-meta-chip">Baseline: <b>${escapeHtml(SCP_TSP_STATE.baselineDate || "-")}</b></span>
-          <span class="st-meta-chip accent">Combined Target: <b>₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</b></span>
-          <span class="st-meta-chip prg">Combined Progress: <b>₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)</b></span>`;
+          <span class="st-meta-chip">Officers <b>${computed.length}</b></span>
+          <span class="st-meta-chip">Baseline <b>${escapeHtml(SCP_TSP_STATE.baselineDate || "-")}</b></span>
+          <span class="st-meta-chip accent">Combined Target <b>₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</b></span>
+          <span class="st-meta-chip ${prgChipCls}">Combined Progress <b>₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)</b></span>`;
       }
 
       if (!computed.length) {
@@ -15428,18 +15539,22 @@
       const f2 = (n) => Number(n || 0).toFixed(2);
       const fmtNum = (n) => {
         const v = Number(n || 0);
-        return Math.abs(v) < 0.004 ? `<span class="st-zero-val">0.00</span>` : f2(v);
+        if (Math.abs(v) < 0.004) return `<span class="st-zero-val">0.00</span>`;
+        if (v < -0.004) return `<span class="st-neg-val">${f2(v)}</span>`;
+        return f2(v);
       };
       const fmtPctPill = (pct) => {
         const p = Number(pct || 0);
-        const cls = p >= 75 ? "high" : (p >= 35 ? "mid" : (p > 0.04 ? "low" : "zero"));
+        const cls = p < -0.04 ? "neg" : (p >= 75 ? "high" : (p >= 35 ? "mid" : (p > 0.04 ? "low" : "zero")));
         return `<span class="st-pct-pill ${cls}">${p.toFixed(1)}%</span>`;
       };
       const bDateLbl = SCP_TSP_STATE.baselineDate || STATE.todayStr || "Baseline";
 
       const fmtPrgCell = (prg, remBal, showBal) => {
         if (!showBal) return fmtNum(prg);
-        return `<div>${f2(prg)}</div><div class="st-bal-sub">(${f2(remBal)} bal.)</div>`;
+        const v = Number(prg || 0);
+        const valCls = v < -0.004 ? "st-neg-val" : (v > 0.004 ? "st-pos-val" : "");
+        return `<div class="${valCls}">${f2(v)}</div><div class="st-bal-sub">(${f2(remBal)} bal.)</div>`;
       };
       const fmtWkTgtCell = (tgt, baseWk, shortfall) => {
         if (shortfall > 0.004) {
