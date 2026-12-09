@@ -13369,7 +13369,9 @@
       displayPct = readPagePct();
       paintHud(displayPct);
     })();
-    window.addEventListener("DOMContentLoaded", initAppLoad);
+    if (new URLSearchParams(window.location.search).get("autosync") !== "1") {
+  window.addEventListener("DOMContentLoaded", initAppLoad);
+}
     // =========================================================================
     // VISITOR TELEMETRY LOGGER + PRIVATE VIEWER (?logs=1)
     // =========================================================================
