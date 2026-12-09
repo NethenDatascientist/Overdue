@@ -8164,8 +8164,8 @@
       if (window.__miLiveWatcherInit) return;
       window.__miLiveWatcherInit = true;
 
-      const POLL_INTERVAL_MS = 90 * 1000; // Check tiny ~28-byte timestamp every 90s
-      const FOCUS_MIN_GAP_MS = 30 * 1000; // Also re-check when returning to tab
+      const POLL_INTERVAL_MS = 30 * 1000; // Check tiny ~28-byte timestamp every 90s
+      const FOCUS_MIN_GAP_MS = 15 * 1000; // Also re-check when returning to tab
       let lastCheckMs = 0;
       let pendingRemoteTs = "";
       let dismissedTs = "";
