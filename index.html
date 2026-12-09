@@ -8108,6 +8108,9 @@
         if (!wrapper) return null;
         const data = await unpackPayloadFromCloud(wrapper);
         if (data && Array.isArray(data.masterRows) && data.masterRows.length > 0) {
+          if (data.lastSynced && data.lastSynced !== "-") {
+            window.__miKnownCloudSync = data.lastSynced;
+          }
           return data;
         }
       } catch (e) {
@@ -8141,6 +8144,10 @@
           window.__AUTO_SYNC_SAVED = true;
           window.__AUTO_SYNC_ROWS = cleanPayload.masterRows.length;
           window.__AUTO_SYNC_TIME = cleanPayload.lastSynced;
+          window.__miKnownCloudSync = cleanPayload.lastSynced;
+          if (typeof window.__miHideLiveUpdatePill === "function") {
+            window.__miHideLiveUpdatePill();
+          }
         }
         return resp.ok;
       } catch (e) {
@@ -8148,6 +8155,271 @@
         return false;
       }
     }
+
+    // =========================================================================
+    // LIVE CLOUD SYNC WATCHER (NON-DISRUPTIVE FLOATING TOP PILL — ~28 BYTES/CHECK)
+    // =========================================================================
+    (function initLiveCloudSyncWatcher() {
+      if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
+      if (window.__miLiveWatcherInit) return;
+      window.__miLiveWatcherInit = true;
+
+      const POLL_INTERVAL_MS = 90 * 1000; // Check tiny ~28-byte timestamp every 90s
+      const FOCUS_MIN_GAP_MS = 30 * 1000; // Also re-check when returning to tab
+      let lastCheckMs = 0;
+      let pendingRemoteTs = "";
+      let dismissedTs = "";
+      let applyingUpdate = false;
+      let confirmHideTimer = null;
+
+      if (!document.getElementById("mi-live-pill-styles")) {
+        const st = document.createElement("style");
+        st.id = "mi-live-pill-styles";
+        st.textContent = `
+          #mi-live-update-pill {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translate3d(-50%, -18px, 0);
+            z-index: 9996;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            max-width: calc(100vw - 24px);
+            padding: 7px 10px 7px 14px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(96, 165, 250, 0.45);
+            color: #F8FAFC;
+            font-family: 'Inter', system-ui, sans-serif;
+            font-size: 0.78rem;
+            font-weight: 600;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.24s ease;
+          }
+          #mi-live-update-pill.visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translate3d(-50%, 0, 0);
+          }
+          #mi-live-update-pill.is-updated {
+            background: #065F46;
+            border-color: #6EE7B7;
+          }
+          .mi-live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10B981;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: miLiveDotPulse 1.8s ease-out infinite;
+          }
+          @keyframes miLiveDotPulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+            70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+          }
+          .mi-live-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+          #mi-live-apply-btn {
+            padding: 4px 12px;
+            border-radius: 999px;
+            border: 1px solid #34D399;
+            background: #059669;
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s ease, transform 0.12s ease;
+          }
+          #mi-live-apply-btn:hover {
+            background: #047857;
+            transform: translateY(-1px);
+          }
+          #mi-live-apply-btn:disabled {
+            opacity: 0.75;
+            cursor: wait;
+            transform: none;
+          }
+          #mi-live-dismiss-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.12);
+            color: #CBD5E1;
+            font-size: 0.72rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.14s ease, color 0.14s ease;
+          }
+          #mi-live-dismiss-btn:hover {
+            background: rgba(255, 255, 255, 0.24);
+            color: #FFFFFF;
+          }
+        `;
+        document.head.appendChild(st);
+      }
+
+      const formatShortTime = (ts) => {
+        const s = String(ts || "").trim();
+        const m = s.match(/(\d{1,2}:\d{2})(?::\d{2})?\s*(am|pm)/i);
+        return m ? `${m[1]} ${m[2].toUpperCase()}` : s;
+      };
+
+      const ensurePillEl = () => {
+        let el = document.getElementById("mi-live-update-pill");
+        if (el) return el;
+        el = document.createElement("div");
+        el.id = "mi-live-update-pill";
+        el.setAttribute("role", "status");
+        el.setAttribute("aria-live", "polite");
+        el.innerHTML = `
+          <span class="mi-live-dot" aria-hidden="true"></span>
+          <span class="mi-live-text" id="mi-live-pill-text">New data synced</span>
+          <button type="button" id="mi-live-apply-btn">Update View</button>
+          <button type="button" id="mi-live-dismiss-btn" title="Dismiss">✕</button>
+        `;
+        document.body.appendChild(el);
+
+        el.querySelector("#mi-live-apply-btn")?.addEventListener("click", applyLiveUpdate);
+        el.querySelector("#mi-live-dismiss-btn")?.addEventListener("click", () => {
+          dismissedTs = pendingRemoteTs;
+          hidePill();
+        });
+        return el;
+      };
+
+      const hidePill = () => {
+        clearTimeout(confirmHideTimer);
+        const el = document.getElementById("mi-live-update-pill");
+        if (el) {
+          el.classList.remove("visible", "is-updated");
+        }
+      };
+      window.__miHideLiveUpdatePill = hidePill;
+
+      const showUpdatePill = (remoteTs) => {
+        clearTimeout(confirmHideTimer);
+        pendingRemoteTs = remoteTs;
+        const el = ensurePillEl();
+        const txt = el.querySelector("#mi-live-pill-text");
+        const applyBtn = el.querySelector("#mi-live-apply-btn");
+        const dismissBtn = el.querySelector("#mi-live-dismiss-btn");
+
+        el.classList.remove("is-updated");
+        if (txt) txt.textContent = `New data synced (${formatShortTime(remoteTs)})`;
+        if (applyBtn) {
+          applyBtn.style.display = "";
+          applyBtn.disabled = false;
+          applyBtn.textContent = "Update View";
+        }
+        if (dismissBtn) dismissBtn.style.display = "";
+        el.classList.add("visible");
+      };
+
+      async function applyLiveUpdate() {
+        if (applyingUpdate) return;
+        applyingUpdate = true;
+        const el = ensurePillEl();
+        const applyBtn = el.querySelector("#mi-live-apply-btn");
+        const dismissBtn = el.querySelector("#mi-live-dismiss-btn");
+        const txt = el.querySelector("#mi-live-pill-text");
+
+        if (applyBtn) {
+          applyBtn.disabled = true;
+          applyBtn.textContent = "Updating...";
+        }
+
+        try {
+          const freshSnap = await loadFromFirebaseCache();
+          if (!freshSnap || !Array.isArray(freshSnap.masterRows) || !freshSnap.masterRows.length) {
+            throw new Error("Empty snapshot");
+          }
+
+          await saveLocalSnapshot(freshSnap);
+          const todayDt = getTodayIST().dateObj;
+          STATE.masterRows = freshSnap.masterRows.map((r) => ({
+            ...r,
+            od_period: r.od_period || deriveOverduePeriodFromRow(r, todayDt),
+            wo_fy: r.wo_fy || extractFinancialYear(r.start_date)
+          }));
+          STATE.diagRows = freshSnap.diagRows || [];
+          STATE.grantMap = freshSnap.grantMap || {};
+          STATE.todayStr = getSafeTodayIST();
+          STATE.lastSynced = freshSnap.lastSynced || pendingRemoteTs || "-";
+          STATE.sourceLabel = "Firebase Cloud Snapshot (Live Updated ✓)";
+          window.__miKnownCloudSync = STATE.lastSynced;
+          pendingRemoteTs = "";
+          dismissedTs = "";
+
+          // Keep the user's current filters & active page intact while refreshing data
+          populateFilterDropdowns(false);
+          renderActivePage();
+
+          el.classList.add("is-updated");
+          if (txt) txt.textContent = `✓ Updated to latest sync (${formatShortTime(STATE.lastSynced)})`;
+          if (applyBtn) applyBtn.style.display = "none";
+          if (dismissBtn) dismissBtn.style.display = "none";
+          confirmHideTimer = setTimeout(hidePill, 2400);
+        } catch (err) {
+          console.warn("Live cloud update failed:", err);
+          if (applyBtn) {
+            applyBtn.disabled = false;
+            applyBtn.textContent = "Retry Update";
+          }
+        } finally {
+          applyingUpdate = false;
+        }
+      }
+
+      async function checkCloudForUpdate(force = false) {
+        if (!STATE.dataReady || !STATE.masterRows.length) return;
+        if (window.__miSyncInFlight || applyingUpdate) return;
+        if (document.hidden && !force) return;
+
+        const now = Date.now();
+        if (!force && (now - lastCheckMs) < FOCUS_MIN_GAP_MS) return;
+        lastCheckMs = now;
+
+        const fbUrl = getFirebaseBaseUrl();
+        if (!fbUrl) return;
+
+        try {
+          // Fetches ONLY the ~28-byte lastSynced string from Firebase (virtually zero bandwidth)
+          const resp = await fetchWithTimeout(`${fbUrl}/mi_cloud_cache_v11/lastSynced.json`, { cache: "no-store" }, 4000);
+          if (!resp.ok) return;
+          const remoteTs = await resp.json();
+          if (typeof remoteTs !== "string" || !remoteTs.trim() || remoteTs === "-") return;
+
+          const currentKnown = window.__miKnownCloudSync || STATE.lastSynced || "";
+          if (currentKnown && remoteTs !== currentKnown && remoteTs !== STATE.lastSynced && remoteTs !== dismissedTs) {
+            showUpdatePill(remoteTs);
+          }
+        } catch (_) {
+          // Silent ignore on transient network hiccups; retries cleanly on next tick
+        }
+      }
+
+      setInterval(() => checkCloudForUpdate(false), POLL_INTERVAL_MS);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) checkCloudForUpdate(false);
+      });
+    })();
 
     // Automated 6 AM Sync Mode (?autosync=1) for GitHub Actions
     if (new URLSearchParams(window.location.search).get("autosync") === "1") {
