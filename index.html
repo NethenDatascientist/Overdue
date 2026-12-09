@@ -6740,6 +6740,7 @@
       }, flyStartDelay + 1750);
     }
     // "How This Website Works" Architecture Diagram Popup
+    // "How This Website Works" Architecture Diagram Popup
     (function initHowItWorksModal() {
       const btn = document.getElementById("how-it-works-btn");
       if (!btn || document.getElementById("arch-modal-backdrop")) return;
@@ -6767,7 +6768,7 @@
             </div>
           </div>
 
-          <div class="arch-modal-body" id="arch-img-viewport" style="padding:14px;background:#FFFFFF;overflow:auto;display:block;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom;">
+          <div class="arch-modal-body" id="arch-img-viewport" style="position:relative;padding:14px;background:#FFFFFF;overflow:auto;display:block;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom;">
             <img
               id="arch-diagram-img"
               alt="MI South Chief Engineer Dashboard Architecture Diagram"
@@ -6777,7 +6778,7 @@
             />
           </div>
           <div style="padding:6px 16px;background:#F1F5F9;border-top:1px solid #CBD5E1;font-size:0.72rem;font-weight:700;color:#475569;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-            <span>Tip: Click <b>HD 1:1</b> or use <b>+ / −</b>, <b>Double-Click</b>, or <b>Ctrl + Scroll</b> to zoom cleanly without blur. Drag to pan when zoomed in.</span>
+            <span>Tip: Use <b>Mouse Scroll</b> to zoom in/out at your cursor • <b>Click &amp; Drag</b> to move around • <b>Double-Click</b> or <b>HD 1:1</b> for crisp full view.</span>
             <span id="arch-res-badge">architecture.png</span>
           </div>
         </div>
@@ -6794,14 +6795,19 @@
         fitBaseWidth = Math.max(320, viewport.clientWidth - 28);
       };
 
-      const applyZoom = (pct, focusXRatio = 0.5, focusYRatio = 0.5) => {
+      const applyZoom = (pct, clientX = null, clientY = null) => {
         if (!img || !viewport) return;
         updateFitBase();
-        const prevH = img.offsetHeight || 1;
-        const nextPct = Math.max(100, Math.min(450, Math.round(pct)));
-        zoomPct = nextPct;
 
-        // Resize actual layout width (not CSS transform) so browser renders native PNG pixels crisply
+        const vpRect = viewport.getBoundingClientRect();
+        const imgRect = img.getBoundingClientRect();
+        const vpX = clientX !== null ? (clientX - vpRect.left) : (viewport.clientWidth / 2);
+        const vpY = clientY !== null ? (clientY - vpRect.top) : (viewport.clientHeight / 2);
+
+        const rx = imgRect.width > 0 ? ((clientX !== null ? clientX : vpRect.left + vpX) - imgRect.left) / imgRect.width : 0.5;
+        const ry = imgRect.height > 0 ? ((clientY !== null ? clientY : vpRect.top + vpY) - imgRect.top) / imgRect.height : 0.5;
+
+        zoomPct = Math.max(100, Math.min(450, Math.round(pct)));
         const targetPx = Math.round((fitBaseWidth * zoomPct) / 100);
         img.style.width = `${targetPx}px`;
 
@@ -6809,17 +6815,15 @@
         viewport.style.cursor = zoomPct > 100 ? "grab" : "zoom-in";
 
         requestAnimationFrame(() => {
-          const newW = img.offsetWidth || targetPx;
-          const newH = img.offsetHeight || prevH;
           if (zoomPct === 100) {
             viewport.scrollLeft = 0;
             viewport.scrollTop = 0;
-          } else {
-            const targetScrollX = focusXRatio * newW - viewport.clientWidth / 2;
-            const targetScrollY = focusYRatio * newH - viewport.clientHeight / 2;
-            viewport.scrollLeft = Math.max(0, targetScrollX);
-            viewport.scrollTop = Math.max(0, targetScrollY);
+            return;
           }
+          const newW = img.offsetWidth || targetPx;
+          const newH = img.offsetHeight || 1;
+          viewport.scrollLeft = Math.max(0, (img.offsetLeft + rx * newW) - vpX);
+          viewport.scrollTop = Math.max(0, (img.offsetTop + ry * newH) - vpY);
         });
       };
 
@@ -6852,30 +6856,25 @@
       resetBtn?.addEventListener("click", () => applyZoom(100));
       document.getElementById("arch-zoom-native")?.addEventListener("click", zoomToNativeHd);
 
+      // Mouse Scroll Wheel zooms directly in/out locked to your cursor (no Ctrl key needed)
+      viewport?.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const step = Math.abs(e.deltaY) < 40 ? (-e.deltaY * 0.8) : (e.deltaY < 0 ? 25 : -25);
+        applyZoom(zoomPct + step, e.clientX, e.clientY);
+      }, { passive: false });
+
       // Double-click zooms directly into the clicked spot (or resets if already zoomed)
       img?.addEventListener("dblclick", (e) => {
         if (zoomPct > 100) {
           applyZoom(100);
           return;
         }
-        const rect = img.getBoundingClientRect();
-        const rx = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
-        const ry = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
+        updateFitBase();
         const nativePct = img.naturalWidth && fitBaseWidth
           ? Math.max(200, Math.min(400, Math.round((img.naturalWidth / fitBaseWidth) * 100)))
           : 220;
-        applyZoom(nativePct, rx, ry);
+        applyZoom(nativePct, e.clientX, e.clientY);
       });
-
-      // Ctrl + Mouse Wheel smooth zoom centered on cursor
-      viewport?.addEventListener("wheel", (e) => {
-        if (!e.ctrlKey && !e.metaKey) return;
-        e.preventDefault();
-        const rect = img.getBoundingClientRect();
-        const rx = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
-        const ry = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
-        applyZoom(zoomPct + (e.deltaY < 0 ? 35 : -35), rx, ry);
-      }, { passive: false });
 
       // Click-and-drag panning when zoomed in
       let dragging = false, startX = 0, startY = 0, sl = 0, st = 0;
