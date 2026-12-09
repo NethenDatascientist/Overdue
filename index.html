@@ -22691,5 +22691,246 @@
       });
     })();
   </script>
+<!-- =========================================================================
+       OFFICIAL NOTICE POPUP: OVERDUE LOGIC CLARIFICATION (NON-ETS)
+       ========================================================================= -->
+  <script>
+    (function initOfficialEtsNoticePopup() {
+      if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
+      if (window.__miOfficialNoticeInit) return;
+      window.__miOfficialNoticeInit = true;
+
+      if (!document.getElementById("mi-official-notice-styles")) {
+        const st = document.createElement("style");
+        st.id = "mi-official-notice-styles";
+        st.textContent = `
+          #mi-official-notice-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 1000005;
+            background: rgba(15, 23, 42, 0.78);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            opacity: 0;
+            transition: opacity 0.22s ease;
+          }
+          #mi-official-notice-backdrop.open {
+            opacity: 1;
+          }
+          .mi-notice-card {
+            width: min(600px, calc(100vw - 24px));
+            background: #FFFFFF;
+            border: 1.5px solid #94A3B8;
+            border-top: 5px solid #B91C1C;
+            border-radius: 14px;
+            box-shadow: 0 26px 65px rgba(15, 23, 42, 0.45);
+            overflow: hidden;
+            font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+            transform: scale(0.96) translateY(8px);
+            transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          #mi-official-notice-backdrop.open .mi-notice-card {
+            transform: scale(1) translateY(0);
+          }
+          .mi-notice-header {
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+            color: #FFFFFF;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+          }
+          .mi-notice-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: #DC2626;
+            color: #FFFFFF;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            flex-shrink: 0;
+          }
+          .mi-notice-title {
+            font-family: 'Montserrat', 'Inter', sans-serif;
+            font-size: 0.96rem;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            line-height: 1.25;
+          }
+          .mi-notice-body {
+            padding: 18px 22px 16px 22px;
+            color: #0F172A;
+            font-size: 0.87rem;
+            line-height: 1.58;
+          }
+          .mi-notice-lead {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-left: 4px solid #B91C1C;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            color: #7F1D1D;
+            font-weight: 700;
+            font-size: 0.88rem;
+          }
+          .mi-notice-rule-title {
+            font-size: 0.80rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #1E3A8A;
+            margin-bottom: 8px;
+          }
+          .mi-notice-list {
+            margin: 0 0 14px 0;
+            padding-left: 20px;
+            color: #1E293B;
+            font-weight: 600;
+            font-size: 0.84rem;
+          }
+          .mi-notice-list li {
+            margin-bottom: 6px;
+          }
+          .mi-notice-foot-note {
+            background: #F1F5F9;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 0.79rem;
+            font-weight: 600;
+            color: #334155;
+          }
+          .mi-notice-footer {
+            padding: 12px 22px 16px 22px;
+            background: #F8FAFC;
+            border-top: 1px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            min-height: 58px;
+          }
+          #mi-notice-close-btn {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(4px);
+            padding: 9px 22px;
+            border-radius: 9px;
+            border: 1px solid #1E3A8A;
+            background: linear-gradient(180deg, #1E40AF 0%, #1E3A8A 100%);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 0.83rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(30, 58, 138, 0.28);
+            transition: opacity 0.22s ease, transform 0.22s ease, background 0.15s ease;
+          }
+          #mi-notice-close-btn.ready {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0);
+          }
+          #mi-notice-close-btn:hover {
+            background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+          }
+        `;
+        document.head.appendChild(st);
+      }
+
+      let shown = false;
+      function showOfficialNotice() {
+        if (shown) return;
+        shown = true;
+
+        const backdrop = document.createElement("div");
+        backdrop.id = "mi-official-notice-backdrop";
+        backdrop.setAttribute("role", "dialog");
+        backdrop.setAttribute("aria-modal", "true");
+        backdrop.setAttribute("aria-labelledby", "mi-notice-heading");
+        backdrop.innerHTML = `
+          <div class="mi-notice-card">
+            <div class="mi-notice-header">
+              <span class="mi-notice-badge">Important Notice</span>
+              <div class="mi-notice-title" id="mi-notice-heading">Official Clarification — Overdue Works &amp; Ranking Logic</div>
+            </div>
+            <div class="mi-notice-body">
+              <div class="mi-notice-lead">
+                Since Day 1 of this dashboard, works marked under <strong>ETS (Estimation to be Sanctioned)</strong> have <u>NEVER</u> been counted as Overdue or included in Officer-Wise Overdue Rankings.
+              </div>
+              <div class="mi-notice-rule-title">Strict Automated Criteria for Overdue Counts:</div>
+              <ol class="mi-notice-list">
+                <li><strong>Progress Status:</strong> Strictly marked as <strong>"P" (Work in Progress)</strong> — all <strong>ETS</strong> works are strictly excluded.</li>
+                <li><strong>Target Date Elapsed:</strong> The stipulated completion date has already passed as of today.</li>
+                <li><strong>Not Completed:</strong> No actual completion date is recorded in the progress sheet.</li>
+              </ol>
+              <div class="mi-notice-foot-note">
+                <strong>ETS</strong> works are tracked separately for transparency and have <strong>zero impact</strong> on any AE, AEE, TA, or AS overdue count or leaderboard rank.
+              </div>
+            </div>
+            <div class="mi-notice-footer">
+              <button type="button" id="mi-notice-close-btn">Understood — Close</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(backdrop);
+
+        requestAnimationFrame(() => backdrop.classList.add("open"));
+
+        let canClose = false;
+        const closeBtn = backdrop.querySelector("#mi-notice-close-btn");
+
+        const closeNotice = () => {
+          if (!canClose) return;
+          backdrop.classList.remove("open");
+          document.removeEventListener("keydown", onEsc);
+          setTimeout(() => backdrop.remove(), 220);
+        };
+
+        const onEsc = (e) => {
+          if (e.key === "Escape") closeNotice();
+        };
+
+        closeBtn?.addEventListener("click", closeNotice);
+        document.addEventListener("keydown", onEsc);
+
+        // Reveal the Close button strictly after 1 second
+        setTimeout(() => {
+          canClose = true;
+          closeBtn?.classList.add("ready");
+        }, 1000);
+      }
+
+      function waitForSplashThenShow() {
+        const intro = document.getElementById("intro-video-overlay");
+        const isIntroHidden = !intro || intro.style.display === "none" || intro.classList.contains("hidden-overlay");
+        if (isIntroHidden) {
+          showOfficialNotice();
+          return;
+        }
+        const obs = new MutationObserver(() => {
+          if (intro.style.display === "none" || intro.classList.contains("hidden-overlay")) {
+            obs.disconnect();
+            setTimeout(showOfficialNotice, 280);
+          }
+        });
+        obs.observe(intro, { attributes: true, attributeFilter: ["class", "style"] });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", waitForSplashThenShow);
+      } else {
+        waitForSplashThenShow();
+      }
+    })();
+  </script>
 </body>
 </html>
