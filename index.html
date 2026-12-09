@@ -5852,8 +5852,8 @@
       </div>
 
       <button type="button" id="sync-btn" class="btn-primary">
-        Sync Latest Data from Google Sheets
-      </button>
+  Force Resync from Sheets
+</button>
 
       <div class="ctrl-group">
         <span>Total Works Assigned Count Basis:</span>
@@ -5969,13 +5969,13 @@
       <div class="mi-status-bar">
         <span class="mi-status-pill" id="status-source-pill">Loading...</span>
         <span><b>Last Synced:</b> <span id="status-time-label">-</span> IST</span>
-        <button type="button" id="top-sync-btn" title="Fetch latest data from all 21 Google Worksheets">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-            <polyline points="21 3 21 9 15 9"/>
-          </svg>
-          <span id="top-sync-btn-label">Sync latest data from Google Sheets</span>
-        </button>
+        <button type="button" id="top-sync-btn" title="Auto-syncs on sheet edits • Click to force an immediate resync from all 21 sheets">
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+    <polyline points="21 3 21 9 15 9"/>
+  </svg>
+  <span id="top-sync-btn-label">Force Sync</span>
+</button>
         <span class="portal-meta-strip">
           <div class="how-works-wrap">
             <span class="how-works-label">Architecture Diagram</span>
@@ -8738,13 +8738,13 @@
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "Sync Latest Data from Google Sheets";
+          btn.textContent = "Force Resync from Sheets";
         }
         if (topSyncBtn) {
        topSyncBtn.disabled = false;
        topSyncBtn.classList.remove("is-syncing");
      }
-     if (topSyncLbl) topSyncLbl.textContent = "Sync latest data from Google Sheets";
+     if (topSyncLbl) topSyncLbl.textContent = "Force Sync";
      window.__miSyncInFlight = false;
      stopMiSyncBotAnimation(syncSucceeded);
    }
