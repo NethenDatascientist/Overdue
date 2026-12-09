@@ -6740,195 +6740,88 @@
       }, flyStartDelay + 1750);
     }
     // "How This Website Works" Architecture Graph Popup
+    // "How This Website Works" Architecture Diagram Popup
     (function initHowItWorksModal() {
       const btn = document.getElementById("how-it-works-btn");
       if (!btn || document.getElementById("arch-modal-backdrop")) return;
 
+      const DIAGRAM_SRC = "architecture.jpg"; // Change to architecture.png or architecture.svg if using PNG/SVG
+      let zoomPct = 100;
+
       const backdrop = document.createElement("div");
       backdrop.id = "arch-modal-backdrop";
       backdrop.innerHTML = `
-        <div class="arch-modal-card" role="dialog" aria-modal="true" aria-labelledby="arch-modal-heading">
-          <div class="arch-modal-header">
+        <div class="arch-modal-card" role="dialog" aria-modal="true" aria-labelledby="arch-modal-heading" style="width:min(1380px, 96vw);max-height:92vh;">
+          <div class="arch-modal-header" style="flex-wrap:wrap;">
             <div>
-              <div class="arch-modal-title" id="arch-modal-heading">How This Website Works: End-to-End Architecture</div>
+              <div class="arch-modal-title" id="arch-modal-heading">How This Website Works — System Architecture</div>
               <div class="arch-modal-sub">Minor Irrigation &amp; Ground Water Development Department • South Zone, Bengaluru</div>
             </div>
-            <button type="button" id="arch-modal-close">✕ Close</button>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="arch-zoom-out" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.78rem;font-weight:800;cursor:pointer;" title="Zoom Out">−</button>
+              <button type="button" id="arch-zoom-reset" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.74rem;font-weight:700;cursor:pointer;" title="Reset Zoom">Fit (100%)</button>
+              <button type="button" id="arch-zoom-in" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.78rem;font-weight:800;cursor:pointer;" title="Zoom In">+</button>
+              <a id="arch-open-full" href="${DIAGRAM_SRC}" target="_blank" rel="noopener noreferrer" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.74rem;font-weight:700;text-decoration:none;">Open Full ↗</a>
+              <button type="button" id="arch-modal-close">✕ Close</button>
+            </div>
           </div>
 
-          <div class="arch-modal-body">
-            <!-- TIER 1: DATA SOURCE & REPOSITORY -->
-            <div class="arch-row-2">
-              <div class="arch-node" style="border-top: 3.5px solid #0F9D58;">
-                <div class="arch-node-head">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" fill="#0F9D58"/><path d="M14 2v5h5" fill="#87CEAC"/><rect x="7" y="10.5" width="10" height="7.5" rx="1" stroke="#FFFFFF" stroke-width="1.3"/><line x1="7" y1="14.2" x2="17" y2="14.2" stroke="#FFFFFF" stroke-width="1.2"/><line x1="11.2" y1="10.5" x2="11.2" y2="18" stroke="#FFFFFF" stroke-width="1.2"/></svg>
-                  <span class="arch-node-title">1. Google Sheets (21 HOA Sheets)</span>
-                  <span class="arch-badge" style="background:#DCFCE7;color:#166534;">Live Source</span>
-                </div>
-                <div class="arch-node-desc">
-                  Master MMR departmental workbook covering all 21 scheme heads (SCP, TSP, LIS, APB, MOT, PV, etc.). Syncs via <b>Manual Sync</b> button or scheduled <b>10:00 AM and 2:30 PM Daily Data Auto-Sync (cron-job.org)</b>.
-                </div>
-              </div>
-
-              <div class="arch-node" style="border-top: 3.5px solid #0F172A;">
-                <div class="arch-node-head">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="#0F172A"><path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 4.64 3.01 8.58 7.18 9.97.52.1.72-.23.72-.5 0-.25-.01-1.08-.01-1.96-2.92.63-3.54-1.24-3.54-1.24-.48-1.21-1.17-1.53-1.17-1.53-.95-.65.07-.64.07-.64 1.05.07 1.61 1.08 1.61 1.08.94 1.61 2.46 1.14 3.06.87.1-.68.37-1.14.67-1.4-2.33-.26-4.78-1.16-4.78-5.18 0-1.14.41-2.08 1.08-2.81-.11-.26-.47-1.33.1-2.77 0 0 .88-.28 2.89 1.07A10.1 10.1 0 0 1 12 6.57c.89 0 1.79.12 2.63.36 2-1.35 2.88-1.07 2.88-1.07.57 1.44.21 2.51.1 2.77.67.73 1.08 1.67 1.08 2.81 0 4.03-2.46 4.91-4.8 5.17.38.33.71.97.71 1.95 0 1.41-.01 2.55-.01 2.9 0 .28.19.61.72.5A10.51 10.51 0 0 0 22.5 12c0-5.8-4.7-10.5-10.5-10.5Z"/></svg>
-                  <span class="arch-node-title">GitHub Repository (CI/CD Source)</span>
-                  <span class="arch-badge" style="background:#E2E8F0;color:#0F172A;">Version Control</span>
-                </div>
-                <div class="arch-node-desc">
-                  Stores <b>index.html</b> (frontend UI &amp; JS engines) plus serverless endpoints <b>/api/chat.js</b> and <b>/api/visit.js</b>. For automating daily data sync, <b>.github/workflows/daily-sync.yml</b> is connected to <b>cron-job.org</b> which does the scheduled auto data resync. Every commit automatically triggers a live Vercel rebuild in ~30 seconds.
-                </div>
-              </div>
-            </div>
-
-            <div class="arch-arrow-down">
-              <span class="arch-arrow-pill">▼ Manual Sync / 10:05 AM Auto-Sync by GitHub actions (daily-sync.yml), writes compressed snapshot &nbsp;|&nbsp; GitHub Push triggers Vercel Deploy ▼</span>
-            </div>
-
-            <!-- TIER 2: FIREBASE REALTIME DATABASE -->
-            <div class="arch-node" style="border-top: 3.5px solid #F59E0B;">
-              <div class="arch-node-head">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5.4 17.6L8.2 3.4c.14-.72 1.12-.84 1.43-.18L12.1 8.5l2.5-3.2c.44-.56 1.32-.33 1.44.37l2.56 11.93L12.2 21.5c-.26.15-.58.15-.84 0L5.4 17.6Z" fill="#FFA000"/><path d="M5.4 17.6l9.4-9.15-2.7-5.23c-.31-.66-1.29-.54-1.43.18L5.4 17.6Z" fill="#F57C00"/><path d="M18.6 17.6L16.04 5.67c-.12-.7-1-.93-1.44-.37L5.4 17.6l5.96 3.9c.26.15.58.15.84 0l6.4-3.9Z" fill="#FFCA28"/></svg>
-                <span class="arch-node-title">2. Google Firebase Realtime Database (Cloud Cache + Telemetry Store)</span>
-                <span class="arch-badge" style="background:#FEF3C7;color:#92400E;">&lt; 1s Instant Load</span>
-              </div>
-              <div class="arch-node-desc">
-                Caches the full 21-sheet JSON snapshot so ~7,830 works open immediately without waiting 30–40 seconds for Google Sheets API cold starts. Also stores visitor session logs (<b>mi_visit_logs</b>) for private admin monitoring.
-              </div>
-            </div>
-
-            <div class="arch-arrow-down">
-              <span class="arch-arrow-pill">▼ Served via Vercel Edge CDN &amp; Serverless Functions (/api/*) ▼</span>
-            </div>
-
-            <!-- TIER 3: VERCEL + 3 EXECUTION BRANCHES -->
-            <div class="arch-node" style="border-top: 3.5px solid #2563EB; background:#F1F5F9;">
-              <div class="arch-node-head" style="margin-bottom:10px;">
-                <svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0F172A"/><path d="M12 6.2L18.4 17.2H5.6L12 6.2Z" fill="#FFFFFF"/></svg>
-                <span class="arch-node-title">3. Vercel Hosting &amp; Three-Branch Execution Pipeline</span>
-                <span class="arch-badge" style="background:#DBEAFE;color:#1E40AF;">Production Edge</span>
-              </div>
-
-              <div class="arch-row-3">
-                <!-- Branch A -->
-                <div class="arch-node" style="border-top: 3px solid #EAB308;">
-                  <div class="arch-node-head">
-                    <svg width="20" height="20" viewBox="0 0 24 24"><rect width="24" height="24" rx="4.5" fill="#F7DF1E"/><text x="12.5" y="17.5" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-weight="900" font-size="11.5" fill="#0F172A">JS</text></svg>
-                    <span class="arch-node-title">index.html (Frontend Core)</span>
-                  </div>
-                  <div class="arch-node-desc">
-                    • Renders Dashboard, Ageing Tree, 30/31-Col <b>DABS</b> &amp; 28-Col <b>CABS</b>.<br>
-                    • <b>Local JS Math Engine:</b> Exact sums, Kolar package grouping, RRR counts.<br>
-                    • <b>Client Libraries:</b> <b>SheetJS</b> (styled .xlsx), Print <b>.pdf</b>, and <b>Mammoth.js</b> (.docx reader).
-                  </div>
-                </div>
-
-                <!-- Branch B -->
-                <div class="arch-node" style="border-top: 3px solid #6366F1;">
-                  <div class="arch-node-head">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="archGemGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2563EB"/><stop offset="55%" stop-color="#6366F1"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><path d="M12 1.5C12.8 7.4 16.6 11.2 22.5 12C16.6 12.8 12.8 16.6 12 22.5C11.2 16.6 7.4 12.8 1.5 12C7.4 11.2 11.2 7.4 12 1.5Z" fill="url(#archGemGrad)"/></svg>
-                    <span class="arch-node-title">/api/chat.js ──► Google AI Studio</span>
-                  </div>
-                  <div class="arch-node-desc">
-                    • Keeps <b>GEMINI_API_KEY</b> (from Google AI Studio) hidden on Vercel's server.<br>
-                    • Receives JS-verified totals &amp; rows, runs <b>Google Gemini API</b> for English/Kannada Q&amp;A &amp; uploaded file analysis (with local JS fallback if offline).
-                  </div>
-                </div>
-
-                <!-- Branch C -->
-                <div class="arch-node" style="border-top: 3px solid #0D9488;">
-                  <div class="arch-node-head">
-                    <span style="font-size:1.1rem;">🛡️</span>
-                    <span class="arch-node-title">/api/visit.js ──► Telemetry</span>
-                  </div>
-                  <div class="arch-node-desc">
-                    • Reads visitor IP, city/region &amp; ISP via Vercel edge headers.<br>
-                    • Combines with OS, screen, touch &amp; active time-on-page metrics and writes back to <b>Firebase</b> for the private admin viewer (<b>?logs=1</b>).
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TIER 4: DEDICATED MI AI BOT SECTION -->
-            <div class="arch-ai-card">
-              <div class="arch-node-head">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="10" rx="2"/>
-                  <circle cx="12" cy="5" r="2"/>
-                  <path d="M12 7v4"/>
-                  <line x1="8" y1="16" x2="8" y2="16"/>
-                  <line x1="16" y1="16" x2="16" y2="16"/>
-                </svg>
-                <span class="arch-node-title">4. MI AI Bot - Artificial Intelligence (Natural Language & Translation), Security &amp; File Analysis Engine</span>
-                <span class="arch-badge" style="background:#E0E7FF;color:#3730A3;">EN &amp; ಕನ್ನಡ Bilingual</span>
-              </div>
-
-              <div class="arch-node-desc">
-                <b>MI AI Bot</b> combines deterministic <b>JavaScript</b> data calculation with <b>Google Gemini AI</b> language intelligence—ensuring every figure, count, and abstract is 100% grounded in live departmental records rather than AI guesswork.
-              </div>
-
-              <div class="arch-ai-grid">
-                <div class="arch-ai-item">
-                  <div class="arch-ai-item-title">1. Zero-Hallucination Local JS Math</div>
-                  <div class="arch-ai-item-desc">
-                    Before contacting Gemini, JavaScript parses filters (Division, Taluk, Mathakshethra, H.O.A., cost ranges in ₹ Lakhs, exclusions, and hidden columns) and computes exact totals, RRR counts, and split-package groupings directly in the browser.
-                  </div>
-                </div>
-
-                <div class="arch-ai-item">
-                  <div class="arch-ai-item-title">2. Gemini API + Google AI Studio Security</div>
-                  <div class="arch-ai-item-desc">
-                    The API key from <b>Google AI Studio</b> stays hidden inside Vercel's server (<code>/api/chat.js</code>). Gemini handles conversational English/Kannada Q&amp;A, translation, and formatting—backed by automatic Unicode purity checks to prevent Devanagari script bleed.
-                  </div>
-                </div>
-
-                <div class="arch-ai-item">
-                  <div class="arch-ai-item-title">3. Live DABS / CABS Popups &amp; Exports</div>
-                  <div class="arch-ai-item-desc">
-                    Chat replies automatically attach interactive <b>DABS</b> (30/31-col) and <b>CABS</b> (28-col) table popups with dynamic <b>1, 2, 3…</b> column numbering, one-click <b>✕ column hiding</b>, and matching styled <b>Excel (.xlsx)</b> and <b>PDF (.pdf)</b> exports.
-                  </div>
-                </div>
-
-                <div class="arch-ai-item">
-                  <div class="arch-ai-item-title">4. Built-in "+" Tools (File Analysis &amp; Nudi)</div>
-                  <div class="arch-ai-item-desc">
-                    Upload <b>.xls, .xlsx, .doc, or .docx</b> files inside chat for instant Q&amp;A—parsed in-browser via <b>SheetJS</b> &amp; <b>Mammoth.js</b> with session-only memory (auto-clears on reload, never saved on a server)—plus quick access to the <b>Nudi-to-Unicode Converter</b>.
-                  </div>
-                </div>
-              </div>
-
-              <div class="arch-ai-footer-note">
-                <b>Built-in Offline Fallback:</b> If the Gemini API is ever busy or rate-limited, MI AI automatically switches to its local JavaScript summary engine so exact totals, table popups, and Excel/PDF downloads keep working without interruption.
-              </div>
-            </div>
-            <!-- ASCII ARROW BLUEPRINT -->
-            <div class="arch-ascii-box">Google Sheets (21 Scheme Tabs — Master MMR Workbook)
-       ├──► daily-sync.yml (using cron-job.org daily auto data sync has been achieved. (10:00 A.M. & 02:30 P.M.))
-       ▼
-Firebase Realtime Database (Fast JSON Snapshot Cache + Visitor Logs)
-       │
-       ▼
-Vercel Hosting (Auto-Deployed from GitHub Repo  |  vercel.json: no-cache headers on /(.*))
-       ├──► index.html      ──► UI, 6-Bucket Tree, DABS/CABS, Local JS Math, SheetJS (.xlsx), Mammoth (.docx) &amp; PDF
-       ├──► /api/chat.js    ──► Google AI Studio (Secret API Key) ──► Google Gemini API (EN/ಕನ್ನಡ Q&amp;A + File Analysis)
-       └──► /api/visit.js   ──► Edge IP / ISP Lookup ──► Saved back to Firebase (?logs=1 Admin Monitor)</div>
-
-            <!-- LANGUAGE BREAKDOWN BAR -->
-            <div class="arch-lang-bar">
-              <span>Codebase Breakdown:</span>
-              <span>🟨 JavaScript (ES6+ &amp; Node.js): <b>>80%</b></span>
-              <span>🟦 CSS3 (Grid, Print &amp; GPU Animations): <b>>10%</b></span>
-              <span>🟧 HTML5 + Inline Vector SVGs: <b><5%</b></span>
-              <span>🌐 Languages: <b>English &amp; ಕನ್ನಡ</b></span>
-            </div>
+          <div class="arch-modal-body" id="arch-img-viewport" style="padding:14px;background:#FFFFFF;overflow:auto;align-items:flex-start;justify-content:flex-start;cursor:grab;">
+            <img
+              id="arch-diagram-img"
+              alt="MI South Chief Engineer Dashboard Architecture Diagram"
+              draggable="false"
+              style="display:block;width:100%;max-width:none;height:auto;border-radius:8px;margin:0 auto;user-select:none;"
+            />
           </div>
         </div>
       `;
       document.body.appendChild(backdrop);
 
+      const img = document.getElementById("arch-diagram-img");
+      const viewport = document.getElementById("arch-img-viewport");
+      const resetBtn = document.getElementById("arch-zoom-reset");
+
+      const applyZoom = (pct) => {
+        zoomPct = Math.max(100, Math.min(350, pct));
+        if (img) img.style.width = `${zoomPct}%`;
+        if (resetBtn) resetBtn.textContent = zoomPct === 100 ? "Fit (100%)" : `${zoomPct}%`;
+      };
+
       const closeModal = () => backdrop.classList.remove("open");
-      btn.addEventListener("click", () => backdrop.classList.add("open"));
+
+      btn.addEventListener("click", () => {
+        if (img && !img.getAttribute("src")) img.src = DIAGRAM_SRC;
+        applyZoom(100);
+        backdrop.classList.add("open");
+      });
+
+      document.getElementById("arch-zoom-in")?.addEventListener("click", () => applyZoom(zoomPct + 50));
+      document.getElementById("arch-zoom-out")?.addEventListener("click", () => applyZoom(zoomPct - 50));
+      resetBtn?.addEventListener("click", () => applyZoom(100));
+      img?.addEventListener("dblclick", () => applyZoom(zoomPct === 100 ? 200 : 100));
+
+      let dragging = false, startX = 0, startY = 0, sl = 0, st = 0;
+      viewport?.addEventListener("mousedown", (e) => {
+        if (zoomPct <= 100) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        sl = viewport.scrollLeft;
+        st = viewport.scrollTop;
+        viewport.style.cursor = "grabbing";
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!dragging || !viewport) return;
+        viewport.scrollLeft = sl - (e.clientX - startX);
+        viewport.scrollTop = st - (e.clientY - startY);
+      });
+      window.addEventListener("mouseup", () => {
+        if (!dragging) return;
+        dragging = false;
+        if (viewport) viewport.style.cursor = "grab";
+      });
+
       document.getElementById("arch-modal-close")?.addEventListener("click", closeModal);
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop) closeModal();
