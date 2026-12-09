@@ -10629,11 +10629,15 @@
 </style></head><body>
   <div class="banner">
     <span>Officer-Wise Summary Table (${escPdf(cadreLabel)})</span>
+    <span style="background:#FEF08A;color:#7F1D1D;border:1.5px solid #DC2626;padding:3px 10px;border-radius:5px;font-size:7.6pt;font-weight:800;">OVERDUE WITHOUT ETS — ETS STRICTLY EXCLUDED FROM OVERDUE &amp; %</span>
     <span style="font-size:7.6pt;font-weight:700;">Date: ${escPdf(STATE.todayStr || "-")} &nbsp;|&nbsp; Generated: ${escPdf(nowStr)} IST</span>
   </div>
-  <div class="subbar">
+  <div class="subbar" style="margin-bottom:0;">
     <span>${escPdf(scopeText)}</span>
     <span>Officers Shown: ${rows.length}</span>
+  </div>
+  <div style="background:#FEF2F2;border:0.75px solid #FCA5A5;border-top:none;border-left:4px solid #B91C1C;padding:4px 11px;margin-bottom:8px;font-size:7pt;color:#7F1D1D;font-weight:600;">
+    <b>DATA SOURCE &amp; RESPONSIBILITY NOTICE:</b> All data is pulled directly from the <b>MMR Progress Report Google Sheet</b>. Any data entry error, wrong date, or officer mismatch is the sole responsibility of the respective <b>Division Data Entry Operator / Typist</b>.
   </div>
   <table>
     <thead><tr>${ths}</tr></thead>
@@ -14458,7 +14462,7 @@
           if (cleaned) titleText = cleaned;
         }
 
-        // Detect active tab accurately (e.g., Overdue Works (41))
+        // Detect active tab accurately (e.g., Overdue Works (44), ETS Works (2), All Works (141))
         const tabBtns = Array.from(dlg.querySelectorAll("button")).filter((b) =>
           /^(overdue|ets|all)\s+works/i.test((b.textContent || "").trim())
         );
@@ -14468,7 +14472,29 @@
           const isColored = bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "rgb(255, 255, 255)" && bg !== "transparent";
           return cls.includes("active") || cls.includes("selected") || isColored;
         });
-        const activeTabText = activeTabEl ? (activeTabEl.textContent || "").trim() : "Overdue Works";
+        const rawTabText = activeTabEl ? (activeTabEl.textContent || "").trim() : "Overdue Works";
+        const countMatch = rawTabText.match(/\((\d+)\)/);
+        const countSuffix = countMatch ? ` (${countMatch[1]})` : "";
+
+        const isEtsTab = /^ets\b/i.test(rawTabText) || (typeof ODM_STATE !== "undefined" && ODM_STATE.activeTab === "ets");
+        const isAllTab = /^all\b/i.test(rawTabText) || (typeof ODM_STATE !== "undefined" && ODM_STATE.activeTab === "all");
+
+        let activeTabText = `Overdue Without ETS${countSuffix}`;
+        let centerStampText = "OVERDUE WITHOUT ETS — STATUS 'P' ONLY (ETS STRICTLY EXCLUDED)";
+        let centerStampClass = "is-od";
+        let rightBadgeClass = "is-od";
+
+        if (isEtsTab) {
+          activeTabText = `ETS Only${countSuffix}`;
+          centerStampText = "ETS ONLY — ESTIMATION TO BE SANCTIONED (NOT COUNTED AS OVERDUE)";
+          centerStampClass = "is-ets";
+          rightBadgeClass = "is-ets";
+        } else if (isAllTab) {
+          activeTabText = `All Works${countSuffix}`;
+          centerStampText = "ALL ASSIGNED WORKS — OVERDUE ('P') & ETS TRACKED SEPARATELY";
+          centerStampClass = "is-all";
+          rightBadgeClass = "is-all";
+        }
 
         // Grab summary bar HTML
         const summaryHtml = dlg.querySelector("#odm-summary-bar")?.innerHTML || "";
@@ -14520,7 +14546,6 @@
     }
     * {
       box-sizing: border-box;
-      font-weight: 400 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -14528,6 +14553,7 @@
       margin: 0;
       padding: 0;
       font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif;
+      font-weight: 400;
       color: #0F172A;
       background: #FFFFFF;
     }
@@ -14535,40 +14561,93 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       background: linear-gradient(90deg, #1E3A8A 0%, #1D4ED8 100%);
       color: #FFFFFF;
       padding: 9px 14px;
       border-radius: 6px 6px 0 0;
     }
     .pdf-banner-title {
-      font-size: 13pt;
+      font-size: 12.5pt;
       line-height: 1.25;
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+    .pdf-center-stamp {
+      flex: 1;
+      text-align: center;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 8.4pt;
+      font-weight: 800 !important;
+      letter-spacing: 0.35px;
+      line-height: 1.25;
+      text-transform: uppercase;
+    }
+    .pdf-center-stamp.is-od {
+      background: #FEF08A;
+      color: #7F1D1D;
+      border: 1.5px solid #DC2626;
+    }
+    .pdf-center-stamp.is-ets {
+      background: #D1FAE5;
+      color: #064E3B;
+      border: 1.5px solid #059669;
+    }
+    .pdf-center-stamp.is-all {
+      background: #E0F2FE;
+      color: #0F172A;
+      border: 1.5px solid #93C5FD;
     }
     .pdf-banner-meta {
       text-align: right;
-      font-size: 8.5pt;
+      font-size: 8.2pt;
       line-height: 1.35;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .pdf-tab-badge {
       display: inline-block;
-      background: #DC2626;
       color: #FFFFFF;
-      padding: 2px 8px;
+      padding: 2.5px 9px;
       border-radius: 999px;
       font-size: 8pt;
+      font-weight: 800 !important;
       margin-bottom: 2px;
+    }
+    .pdf-tab-badge.is-od {
+      background: #DC2626;
+    }
+    .pdf-tab-badge.is-ets {
+      background: #059669;
+    }
+    .pdf-tab-badge.is-all {
+      background: #0F172A;
+      border: 1px solid #93C5FD;
     }
     .pdf-summary {
       background: #F8FAFC;
       border: 1px solid #94A3B8;
       border-top: none;
       padding: 7px 12px;
-      margin-bottom: 8px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+    .pdf-disclaimer-strip {
+      background: #FEF2F2;
+      border: 1px solid #FCA5A5;
+      border-top: none;
+      border-left: 4.5px solid #B91C1C;
+      padding: 5px 11px;
+      margin-bottom: 8px;
+      font-size: 7.4pt;
+      line-height: 1.4;
+      color: #7F1D1D;
+    }
+    .pdf-disclaimer-strip strong {
+      font-weight: 800 !important;
+      color: #991B1B;
     }
     .odm-chip-row {
       display: flex;
@@ -14582,6 +14661,7 @@
       align-items: baseline;
       gap: 4px;
       font-size: 8.5pt;
+      font-weight: 400;
       color: #DC2626;
       padding-right: 10px;
       border-right: 1px solid #CBD5E1;
@@ -14592,6 +14672,10 @@
     }
     .odm-chip-label {
       color: #1E3A8A;
+    }
+    table.odm-table,
+    table.odm-table * {
+      font-weight: 400 !important;
     }
     table.odm-table {
       width: 100%;
@@ -14667,12 +14751,16 @@
 <body>
   <div class="pdf-banner">
     <div class="pdf-banner-title">${titleText}</div>
+    <div class="pdf-center-stamp ${centerStampClass}">${centerStampText}</div>
     <div class="pdf-banner-meta">
-      <div class="pdf-tab-badge">${activeTabText}</div>
+      <div class="pdf-tab-badge ${rightBadgeClass}">${activeTabText}</div>
       <div>Generated: ${timestamp}</div>
     </div>
   </div>
   <div class="pdf-summary">${summaryHtml}</div>
+  <div class="pdf-disclaimer-strip">
+    <strong>DATA SOURCE &amp; RESPONSIBILITY NOTICE:</strong> All figures and work statuses in this PDF are fetched directly from the <strong>MMR Progress Report Google Sheet</strong> without manual modification. Any incorrect date, wrong officer assignment, or outdated work status is the sole responsibility of the respective <strong>Division Data Entry Operator / Typist</strong>. Please correct errors directly in the source MMR spreadsheet.
+  </div>
   ${tableHtml}
 </body>
 </html>`;
