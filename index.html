@@ -5974,7 +5974,7 @@
     <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
     <polyline points="21 3 21 9 15 9"/>
   </svg>
-  <span id="top-sync-btn-label">Force Sync</span>
+  <span id="top-sync-btn-label">Force Sync (Optional)</span>
 </button>
         <span class="portal-meta-strip">
           <div class="how-works-wrap">
@@ -8362,7 +8362,7 @@
           STATE.grantMap = freshSnap.grantMap || {};
           STATE.todayStr = getSafeTodayIST();
           STATE.lastSynced = freshSnap.lastSynced || pendingRemoteTs || "-";
-          STATE.sourceLabel = "Firebase Cloud Snapshot (Live Updated ✓)";
+          STATE.sourceLabel = "Firebase Live Cloud Snapshot ✓";
           window.__miKnownCloudSync = STATE.lastSynced;
           pendingRemoteTs = "";
           dismissedTs = "";
@@ -8784,14 +8784,14 @@
      ]);
 
      let cached = fbSnap;
-     let sourceText = "Firebase Cloud Snapshot";
-     if (!cached && localSnap) {
-       cached = localSnap;
-       sourceText = "Saved Browser Snapshot";
-     }
+  let sourceText = "Firebase Live Cloud Snapshot";
+  if (!cached && localSnap) {
+    cached = localSnap;
+    sourceText = "Saved Browser Snapshot";
+  }
 
-     if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0 && cached.todayStr === currentTodayIST) {
-       applyCachedSnapshot(cached, `${sourceText} (Instant Load)`);
+  if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0 && cached.todayStr === currentTodayIST) {
+    applyCachedSnapshot(cached, sourceText);
      } else {
        await syncFromGoogleSheets(true);
        // Safety net: if office Wi-Fi drops during morning sync, show latest saved snapshot instead of blank screen
