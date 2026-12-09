@@ -6739,40 +6739,46 @@
         layer.remove();
       }, flyStartDelay + 1750);
     }
-    // "How This Website Works" Architecture Graph Popup
     // "How This Website Works" Architecture Diagram Popup
     (function initHowItWorksModal() {
       const btn = document.getElementById("how-it-works-btn");
       if (!btn || document.getElementById("arch-modal-backdrop")) return;
 
-      const DIAGRAM_SRC = "architecture.jpg"; // Change to architecture.png or architecture.svg if using PNG/SVG
+      const DIAGRAM_SRC = "architecture.png";
       let zoomPct = 100;
+      let fitBaseWidth = 0;
 
       const backdrop = document.createElement("div");
       backdrop.id = "arch-modal-backdrop";
       backdrop.innerHTML = `
-        <div class="arch-modal-card" role="dialog" aria-modal="true" aria-labelledby="arch-modal-heading" style="width:min(1380px, 96vw);max-height:92vh;">
+        <div class="arch-modal-card" role="dialog" aria-modal="true" aria-labelledby="arch-modal-heading" style="width:min(1420px, 96vw);max-height:92vh;">
           <div class="arch-modal-header" style="flex-wrap:wrap;">
             <div>
               <div class="arch-modal-title" id="arch-modal-heading">How This Website Works — System Architecture</div>
               <div class="arch-modal-sub">Minor Irrigation &amp; Ground Water Development Department • South Zone, Bengaluru</div>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="arch-zoom-out" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.78rem;font-weight:800;cursor:pointer;" title="Zoom Out">−</button>
-              <button type="button" id="arch-zoom-reset" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.74rem;font-weight:700;cursor:pointer;" title="Reset Zoom">Fit (100%)</button>
-              <button type="button" id="arch-zoom-in" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.78rem;font-weight:800;cursor:pointer;" title="Zoom In">+</button>
+              <button type="button" id="arch-zoom-out" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.82rem;font-weight:800;cursor:pointer;" title="Zoom Out">−</button>
+              <button type="button" id="arch-zoom-reset" style="padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.75rem;font-weight:700;cursor:pointer;min-width:86px;" title="Reset to Fit Screen">Fit (100%)</button>
+              <button type="button" id="arch-zoom-in" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.82rem;font-weight:800;cursor:pointer;" title="Zoom In">+</button>
+              <button type="button" id="arch-zoom-native" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(147,197,253,0.55);background:rgba(37,99,235,0.45);color:#FFF;font-size:0.74rem;font-weight:700;cursor:pointer;" title="View Original Full-Resolution Pixels">HD 1:1</button>
               <a id="arch-open-full" href="${DIAGRAM_SRC}" target="_blank" rel="noopener noreferrer" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.74rem;font-weight:700;text-decoration:none;">Open Full ↗</a>
               <button type="button" id="arch-modal-close">✕ Close</button>
             </div>
           </div>
 
-          <div class="arch-modal-body" id="arch-img-viewport" style="padding:14px;background:#FFFFFF;overflow:auto;align-items:flex-start;justify-content:flex-start;cursor:grab;">
+          <div class="arch-modal-body" id="arch-img-viewport" style="padding:14px;background:#FFFFFF;overflow:auto;display:block;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom;">
             <img
               id="arch-diagram-img"
               alt="MI South Chief Engineer Dashboard Architecture Diagram"
               draggable="false"
-              style="display:block;width:100%;max-width:none;height:auto;border-radius:8px;margin:0 auto;user-select:none;"
+              decoding="async"
+              style="display:block;width:100%;max-width:none;height:auto;border-radius:6px;margin:0 auto;user-select:none;image-rendering:-webkit-optimize-contrast;"
             />
+          </div>
+          <div style="padding:6px 16px;background:#F1F5F9;border-top:1px solid #CBD5E1;font-size:0.72rem;font-weight:700;color:#475569;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <span>Tip: Click <b>HD 1:1</b> or use <b>+ / −</b>, <b>Double-Click</b>, or <b>Ctrl + Scroll</b> to zoom cleanly without blur. Drag to pan when zoomed in.</span>
+            <span id="arch-res-badge">architecture.png</span>
           </div>
         </div>
       `;
@@ -6781,26 +6787,97 @@
       const img = document.getElementById("arch-diagram-img");
       const viewport = document.getElementById("arch-img-viewport");
       const resetBtn = document.getElementById("arch-zoom-reset");
+      const resBadge = document.getElementById("arch-res-badge");
 
-      const applyZoom = (pct) => {
-        zoomPct = Math.max(100, Math.min(350, pct));
-        if (img) img.style.width = `${zoomPct}%`;
-        if (resetBtn) resetBtn.textContent = zoomPct === 100 ? "Fit (100%)" : `${zoomPct}%`;
+      const updateFitBase = () => {
+        if (!viewport) return;
+        fitBaseWidth = Math.max(320, viewport.clientWidth - 28);
       };
+
+      const applyZoom = (pct, focusXRatio = 0.5, focusYRatio = 0.5) => {
+        if (!img || !viewport) return;
+        updateFitBase();
+        const prevH = img.offsetHeight || 1;
+        const nextPct = Math.max(100, Math.min(450, Math.round(pct)));
+        zoomPct = nextPct;
+
+        // Resize actual layout width (not CSS transform) so browser renders native PNG pixels crisply
+        const targetPx = Math.round((fitBaseWidth * zoomPct) / 100);
+        img.style.width = `${targetPx}px`;
+
+        if (resetBtn) resetBtn.textContent = zoomPct === 100 ? "Fit (100%)" : `${zoomPct}%`;
+        viewport.style.cursor = zoomPct > 100 ? "grab" : "zoom-in";
+
+        requestAnimationFrame(() => {
+          const newW = img.offsetWidth || targetPx;
+          const newH = img.offsetHeight || prevH;
+          if (zoomPct === 100) {
+            viewport.scrollLeft = 0;
+            viewport.scrollTop = 0;
+          } else {
+            const targetScrollX = focusXRatio * newW - viewport.clientWidth / 2;
+            const targetScrollY = focusYRatio * newH - viewport.clientHeight / 2;
+            viewport.scrollLeft = Math.max(0, targetScrollX);
+            viewport.scrollTop = Math.max(0, targetScrollY);
+          }
+        });
+      };
+
+      const zoomToNativeHd = () => {
+        if (!img || !img.naturalWidth) {
+          applyZoom(220);
+          return;
+        }
+        updateFitBase();
+        const nativePct = Math.max(100, Math.min(450, Math.round((img.naturalWidth / fitBaseWidth) * 100)));
+        applyZoom(nativePct > 105 ? nativePct : 200);
+      };
+
+      img?.addEventListener("load", () => {
+        if (resBadge && img.naturalWidth && img.naturalHeight) {
+          resBadge.textContent = `PNG • ${img.naturalWidth} × ${img.naturalHeight} px`;
+        }
+      });
 
       const closeModal = () => backdrop.classList.remove("open");
 
       btn.addEventListener("click", () => {
         if (img && !img.getAttribute("src")) img.src = DIAGRAM_SRC;
-        applyZoom(100);
         backdrop.classList.add("open");
+        requestAnimationFrame(() => applyZoom(100));
       });
 
       document.getElementById("arch-zoom-in")?.addEventListener("click", () => applyZoom(zoomPct + 50));
       document.getElementById("arch-zoom-out")?.addEventListener("click", () => applyZoom(zoomPct - 50));
       resetBtn?.addEventListener("click", () => applyZoom(100));
-      img?.addEventListener("dblclick", () => applyZoom(zoomPct === 100 ? 200 : 100));
+      document.getElementById("arch-zoom-native")?.addEventListener("click", zoomToNativeHd);
 
+      // Double-click zooms directly into the clicked spot (or resets if already zoomed)
+      img?.addEventListener("dblclick", (e) => {
+        if (zoomPct > 100) {
+          applyZoom(100);
+          return;
+        }
+        const rect = img.getBoundingClientRect();
+        const rx = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
+        const ry = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
+        const nativePct = img.naturalWidth && fitBaseWidth
+          ? Math.max(200, Math.min(400, Math.round((img.naturalWidth / fitBaseWidth) * 100)))
+          : 220;
+        applyZoom(nativePct, rx, ry);
+      });
+
+      // Ctrl + Mouse Wheel smooth zoom centered on cursor
+      viewport?.addEventListener("wheel", (e) => {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        const rect = img.getBoundingClientRect();
+        const rx = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
+        const ry = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
+        applyZoom(zoomPct + (e.deltaY < 0 ? 35 : -35), rx, ry);
+      }, { passive: false });
+
+      // Click-and-drag panning when zoomed in
       let dragging = false, startX = 0, startY = 0, sl = 0, st = 0;
       viewport?.addEventListener("mousedown", (e) => {
         if (zoomPct <= 100) return;
@@ -6819,7 +6896,7 @@
       window.addEventListener("mouseup", () => {
         if (!dragging) return;
         dragging = false;
-        if (viewport) viewport.style.cursor = "grab";
+        if (viewport) viewport.style.cursor = zoomPct > 100 ? "grab" : "zoom-in";
       });
 
       document.getElementById("arch-modal-close")?.addEventListener("click", closeModal);
