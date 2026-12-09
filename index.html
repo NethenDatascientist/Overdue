@@ -10894,14 +10894,24 @@
     function buildLeaderboardPanelHtml(slice, title, subtitle, isDanger, metric) {
       const panelCls = isDanger ? "exec-lb-panel-danger" : "exec-lb-panel-success";
       const pillCls = isDanger ? "exec-pill-danger" : "exec-pill-success";
+      const etsClarificationBar = `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;background:#FFFBEB;border:1px solid #F59E0B;border-left:4px solid #B91C1C;border-radius:7px;padding:6px 10px;margin-bottom:9px;font-size:0.72rem;line-height:1.35;color:#7F1D1D;">
+          <span><b>STRICT RULE:</b> Ranks are based on <b>Overdue Works ('P') ONLY — Excluding ETS</b>.</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;color:#065F46;font-weight:700;">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#059669;flex-shrink:0;"></span>
+            ETS green bar &amp; badge are for side reference only
+          </span>
+        </div>
+      `;
 
       if (!slice.length) {
         return `
           <div class="exec-lb-panel ${panelCls}">
             <div class="exec-lb-header">
               <span class="exec-lb-title">${escapeHtml(title)}</span>
-              <span class="exec-lb-sub">${escapeHtml(subtitle)}</span>
+              <span class="exec-lb-sub" style="background:#FEF08A;color:#7F1D1D;border-color:#DC2626;font-weight:800;">${escapeHtml(subtitle)}</span>
             </div>
+            ${etsClarificationBar}
             <div style="padding:10px 0;font-size:0.82rem;font-weight:600;">No officers with overdue works match the current filter criteria.</div>
           </div>
         `;
@@ -10945,8 +10955,9 @@
         <div class="exec-lb-panel ${panelCls}">
           <div class="exec-lb-header">
             <span class="exec-lb-title">${escapeHtml(title)}</span>
-            <span class="exec-lb-sub">${escapeHtml(subtitle)}</span>
+            <span class="exec-lb-sub" style="background:#FEF08A;color:#7F1D1D;border-color:#DC2626;font-weight:800;">${escapeHtml(subtitle)}</span>
           </div>
+          ${etsClarificationBar}
           ${rowsHtml}
         </div>
       `;
@@ -10956,7 +10967,7 @@
       const minWorks = parseInt(document.getElementById("p2-min-works").value, 10) || 1;
       const topN = parseInt(document.querySelector('input[name="p2-top-n"]:checked').value, 10) || 5;
       document.getElementById("p2-min-works-val").textContent = minWorks;
-      document.getElementById("p2-lb-badge").textContent = `Min. ${minWorks} assigned works • Least Overdue excludes 0-OD`;
+      document.getElementById("p2-lb-badge").textContent = `Ranks on Overdue Only (Excl. ETS) • Min. ${minWorks} assigned works • Least Overdue excludes 0-OD`;
 
       const cadreMap = {
         "Assistant Engineer": ["so_name", "AEs"],
@@ -10981,12 +10992,12 @@
 
       document.getElementById("p2-leaderboards-wrap").innerHTML = `
         <div class="lb-grid-2">
-          ${buildLeaderboardPanelHtml(highCnt, `Top ${topN} ${shortPlural} — Highest Overdue (By Count)`, "Ranked by Overdue Works Count", true, "count")}
-          ${buildLeaderboardPanelHtml(highPct, `Top ${topN} ${shortPlural} — Highest Overdue (By Percentage %)`, `Min. ${minWorks} Works Assigned`, true, "pct")}
+          ${buildLeaderboardPanelHtml(highCnt, `Top ${topN} ${shortPlural} — Highest Overdue (By Count)`, "Ranked on Overdue Only (Excluding ETS)", true, "count")}
+          ${buildLeaderboardPanelHtml(highPct, `Top ${topN} ${shortPlural} — Highest Overdue (By Percentage %)`, `Overdue Only (Excl. ETS) • Min. ${minWorks} Works`, true, "pct")}
         </div>
         <div class="lb-grid-2">
-          ${buildLeaderboardPanelHtml(leastCnt, `Top ${topN} ${shortPlural} — Least Overdue (By Count)`, `Officers with Overdue > 0 • Min. ${minWorks} Works`, false, "count")}
-          ${buildLeaderboardPanelHtml(leastPct, `Top ${topN} ${shortPlural} — Least Overdue (By Percentage %)`, `Officers with Overdue > 0 • Min. ${minWorks} Works`, false, "pct")}
+          ${buildLeaderboardPanelHtml(leastCnt, `Top ${topN} ${shortPlural} — Least Overdue (By Count)`, `Overdue > 0 Only (Excl. ETS) • Min. ${minWorks} Works`, false, "count")}
+          ${buildLeaderboardPanelHtml(leastPct, `Top ${topN} ${shortPlural} — Least Overdue (By Percentage %)`, `Overdue > 0 Only (Excl. ETS) • Min. ${minWorks} Works`, false, "pct")}
         </div>
       `;
     }
