@@ -26,33 +26,52 @@ jobs:
           CHROME_PATH=$(which google-chrome || which chromium-browser || echo "/usr/bin/google-chrome")
           CHROME_PATH="$CHROME_PATH" node << 'EOF'
           const puppeteer = require("puppeteer-core");
+
+          async function runOnce(browser, attempt) {
+            const page = await browser.newPage();
+            page.on("console", (msg) => console.log(`[PAGE #${attempt}]`, msg.text()));
+            page.on("pageerror", (err) => console.error(`[PAGE ERR #${attempt}]`, err.message));
+            try {
+              console.log(`Attempt ${attempt}: Opening`, process.env.DASHBOARD_URL);
+              await page.goto(process.env.DASHBOARD_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
+              await page.waitForFunction(
+                () => window.__AUTO_SYNC_STATUS === "done" || window.__AUTO_SYNC_STATUS === "error",
+                { timeout: 120000 }
+              );
+              return await page.evaluate(() => ({
+                status: window.__AUTO_SYNC_STATUS,
+                detail: window.__AUTO_SYNC_DETAIL
+              }));
+            } finally {
+              await page.close().catch(() => {});
+            }
+          }
+
           (async () => {
             const browser = await puppeteer.launch({
               executablePath: process.env.CHROME_PATH,
               headless: "new",
               args: ["--no-sandbox", "--disable-setuid-sandbox"]
             });
-            const page = await browser.newPage();
-            page.on("console", (msg) => console.log("[PAGE]", msg.text()));
-            page.on("pageerror", (err) => console.error("[PAGE ERR]", err.message));
-
-            console.log("Opening:", process.env.DASHBOARD_URL);
-            await page.goto(process.env.DASHBOARD_URL, { waitUntil: "domcontentloaded", timeout: 60000 });
-
-            await page.waitForFunction(
-              () => window.__AUTO_SYNC_STATUS === "done" || window.__AUTO_SYNC_STATUS === "error",
-              { timeout: 240000 }
-            );
-
-            const result = await page.evaluate(() => ({
-              status: window.__AUTO_SYNC_STATUS,
-              detail: window.__AUTO_SYNC_DETAIL
-            }));
-            console.log("Sync Result:", result);
-            await browser.close();
-
-            if (result.status !== "done") {
-              process.exit(1);
+            try {
+              let result = { status: "error", detail: "Not started" };
+              for (let attempt = 1; attempt <= 2; attempt++) {
+                try {
+                  result = await runOnce(browser, attempt);
+                  console.log(`Sync Result (Attempt ${attempt}):`, result);
+                  if (result.status === "done") break;
+                } catch (err) {
+                  result = { status: "error", detail: err.message };
+                  console.error(`Attempt ${attempt} threw:`, err.message);
+                }
+                if (attempt < 2) {
+                  console.log("Waiting 8 seconds before retrying...");
+                  await new Promise((r) => setTimeout(r, 8000));
+                }
+              }
+              if (result.status !== "done") process.exit(1);
+            } finally {
+              await browser.close();
             }
           })();
           EOF
