@@ -9873,14 +9873,14 @@
 
      output[grp.outIdx] = {
        ...base,
-       est_cost: hasEst ? String(Number(estSum.toFixed(2))) : "",
-       contract_amt: Number(sumNum("contract_amt").toFixed(2)),
-       revised_est: Number(sumNum("revised_est").toFixed(2)),
-       exp_mar26: Number(sumNum("exp_mar26").toFixed(2)),
-       exp_2627: Number(sumNum("exp_2627").toFixed(2)),
-       total_exp: Number(sumNum("total_exp").toFixed(2)),
-       pending_bill: Number(sumNum("pending_bill").toFixed(2)),
-       bal_to_complete: Number(sumNum("bal_to_complete").toFixed(2)),
+       est_cost: hasEst ? String(Number(estSum.toFixed(6))) : "",
+       contract_amt: Number(sumNum("contract_amt").toFixed(6)),
+       revised_est: Number(sumNum("revised_est").toFixed(6)),
+       exp_mar26: Number(sumNum("exp_mar26").toFixed(6)),
+       exp_2627: Number(sumNum("exp_2627").toFixed(6)),
+       total_exp: Number(sumNum("total_exp").toFixed(6)),
+       pending_bill: Number(sumNum("pending_bill").toFixed(6)),
+       bal_to_complete: Number(sumNum("bal_to_complete").toFixed(6)),
        is_status_p: (anyOverdue || members.some((m) => m.is_status_p)) ? 1 : 0,
        is_overdue: anyOverdue ? 1 : 0,
        is_status_ets: anyEts ? 1 : 0,
@@ -11224,7 +11224,7 @@
     }
 
   function buildAggRowObject(slNo, divLabel, hoaLabel, agg, grantInfo, rowType, constLabel = "", typeLabel = "") {
-   const r2 = (n) => Number((Number(n) || 0).toFixed(2));
+   const r2 = (n) => Number((Number(n) || 0).toFixed(6));
    return {
      rowType,
      slNo,
@@ -11974,7 +11974,7 @@
 
     function fmtAwCabsAmt(val) {
       const n = parseFloat(val);
-      return isNaN(n) ? "-" : Number(n.toFixed(2));
+      return isNaN(n) ? "-" : Number(n.toFixed(6));
     }
 
     function getAwCabsVisibleColIndices() {
