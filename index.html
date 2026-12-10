@@ -15543,34 +15543,34 @@
         if (!isScp && !isTsp) return;
 
         const statusUp = String(r.status_raw || "").toUpperCase().trim();
-        const isCp = statusUp === "CP";
+     const isEligible = statusUp !== "CF";
 
-        const div = clean(r.division_name);
-        const sub = clean(r.subdivision_name);
-        const ae = clean(r.so_name);
-        const aee = clean(r.aee_name);
-        const ee = clean(r.ee_name);
-        const safeKey = scpTspSafeKey(`${div}||${sub}||${ae}||${aee}`);
+     const div = clean(r.division_name);
+     const sub = clean(r.subdivision_name);
+     const ae = clean(r.so_name);
+     const aee = clean(r.aee_name);
+     const ee = clean(r.ee_name);
+     const safeKey = scpTspSafeKey(`${div}||${sub}||${ae}||${aee}`);
 
-        const lockedBase = lockedMap[safeKey];
-        const hasLockedBase = Boolean(
-          lockedBase && ((Number(lockedBase.scp) || 0) !== 0 || (Number(lockedBase.tsp) || 0) !== 0)
-        );
-        if (!isCp && !hasLockedBase) return;
+     const lockedBase = lockedMap[safeKey];
+     const hasLockedBase = Boolean(
+       lockedBase && ((Number(lockedBase.scp) || 0) !== 0 || (Number(lockedBase.tsp) || 0) !== 0)
+     );
+     if (!isEligible && !hasLockedBase) return;
 
-        if (!map.has(safeKey)) {
-          map.set(safeKey, {
-            safeKey, div, sub, ae, aee, ee,
-            curScpBal: 0, curTspBal: 0, scpCnt: 0, tspCnt: 0
-          });
-        }
-        const g = map.get(safeKey);
-        if (g.ee === "-" && ee !== "-") g.ee = ee;
-        if (isCp) {
-          const bal = (Number(r.bal_to_complete) || 0) - (Number(r.pending_bill) || 0);
-          if (isScp) { g.curScpBal += bal; g.scpCnt += 1; }
-          if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
-        }
+     if (!map.has(safeKey)) {
+       map.set(safeKey, {
+         safeKey, div, sub, ae, aee, ee,
+         curScpBal: 0, curTspBal: 0, scpCnt: 0, tspCnt: 0
+       });
+     }
+     const g = map.get(safeKey);
+     if (g.ee === "-" && ee !== "-") g.ee = ee;
+     if (isEligible) {
+       const bal = (Number(r.bal_to_complete) || 0) - (Number(r.pending_bill) || 0);
+       if (isScp) { g.curScpBal += bal; g.scpCnt += 1; }
+       if (isTsp) { g.curTspBal += bal; g.tspCnt += 1; }
+     }
       });
 
       return Array.from(map.values()).sort((a, b) =>
@@ -15689,7 +15689,7 @@
       const allGroups = aggregateCurrentScpTspGroups(STATE.masterRows || [], !forceRelock);
       if (!allGroups.length) {
         if (forceRelock) {
-          alert("No SCP/TSP works with Progress Status = 'CP' were found in the loaded data. Make sure data has finished loading and Status values are 'CP'.");
+          alert("No eligible SCP/TSP works (all statuses except 'CF') were found in the loaded data. Make sure data has finished loading.");
         }
         return false;
       }
@@ -15900,6 +15900,7 @@
         metaEl.innerHTML = `${modeBadge}
           <span class="st-meta-chip">Officers <b>${computed.length}</b></span>
           <span class="st-meta-chip">Baseline <b>${escapeHtml(SCP_TSP_STATE.baselineDate || "-")}</b></span>
+          <span class="st-meta-chip">Status <b>All Excl. CF</b></span>
           <span class="st-meta-chip accent">Combined Target <b>₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</b></span>
           <span class="st-meta-chip ${prgChipCls}">Combined Progress <b>₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)</b></span>`;
       }
@@ -16376,7 +16377,7 @@
   </div>
   <div class="subbar">
     <span>Week Commencing: ${escapeHtml(wkRange)} &nbsp;|&nbsp; Week ${wkNo} of 10</span>
-    <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; <b>Unit: ₹ in Lakhs</b></span>
+    <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; Status: <b>All Excl. CF</b> &nbsp;|&nbsp; <b>Unit: ₹ in Lakhs</b></span>
   </div>
   <table>
     <thead>
@@ -16551,7 +16552,7 @@
         const btn = e.currentTarget;
         try {
           if (!(await verifyScpTspAdmin("Re-lock Baseline"))) return;
-          if (!confirm("Re-lock the constant baseline using today's live CP balance values (Balance - Pending Bill)? This resets week history and restarts at Week 1.")) return;
+          if (!confirm("Re-lock the constant baseline using today's live balance values for all statuses except CF (Balance - Pending Bill)? This resets week history and restarts at Week 1.")) return;
           if (btn) { btn.disabled = true; btn.textContent = "Re-locking..."; }
           const ok = await ensureScpTspBaselineInitialized(true);
           if (ok) await renderScpTspWeeklySection();
@@ -20191,7 +20192,7 @@
   <div class="doc-header-block">
     <div class="doc-main-title">SCP TSP Weekly Target</div>
     <div class="doc-meta-line">
-      <span>Scope: ${esc(scopeText)} &nbsp;|&nbsp; Baseline: ${esc(bDate)} &nbsp;|&nbsp; Officers: ${items.length}</span>
+      <span>Scope: ${esc(scopeText)} &nbsp;|&nbsp; Status: All Excl. CF &nbsp;|&nbsp; Baseline: ${esc(bDate)} &nbsp;|&nbsp; Officers: ${items.length}</span>
       <span>(Amount in ₹ Lakhs)</span>
     </div>
   </div>
