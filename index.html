@@ -2544,55 +2544,20 @@
     }
 
       /* =========================================================================
-       SCP & TSP — WEEKLY TARGETS AND PROGRESS (EXECUTIVE CE EDITION)
+       SCP & TSP — WEEKLY TARGETS AND PROGRESS (UNIFIED APPROACHABLE EXECUTIVE UI)
        ========================================================================= */
-    .scp-tsp-section-wrap {
+    .scp-tsp-section-wrap,
+    #scp-tsp-weekly-section {
       margin-top: 0;
       background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      border: 1px solid #CBD5E1;
+      border-top: 3px solid #2563EB;
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
       overflow: hidden;
       font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    .scp-tsp-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #1E3A8A 100%);
-      color: #FFFFFF;
-      padding: 12px 18px;
-      border-bottom: 1px solid #1E293B;
-    }
-    .scp-tsp-banner-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .scp-tsp-banner-title {
-      font-family: 'Montserrat', 'Inter', sans-serif;
-      font-size: 1.02rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      color: #FFFFFF;
-    }
-    .scp-tsp-banner-unit {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 9px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      color: #E2E8F0;
-      font-size: 0.70rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    /* Top Controls Bar — Automatic Clearance for Top-Left Menu Button on Desktop */
     .scp-tsp-subbar {
       display: flex;
       flex-wrap: wrap;
@@ -2601,7 +2566,7 @@
       gap: 10px 16px;
       background: #FFFFFF;
       border-bottom: 1px solid #E2E8F0;
-      padding: 11px 18px;
+      padding: 12px 18px;
       font-size: 0.78rem;
       font-weight: 600;
       color: #475569;
@@ -2636,31 +2601,17 @@
       font-family: inherit;
       font-size: 0.77rem;
       font-weight: 600;
-      box-shadow: none;
       transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     }
-    .scp-tsp-input:hover {
-      border-color: #94A3B8;
-      background: #FFFFFF;
-    }
+    .scp-tsp-input:hover { border-color: #94A3B8; background: #FFFFFF; }
     .scp-tsp-input:focus {
       outline: none;
       background: #FFFFFF;
       border-color: #1E3A8A;
       box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.10);
     }
-    .scp-tsp-date-range-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .scp-tsp-date-to {
-      font-size: 0.74rem;
-      font-weight: 600;
-      color: #94A3B8;
-      text-transform: lowercase;
-    }
+    .scp-tsp-date-range-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .scp-tsp-date-to { font-size: 0.74rem; font-weight: 600; color: #94A3B8; text-transform: lowercase; }
     .scp-tsp-week-end-pill {
       display: inline-flex;
       align-items: center;
@@ -2699,7 +2650,6 @@
       font-weight: 700;
       white-space: nowrap;
     }
-    /* Restrained Executive Action Buttons */
     .scp-tsp-btn {
       padding: 6px 13px;
       border-radius: 7px;
@@ -2721,46 +2671,19 @@
       transform: translateY(-1px);
       box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
     }
-    .scp-tsp-btn.excel {
-   border-color: #1E3A8A;
-   background: #1E3A8A;
-   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
- }
- .scp-tsp-btn.excel:hover {
-   background: #172554;
-   border-color: #172554;
- }
-    .scp-tsp-btn.secondary {
-      background: #FFFFFF;
-      color: #1E293B;
-      border: 1px solid #CBD5E1;
-      box-shadow: none;
-    }
-    .scp-tsp-btn.secondary:hover {
-      background: #F8FAFC;
-      border-color: #94A3B8;
-      color: #0F172A;
-    }
-    .scp-tsp-btn.warn {
-      background: #FFFFFF;
-      color: #9F1239;
-      border: 1px solid #FECDD3;
-      box-shadow: none;
-    }
-    .scp-tsp-btn.warn:hover {
-      background: #FFF1F2;
-      border-color: #FDA4AF;
-    }
-    /* Secondary Toolbar: Search & Clean Executive KPI Strip */
+    .scp-tsp-btn.secondary { background: #FFFFFF; color: #1E293B; border: 1px solid #CBD5E1; box-shadow: none; }
+    .scp-tsp-btn.secondary:hover { background: #F8FAFC; border-color: #94A3B8; color: #0F172A; }
+    .scp-tsp-btn.warn { background: #FFFFFF; color: #9F1239; border: 1px solid #FECDD3; box-shadow: none; }
+    .scp-tsp-btn.warn:hover { background: #FFF1F2; border-color: #FDA4AF; }
     .scp-tsp-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px 14px;
-      padding: 9px 18px;
+      padding: 10px 18px;
       background: #F8FAFC;
-      border-bottom: 1px solid #E2E8F0;
+      border-bottom: 1px solid #CBD5E1;
       margin: 0;
     }
     .scp-tsp-toolbar .bescom-search-input {
@@ -2775,21 +2698,14 @@
       font-weight: 500;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .scp-tsp-toolbar .bescom-search-input::placeholder {
-      color: #94A3B8;
-    }
+    .scp-tsp-toolbar .bescom-search-input::placeholder { color: #94A3B8; }
     .scp-tsp-toolbar .bescom-search-input:focus {
       outline: none;
       background: #FFFFFF;
       border-color: #1E3A8A;
       box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.09);
     }
-    .st-meta-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .st-meta-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .st-meta-chip {
       display: inline-flex;
       align-items: center;
@@ -2804,423 +2720,176 @@
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    .st-meta-chip b {
-      color: #0F172A;
-      font-weight: 700;
-    }
-    .st-meta-chip.accent {
-      background: #FFFFFF;
-      border-color: #CBD5E1;
-      border-left: 3px solid #1E3A8A;
-      color: #475569;
-    }
-    .st-meta-chip.accent b {
-      color: #1E3A8A;
-    }
-    .st-meta-chip.prg {
-      background: #FFFFFF;
-      border-color: #CBD5E1;
-      border-left: 3px solid #047857;
-      color: #475569;
-    }
-    .st-meta-chip.prg b {
-      color: #047857;
-    }
-    .st-meta-chip.neg {
-      background: #FFF1F2;
-      border-color: #FECDD3;
-      border-left: 3px solid #BE123C;
-      color: #881337;
-    }
-    .st-meta-chip.neg b {
-      color: #BE123C;
-    }
-    /* Table Container & Financial Typography */
-    #scp-tsp-table-wrap .ce-table-wrapper {
-      border: none;
-      border-radius: 0;
-      box-shadow: none;
-      margin: 0;
-      background: #FFFFFF;
-    }
+    .st-meta-chip b { color: #0F172A; font-weight: 700; }
+    .st-meta-chip.accent { border-color: #CBD5E1; border-left: 3px solid #1E3A8A; color: #475569; }
+    .st-meta-chip.accent b { color: #1E3A8A; }
+    .st-meta-chip.prg { border-color: #CBD5E1; border-left: 3px solid #047857; color: #475569; }
+    .st-meta-chip.prg b { color: #047857; }
+    .st-meta-chip.neg { background: #FFF1F2; border-color: #FECDD3; border-left: 3px solid #BE123C; color: #881337; }
+    .st-meta-chip.neg b { color: #BE123C; }
+
+    #scp-tsp-table-wrap .ce-table-wrapper { border: none; border-radius: 0; box-shadow: none; margin: 0; background: #FFFFFF; }
     table.scp-tsp-table {
       width: 100%;
       border-collapse: separate;
       border-spacing: 0;
       font-family: 'Inter', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-variant-numeric: tabular-nums;
-      color: #1E293B;
+      color: #0F172A;
       background: #FFFFFF;
     }
-    table.scp-tsp-table thead {
-      position: sticky;
-      top: 0;
-      z-index: 12;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-    }
+    table.scp-tsp-table thead { position: sticky; top: 0; z-index: 12; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08); }
     table.scp-tsp-table th,
     table.scp-tsp-table td {
-      border-right: 1px solid #EEF2F6;
+      border-right: 1px solid #E2E8F0;
       border-bottom: 1px solid #E2E8F0;
-      padding: 8px 7px;
+      padding: 10px 8px;
       text-align: center;
       vertical-align: middle;
     }
-    /* Right-align all 16 financial numeric columns (Cols 3-18) so decimals align cleanly */
-    table.scp-tsp-table tbody td:nth-child(n+3):nth-child(-n+18) {
-      text-align: right;
-      padding-right: 9px;
-      white-space: nowrap;
-    }
-    table.scp-tsp-table th:first-child,
-    table.scp-tsp-table td:first-child {
-      border-left: none;
-    }
-    table.scp-tsp-table th:last-child,
-    table.scp-tsp-table td:last-child {
-      border-right: none;
-    }
-    /* Crisp Vertical Dividers Between the 5 Logical Financial Groups */
-    table.scp-tsp-table th.st-grp-end,
-    table.scp-tsp-table td.st-grp-end {
-      border-right: 1.5px solid #CBD5E1 !important;
-    }
-    /* 3-Tier Boardroom Header Hierarchy */
+    table.scp-tsp-table tbody td:nth-child(n+3):nth-child(-n+18) { text-align: right; padding-right: 9px; white-space: nowrap; }
+    table.scp-tsp-table th:first-child, table.scp-tsp-table td:first-child { border-left: none; }
+    table.scp-tsp-table th:last-child, table.scp-tsp-table td:last-child { border-right: none; }
+    table.scp-tsp-table th.st-grp-end, table.scp-tsp-table td.st-grp-end { border-right: 2px solid #CBD5E1 !important; }
+
+    /* Color-Coded Executive 3-Tier Headers */
     table.scp-tsp-table thead tr.st-hdr-top th {
-      background: #0F172A;
-      color: #F8FAFC;
-      font-weight: 700;
-      font-size: 0.70rem;
-      letter-spacing: 0.02em;
+      background: #EEF2F7;
+      color: #0F172A;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.01em;
       border-top: none;
-      border-right-color: rgba(255, 255, 255, 0.10);
-      border-bottom-color: rgba(255, 255, 255, 0.12);
-      line-height: 1.32;
-      padding: 9px 7px;
-    }
-    table.scp-tsp-table thead tr.st-hdr-top th.st-grp-end {
-      border-right: 1.5px solid rgba(255, 255, 255, 0.22) !important;
-    }
-    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active {
-      background: #1E3A8A;
-      box-shadow: inset 0 3px 0 #60A5FA;
-    }
-    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-comb {
-      background: #1E293B;
+      border-right-color: #CBD5E1;
+      border-bottom: 1px solid #CBD5E1;
+      line-height: 1.35;
+      padding: 10px 8px;
       box-shadow: inset 0 3px 0 #94A3B8;
     }
-    .st-hdr-unit {
-      display: inline-block;
-      font-weight: 500;
-      font-size: 0.64rem;
-      color: #94A3B8;
-      margin-top: 2px;
-    }
-    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active .st-hdr-unit {
-      color: #BFDBFE;
-    }
+    table.scp-tsp-table thead tr.st-hdr-top th.st-grp-end { border-right: 2px solid #94A3B8 !important; }
+    table.scp-tsp-table thead tr.st-hdr-top th:first-child,
+    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(2),
+    table.scp-tsp-table thead tr.st-hdr-top th:last-child { background: #F1F5F9; color: #1E293B; box-shadow: inset 0 3px 0 #CBD5E1; }
+    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(3) { background: #F1F5F9; color: #0F172A; box-shadow: inset 0 3px 0 #64748B; }
+    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(4) { background: #F8FAFC; color: #475569; box-shadow: inset 0 3px 0 #CBD5E1; }
+    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active { background: #DBEAFE; color: #1E3A8A; box-shadow: inset 0 3.5px 0 #2563EB; border-right-color: #93C5FD !important; }
+    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(6) { background: #EEF2FF; color: #312E81; box-shadow: inset 0 3px 0 #6366F1; }
+    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-comb { background: #D1FAE5; color: #065F46; box-shadow: inset 0 3.5px 0 #059669; border-right-color: #6EE7B7 !important; }
+    .st-hdr-unit { display: inline-block; font-weight: 600; font-size: 0.65rem; color: #64748B; margin-top: 2px; }
+    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active .st-hdr-unit { color: #1D4ED8; }
+    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-comb .st-hdr-unit { color: #047857; }
+
     table.scp-tsp-table thead tr.st-hdr-mid th {
-      background: #F1F5F9;
-      color: #1E293B;
-      font-weight: 700;
-      font-size: 0.67rem;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      font-weight: 800;
+      font-size: 0.68rem;
       letter-spacing: 0.06em;
-      border-right-color: #E2E8F0;
+      border-right-color: #BFDBFE;
       border-bottom-color: #CBD5E1;
-      padding: 5px 4px;
+      padding: 5px 6px;
     }
-    table.scp-tsp-table thead tr.st-hdr-mid th.st-mid-tsp {
-      background: #EEF2FF;
-      color: #312E81;
-    }
+    table.scp-tsp-table thead tr.st-hdr-mid th.st-mid-tsp { background: #FFFBEB; color: #B45309; border-right-color: #FDE68A; }
+
     table.scp-tsp-table thead tr.st-hdr-sub th {
       background: #F8FAFC;
       color: #475569;
       font-weight: 700;
       font-size: 0.65rem;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      border-right-color: #E2E8F0;
-      border-bottom: 2px solid #334155;
-      min-width: 56px;
-      padding: 6px 5px;
-    }
-    /* Body Rows — Breathing Room & Subtle Zebra Striping */
-    table.scp-tsp-table tbody tr td {
-      background: #FFFFFF;
-      transition: background-color 0.12s ease;
-    }
-    table.scp-tsp-table tbody tr:nth-child(even) td {
-      background: #FAFBFD;
-    }
-    table.scp-tsp-table tbody tr:hover td {
-      background: #F1F5FD !important;
-    }
-    table.scp-tsp-table td.st-sl {
-      color: #64748B;
-      font-weight: 600;
-      font-size: 0.74rem;
-      text-align: center;
-    }
-    /* Clean, Uncluttered Officer Hierarchy Cell */
-    table.scp-tsp-table td.st-officer {
-      text-align: left;
-      width: 205px;
-      min-width: 185px;
-      max-width: 225px;
-      padding: 8px 10px;
-      line-height: 1.38;
-      white-space: normal;
-      word-break: break-word;
-    }
-    .st-div-line {
-      font-weight: 600;
-      color: #475569;
-      font-size: 0.68rem;
-      margin-bottom: 3px;
-      padding-bottom: 0;
-      border-bottom: none;
-    }
-    .st-role-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 1px;
-    }
-    .st-role-tag {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 24px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 0.58rem;
-      font-weight: 800;
       letter-spacing: 0.04em;
-      flex-shrink: 0;
+      border-right-color: #E2E8F0;
+      border-bottom: 2px solid #94A3B8;
+      min-width: 56px;
+      padding: 6px 6px;
     }
-    .st-role-tag.ae {
-      background: #E2E8F0;
-      color: #0F172A;
-    }
-    .st-role-tag.aee {
-      background: #FEF3C7;
-      color: #92400E;
-      border: 1px solid #FDE68A;
-    }
-    .st-role-tag.ee {
-      background: #E0E7FF;
-      color: #3730A3;
-      border: 1px solid #C7D2FE;
-    }
-    .st-ae-line {
-      background: transparent;
-      border-left: none;
-      border-radius: 0;
-      padding: 0;
-      margin: 2px 0 4px 0;
-      color: #0F172A;
-      font-size: 0.81rem;
-      font-weight: 700;
-      line-height: 1.35;
-    }
-    .st-aee-line,
-    .st-ee-line {
-      color: #64748B;
-      font-size: 0.68rem;
-      font-weight: 500;
-      padding-left: 0;
-      line-height: 1.35;
-    }
-    .st-sub-role-lbl {
-      font-weight: 700;
-      color: #94A3B8;
-      min-width: 27px;
-      display: inline-block;
-    }
-    /* Subtle Semantic Column Tints */
-    table.scp-tsp-table td.st-base {
-      background: #F8FAFC;
-      font-weight: 600;
-      color: #0F172A;
-    }
-    table.scp-tsp-table td.st-wk-col {
-      background: #FBFDFF;
-    }
-    table.scp-tsp-table td.st-prg {
-      color: #047857;
-      font-weight: 700;
-    }
-    table.scp-tsp-table td.st-cum {
-      background: #F8FAFD;
-      font-weight: 600;
-    }
-    table.scp-tsp-table td.st-comb {
-      background: #F3F6FC;
-      font-weight: 700;
-      color: #0F172A;
-    }
-    table.scp-tsp-table td.st-pct {
-      background: #F3F6FC;
-      font-weight: 700;
-      text-align: center !important;
-      padding-right: 7px !important;
-    }
-    /* Numeric States: Quiet Zero, Deep Emerald Positive, Executive Crimson Negative */
-    .st-zero-val {
-      color: #CBD5E1;
-      font-weight: 500;
-    }
-    .st-neg-val {
-      color: #B91C1C !important;
-      font-weight: 700;
-    }
-    .st-pos-val {
-      color: #047857;
-      font-weight: 700;
-    }
-    .st-bal-sub {
-      font-size: 0.64rem;
-      font-weight: 500;
-      color: #64748B;
-      white-space: nowrap;
-      margin-top: 2px;
-    }
-    .st-cf-sub {
-      font-size: 0.63rem;
-      font-weight: 600;
-      color: #B45309;
-      white-space: nowrap;
-      margin-top: 2px;
-    }
-    /* Refined Status Pills */
-    .st-pct-pill {
-      display: inline-block;
-      min-width: 50px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.70rem;
-      font-weight: 700;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .st-pct-pill.zero {
-      background: #F1F5F9;
-      color: #64748B;
-      border: 1px solid #E2E8F0;
-    }
-    .st-pct-pill.neg {
-      background: #FEF2F2;
-      color: #B91C1C;
-      border: 1px solid #FECACA;
-    }
-    .st-pct-pill.low {
-      background: #FFFBEB;
-      color: #B45309;
-      border: 1px solid #FDE68A;
-    }
-    .st-pct-pill.mid {
-      background: #EFF6FF;
-      color: #1D4ED8;
-      border: 1px solid #BFDBFE;
-    }
-    .st-pct-pill.high {
-      background: #ECFDF5;
-      color: #047857;
-      border: 1px solid #A7F3D0;
-    }
-    /* Hierarchical Subtotals: AEE (Warm Sand) -> EE (Soft Slate-Indigo) -> Grand Total (Executive Navy) */
-    table.scp-tsp-table tr.st-aee-subtotal-row td {
-      background: #FFFBEB !important;
-      font-weight: 700;
-      border-top: 1px solid #FCD34D;
-      border-bottom: 1.5px solid #F59E0B;
-      color: #0F172A;
-    }
-    table.scp-tsp-table tr.st-aee-subtotal-row td:first-child {
-      box-shadow: inset 3px 0 0 #D97706;
-    }
-    table.scp-tsp-table tr.st-ee-subtotal-row td {
-      background: #EEF2FF !important;
-      font-weight: 700;
-      border-top: 1px solid #A5B4FC;
-      border-bottom: 1.5px solid #4F46E5;
-      color: #0F172A;
-    }
-    table.scp-tsp-table tr.st-ee-subtotal-row td:first-child {
-      box-shadow: inset 3px 0 0 #4338CA;
-    }
-    table.scp-tsp-table tr.st-total-row td {
-      background: #0F172A !important;
-      color: #F8FAFC !important;
-      font-weight: 700;
-      border-top: 2px solid #1E3A8A;
-      border-bottom: 2px solid #0F172A;
-      border-right-color: rgba(255, 255, 255, 0.12);
-      padding-top: 10px;
-      padding-bottom: 10px;
-    }
-    table.scp-tsp-table tr.st-total-row .st-zero-val {
-      color: #64748B;
-    }
-    table.scp-tsp-table tr.st-total-row .st-neg-val {
-      color: #FCA5A5 !important;
-    }
-    table.scp-tsp-table tr.st-total-row .st-pos-val {
-      color: #6EE7B7 !important;
-    }
-    table.scp-tsp-table tr.st-total-row .st-bal-sub {
-      color: #93C5FD;
-    }
-    table.scp-tsp-table tr.st-total-row .st-pct-pill {
-      background: #1E3A8A;
-      color: #FFFFFF;
-      border-color: #3B82F6;
-    }
-    table.scp-tsp-table tr.st-total-row .st-pct-pill.neg {
-      background: #991B1B;
-      color: #FEE2E2;
-      border-color: #F87171;
-    }
-    /* Seamless Remarks Column (No Clunky Resize Triangle + Clearance from Scroll HUD) */
-    table.scp-tsp-table td.st-remark-td {
-      padding: 6px 28px 6px 8px;
-      min-width: 164px;
-      width: 174px;
-      text-align: left !important;
-    }
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(1) { background: #EFF6FF; color: #1D4ED8; }
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(2) { background: #FFFBEB; color: #B45309; }
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(4),
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(6),
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(8),
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(10),
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(12),
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(14),
+    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(16) { color: #047857; }
+
+    /* Body Rows & Vertical Column Tints */
+    table.scp-tsp-table tbody tr td { background: #FFFFFF; font-weight: 600; color: #1E293B; transition: background-color 0.12s ease; }
+    table.scp-tsp-table tbody tr:nth-child(even) td { background: #FAFCFF; }
+    table.scp-tsp-table tbody tr td.st-base { background: #F8FAFC; font-weight: 700; color: #0F172A; }
+    table.scp-tsp-table tbody tr:nth-child(even) td.st-base { background: #F1F5F9; }
+    table.scp-tsp-table tbody tr td.st-wk-col { background: #F4F9FF; font-weight: 700; color: #0F172A; }
+    table.scp-tsp-table tbody tr:nth-child(even) td.st-wk-col { background: #EBF4FF; }
+    table.scp-tsp-table td.st-prg { color: #047857; font-weight: 700; }
+    table.scp-tsp-table tbody tr td.st-cum { background: #FAFAFF; font-weight: 600; }
+    table.scp-tsp-table tbody tr:nth-child(even) td.st-cum { background: #F4F5FF; }
+    table.scp-tsp-table tbody tr td.st-comb,
+    table.scp-tsp-table tbody tr td.st-pct { background: #F2FBF7; font-weight: 700; color: #0F172A; }
+    table.scp-tsp-table tbody tr:nth-child(even) td.st-comb,
+    table.scp-tsp-table tbody tr:nth-child(even) td.st-pct { background: #E9F8F1; }
+    table.scp-tsp-table td.st-pct { text-align: center !important; padding-right: 7px !important; }
+    table.scp-tsp-table tbody tr:not(.st-total-row):not(.st-aee-subtotal-row):not(.st-ee-subtotal-row):hover td { background: #E8F1FE !important; }
+    table.scp-tsp-table tbody tr:not(.st-total-row):not(.st-aee-subtotal-row):not(.st-ee-subtotal-row):hover td.st-sl { box-shadow: inset 3.5px 0 0 #2563EB; color: #1D4ED8; font-weight: 800; }
+    table.scp-tsp-table td.st-sl { color: #64748B; font-weight: 600; font-size: 0.74rem; text-align: center; }
+
+    /* Officer Hierarchy Cell */
+    table.scp-tsp-table td.st-officer { text-align: left; width: 205px; min-width: 195px; max-width: 225px; padding: 10px 12px; line-height: 1.38; white-space: normal; word-break: break-word; }
+    .st-div-line { font-weight: 700; color: #475569; font-size: 0.69rem; letter-spacing: 0.01em; margin-bottom: 4px; }
+    .st-role-row { display: flex; align-items: center; gap: 6px; margin-top: 1px; }
+    .st-role-tag { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; padding: 1px 5px; border-radius: 4px; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.04em; flex-shrink: 0; }
+    .st-role-tag.ae { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; padding: 1.5px 6px; }
+    .st-role-tag.aee { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+    .st-role-tag.ee { background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; }
+    .st-ae-line { margin: 2px 0 5px 0; color: #0F172A; font-size: 0.83rem; font-weight: 800; line-height: 1.35; }
+    .st-aee-line { border-top: 1px dashed #E2E8F0; padding-top: 4px; margin-top: 4px; }
+    .st-aee-line, .st-ee-line { color: #475569; font-size: 0.70rem; font-weight: 500; line-height: 1.4; }
+    .st-sub-role-lbl { font-weight: 700; color: #64748B; min-width: 27px; display: inline-block; }
+
+    /* Numeric States, Subtotals & Remarks */
+    .st-zero-val { color: #CBD5E1; font-weight: 400; font-size: 0.71rem; }
+    .st-neg-val { color: #B91C1C !important; font-weight: 700; }
+    .st-pos-val { color: #047857; font-weight: 700; }
+    .st-bal-sub { font-size: 0.64rem; font-weight: 500; color: #64748B; white-space: nowrap; margin-top: 2px; }
+    .st-cf-sub { font-size: 0.63rem; font-weight: 600; color: #B45309; white-space: nowrap; margin-top: 2px; }
+    .st-pct-pill { display: inline-block; min-width: 50px; padding: 3px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 800; text-align: center; white-space: nowrap; }
+    .st-pct-pill.zero { background: #F1F5F9; color: #64748B; border: 1px solid #E2E8F0; }
+    .st-pct-pill.neg  { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    .st-pct-pill.low  { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+    .st-pct-pill.mid  { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    .st-pct-pill.high { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+
+    table.scp-tsp-table tr.st-aee-subtotal-row td { background: #FFFBEB !important; font-weight: 700; border-top: 1px solid #FCD34D; border-bottom: 1.5px solid #F59E0B; color: #0F172A; }
+    table.scp-tsp-table tr.st-aee-subtotal-row td:first-child { box-shadow: inset 3px 0 0 #D97706; }
+    table.scp-tsp-table tr.st-ee-subtotal-row td { background: #EEF2FF !important; font-weight: 700; border-top: 1px solid #A5B4FC; border-bottom: 1.5px solid #4F46E5; color: #0F172A; }
+    table.scp-tsp-table tr.st-ee-subtotal-row td:first-child { box-shadow: inset 3px 0 0 #4338CA; }
+    table.scp-tsp-table tr.st-total-row td { background: #1E293B !important; color: #F8FAFC !important; font-weight: 700; border-top: 2px solid #2563EB; border-bottom: 2px solid #0F172A; border-right-color: rgba(255, 255, 255, 0.12); padding-top: 11px; padding-bottom: 11px; }
+    table.scp-tsp-table tr.st-total-row .st-zero-val { color: #64748B; }
+    table.scp-tsp-table tr.st-total-row .st-neg-val { color: #FCA5A5 !important; }
+    table.scp-tsp-table tr.st-total-row .st-pos-val { color: #6EE7B7 !important; }
+    table.scp-tsp-table tr.st-total-row .st-bal-sub { color: #93C5FD; }
+    table.scp-tsp-table tr.st-total-row .st-pct-pill { background: #1E3A8A; color: #FFFFFF; border-color: #3B82F6; }
+    table.scp-tsp-table tr.st-total-row .st-pct-pill.neg { background: #991B1B; color: #FEE2E2; border-color: #F87171; }
+
+    table.scp-tsp-table td.st-remark-td { padding: 6px 28px 6px 8px; min-width: 164px; width: 174px; text-align: left !important; }
     .st-remark-input {
       width: 100%;
       min-width: 130px;
       padding: 6px 8px;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      background: transparent;
-      color: #1E293B;
+      border: 1px dashed #CBD5E1;
+      border-radius: 7px;
+      background: #F8FAFC;
+      color: #0F172A;
       font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
-      font-size: 0.72rem;
+      font-size: 0.73rem;
       font-weight: 500;
       resize: none;
       line-height: 1.35;
       transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
-    .st-remark-input::placeholder {
-      color: #CBD5E1;
-    }
-    table.scp-tsp-table tbody tr:hover .st-remark-input {
-      border-color: #CBD5E1;
-      background: #FFFFFF;
-    }
-    table.scp-tsp-table tbody tr:hover .st-remark-input::placeholder {
-      color: #94A3B8;
-    }
-    .st-remark-input:focus {
-      outline: none;
-      background: #FFFFFF;
-      border-color: #1E3A8A;
-      box-shadow: 0 0 0 2.5px rgba(30, 58, 138, 0.14);
-    }
+    .st-remark-input::placeholder { color: #94A3B8; }
+    table.scp-tsp-table tbody tr:hover .st-remark-input { border-style: solid; border-color: #93C5FD; background: #FFFFFF; }
+    .st-remark-input:focus { outline: none; border-style: solid; background: #FFFFFF; border-color: #1E3A8A; box-shadow: 0 0 0 2.5px rgba(30, 58, 138, 0.14); }
     /* =========================================================================
        SCROLL-FLOW SECTION INDEX (AUTO-HIDES 1s AFTER SCROLL STOPS, PC ONLY)
        ========================================================================= */
@@ -10476,7 +10145,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         align: "left",
         namelength: 0,
         font: { color: "#FFFFFF", size: 12, family: "Inter, sans-serif" },
-        align: "left"
       };
 
       let traces = [];
@@ -11186,7 +10854,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         setSelectOptions(hoaSel, buildOptionsList(odScopeRows, "hoa"), prevHoa);
       }
 
-      ["f-abs-period", "f-abs-go", "f-abs-wo", "f-abs-cost"].forEach((id) => {
+      ["f-abs-period", "f-abs-go", "f-abs-wo"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) syncCustomSelect(el);
       });
@@ -11194,7 +10862,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const selPeriod = document.getElementById("f-abs-period")?.value || ALL_OPTION;
       const selGo = document.getElementById("f-abs-go")?.value || ALL_OPTION;
       const selWo = document.getElementById("f-abs-wo")?.value || ALL_OPTION;
-      const selCost = document.getElementById("f-abs-cost")?.value || ALL_OPTION;
       const selHoa = document.getElementById("f-abs-hoa")?.value || ALL_OPTION;
 
       const todayDt = getTodayIST().dateObj;
@@ -12311,13 +11978,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
     }
 
-    function exportAllWorksCabsExcel() {
+    async function exportAllWorksCabsExcel() {
       const rows = STATE.currentAllWorksFilteredRows || [];
       if (!rows.length) {
         alert("No rows available to export to Excel.");
         return;
       }
-
+        try { await ensureXlsxLoaded(); } catch (e) { alert(e.message); return; }
       const visCols = getAwCabsVisibleColIndices();
       const unitRow = new Array(visCols.length).fill("");
       unitRow[0] = "(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)";
@@ -12572,11 +12239,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
     }
 
-    function exportAllWorksFormattedExcel() {
+    async function exportAllWorksFormattedExcel() {
       if (STATE.awAbstractBy === "cabs") { exportAllWorksCabsExcel(); return; }
       const rows = STATE.currentAllWorksTableData;
       if (!rows || !rows.length) return;
-
+      try { await ensureXlsxLoaded(); } catch (e) { alert(e.message); return; }
       const visCols = getAwVisibleColIndices();
       const unitRow = new Array(visCols.length).fill("");
       unitRow[0] = "(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)";
@@ -13129,7 +12796,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       });
     });
 
-    ["f-abs-period", "f-abs-go", "f-abs-wo", "f-abs-cost", "f-abs-hoa"].forEach((id) => {
+    ["f-abs-period", "f-abs-go", "f-abs-wo", "f-abs-hoa"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", () => {
         if (STATE.activePage === "abstract") renderAbstractPage();
       });
@@ -15295,9 +14962,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       bodyEl.scrollTop = 0;
     }
 
-    function exportBescomModalExcel() {
+    async function exportBescomModalExcel() {
       const rows = getBescomModalActiveRows();
       if (!rows.length) return;
+      try { await ensureXlsxLoaded(); } catch (e) { alert(e.message); return; }
       const aoa = [
         ["Sl. No.", "Work Name", "Progress Status", "AEE Name", "Scheme Sheet", "Division", "Sub-division"]
       ];
@@ -16157,13 +15825,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       `;
     }
 
-    function exportScpTspWeeklyExcel() {
+    async function exportScpTspWeeklyExcel() {
       const rows = SCP_TSP_STATE.renderedRows || [];
       const gt = SCP_TSP_STATE.grandTotal;
-      if (!rows.length || typeof XLSX === "undefined") {
+      if (!rows.length) {
         alert("No SCP & TSP rows available to export.");
         return;
       }
+      try { await ensureXlsxLoaded(); } catch (e) { alert(e.message); return; }
       const bDate = SCP_TSP_STATE.baselineDate || STATE.todayStr || "-";
       const wkRange = formatScpTspWeekRange(SCP_TSP_STATE.weekCommencing);
       const wkNo = SCP_TSP_STATE.weekNo || 1;
@@ -18675,7 +18344,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               printWin.document.write(html);
               printWin.document.close();
             } else {
-              alert("Please allow popups to print PDF, or use Download Excel (.xlsx).");
+              miPrintHtmlAsPdf(html, title || "MI_AI_Summary", "mi-ai-pdf-frame");
             }
           } finally {
             if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
@@ -19013,16 +18682,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               printWin.document.write(html);
               printWin.document.close();
             } else {
-              const old = document.getElementById("mi-ai-pdf-frame");
-              if (old) old.remove();
-              const iframe = document.createElement("iframe");
-              iframe.id = "mi-ai-pdf-frame";
-              iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
-              document.body.appendChild(iframe);
-              iframe.contentWindow.document.open();
-              iframe.contentWindow.document.write(html);
-              iframe.contentWindow.document.close();
-              setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); setTimeout(() => iframe.remove(), 30000); }, 300);
+              miPrintHtmlAsPdf(html, safeTitle || "DABS_MMR_Abstract", "mi-ai-pdf-frame");
             }
           } finally {
             if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
@@ -20393,20 +20053,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               printWin.document.write(html);
               printWin.document.close();
             } else {
-              if (rows.length > 600) {
-                alert(`This report has ${rows.length} rows. Please allow popups for this site to print PDF, or use Download Excel (.xlsx).`);
-                return;
-              }
-              const old = document.getElementById("mi-ai-pdf-frame");
-              if (old) old.remove();
-              const iframe = document.createElement("iframe");
-              iframe.id = "mi-ai-pdf-frame";
-              iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
-              document.body.appendChild(iframe);
-              iframe.contentWindow.document.open();
-              iframe.contentWindow.document.write(html);
-              iframe.contentWindow.document.close();
-              setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); setTimeout(() => iframe.remove(), 30000); }, 300);
+              miPrintHtmlAsPdf(html, safeTitle || "MI_AI_Report", "mi-ai-pdf-frame");
             }
           } finally {
             if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
@@ -23833,7 +23480,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         });
 
         document.addEventListener("click", (e) => {
-          if (e.target && e.target.closest && e.target.closest("#mi-live-update-btn")) {
+          if (e.target && e.target.closest && e.target.closest("#mi-live-apply-btn")) {
             liveBackup = null;
             activeArchiveKey = "LIVE";
             updateArchiveBanner();
@@ -24816,303 +24463,5 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
     })();
   </script>
-  <!-- =========================================================================
-       SCP & TSP WEEKLY TABLE — APPROACHABLE EXECUTIVE REDESIGN (PURE CSS)
-       ========================================================================= -->
-  <style id="mi-scptsp-table-redesign">
-    /* Outer Card & Toolbar Polish */
-    #scp-tsp-weekly-section {
-      border: 1px solid #CBD5E1 !important;
-      border-top: 3px solid #2563EB !important;
-      border-radius: 14px !important;
-      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07) !important;
-      background: #FFFFFF !important;
-    }
-    #scp-tsp-weekly-section .scp-tsp-subbar {
-      background: #FFFFFF;
-      border-bottom: 1px solid #E2E8F0;
-      padding: 12px 18px;
-    }
-    #scp-tsp-weekly-section .scp-tsp-toolbar {
-      background: #F8FAFC;
-      border-bottom: 1px solid #CBD5E1;
-      padding: 10px 18px;
-    }
-
-    /* Clean, Airy Table Base */
-    table.scp-tsp-table {
-      font-size: 0.78rem;
-      color: #0F172A;
-      background: #FFFFFF;
-    }
-    table.scp-tsp-table thead {
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
-    }
-    table.scp-tsp-table th,
-    table.scp-tsp-table td {
-      border-right: 1px solid #E2E8F0;
-      border-bottom: 1px solid #E2E8F0;
-      padding: 10px 8px;
-    }
-
-    /* Strong, Easy-to-Follow Group Dividers */
-    table.scp-tsp-table th.st-grp-end,
-    table.scp-tsp-table td.st-grp-end {
-      border-right: 2px solid #CBD5E1 !important;
-    }
-
-    /* 1. Soft Light Executive Top Headers (Replaces Harsh Solid Black Bar) */
-    table.scp-tsp-table thead tr.st-hdr-top th {
-      background: #EEF2F7;
-      color: #0F172A;
-      font-weight: 800;
-      font-size: 0.72rem;
-      letter-spacing: 0.01em;
-      border-right-color: #CBD5E1;
-      border-bottom: 1px solid #CBD5E1;
-      line-height: 1.35;
-      padding: 10px 8px;
-      box-shadow: inset 0 3px 0 #94A3B8;
-    }
-    table.scp-tsp-table thead tr.st-hdr-top th.st-grp-end {
-      border-right: 2px solid #94A3B8 !important;
-    }
-    /* Sl. No., Officer & Remarks: Clean Neutral Slate */
-    table.scp-tsp-table thead tr.st-hdr-top th:first-child,
-    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(2),
-    table.scp-tsp-table thead tr.st-hdr-top th:last-child {
-      background: #F1F5F9;
-      color: #1E293B;
-      box-shadow: inset 0 3px 0 #CBD5E1;
-    }
-    /* Balance Works */
-    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(3) {
-      background: #F1F5F9;
-      color: #0F172A;
-      box-shadow: inset 0 3px 0 #64748B;
-    }
-    /* Previous Week (Subtle Historical Tone) */
-    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(4) {
-      background: #F8FAFC;
-      color: #475569;
-      box-shadow: inset 0 3px 0 #CBD5E1;
-    }
-    /* Current Week (Clear Sky-Blue Focal Highlight) */
-    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active {
-      background: #DBEAFE;
-      color: #1E3A8A;
-      box-shadow: inset 0 3.5px 0 #2563EB;
-      border-right-color: #93C5FD !important;
-    }
-    /* Cumulative up to This Week (Soft Indigo) */
-    table.scp-tsp-table thead tr.st-hdr-top th:nth-child(6) {
-      background: #EEF2FF;
-      color: #312E81;
-      box-shadow: inset 0 3px 0 #6366F1;
-    }
-    /* Combined SCP + TSP (Fresh Executive Emerald) */
-    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-comb {
-      background: #D1FAE5;
-      color: #065F46;
-      box-shadow: inset 0 3.5px 0 #059669;
-      border-right-color: #6EE7B7 !important;
-    }
-
-    .st-hdr-unit {
-      font-weight: 600;
-      font-size: 0.65rem;
-      color: #64748B;
-      margin-top: 2px;
-    }
-    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-active .st-hdr-unit {
-      color: #1D4ED8;
-    }
-    table.scp-tsp-table thead tr.st-hdr-top th.st-hdr-comb .st-hdr-unit {
-      color: #047857;
-    }
-
-    /* 2. Color-Coded SCP (Blue) vs TSP (Amber) Sub-Headers */
-    table.scp-tsp-table thead tr.st-hdr-mid th {
-      background: #EFF6FF;
-      color: #1D4ED8;
-      font-weight: 800;
-      font-size: 0.68rem;
-      letter-spacing: 0.06em;
-      border-right-color: #BFDBFE;
-      border-bottom-color: #CBD5E1;
-      padding: 5px 6px;
-    }
-    table.scp-tsp-table thead tr.st-hdr-mid th.st-mid-tsp {
-      background: #FFFBEB;
-      color: #B45309;
-      border-right-color: #FDE68A;
-    }
-
-    /* 3. Target / Progress / Balance Sub-Headers */
-    table.scp-tsp-table thead tr.st-hdr-sub th {
-      background: #F8FAFC;
-      color: #475569;
-      font-weight: 700;
-      font-size: 0.65rem;
-      letter-spacing: 0.04em;
-      border-right-color: #E2E8F0;
-      border-bottom: 2px solid #94A3B8;
-      padding: 6px 6px;
-    }
-    /* Match SCP (Blue) & TSP (Amber) under Balance Works */
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(1) {
-      background: #EFF6FF;
-      color: #1D4ED8;
-    }
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(2) {
-      background: #FFFBEB;
-      color: #B45309;
-    }
-    /* Gently highlight Progress sub-headers in Emerald */
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(4),
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(6),
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(8),
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(10),
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(12),
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(14),
-    table.scp-tsp-table thead tr.st-hdr-sub th:nth-child(16) {
-      color: #047857;
-    }
-
-    /* 4. Distinct Yet Calm Vertical Column Tints in Body */
-    table.scp-tsp-table tbody tr td {
-      background: #FFFFFF;
-      font-weight: 600;
-      color: #1E293B;
-    }
-    table.scp-tsp-table tbody tr:nth-child(even) td {
-      background: #FAFCFF;
-    }
-    table.scp-tsp-table tbody tr td.st-base {
-      background: #F8FAFC;
-      font-weight: 700;
-      color: #0F172A;
-    }
-    table.scp-tsp-table tbody tr:nth-child(even) td.st-base {
-      background: #F1F5F9;
-    }
-    table.scp-tsp-table tbody tr td.st-wk-col {
-      background: #F4F9FF;
-      font-weight: 700;
-      color: #0F172A;
-    }
-    table.scp-tsp-table tbody tr:nth-child(even) td.st-wk-col {
-      background: #EBF4FF;
-    }
-    table.scp-tsp-table tbody tr td.st-cum {
-      background: #FAFAFF;
-      font-weight: 600;
-    }
-    table.scp-tsp-table tbody tr:nth-child(even) td.st-cum {
-      background: #F4F5FF;
-    }
-    table.scp-tsp-table tbody tr td.st-comb,
-    table.scp-tsp-table tbody tr td.st-pct {
-      background: #F2FBF7;
-      font-weight: 700;
-      color: #0F172A;
-    }
-    table.scp-tsp-table tbody tr:nth-child(even) td.st-comb,
-    table.scp-tsp-table tbody tr:nth-child(even) td.st-pct {
-      background: #E9F8F1;
-    }
-
-    /* Row Hover Trace — Effortless Left-to-Right Reading */
-    table.scp-tsp-table tbody tr:not(.st-total-row):not(.st-aee-subtotal-row):not(.st-ee-subtotal-row):hover td {
-      background: #E8F1FE !important;
-    }
-    table.scp-tsp-table tbody tr:not(.st-total-row):not(.st-aee-subtotal-row):not(.st-ee-subtotal-row):hover td.st-sl {
-      box-shadow: inset 3.5px 0 0 #2563EB;
-      color: #1D4ED8;
-      font-weight: 800;
-    }
-
-    /* Make Real Numbers Pop & Quiet Zeros Recede */
-    table.scp-tsp-table .st-zero-val {
-      color: #CBD5E1;
-      font-weight: 400;
-      font-size: 0.71rem;
-    }
-
-    /* 5. Cleaner, More Readable Officer Cell */
-    table.scp-tsp-table td.st-officer {
-      padding: 10px 12px;
-      min-width: 195px;
-    }
-    table.scp-tsp-table .st-div-line {
-      color: #475569;
-      font-size: 0.69rem;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      margin-bottom: 4px;
-    }
-    table.scp-tsp-table .st-ae-line {
-      font-size: 0.83rem;
-      font-weight: 800;
-      color: #0F172A;
-      margin: 2px 0 5px 0;
-    }
-    table.scp-tsp-table .st-role-tag.ae {
-      background: #DBEAFE;
-      color: #1E40AF;
-      border: 1px solid #BFDBFE;
-      padding: 1.5px 6px;
-    }
-    table.scp-tsp-table .st-aee-line {
-      border-top: 1px dashed #E2E8F0;
-      padding-top: 4px;
-      margin-top: 4px;
-    }
-    table.scp-tsp-table .st-aee-line,
-    table.scp-tsp-table .st-ee-line {
-      color: #475569;
-      font-size: 0.70rem;
-      font-weight: 500;
-      line-height: 1.4;
-    }
-    table.scp-tsp-table .st-sub-role-lbl {
-      color: #64748B;
-      font-weight: 700;
-    }
-
-    /* 6. Refined Percentage Pills & Obviously Editable Remarks Box */
-    table.scp-tsp-table .st-pct-pill {
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 0.71rem;
-      font-weight: 800;
-    }
-    table.scp-tsp-table .st-remark-input {
-      border: 1px dashed #CBD5E1;
-      background: #F8FAFC;
-      border-radius: 7px;
-      padding: 6px 8px;
-      font-size: 0.73rem;
-      color: #0F172A;
-    }
-    table.scp-tsp-table .st-remark-input::placeholder {
-      color: #94A3B8;
-    }
-    table.scp-tsp-table tbody tr:hover .st-remark-input {
-      border-style: solid;
-      border-color: #93C5FD;
-      background: #FFFFFF;
-    }
-
-    /* 7. Softer Executive Navy Grand Total Row */
-    table.scp-tsp-table tr.st-total-row td {
-      background: #1E293B !important;
-      color: #F8FAFC !important;
-      border-top: 2px solid #2563EB;
-      border-bottom: 2px solid #0F172A;
-      padding-top: 11px;
-      padding-bottom: 11px;
-    }
-  </style>
 </body>
 </html>
