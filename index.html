@@ -23904,22 +23904,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             box-shadow: 0 4px 14px rgba(30, 58, 138, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
             transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
           }
-          #scp-tsp-ranks-open-btn::after {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 55%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
-            transform: translate3d(-180%, 0, 0) skewX(-22deg);
-            animation: stRankBtnSheen 3.4s ease-in-out infinite;
-            pointer-events: none;
-          }
-          @keyframes stRankBtnSheen {
-            0%, 55% { transform: translate3d(-180%, 0, 0) skewX(-22deg); }
-            100% { transform: translate3d(320%, 0, 0) skewX(-22deg); }
-          }
           #scp-tsp-ranks-open-btn:hover {
             transform: translateY(-1.5px);
             box-shadow: 0 7px 18px rgba(30, 58, 138, 0.44), 0 0 0 2px rgba(245, 158, 11, 0.35);
@@ -24814,17 +24798,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         btn.id = "scp-tsp-ranks-open-btn";
         btn.title = "View Top 5 / Top 10 Officer Wise Live Balance Ranks for SCP & TSP (Excl. CF) with JPG export";
         btn.innerHTML = `
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FDE047" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
-            <path d="M4 22h16"/>
-            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
-            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
-          </svg>
-          <span>Officer Wise Ranks</span>
-          <span class="st-rank-btn-badge">Top 5 / 10</span>
-        `;
+       <span>Officer Wise Ranks</span>
+       <span class="st-rank-btn-badge">Top 5 / 10</span>
+     `;
         btn.addEventListener("click", openRanksModal);
         toolbar.insertBefore(btn, metaEl);
       }
