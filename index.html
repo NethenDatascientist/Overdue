@@ -10811,8 +10811,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       miPrintHtmlAsPdf(html, `Officer_Wise_Summary_${STATE.todayStr || "Report"}`, "p1-summary-pdf-frame", () => {
   if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
 });
-        if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
-      }, 350);
     }
     function buildHtmlTable(columns, rows, maxHeight = 540) {
       if (!rows.length) {
