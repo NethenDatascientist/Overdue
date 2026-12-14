@@ -12120,13 +12120,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
       "ಒಟ್ಟಾರೆ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
       "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+      "ಕಾಮಗಾರಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಬೇಕಾಗುವ ಬಾಕಿ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
       "Progress status (cp/cf/p)",
       "ಅನುಮೋದನೆಯಾದ ವರ್ಷ",
       "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು",
       "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು"
     ];
 
-    const AW_CABS_NUM_COLS = new Set([8, 14, 16, 22, 23, 24]);
+    const AW_CABS_NUM_COLS = new Set([8, 14, 16, 22, 23, 24, 25]);
 
     function cleanAwCabsCell(v) {
       const s = String(v ?? "").trim();
@@ -12182,10 +12183,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         case 22: return fmtAwCabsAmt(r.exp_mar26);
         case 23: return fmtAwCabsAmt(r.total_exp);
         case 24: return fmtAwCabsAmt(r.pending_bill);
-        case 25: return cleanAwCabsCell(r.status_raw);
-        case 26: return cleanAwCabsCell(r.approved_year || r.go_fy);
-        case 27: return cleanAwCabsCell(r.so_name);
-        case 28: return cleanAwCabsCell(r.aee_name);
+        case 25: return fmtAwCabsAmt(r.bal_to_complete);
+        case 26: return cleanAwCabsCell(r.status_raw);
+        case 27: return cleanAwCabsCell(r.approved_year || r.go_fy);
+        case 28: return cleanAwCabsCell(r.so_name);
+        case 29: return cleanAwCabsCell(r.aee_name);
         default: return "-";
       }
     }
@@ -12199,10 +12201,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (cIdx === 20 && r.is_overdue) {
         return `<td style="color:#DC2626;font-weight:800;">${escapeHtml(disp)}</td>`;
       }
-      if (cIdx === 25) {
+      if (cIdx === 26) {
         return `<td><b>${escapeHtml(disp)}</b></td>`;
       }
-      if ([1, 2, 3, 4, 5, 15, 27, 28].includes(cIdx)) {
+      if ([1, 2, 3, 4, 5, 15, 28, 29].includes(cIdx)) {
         return `<td class="aw-wrap-td">${escapeHtml(disp)}</td>`;
       }
       return `<td>${escapeHtml(disp)}</td>`;
@@ -12411,7 +12413,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const val = getAwCabsCellVal(r, idx, cIdx);
         const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
         if (cIdx === 6) return `<td class="aw-work-td">${escapeHtml(disp)}</td>`;
-        return `<td class="${[1, 2, 3, 4, 5, 15, 27, 28].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
+        return `<td class="${[1, 2, 3, 4, 5, 15, 28, 29].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
       }).join("")}</tr>`).join("");
 
       const printDocHtml = `<!DOCTYPE html>
@@ -19380,6 +19382,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
         "ಒಟ್ಟಾರೆ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
         "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
+        "ಕಾಮಗಾರಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಬೇಕಾಗುವ ಬಾಕಿ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
         "Progress status (cp/cf/p)",
         "ಅನುಮೋದನೆಯಾದ ವರ್ಷ",
         "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು",
@@ -19864,6 +19867,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)": fmtAiAmt(r.exp_mar26),
             "ಒಟ್ಟಾರೆ ವೆಚ್ಚ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)": fmtAiAmt(r.total_exp),
             "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)": fmtAiAmt(r.pending_bill),
+            "ಕಾಮಗಾರಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಬೇಕಾಗುವ ಬಾಕಿ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)": fmtAiAmt(r.bal_to_complete),
             "Progress status (cp/cf/p)": cleanAiCell(r.status_raw),
             "ಅನುಮೋದನೆಯಾದ ವರ್ಷ": cleanAiCell(r.approved_year || r.go_fy),
             "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು": cleanAiCell(r.so_name),
