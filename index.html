@@ -23517,14 +23517,21 @@
         const st = document.createElement("style");
         st.id = "mi-history-archive-styles";
         st.textContent = `
+          div:has(> #aw-history-picker-wrap) {
+            flex: 1 1 100%;
+            width: 100%;
+            align-items: center;
+          }
           #aw-history-picker-wrap {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            flex: 1 1 360px;
+            min-width: 280px;
+            gap: 8px;
             background: #FFFFFF;
             border: 1.5px solid #93C5FD;
             border-radius: 9px;
-            padding: 0.28rem 0.65rem;
+            padding: 0.28rem 0.85rem;
             box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
           }
           #aw-history-picker-wrap.is-archive {
@@ -23537,11 +23544,16 @@
             font-weight: 800;
             color: #1E3A8A;
             white-space: nowrap;
+            flex-shrink: 0;
           }
           #aw-history-picker-wrap.is-archive .aw-history-lbl {
             color: #92400E;
           }
           #aw-history-select {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+            max-width: none;
             border: none;
             background: transparent;
             font-family: inherit;
@@ -23550,7 +23562,6 @@
             color: #0F172A;
             outline: none;
             cursor: pointer;
-            max-width: 320px;
           }
           #aw-archive-banner {
             display: none;
