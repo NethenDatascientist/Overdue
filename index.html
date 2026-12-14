@@ -23875,9 +23875,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const CADRE_META = {
         so_name:  { tab: "Assistant Engineer (AE)",            short: "AEs",            single: "AE" },
         aee_name: { tab: "Assistant Executive Engineer (AEE)", short: "AEEs",           single: "AEE" },
-        ee_name:  { tab: "Executive Engineer (EE)",            short: "EEs",            single: "EE" },
-        ta_name:  { tab: "Technical Assistant (TA)",           short: "TAs",            single: "TA" },
-        as_name:  { tab: "Account Superintendent (AS)",        short: "Account Supts.", single: "AS" }
+        ee_name:  { tab: "Executive Engineer (EE)",            short: "EEs",            single: "EE" }
       };
 
       if (!document.getElementById("mi-scptsp-ranks-styles")) {
@@ -24632,7 +24630,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             <div class="str-header">
               <div>
                 <div class="str-header-title" id="str-modal-title">
-                  <span>🏆</span>
                   <span>SCP &amp; TSP — Officer Wise Live Balance Ranks</span>
                 </div>
                 <div class="str-header-sub">Ranked on Current Live Balance (Balance to Complete − Pending Bill) • SCP &amp; TSP HOAs • All Statuses Excluding CF • Empty Names Excluded</div>
@@ -24640,7 +24637,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               <button type="button" class="str-close-btn" id="str-close-btn">✕ Close (Esc)</button>
             </div>
             <div class="str-body">
-              <div class="str-kpi-grid" id="str-kpi-grid"></div>
               <div class="str-controls-bar">
                 <div class="str-tabs" id="str-cadre-tabs">
                   ${Object.entries(CADRE_META).map(([key, info]) =>
