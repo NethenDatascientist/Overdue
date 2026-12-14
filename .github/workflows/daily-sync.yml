@@ -8,6 +8,8 @@ on:
     - cron: '47 8 * * *'
     # 15:45 UTC = 9:15 PM IST (Nightly 1-Year Deduplicated Archive Snapshot)
     - cron: '45 15 * * *'
+    # 16:15 UTC = 9:45 PM IST (Backup Nightly Archive if GitHub fails at 9:15 PM)
+    - cron: '15 16 * * *'
   workflow_dispatch:
     inputs:
       force_archive:
