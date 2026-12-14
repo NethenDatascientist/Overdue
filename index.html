@@ -6752,20 +6752,191 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         });
       });
     }
-      function preloadExportToolsInBackground() {
+      // =========================================================================
+    // CROSS-BROWSER DOWNLOAD & PDF PRINT RELIABILITY ENGINE (CHROME + FIREFOX)
+    // =========================================================================
+    function miSanitizeFileName(name, fallback = "Report") {
+      const cleaned = String(name || fallback)
+        .replace(/[\u0000-\u001F\u007F\\/:*?"<>|]+/g, "_")
+        .replace(/\s+/g, " ")
+        .trim();
+      return cleaned || fallback;
+    }
+
+    function miDownloadBlob(blob, filename) {
+      if (!blob) return false;
+      const safeName = miSanitizeFileName(filename, "Download");
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = safeName;
+        a.rel = "noopener";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        requestAnimationFrame(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+        });
+        // 15s revoke delay ensures Firefox never cancels an in-flight download
+        setTimeout(() => {
+          try { URL.revokeObjectURL(url); } catch (_) {}
+        }, 15000);
+        return true;
+      } catch (err) {
+        console.error("Blob download failed:", err);
+        return false;
+      }
+    }
+
+    function miPatchXlsxWriteFile() {
+      if (typeof XLSX === "undefined" || !XLSX || XLSX.__miSafePatched) return;
+      const origWriteFile = typeof XLSX.writeFile === "function" ? XLSX.writeFile.bind(XLSX) : null;
+      XLSX.writeFile = function (wb, filename, opts) {
+        const safeName = miSanitizeFileName(filename || "Export.xlsx", "Export.xlsx");
+        try {
+          const out = XLSX.write(wb, {
+            bookType: "xlsx",
+            type: "array",
+            compression: true,
+            ...(opts || {})
+          });
+          const blob = new Blob([out], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          });
+          if (miDownloadBlob(blob, safeName)) return;
+        } catch (err) {
+          console.warn("Safe XLSX Blob write fallback:", err);
+        }
+        if (origWriteFile) origWriteFile(wb, safeName, opts);
+      };
+      XLSX.__miSafePatched = true;
+    }
+
+    let __miXlsxLoadPromise = null;
+    function ensureXlsxLoaded() {
+      if (typeof XLSX !== "undefined" && XLSX && XLSX.utils) {
+        miPatchXlsxWriteFile();
+        return Promise.resolve(XLSX);
+      }
+      if (__miXlsxLoadPromise) return __miXlsxLoadPromise;
+
+      const urls = [
+        "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js",
+        "https://unpkg.com/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"
+      ];
+
+      const tryLoad = (idx) => new Promise((resolve, reject) => {
+        if (idx >= urls.length) {
+          reject(new Error("Could not load Excel export library. Please check internet connection."));
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = urls[idx];
+        s.async = true;
+        s.onload = () => {
+          if (typeof XLSX !== "undefined" && XLSX && XLSX.utils) {
+            miPatchXlsxWriteFile();
+            resolve(XLSX);
+          } else {
+            tryLoad(idx + 1).then(resolve, reject);
+          }
+        };
+        s.onerror = () => {
+          s.remove();
+          tryLoad(idx + 1).then(resolve, reject);
+        };
+        document.head.appendChild(s);
+      });
+
+      __miXlsxLoadPromise = tryLoad(0).catch((err) => {
+        __miXlsxLoadPromise = null;
+        throw err;
+      });
+      return __miXlsxLoadPromise;
+    }
+
+    function miPrintHtmlAsPdf(html, fileName = "Report", frameId = "mi-pdf-print-frame", onDone = null) {
+      const safeTitle = miSanitizeFileName(fileName, "Report");
+      const cleanHtml = String(html || "").replace(
+        /<script>\s*window\.addEventListener\(\s*["']load["'][\s\S]*?window\.print\(\)[\s\S]*?<\/script>/gi,
+        ""
+      );
+
+      const old = document.getElementById(frameId);
+      if (old) old.remove();
+
+      const iframe = document.createElement("iframe");
+      iframe.id = frameId;
+      // Rendered off-screen (NOT visibility:hidden or 0x0) so Firefox lays out pages & Kannada fonts reliably
+      iframe.style.cssText = "position:fixed;left:-10000px;top:0;width:1120px;height:800px;border:0;opacity:0;pointer-events:none;";
+      document.body.appendChild(iframe);
+
+      const iWin = iframe.contentWindow;
+      const iDoc = iWin.document;
+      iDoc.open();
+      iDoc.write(cleanHtml);
+      iDoc.close();
+
+      const prevTitle = document.title;
+      let printed = false;
+      let cleaned = false;
+
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        document.title = prevTitle;
+        if (typeof onDone === "function") {
+          try { onDone(); } catch (_) {}
+        }
+        setTimeout(() => {
+          if (iframe.parentNode) iframe.remove();
+        }, 1500);
+      };
+
+      const triggerPrint = () => {
+        if (printed) return;
+        printed = true;
+        document.title = safeTitle;
+        try { iWin.onafterprint = cleanup; } catch (_) {}
+        const fallbackTimer = setTimeout(cleanup, 120000);
+        try {
+          iWin.focus();
+          iWin.print();
+        } catch (err) {
+          console.error("Print trigger failed:", err);
+          clearTimeout(fallbackTimer);
+          cleanup();
+        }
+      };
+
+      const waitAndPrint = () => {
+        const fontReady = (iDoc.fonts && iDoc.fonts.ready) ? iDoc.fonts.ready : Promise.resolve();
+        Promise.race([
+          fontReady,
+          new Promise((resolve) => setTimeout(resolve, 1200))
+        ]).then(() => setTimeout(triggerPrint, 120));
+      };
+
+      if (iDoc.readyState === "complete") {
+        waitAndPrint();
+      } else {
+        let started = false;
+        const kick = () => { if (!started) { started = true; waitAndPrint(); } };
+        iframe.addEventListener("load", kick, { once: true });
+        setTimeout(kick, 800);
+      }
+    }
+
+    function preloadExportToolsInBackground() {
       if (window.__miBgToolsQueued) return;
       window.__miBgToolsQueued = true;
-      const loadScript = (src) => {
+      ensureXlsxLoaded().catch((e) => console.warn("Background XLSX preload skipped:", e));
+      if (typeof mammoth === "undefined") {
         const s = document.createElement("script");
-        s.src = src;
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js";
         s.async = true;
         document.head.appendChild(s);
-      };
-      if (typeof XLSX === "undefined") {
-        loadScript("https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js");
-      }
-      if (typeof mammoth === "undefined") {
-        loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
       }
     }
       function playMiAiStackEntrance() {
