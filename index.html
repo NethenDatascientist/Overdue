@@ -4065,6 +4065,11 @@
    max-height: calc(100dvh - 115px) !important;
    margin-bottom: 12px !important;
  }
+    /* Reduce MMR Abstract table height ONLY while filters are shown (Hide Filters & all gaps untouched) */
+html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-table-wrap .ce-table-wrapper {
+  max-height: 54vh !important;
+  min-height: 260px;
+}
     .mi-callout-btn-pri:hover {
       background: #1E40AF;
     }
