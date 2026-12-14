@@ -16065,32 +16065,32 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           `).join("");
 
           const s = blk.sub;
-          const aeeSubHtml = `
-            <tr class="st-aee-subtotal-row">
-              <td></td>
-              <td class="st-officer st-grp-end" style="padding-left:7px;">
-                <div class="st-role-row"><span class="st-role-tag aee">AEE</span><span style="color:#B45309;font-size:0.69rem;">Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</span></div>
-                <div style="color:#0F172A;font-size:0.73rem;margin-top:2px;">${escapeHtml(s.aee)}</div>
-                <div style="color:#1E3A8A;font-size:0.67rem;font-weight:700;">${escapeHtml(s.divSub)}</div>
-              </td>
-              ${renderSubtotalCells(s)}
-            </tr>
-          `;
-          return aeRowsHtml + aeeSubHtml;
-        }).join("");
+       const aeeSubHtml = `
+         <tr class="st-aee-subtotal-row">
+           <td></td>
+           <td class="st-officer st-grp-end" style="padding-left:10px;">
+             <div class="st-role-row"><span class="st-role-tag aee">AEE</span><span style="color:#B45309;font-size:0.68rem;font-weight:700;">Subtotal (${s.aeCount} ${s.aeCount === 1 ? "AE" : "AEs"})</span></div>
+             <div style="color:#92400E;font-size:0.83rem;font-weight:800;line-height:1.32;margin:4px 0 3px 0;padding-left:7px;border-left:3px solid #D97706;">${escapeHtml(s.aee)}</div>
+             <div style="color:#78350F;font-size:0.69rem;font-weight:600;padding-left:10px;">${escapeHtml(s.divSub)}</div>
+           </td>
+           ${renderSubtotalCells(s)}
+         </tr>
+       `;
+       return aeRowsHtml + aeeSubHtml;
+     }).join("");
 
-        const eSub = eeBlk.sub;
-        const eeSubHtml = `
-          <tr class="st-ee-subtotal-row">
-            <td></td>
-            <td class="st-officer st-grp-end" style="padding-left:7px;">
-              <div class="st-role-row"><span class="st-role-tag ee">EE</span><span style="color:#3730A3;font-size:0.69rem;">Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"})</span></div>
-              <div style="color:#0F172A;font-size:0.73rem;margin-top:2px;">${escapeHtml(eSub.ee)}</div>
-              <div style="color:#1E3A8A;font-size:0.67rem;font-weight:700;">${escapeHtml(eSub.div)}</div>
-            </td>
-            ${renderSubtotalCells(eSub)}
-          </tr>
-        `;
+     const eSub = eeBlk.sub;
+     const eeSubHtml = `
+       <tr class="st-ee-subtotal-row">
+         <td></td>
+         <td class="st-officer st-grp-end" style="padding-left:10px;">
+           <div class="st-role-row"><span class="st-role-tag ee">EE</span><span style="color:#3730A3;font-size:0.68rem;font-weight:700;">Subtotal (${eSub.aeeCount} ${eSub.aeeCount === 1 ? "AEE" : "AEEs"}, ${eSub.aeCount} ${eSub.aeCount === 1 ? "AE" : "AEs"})</span></div>
+           <div style="color:#312E81;font-size:0.83rem;font-weight:800;line-height:1.32;margin:4px 0 3px 0;padding-left:7px;border-left:3px solid #4F46E5;">${escapeHtml(eSub.ee)}</div>
+           <div style="color:#4338CA;font-size:0.69rem;font-weight:600;padding-left:10px;">${escapeHtml(eSub.div)}</div>
+         </td>
+         ${renderSubtotalCells(eSub)}
+       </tr>
+     `;
         return aeeSectionsHtml + eeSubHtml;
       }).join("");
 
