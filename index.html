@@ -15767,6 +15767,22 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         .trim()
         .toLowerCase();
     }
+    function isScpTspEmptyName(s) {
+   const raw = String(s ?? "").trim();
+   if (!raw || raw === "-" || raw === "—" || raw === "–") return true;
+   if (/^(?:unassigned|not\s+specified|nil|na|n\/a|none|nan|null|0|ಇಲ್ಲ|ಖಾಲಿ)\b/i.test(raw)) return true;
+   return scpTspNormName(raw) === "";
+ }
+
+ function countUniqueScpTspOfficers(rows) {
+   const uniqueNames = new Set();
+   (rows || []).forEach((r) => {
+     if (!r || isScpTspEmptyName(r.ae)) return;
+     const norm = scpTspNormName(r.ae);
+     if (norm) uniqueNames.add(norm);
+   });
+   return uniqueNames.size;
+ }
 
     function buildScpTspEeAeeSubtotalBlocks(rows) {
       const r2 = (n) => Number((Number(n) || 0).toFixed(2));
@@ -15775,6 +15791,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         ...extra,
         subs: [],
         divSub: "",
+        aeSet: new Set(),
         aeCount: 0,
         aeeCount: 0,
         baseScp: 0, baseTsp: 0,
@@ -15787,7 +15804,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       });
 
       const addRowToSum = (s, r) => {
-        s.aeCount += 1;
+        if (!isScpTspEmptyName(r.ae)) {
+     s.aeSet.add(scpTspNormName(r.ae));
+     s.aeCount = s.aeSet.size;
+   }
         if (r.sub && r.sub !== "-" && !s.subs.includes(r.sub)) s.subs.push(r.sub);
         s.divSub = `${s.div} / ${s.subs.length ? s.subs.join(", ") : "-"}`;
         s.baseScp = r2(s.baseScp + r.baseScp);
@@ -16076,7 +16096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             : "");
         const prgChipCls = gt.combPrg < -0.004 ? "neg" : "prg";
         metaEl.innerHTML = `${modeBadge}
-          <span class="st-meta-chip">Officers <b>${computed.length}</b></span>
+          <span class="st-meta-chip">Officers <b>${countUniqueScpTspOfficers(computed)}</b></span>
           <span class="st-meta-chip">Baseline <b>${escapeHtml(SCP_TSP_STATE.baselineDate || "-")}</b></span>
           <span class="st-meta-chip">Status <b>All Excl. CF</b></span>
           <span class="st-meta-chip accent">Combined Target <b>₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</b></span>
@@ -16205,7 +16225,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         <tr class="st-total-row">
           <td></td>
           <td class="st-grp-end" style="text-align:left;padding-left:10px;">
-            <div>GRAND TOTAL (${computed.length} Officers)</div>
+            <div>GRAND TOTAL (${countUniqueScpTspOfficers(computed)} Officers)</div>
             <div style="font-size:0.64rem;color:#93C5FD;font-weight:700;">All amounts in ₹ Lakhs</div>
           </td>
           <td>${fmtNum(gt.baseScp)}</td>
@@ -16351,7 +16371,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       });
 
       if (gt) {
-        pushNumericRow("", `GRAND TOTAL (${rows.length} Officers) — ₹ Lakhs`, gt, "", "total");
+        pushNumericRow("", `GRAND TOTAL (${countUniqueScpTspOfficers(rows)} Officers) — ₹ Lakhs`, gt, "", "total");
       }
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -16510,7 +16530,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const totHtml = gt ? `
         <tr class="tot">
           <td></td>
-          <td class="left grp-end">GRAND TOTAL (${rows.length} Officers) — ₹ Lakhs</td>
+          <td class="left grp-end">GRAND TOTAL (${countUniqueScpTspOfficers(rows)} Officers) — ₹ Lakhs</td>
           <td>${f2(gt.baseScp)}</td><td class="grp-end">${f2(gt.baseTsp)}</td>
           <td>${f2(gt.prevScpTgt)}</td><td>${f2(gt.prevScpPrg)}</td><td>${f2(gt.prevTspTgt)}</td><td class="grp-end">${f2(gt.prevTspPrg)}</td>
           <td>${f2(gt.wkScpTgt)}</td><td>${f2(gt.wkScpPrg)}</td><td>${f2(gt.wkTspTgt)}</td><td class="grp-end">${f2(gt.wkTspPrg)}</td>
@@ -20096,6 +20116,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           subs: [],
           subLabel: "-",
           ...extra,
+          aeSet: new Set(),
           aeCount: 0,
           aeeCount: 0,
           baseScp: 0,
@@ -20104,7 +20125,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           tspWeeks: new Array(10).fill(0)
         });
         const addItemToSum = (s, it) => {
-          s.aeCount += 1;
+          if (typeof isScpTspEmptyName === "function" ? !isScpTspEmptyName(it.ae) : (normVal(it.ae) !== "-")) {
+       s.aeSet.add(normName(it.ae));
+       s.aeCount = s.aeSet.size;
+     }
+```[cite: 8]
           const subClean = normVal(it.sub);
           if (subClean && subClean !== "-" && !s.subs.includes(subClean)) {
             s.subs.push(subClean);
@@ -20370,7 +20395,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <div class="doc-header-block">
     <div class="doc-main-title">SCP TSP Weekly Target</div>
     <div class="doc-meta-line">
-      <span>Scope: ${esc(scopeText)} &nbsp;|&nbsp; Status: All Excl. CF &nbsp;|&nbsp; Baseline: ${esc(bDate)} &nbsp;|&nbsp; Officers: ${items.length}</span>
+      <span>Scope: ${esc(scopeText)} &nbsp;|&nbsp; Status: All Excl. CF &nbsp;|&nbsp; Baseline: ${esc(bDate)} &nbsp;|&nbsp; Officers: ${typeof countUniqueScpTspOfficers === "function" ? countUniqueScpTspOfficers(items) : items.length}</span>
       <span>(Amount in ₹ Lakhs)</span>
     </div>
   </div>
@@ -22538,20 +22563,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             });
             if (aiExportPacks.size > 15) aiExportPacks.delete(aiExportPacks.keys().next().value);
 
-            const pdfOnlyBtn = `
-              <div class="mi-ai-action-row">
-                <button type="button" class="mi-ai-action-btn pdf-btn" data-ai-export="pdf" data-pack-id="${esc(packId)}">Download PDF (${items.length} Officers)</button>
-              </div>
-            `;
-            const replyHtml = `
-              <b>SCP TSP Weekly Target</b> is ready for export.<br>
-              <div class="mi-ai-card info">
-                <b>Scope:</b> ${esc(scopeText)} &nbsp;|&nbsp; <b>Baseline:</b> ${esc(bDate)}<br>
-                <b>Officers:</b> ${items.length} &nbsp;|&nbsp; <b>SCP:</b> ₹${totScp.toLocaleString("en-IN", { minimumFractionDigits: 2 })} L &nbsp;|&nbsp; <b>TSP:</b> ₹${totTsp.toLocaleString("en-IN", { minimumFractionDigits: 2 })} L
-              </div>
-              ${pdfOnlyBtn}
-            `;
-            chatHistory.push({ role: "user", text: q }, { role: "assistant", text: `SCP TSP Weekly Target PDF ready for ${items.length} officers (${scopeText}).` });
+            const uniqueOfficerCnt = typeof countUniqueScpTspOfficers === "function"
+         ? countUniqueScpTspOfficers(items)
+         : items.length;
+       const pdfOnlyBtn = `
+         <div class="mi-ai-action-row">
+           <button type="button" class="mi-ai-action-btn pdf-btn" data-ai-export="pdf" data-pack-id="${esc(packId)}">Download PDF (${uniqueOfficerCnt} Officers)</button>
+         </div>
+       `;
+       const replyHtml = `
+         <b>SCP TSP Weekly Target</b> is ready for export.<br>
+         <div class="mi-ai-card info">
+           <b>Scope:</b> ${esc(scopeText)} &nbsp;|&nbsp; <b>Baseline:</b> ${esc(bDate)}<br>
+           <b>Officers:</b> ${uniqueOfficerCnt} &nbsp;|&nbsp; <b>SCP:</b> ₹${totScp.toLocaleString("en-IN", { minimumFractionDigits: 2 })} L &nbsp;|&nbsp; <b>TSP:</b> ₹${totTsp.toLocaleString("en-IN", { minimumFractionDigits: 2 })} L
+         </div>
+         ${pdfOnlyBtn}
+       `;
+       chatHistory.push({ role: "user", text: q }, { role: "assistant", text: `SCP TSP Weekly Target PDF ready for ${uniqueOfficerCnt} officers (${scopeText}).` });
             appendMessage("bot", replyHtml);
           } catch (err) {
             typingRow.remove();
