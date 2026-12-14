@@ -6202,9 +6202,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
           <div id="p3-meta-info" style="font-size:0.84rem;font-weight:700;color:#0F172A;"></div>
-          <div style="display:flex;gap:10px;width:380px;max-width:100%;">
-            <button type="button" id="p3-dl-xlsx-btn" class="btn-primary">Download Excel (.xlsx)</button>
-            <button type="button" id="p3-dl-csv-btn" class="btn-primary">Download CSV (.csv)</button>
+          <div style="display:flex;gap:10px;width:auto;max-width:100%;">
+            <button type="button" id="p3-dl-xlsx-btn" class="btn-primary" style="width:auto;padding:0.5rem 1.1rem;">Download Excel (.xlsx)</button>
           </div>
         </div>
 
@@ -7561,7 +7560,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     // Background Web Worker for SheetJS (.xlsx) unzipping & decoding (0ms UI freeze)
  function readWorkbookInWorker(arrayBuffer) {
    return new Promise((resolve) => {
-     const fallbackMainThread = () => {
+     const fallbackMainThread = async () => { await ensureXlsxLoaded();
        const wb = XLSX.read(new Uint8Array(arrayBuffer), {
          type: "array",
          cellDates: true,
@@ -9676,9 +9675,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       return { aoa, rows, showStatusCol };
     }
 
-    function exportOfficerModalExcel() {
+    async function exportOfficerModalExcel() {
       const { aoa, rows, showStatusCol } = buildOdmExportData();
       if (!rows.length) return;
+      try { await ensureXlsxLoaded(); } catch (e) { alert(e.message); return; }
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws["!cols"] = [
@@ -9749,16 +9749,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",")
       );
       const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
       const safeName = ODM_STATE.officerName.replace(/[\\/:*?"<>|]/g, "_").slice(0, 40) || "Officer";
       const tabTag = ODM_STATE.activeTab === "overdue" ? "Overdue" : (ODM_STATE.activeTab === "ets" ? "ETS" : "All");
-      a.href = url;
-      a.download = `${safeName}_${tabTag}_Works_${STATE.todayStr || "Report"}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      miDownloadBlob(blob, `${safeName}_${tabTag}_Works_${STATE.todayStr || "Report"}.csv`);
     }
 
     function initOfficerModalListeners() {
@@ -10271,25 +10264,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           upgradePackageTablesInDom();
         });
       };
-
       const startPkgObserver = () => {
-        if (!document.body) return;
-        const obs = new MutationObserver((mutations) => {
-       for (const m of mutations) {
-         const tag = m.target && m.target.nodeName;
-         if (tag === "TABLE" || tag === "TBODY" || tag === "TR") {
-           schedulePkgUpgrade();
-           return;
-         }
-         for (const node of m.addedNodes) {
-           if (node.nodeType === 1 && (node.nodeName === "TABLE" || node.nodeName === "TBODY" || node.nodeName === "TR" || node.querySelector?.("table"))) {
-             schedulePkgUpgrade();
-             return;
-           }
-         }
-       }
-     });
-        obs.observe(document.body, { childList: true, subtree: true });
+        const targetIds = ["p2-proof-table-wrap", "p3-abstract-table-wrap", "chronic-modal-table-wrap", "p1-debug-table-wrap"];
+        const obs = new MutationObserver(schedulePkgUpgrade);
+        const attachTarget = (el) => {
+          if (el && !el.dataset.pkgObsBound) {
+            el.dataset.pkgObsBound = "1";
+            obs.observe(el, { childList: true, subtree: true });
+          }
+        };
+        targetIds.forEach((id) => attachTarget(document.getElementById(id)));
+        const aiCheck = () => attachTarget(document.getElementById("ai-results-modal"));
+        aiCheck();
+        setTimeout(aiCheck, 1500);
         schedulePkgUpgrade();
       };
 
@@ -10821,18 +10808,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   </table>
 </body></html>`;
 
-      const old = document.getElementById("p1-summary-pdf-frame");
-      if (old) old.remove();
-      const iframe = document.createElement("iframe");
-      iframe.id = "p1-summary-pdf-frame";
-      iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
-      document.body.appendChild(iframe);
-      iframe.contentWindow.document.open();
-      iframe.contentWindow.document.write(html);
-      iframe.contentWindow.document.close();
-      setTimeout(() => {
-        iframe.contentWindow.focus();
-        iframe.contentWindow.print();
+      miPrintHtmlAsPdf(html, `Officer_Wise_Summary_${STATE.todayStr || "Report"}`, "p1-summary-pdf-frame", () => {
+  if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+});
         if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
       }, 350);
     }
@@ -11272,7 +11250,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
 
       const wrapEl = document.getElementById("p3-abstract-table-wrap");
-      if (wrapEl) wrapEl.innerHTML = buildHtmlTable(cols, formattedRows, 620);
+      if (wrapEl) {
+        const P3_LIMIT = 300;
+        const shownRows = formattedRows.slice(0, P3_LIMIT);
+        const moreBtn = formattedRows.length > P3_LIMIT
+          ? `<div style="text-align:center;padding:10px;"><button type="button" id="p3-show-all-btn" class="btn-primary" style="width:auto;padding:7px 16px;">Show All ${formattedRows.length.toLocaleString()} Works (Currently showing ${P3_LIMIT})</button></div>`
+          : "";
+        wrapEl.innerHTML = buildHtmlTable(cols, shownRows, 620) + moreBtn;
+        document.getElementById("p3-show-all-btn")?.addEventListener("click", () => {
+          wrapEl.innerHTML = buildHtmlTable(cols, formattedRows, 620);
+        });
+      }
     }
 
     // =========================================================================
@@ -12478,35 +12466,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 </body>
 </html>`;
 
-      const oldFrame = document.getElementById("aw-pdf-print-frame");
-      if (oldFrame) oldFrame.remove();
-
-      const iframe = document.createElement("iframe");
-      iframe.id = "aw-pdf-print-frame";
-      iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
-      document.body.appendChild(iframe);
-
-      const iWin = iframe.contentWindow;
-      const iDoc = iWin.document;
-      iDoc.open();
-      iDoc.write(printDocHtml);
-      iDoc.close();
-
-      const prevTitle = document.title;
-      const triggerPrint = () => {
-        document.title = safeFileName;
-        const cleanup = () => {
-          document.title = prevTitle;
-          setTimeout(() => iframe.remove(), 500);
-        };
-        iWin.onafterprint = cleanup;
-        setTimeout(cleanup, 60000);
-        iWin.focus();
-        iWin.print();
-      };
-
-      const fontReady = iDoc.fonts && iDoc.fonts.ready ? iDoc.fonts.ready : Promise.resolve();
-      Promise.race([fontReady, new Promise((resolve) => setTimeout(resolve, 1000))]).then(() => setTimeout(triggerPrint, 100));
+      miPrintHtmlAsPdf(printDocHtml, safeFileName, "aw-pdf-print-frame");
     }
     function renderAllWorksTableOnly() {
       if (STATE.awAbstractBy === "cabs") { renderAllWorksCabsTable(); return; }
@@ -12827,35 +12787,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 </body>
 </html>`;
 
-      const oldFrame = document.getElementById("aw-pdf-print-frame");
-      if (oldFrame) oldFrame.remove();
-
-      const iframe = document.createElement("iframe");
-      iframe.id = "aw-pdf-print-frame";
-      iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
-      document.body.appendChild(iframe);
-
-      const iWin = iframe.contentWindow;
-      const iDoc = iWin.document;
-      iDoc.open();
-      iDoc.write(printDocHtml);
-      iDoc.close();
-
-      const prevTitle = document.title;
-      const triggerPrint = () => {
-        document.title = safeFileName;
-        const cleanup = () => {
-          document.title = prevTitle;
-          setTimeout(() => iframe.remove(), 500);
-        };
-        iWin.onafterprint = cleanup;
-        setTimeout(cleanup, 60000);
-        iWin.focus();
-        iWin.print();
-      };
-
-      const fontReady = iDoc.fonts && iDoc.fonts.ready ? iDoc.fonts.ready : Promise.resolve();
-      Promise.race([fontReady, new Promise((resolve) => setTimeout(resolve, 1000))]).then(() => setTimeout(triggerPrint, 100));
+      miPrintHtmlAsPdf(printDocHtml, safeFileName, "aw-pdf-print-frame");
     }
     function renderActivePage() {
       document.getElementById("status-source-pill").textContent = STATE.sourceLabel;
@@ -13282,35 +13214,22 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       });
     });
 
-    function triggerDownloadXlsx(rows, sheetName, fileName) {
+  async function triggerDownloadXlsx(rows, sheetName, fileName) {
    if (!rows || !rows.length) return;
-   if (typeof XLSX === "undefined") {
-     alert("Excel export library is still loading. Please wait 2 seconds and click again.");
-     return;
-   }
+   try { await ensureXlsxLoaded(); } catch (e) { alert(e.message); return; }
    const ws = XLSX.utils.json_to_sheet(rows);
    const wb = XLSX.utils.book_new();
    XLSX.utils.book_append_sheet(wb, ws, sheetName);
    XLSX.writeFile(wb, fileName);
  }
 
- function triggerDownloadCsv(rows, fileName) {
+ async function triggerDownloadCsv(rows, fileName) {
    if (!rows || !rows.length) return;
-   if (typeof XLSX === "undefined") {
-     alert("Export library is still loading. Please wait 2 seconds and click again.");
-     return;
-   }
+   try { await ensureXlsxLoaded(); } catch (e) { alert(e.message); return; }
    const ws = XLSX.utils.json_to_sheet(rows);
    const csv = "\uFEFF" + XLSX.utils.sheet_to_csv(ws);
    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-   const url = URL.createObjectURL(blob);
-   const a = document.createElement("a");
-   a.href = url;
-   a.download = fileName;
-   document.body.appendChild(a);
-   a.click();
-   document.body.removeChild(a);
-   setTimeout(() => URL.revokeObjectURL(url), 1500);
+   miDownloadBlob(blob, fileName);
  }
 
     document.getElementById("chronic-dl-xlsx-btn")?.addEventListener("click", () => {
@@ -13324,9 +13243,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
     document.getElementById("p3-dl-xlsx-btn")?.addEventListener("click", () => {
       triggerDownloadXlsx(STATE.currentAbstractExportRows, "Division_Wise_Abstract", `Division_Wise_Abstract_${STATE.todayStr}.xlsx`);
-    });
-    document.getElementById("p3-dl-csv-btn")?.addEventListener("click", () => {
-      triggerDownloadCsv(STATE.currentAbstractExportRows, `Division_Wise_Abstract_${STATE.todayStr}.csv`);
     });
     document.getElementById("p1-summary-dl-pdf-btn")?.addEventListener("click", (e) => {
    exportOfficerSummaryPdf(e.currentTarget);
@@ -14955,44 +14871,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 </html>`;
 
         // Hidden iframe for instant A4 Landscape print
-        const oldFrame = document.getElementById("odm-pdf-print-frame");
-        if (oldFrame) oldFrame.remove();
-
-        const iframe = document.createElement("iframe");
-        iframe.id = "odm-pdf-print-frame";
-        iframe.style.position = "fixed";
-        iframe.style.right = "0";
-        iframe.style.bottom = "0";
-        iframe.style.width = "0";
-        iframe.style.height = "0";
-        iframe.style.border = "0";
-        iframe.style.visibility = "hidden";
-        document.body.appendChild(iframe);
-
-        const iWin = iframe.contentWindow;
-        const iDoc = iWin.document;
-        iDoc.open();
-        iDoc.write(printDocHtml);
-        iDoc.close();
-
-        const prevTitle = document.title;
-        const triggerPrint = () => {
-          document.title = safeFileName;
-          const cleanup = () => {
-            document.title = prevTitle;
-            setTimeout(() => iframe.remove(), 500);
-          };
-          iWin.onafterprint = cleanup;
-          setTimeout(cleanup, 60000);
-          iWin.focus();
-          iWin.print();
-        };
-
-        const fontReady = iDoc.fonts && iDoc.fonts.ready ? iDoc.fonts.ready : Promise.resolve();
-        Promise.race([
-          fontReady,
-          new Promise((resolve) => setTimeout(resolve, 1000))
-        ]).then(() => setTimeout(triggerPrint, 100));
+        miPrintHtmlAsPdf(printDocHtml, safeFileName, "odm-pdf-print-frame");
       }
 
       document.addEventListener(
@@ -15083,12 +14962,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             .replace(/\s+/g, " ")
             .trim();
 
-          const link = document.createElement("a");
-          link.download = `${safeName}.jpg`;
-          link.href = canvas.toDataURL("image/jpeg", 0.95);
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
+          if (typeof canvas.toBlob === "function") {
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.95));
+            if (blob) miDownloadBlob(blob, `${safeName}.jpg`);
+          } else {
+            const link = document.createElement("a");
+            link.download = `${safeName}.jpg`;
+            link.href = canvas.toDataURL("image/jpeg", 0.95);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+          }
         } catch (err) {
           console.error("JPG export failed:", err);
           alert("Could not save image. Please check your internet connection and try again.");
@@ -15459,16 +15343,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         ${tableEl.outerHTML}
       </body></html>`;
 
-      const old = document.getElementById("bdm-pdf-frame");
-      if (old) old.remove();
-      const iframe = document.createElement("iframe");
-      iframe.id = "bdm-pdf-frame";
-      iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
-      document.body.appendChild(iframe);
-      iframe.contentWindow.document.open();
-      iframe.contentWindow.document.write(html);
-      iframe.contentWindow.document.close();
-      setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 300);
+      miPrintHtmlAsPdf(html, titleText, "bdm-pdf-frame");
     }
 
     document.getElementById("bdm-close-btn")?.addEventListener("click", closeBescomAeModal);
@@ -16606,16 +16481,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   </table>
 </body></html>`;
 
-      const old = document.getElementById("scp-tsp-pdf-frame");
-      if (old) old.remove();
-      const iframe = document.createElement("iframe");
-      iframe.id = "scp-tsp-pdf-frame";
-      iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
-      document.body.appendChild(iframe);
-      iframe.contentWindow.document.open();
-      iframe.contentWindow.document.write(html);
-      iframe.contentWindow.document.close();
-      setTimeout(() => { iframe.contentWindow.focus(); iframe.contentWindow.print(); }, 350);
+      miPrintHtmlAsPdf(html, `SCP_TSP_Weekly_Targets_Progress_W${wkNo}`, "scp-tsp-pdf-frame");
     }
 
     const SCP_TSP_ADMIN_HASH = "06348ed5c6045e9c33e19d153a83e8942bdef13d2bf3438dcecea9a15d848e1f"; // Default passcode: MI@2026
@@ -20437,20 +20303,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   </table>
 </body></html>`;
 
-        const old = document.getElementById("mi-ai-scptsp-pdf-frame");
-        if (old) old.remove();
-        const iframe = document.createElement("iframe");
-        iframe.id = "mi-ai-scptsp-pdf-frame";
-        iframe.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden;";
-        document.body.appendChild(iframe);
-        iframe.contentWindow.document.open();
-        iframe.contentWindow.document.write(html);
-        iframe.contentWindow.document.close();
-        setTimeout(() => {
-          iframe.contentWindow.focus();
-          iframe.contentWindow.print();
-          if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
-        }, 350);
+        miPrintHtmlAsPdf(html, "SCP_TSP_Weekly_Target", "mi-ai-scptsp-pdf-frame", () => {
+  if (btnEl) { btnEl.disabled = false; btnEl.textContent = origTxt; }
+});
       }
       function downloadAiPdf(pack, btnEl) {
         if (pack?.isScpTspTargetPdf) {
