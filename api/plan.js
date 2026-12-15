@@ -2,12 +2,32 @@
 // Turns a natural-language question into a validated JSON query plan.
 // Response shape is unchanged: { ok: true, model, plan }  (plan gains optional `warnings` and `understood`).
 
+export const maxDuration = 20;
+
 // ---------- Settings ----------
-const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"];
-const TOTAL_BUDGET_MS = 9000;     // whole request, across all models
-const PER_MODEL_MS = 7000;        // one model attempt
+const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite"];
+const TOTAL_BUDGET_MS = 11000;    // whole request across all models
+const PER_MODEL_MS = 4500;        // fail over quickly so backup models get a fair window
 const MAX_QUESTION_CHARS = 1000;
 const RATE_LIMIT_PER_MIN = 40;    // best effort, per server instance
+
+function buildGenConfig(model, includeSchema, includeThinking) {
+  const cfg = {
+    responseMimeType: "application/json",
+    maxOutputTokens: model.includes("lite") ? 1024 : 2048
+  };
+  if (includeSchema) cfg.responseSchema = buildResponseSchema();
+  if (includeThinking) {
+    if (model.startsWith("gemini-2.5")) {
+      cfg.thinkingConfig = { thinkingBudget: 0 };
+    } else if (model.includes("3.5-flash-lite")) {
+      cfg.thinkingConfig = { thinkingLevel: "minimal" };
+    } else {
+      cfg.thinkingConfig = { thinkingLevel: "low" };
+    }
+  }
+  return cfg;
+}
 
 // ---------- Allowed values (must match your client executeAiQueryPlan) ----------
 const TEXT_FIELDS = [
@@ -305,8 +325,8 @@ export default async function handler(req, res) {
     const systemPrompt = buildSystemPrompt(catalog);
 
     const history = (Array.isArray(body.history) ? body.history : [])
-      .slice(-4)
-      .map((m) => (m?.role === "user" ? "User: " : "Assistant: ") + String(m?.text || "").slice(0, 240))
+      .slice(-2)
+      .map((m) => (m?.role === "user" ? "User: " : "Assistant: ") + String(m?.text || "").slice(0, 220))
       .join("\n");
 
     // Optional: the page may send the previous plan so follow-ups ("and for Kolar?") work.
@@ -321,58 +341,67 @@ export default async function handler(req, res) {
       (history || previousPlan ? "New User Question: " : "User Question: ") + question
     ].filter(Boolean).join("\n\n");
 
-    const envModel = (process.env.GEMINI_PLAN_MODEL || process.env.GEMINI_MODEL || "").trim();
+    // Only GEMINI_PLAN_MODEL overrides the fast planner chain (don't let GEMINI_MODEL slow it down)
+    const envModel = (process.env.GEMINI_PLAN_MODEL || "").trim();
     const models = [envModel, ...MODEL_FALLBACKS].filter((v, i, a) => v && a.indexOf(v) === i);
 
-    const basePayload = {
+    const commonBody = {
       systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0 }
-    };
-    const schemaPayload = {
-      ...basePayload,
-      generationConfig: { ...basePayload.generationConfig, responseSchema: buildResponseSchema() }
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }]
     };
 
     const startedAt = Date.now();
-    let lastErr = "Planner failed";
+    const errors = [];
 
     for (const model of models) {
       const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-      if (remaining < 1500) break;
+      if (remaining < 1800) break;
       const ms = Math.min(PER_MODEL_MS, remaining);
 
       let resp;
       try {
-        resp = await callGemini(model, apiKey, schemaPayload, ms);
-        // Some models reject a schema; retry once without it.
+        resp = await callGemini(
+          model,
+          apiKey,
+          { ...commonBody, generationConfig: buildGenConfig(model, true, true) },
+          ms
+        );
+        // If a model rejects schema or thinkingConfig with 400, retry once with minimal config
         if (resp.status === 400) {
           const left = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-          if (left > 1500) resp = await callGemini(model, apiKey, basePayload, Math.min(PER_MODEL_MS, left));
+          if (left > 1800) {
+            resp = await callGemini(
+              model,
+              apiKey,
+              { ...commonBody, generationConfig: buildGenConfig(model, false, false) },
+              Math.min(PER_MODEL_MS, left)
+            );
+          }
         }
       } catch (e) {
-        lastErr = model + ": " + (e && e.name === "AbortError" ? "timeout" : "network error");
+        errors.push(`${model}:${e && e.name === "AbortError" ? "timeout" : "net"}`);
         continue;
       }
 
       if (!resp.ok) {
-        const errTxt = await resp.text().catch(() => "");
-        lastErr = model + ": HTTP " + resp.status + " " + errTxt.slice(0, 120);
+        errors.push(`${model}:${resp.status}`);
         continue;
       }
 
       const data = await resp.json().catch(() => null);
-      const rawText = (data?.candidates?.[0]?.content?.parts || []).map((p) => p?.text || "").join("");
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const nonThought = parts.filter((p) => p && !p.thought && typeof p.text === "string").map((p) => p.text).join("");
+      const rawText = nonThought || parts.map((p) => p?.text || "").join("");
       const parsed = extractJson(rawText);
       if (!parsed) {
-        lastErr = model + ": non-JSON reply";
+        errors.push(`${model}:non-json`);
         continue;
       }
 
       return res.status(200).json({ ok: true, model, plan: normalizePlan(parsed) });
     }
 
-    return res.status(502).json({ ok: false, error: lastErr });
+    return res.status(502).json({ ok: false, error: errors.join(" | ") || "Planner failed" });
   } catch (err) {
     return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
   }
