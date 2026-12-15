@@ -24490,7 +24490,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     })();
   </script>
   <!-- =========================================================================
-       MOBILE APP UX OVERHAUL (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
+       MOBILE APP UX OVERHAUL v2 (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
        ========================================================================= -->
   <style id="mi-mobile-pro-ui">
     /* 0. Global iOS & Android Touch Polish */
@@ -24502,16 +24502,29 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     html.is-mobile-phone a,
     html.is-mobile-phone .p1-age-card,
     html.is-mobile-phone .kpi-card.kpi-clickable,
-    html.is-mobile-phone .mo-card {
+    html.is-mobile-phone .mo-card,
+    html.is-mobile-phone .mob-bescom-card,
+    html.is-mobile-phone .mob-sum-card {
       touch-action: manipulation;
     }
     html.is-mobile-phone button:active,
     html.is-mobile-phone .p1-age-card:active,
-    html.is-mobile-phone .mo-card:active {
-      transform: scale(0.98);
+    html.is-mobile-phone .mo-card:active,
+    html.is-mobile-phone .mob-bescom-card:active,
+    html.is-mobile-phone .mob-sum-card:active {
+      transform: scale(0.985);
     }
 
-    /* 1. Pic 4: Eliminate Huge Empty Bottom Gap Above Ask MI AI */
+    /* Hide Unnecessary Desktop Clutter on Phones (PC Stays 100% Untouched) */
+    html.is-mobile-phone #status-source-pill,
+    html.is-mobile-phone .exec-scope-badge,
+    html.is-mobile-phone #page-dashboard details.exec-expander,
+    html.is-mobile-phone .p1-age-card::after,
+    html.is-mobile-phone .kpi-card.kpi-clickable::after {
+      display: none !important;
+    }
+
+    /* 1. Eliminate Empty Bottom Gap Above Ask MI AI */
     html.is-mobile-phone body {
       padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important;
     }
@@ -24537,7 +24550,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       font-size: 0.82rem !important;
     }
 
-    /* 2. Pic 3 & Pic 5: Center Header + Non-Overlapping Hamburger & Live Update Pill */
+    /* 2. Centered Header + Non-Overlapping Hamburger & Live Update Pill */
     html.is-mobile-phone #sidebar-toggle-btn {
       position: absolute !important;
       top: 10px !important;
@@ -24576,20 +24589,18 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       min-width: 0 !important;
     }
 
-    /* Compact 2-Column Mobile Status Bar */
+    /* Compact Status Bar (Firebase Pill Removed -> Saves Space) */
     html.is-mobile-phone .mi-status-bar {
       display: grid !important;
       grid-template-columns: 1fr 1fr !important;
       gap: 6px 8px !important;
       align-items: center !important;
-      padding: 8px 10px !important;
-    }
-    html.is-mobile-phone .mi-status-bar > #status-source-pill {
-      grid-column: 1 / -1;
-      justify-self: start;
+      padding: 7px 10px !important;
+      margin-bottom: 8px !important;
     }
     html.is-mobile-phone .mi-status-bar > span:nth-of-type(2) {
       grid-column: 1 / -1;
+      text-align: center;
       font-size: 0.73rem;
     }
     html.is-mobile-phone #top-sync-btn {
@@ -24609,13 +24620,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       margin: 0 !important;
       display: flex !important;
     }
-    html.is-mobile-phone .how-works-wrap {
-      width: 100% !important;
-      margin: 0 !important;
-    }
-    html.is-mobile-phone .how-works-label {
-      display: none !important;
-    }
+    html.is-mobile-phone .how-works-wrap { width: 100% !important; margin: 0 !important; }
+    html.is-mobile-phone .how-works-label { display: none !important; }
     html.is-mobile-phone #how-it-works-btn {
       width: 100% !important;
       min-height: 32px;
@@ -24624,7 +24630,122 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       font-size: 0.73rem !important;
     }
 
-    /* 3. Pic 1: Fix Ageing Cards Number Clipping + Clean 2x3 Grid */
+    /* Center ALL Sub-Headings & Section Banners Cleanly */
+    html.is-mobile-phone .exec-section-banner {
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      border-left: 1px solid #94A3B8 !important;
+      border-top: 3.5px solid #1D4ED8 !important;
+      padding: 9px 12px !important;
+      gap: 7px !important;
+    }
+    html.is-mobile-phone #bescom-pending-section .exec-section-banner {
+      border-top-color: #D97706 !important;
+    }
+    html.is-mobile-phone .exec-section-title {
+      width: 100% !important;
+      text-align: center !important;
+      font-size: 0.92rem !important;
+      line-height: 1.3 !important;
+    }
+    html.is-mobile-phone .exec-section-banner > div:not(.exec-section-title):not(.exec-scope-badge) {
+      width: 100%;
+      justify-content: center !important;
+    }
+    html.is-mobile-phone #p1-summary-dl-pdf-btn {
+      width: auto !important;
+      min-width: 150px;
+      padding: 6px 14px !important;
+      font-size: 0.76rem !important;
+      border-radius: 8px !important;
+    }
+
+    /* 3. Redesigned Segmented Radio Options (Officer View, Sort Order, Analytics) */
+    html.is-mobile-phone .sub-controls-row {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 7px !important;
+      margin-bottom: 10px !important;
+    }
+    html.is-mobile-phone .inline-radio-bar {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+      padding: 8px 9px !important;
+      border-radius: 11px !important;
+      background: #E7EFF8 !important;
+      border: 1px solid #94A3B8 !important;
+    }
+    html.is-mobile-phone .inline-radio-bar > span:first-child {
+      grid-column: 1 / -1;
+      text-align: center;
+      font-size: 0.69rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #475569;
+      margin-bottom: 1px;
+    }
+    html.is-mobile-phone .inline-radio-bar label:has(input[type="radio"]) {
+      position: relative;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center;
+      padding: 8px 8px !important;
+      border-radius: 9px !important;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-size: 0.77rem !important;
+      font-weight: 700 !important;
+      line-height: 1.25;
+      min-height: 36px;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    html.is-mobile-phone .inline-radio-bar label:has(input[type="radio"]) input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+    html.is-mobile-phone .inline-radio-bar label.mob-seg-active,
+    html.is-mobile-phone .inline-radio-bar label:has(input[type="radio"]:checked) {
+      background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%) !important;
+      border-color: #1E3A8A !important;
+      color: #FFFFFF !important;
+      font-weight: 800 !important;
+      box-shadow: 0 3px 10px rgba(30, 58, 138, 0.28);
+    }
+    html.is-mobile-phone .inline-radio-bar:has(input[type="range"]) {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 6px !important;
+    }
+    html.is-mobile-phone .inline-radio-bar:has(input[type="range"]) label {
+      text-align: center;
+      font-size: 0.76rem;
+    }
+
+    /* Page 4 Abstract Grouping & Filter Mode: Symmetrical 2x2 / 2x1 Grids */
+    html.is-mobile-phone #page-allworks .aw-mode-toggle {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+      height: auto !important;
+    }
+    html.is-mobile-phone #page-allworks .aw-mode-btn {
+      min-height: 38px !important;
+      padding: 7px 6px !important;
+      font-size: 0.76rem !important;
+      border-radius: 9px !important;
+    }
+
+    /* 4. Fix Ageing Cards Number Clipping + Clean 2x3 Grid */
     html.is-mobile-phone .p1-age-card {
       padding: 8px 8px !important;
       gap: 4px !important;
@@ -24656,24 +24777,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       white-space: nowrap !important;
     }
 
-    /* 4. Pic 2: Native Mobile Officer List (Replaces Bar Chart) */
+    /* 5. Native Mobile Officer List (Replaces Bar Chart on Page 1) */
     html.is-mobile-phone #page-dashboard .chart-box {
       padding: 8px !important;
       background: #EEF3F9 !important;
     }
-    html.is-mobile-phone #page-dashboard .odm-chart-topbar {
-      display: none !important;
-    }
-    html.is-mobile-phone #p1-bar-chart {
-      height: auto !important;
-      min-height: 0 !important;
-    }
-    html.is-mobile-phone .mo-toolbar {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+    html.is-mobile-phone #page-dashboard .odm-chart-topbar { display: none !important; }
+    html.is-mobile-phone #p1-bar-chart { height: auto !important; min-height: 0 !important; }
+    html.is-mobile-phone .mo-toolbar { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
     html.is-mobile-phone .mo-search-input {
       width: 100%;
       padding: 9px 12px;
@@ -24703,7 +24814,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       display: flex;
       flex-direction: column;
       gap: 7px;
-      max-height: 62vh;
+      max-height: 60vh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       padding-right: 1px;
@@ -24716,16 +24827,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       padding: 9px 10px;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
     }
     html.is-mobile-phone .mo-card.is-zero { border-left-color: #94A3B8; }
     html.is-mobile-phone .mo-card:active { background: #EFF6FF; border-color: #2563EB; }
-    html.is-mobile-phone .mo-card-top {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 7px;
-    }
+    html.is-mobile-phone .mo-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
     html.is-mobile-phone .mo-rank {
       min-width: 24px;
       height: 22px;
@@ -24744,61 +24849,268 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       flex: 1;
       min-width: 0;
       font-family: "Inter", "Noto Sans Kannada", sans-serif;
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       font-weight: 800;
       color: #0F172A;
       line-height: 1.3;
       word-break: break-word;
     }
-    html.is-mobile-phone .mo-chev {
-      color: #2563EB;
-      font-size: 1.15rem;
-      font-weight: 800;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-    html.is-mobile-phone .mo-metrics {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 5px;
-    }
+    html.is-mobile-phone .mo-chev { color: #2563EB; font-size: 1.15rem; font-weight: 800; line-height: 1; flex-shrink: 0; }
+    html.is-mobile-phone .mo-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    html.is-mobile-phone .mo-metrics.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+    html.is-mobile-phone .mo-metrics.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     html.is-mobile-phone .mo-pill {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 4px;
+      padding: 4px 3px;
       border-radius: 7px;
       background: #F8FAFC;
       border: 1px solid #E2E8F0;
       font-variant-numeric: tabular-nums;
     }
     html.is-mobile-phone .mo-pill-lbl {
-      font-size: 0.60rem;
+      font-size: 0.58rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       color: #64748B;
       line-height: 1.1;
+      white-space: nowrap;
     }
-    html.is-mobile-phone .mo-pill-val {
-      font-size: 0.84rem;
-      font-weight: 800;
-      color: #0F172A;
-      line-height: 1.25;
-      margin-top: 1px;
-    }
+    html.is-mobile-phone .mo-pill-val { font-size: 0.82rem; font-weight: 800; color: #0F172A; line-height: 1.25; margin-top: 1px; }
     html.is-mobile-phone .mo-pill.od { background: #FEF2F2; border-color: #FECACA; }
     html.is-mobile-phone .mo-pill.od .mo-pill-lbl { color: #991B1B; }
     html.is-mobile-phone .mo-pill.od .mo-pill-val { color: #DC2626; }
     html.is-mobile-phone .mo-pill.ets { background: #ECFDF5; border-color: #A7F3D0; }
     html.is-mobile-phone .mo-pill.ets .mo-pill-lbl { color: #065F46; }
     html.is-mobile-phone .mo-pill.ets .mo-pill-val { color: #059669; }
+    html.is-mobile-phone .mo-pill.amber { background: #FFFBEB; border-color: #FDE68A; }
+    html.is-mobile-phone .mo-pill.amber .mo-pill-lbl { color: #92400E; }
+    html.is-mobile-phone .mo-pill.amber .mo-pill-val { color: #B45309; }
+    html.is-mobile-phone .mo-pill.blue { background: #EFF6FF; border-color: #BFDBFE; }
+    html.is-mobile-phone .mo-pill.blue .mo-pill-lbl { color: #1E40AF; }
+    html.is-mobile-phone .mo-pill.blue .mo-pill-val { color: #1D4ED8; }
     html.is-mobile-phone .mo-pill.pct { background: #FFF1F2; border-color: #FDA4AF; }
     html.is-mobile-phone .mo-pill.pct .mo-pill-lbl { color: #9F1239; }
     html.is-mobile-phone .mo-pill.pct .mo-pill-val { color: #BE123C; }
 
-    /* 5. Pic 6: Redesigned Native Bottom-Sheet Modals (Zero Hamburger Overlap) */
+    /* 6. Officer-Wise Summary Cards & BESCOM AE Cards (Zero Horizontal Scroll) */
+    html.is-mobile-phone .mob-card-scroll-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 58vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px;
+      border-radius: 12px;
+      background: #EEF3F9;
+      border: 1px solid #94A3B8;
+    }
+    html.is-mobile-phone .mob-sum-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-left: 4px solid #1E3A8A;
+      border-radius: 10px;
+      padding: 8px 9px;
+      cursor: pointer;
+    }
+    html.is-mobile-phone .mob-sum-pct-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #FEF2F2;
+      border: 1px solid #FCA5A5;
+      color: #B91C1C;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html.is-mobile-phone .mob-bescom-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-left: 4px solid #D97706;
+      border-radius: 11px;
+      padding: 9px 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      cursor: pointer;
+    }
+    html.is-mobile-phone .mob-bescom-sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #475569;
+      margin: -2px 0 7px 32px;
+      line-height: 1.35;
+    }
+    html.is-mobile-phone #bescom-meta-text {
+      width: 100%;
+      text-align: center;
+      font-size: 0.73rem !important;
+    }
+
+    /* 7. SCP & TSP Weekly Mobile Card View + Compact Controls (Zero Horizontal Scroll) */
+    html.is-mobile-phone #scp-tsp-weekly-section .st-unit-chip { display: none !important; }
+    html.is-mobile-phone #scp-tsp-weekly-section .scp-tsp-save-pill {
+      grid-column: 1 / -1;
+      justify-content: center;
+      font-size: 0.69rem;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info.st-meta-strip {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip {
+      width: 100%;
+      justify-content: space-between;
+      font-size: 0.70rem;
+      padding: 5px 8px;
+      white-space: normal;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    html.is-mobile-phone .mob-st-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: #EFF6FF;
+      border-bottom: 1px solid #BFDBFE;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #1E3A8A;
+    }
+    html.is-mobile-phone .mob-st-switch {
+      display: inline-flex;
+      background: #FFFFFF;
+      border: 1px solid #93C5FD;
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    html.is-mobile-phone .mob-st-switch button {
+      border: none;
+      background: transparent;
+      color: #1E3A8A;
+      font-family: inherit;
+      font-size: 0.70rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    html.is-mobile-phone .mob-st-switch button.active {
+      background: #1E3A8A;
+      color: #FFFFFF;
+    }
+    html.is-mobile-phone .mob-st-cards-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 9px;
+      background: #F1F5F9;
+      max-height: 70dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    html.is-mobile-phone .mob-st-gt-card {
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+      color: #F8FAFC;
+      border-radius: 13px;
+      padding: 11px 12px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+    }
+    html.is-mobile-phone .mob-st-gt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    html.is-mobile-phone .mob-st-gt-title { font-size: 0.84rem; font-weight: 800; letter-spacing: 0.01em; }
+    html.is-mobile-phone .mob-st-gt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    html.is-mobile-phone .mob-st-gt-box {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    html.is-mobile-phone .mob-st-gt-box span { display: block; font-size: 0.62rem; color: #BFDBFE; font-weight: 700; text-transform: uppercase; }
+    html.is-mobile-phone .mob-st-gt-box b { display: block; font-size: 0.84rem; color: #FFFFFF; margin-top: 2px; }
+    html.is-mobile-phone .mob-st-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 10px 11px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      font-variant-numeric: tabular-nums;
+    }
+    html.is-mobile-phone .mob-st-card.is-aee-sub { background: #FFFBEB; border-color: #FCD34D; border-left: 4px solid #D97706; }
+    html.is-mobile-phone .mob-st-card.is-ee-sub { background: #EEF2FF; border-color: #A5B4FC; border-left: 4px solid #4338CA; }
+    html.is-mobile-phone .mob-st-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 7px;
+      margin-bottom: 7px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    html.is-mobile-phone .mob-st-who { min-width: 0; flex: 1; }
+    html.is-mobile-phone .mob-st-div { font-size: 0.68rem; font-weight: 700; color: #475569; margin-bottom: 2px; }
+    html.is-mobile-phone .mob-st-ae {
+      font-family: "Inter", "Noto Sans Kannada", sans-serif;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    html.is-mobile-phone .mob-st-hier { font-size: 0.68rem; font-weight: 600; color: #64748B; margin-top: 2px; line-height: 1.35; }
+    html.is-mobile-phone .mob-st-fin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 7px; }
+    html.is-mobile-phone .mob-st-fin-box {
+      border-radius: 8px;
+      padding: 6px 8px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-size: 0.72rem;
+      line-height: 1.38;
+    }
+    html.is-mobile-phone .mob-st-fin-box.scp { background: #EFF6FF; border-color: #BFDBFE; }
+    html.is-mobile-phone .mob-st-fin-box.tsp { background: #FFFBEB; border-color: #FDE68A; }
+    html.is-mobile-phone .mob-st-fin-hdr { font-size: 0.64rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+    html.is-mobile-phone .mob-st-fin-box.scp .mob-st-fin-hdr { color: #1D4ED8; }
+    html.is-mobile-phone .mob-st-fin-box.tsp .mob-st-fin-hdr { color: #B45309; }
+    html.is-mobile-phone .mob-st-fin-row { display: flex; justify-content: space-between; gap: 4px; color: #334155; font-weight: 600; }
+    html.is-mobile-phone .mob-st-fin-row b { color: #0F172A; font-weight: 800; }
+    html.is-mobile-phone .mob-st-fin-row b.pos { color: #047857; }
+    html.is-mobile-phone .mob-st-fin-row b.neg { color: #B91C1C; }
+    html.is-mobile-phone .mob-st-comb-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      padding: 6px 7px;
+      border-radius: 8px;
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      text-align: center;
+      font-size: 0.72rem;
+    }
+    html.is-mobile-phone .mob-st-comb-strip span { display: block; font-size: 0.60rem; font-weight: 700; text-transform: uppercase; color: #166534; }
+    html.is-mobile-phone .mob-st-comb-strip b { display: block; font-size: 0.80rem; font-weight: 800; color: #0F172A; }
+    html.is-mobile-phone .mob-st-remark-wrap { margin-top: 7px; padding-top: 6px; border-top: 1px dashed #CBD5E1; }
+    html.is-mobile-phone .mob-st-remark-wrap .st-remark-input { font-size: 14px !important; background: #F8FAFC !important; border: 1px solid #CBD5E1 !important; }
+    html.is-mobile-phone #scp-tsp-ranks-open-btn { width: 100%; justify-content: center; margin-right: 0 !important; }
+
+    /* 8. Redesigned Native Bottom-Sheet Modals (Officer, BESCOM, Chronic, AI, Ranks) */
     html.is-mobile-phone .odm-overlay,
     html.is-mobile-phone #chronic-modal-backdrop,
     html.is-mobile-phone #arch-modal-backdrop,
@@ -24814,11 +25126,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       border: none !important;
       box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.35) !important;
     }
-    html.is-mobile-phone .odm-header {
-      position: relative;
-      padding: 18px 14px 12px 14px !important;
-      gap: 10px !important;
+    html.is-mobile-phone .chronic-modal-window {
+      padding: 12px 10px calc(12px + env(safe-area-inset-bottom)) 10px !important;
+      background: #F1F5F9 !important;
+      border-top: 4px solid #DC2626 !important;
     }
+    html.is-mobile-phone .chronic-modal-header {
+      padding-bottom: 8px !important;
+      margin-bottom: 8px !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 8px !important;
+    }
+    html.is-mobile-phone .chronic-modal-title { font-size: 0.90rem !important; text-align: left !important; line-height: 1.25 !important; min-width: 0; }
+    html.is-mobile-phone .chronic-close-btn { padding: 6px 10px !important; font-size: 0.76rem !important; border-radius: 999px !important; white-space: nowrap !important; flex-shrink: 0; }
+    html.is-mobile-phone #chronic-modal-meta { font-size: 0.73rem !important; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 9px; padding: 7px 9px; line-height: 1.4; }
+    html.is-mobile-phone #chronic-modal-table-wrap { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    html.is-mobile-phone .odm-header { position: relative; padding: 18px 14px 12px 14px !important; gap: 10px !important; }
     html.is-mobile-phone .odm-header::before {
       content: "";
       position: absolute;
@@ -24830,17 +25154,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.42);
     }
-    html.is-mobile-phone .odm-title {
-      font-size: 0.92rem !important;
-      line-height: 1.3 !important;
-      min-width: 0;
-    }
-    html.is-mobile-phone .odm-close-btn {
-      padding: 6px 11px !important;
-      border-radius: 999px !important;
-      font-size: 0.78rem !important;
-      flex-shrink: 0;
-    }
+    html.is-mobile-phone .odm-title { font-size: 0.92rem !important; line-height: 1.3 !important; min-width: 0; }
+    html.is-mobile-phone .odm-close-btn { padding: 6px 11px !important; border-radius: 999px !important; font-size: 0.78rem !important; flex-shrink: 0; }
     html.is-mobile-phone #officer-detail-modal .odm-summary-bar,
     html.is-mobile-phone #bescom-detail-modal .odm-summary-bar {
       padding: 10px 12px !important;
@@ -24848,47 +25163,18 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       border-bottom: 1px solid #E2E8F0 !important;
       gap: 8px !important;
     }
-    html.is-mobile-phone .mob-odm-stats {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 6px;
-    }
-    html.is-mobile-phone .mob-odm-stats.cols-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    html.is-mobile-phone .mob-odm-stat {
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 9px;
-      padding: 6px 5px;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-    html.is-mobile-phone .mob-odm-stat .lbl {
-      display: block;
-      font-size: 0.61rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #64748B;
-    }
-    html.is-mobile-phone .mob-odm-stat .val {
-      display: block;
-      font-size: 0.96rem;
-      font-weight: 800;
-      color: #0F172A;
-      margin-top: 1px;
-    }
+    html.is-mobile-phone .mob-odm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    html.is-mobile-phone .mob-odm-stats.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html.is-mobile-phone .mob-odm-stat { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 9px; padding: 6px 5px; text-align: center; font-variant-numeric: tabular-nums; }
+    html.is-mobile-phone .mob-odm-stat .lbl { display: block; font-size: 0.61rem; font-weight: 700; text-transform: uppercase; color: #64748B; }
+    html.is-mobile-phone .mob-odm-stat .val { display: block; font-size: 0.96rem; font-weight: 800; color: #0F172A; margin-top: 1px; }
     html.is-mobile-phone .mob-odm-stat.red { background: #FEF2F2; border-color: #FECACA; }
     html.is-mobile-phone .mob-odm-stat.red .val { color: #DC2626; }
     html.is-mobile-phone .mob-odm-stat.green { background: #ECFDF5; border-color: #A7F3D0; }
     html.is-mobile-phone .mob-odm-stat.green .val { color: #059669; }
     html.is-mobile-phone .mob-odm-stat.amber { background: #FFFBEB; border-color: #FDE68A; }
     html.is-mobile-phone .mob-odm-stat.amber .val { color: #B45309; }
-    html.is-mobile-phone .mob-odm-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
+    html.is-mobile-phone .mob-odm-meta { display: flex; flex-wrap: wrap; gap: 5px; }
     html.is-mobile-phone .mob-odm-tag {
       display: inline-flex;
       align-items: center;
@@ -24934,22 +25220,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       text-overflow: ellipsis;
     }
     html.is-mobile-phone #officer-detail-modal .odm-tab-btn.active,
-    html.is-mobile-phone #bescom-detail-modal .odm-tab-btn.active {
-      background: #1D4ED8 !important;
-      color: #FFFFFF !important;
-      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28);
-    }
+    html.is-mobile-phone #bescom-detail-modal .odm-tab-btn.active { background: #1D4ED8 !important; color: #FFFFFF !important; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28); }
     html.is-mobile-phone #officer-detail-modal .odm-tab-btn.active-od,
-    html.is-mobile-phone #bescom-detail-modal .odm-tab-btn.active-od {
-      background: #DC2626 !important;
-      color: #FFFFFF !important;
-      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28);
-    }
+    html.is-mobile-phone #bescom-detail-modal .odm-tab-btn.active-od { background: #DC2626 !important; color: #FFFFFF !important; box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28); }
     html.is-mobile-phone #officer-detail-modal .odm-body,
-    html.is-mobile-phone #bescom-detail-modal .odm-body {
-      padding: 8px 10px calc(16px + env(safe-area-inset-bottom)) 10px !important;
-      background: #F1F5F9;
-    }
+    html.is-mobile-phone #bescom-detail-modal .odm-body { padding: 8px 10px calc(16px + env(safe-area-inset-bottom)) 10px !important; background: #F1F5F9; }
     html.is-mobile-phone .mob-work-search {
       width: 100%;
       padding: 8px 11px;
@@ -24962,70 +25237,15 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       color: #0F172A;
       outline: none;
     }
-    html.is-mobile-phone .mob-work-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    html.is-mobile-phone .mob-work-card {
-      background: #FFFFFF;
-      border: 1px solid #CBD5E1;
-      border-radius: 12px;
-      padding: 10px 11px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-    }
-    html.is-mobile-phone .mob-work-card.is-pkg {
-      border-left: 4px solid #4F46E5;
-      background: #FAF9FF;
-    }
-    html.is-mobile-phone .mob-wc-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
-    }
-    html.is-mobile-phone .mob-wc-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    html.is-mobile-phone .mob-wc-sl {
-      background: #1E3A8A;
-      color: #FFFFFF;
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 6px;
-    }
-    html.is-mobile-phone .mob-wc-hoa {
-      background: #EFF6FF;
-      border: 1px solid #BFDBFE;
-      color: #1E40AF;
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 6px;
-    }
-    html.is-mobile-phone .mob-wc-od {
-      background: #FEF2F2;
-      border: 1px solid #FCA5A5;
-      color: #B91C1C;
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-    html.is-mobile-phone .mob-wc-status {
-      background: #ECFDF5;
-      border: 1px solid #6EE7B7;
-      color: #065F46;
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
+    html.is-mobile-phone .mob-work-list { display: flex; flex-direction: column; gap: 8px; }
+    html.is-mobile-phone .mob-work-card { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; padding: 10px 11px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05); }
+    html.is-mobile-phone .mob-work-card.is-pkg { border-left: 4px solid #4F46E5; background: #FAF9FF; }
+    html.is-mobile-phone .mob-wc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    html.is-mobile-phone .mob-wc-left { display: inline-flex; align-items: center; gap: 5px; }
+    html.is-mobile-phone .mob-wc-sl { background: #1E3A8A; color: #FFFFFF; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+    html.is-mobile-phone .mob-wc-hoa { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E40AF; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+    html.is-mobile-phone .mob-wc-od { background: #FEF2F2; border: 1px solid #FCA5A5; color: #B91C1C; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+    html.is-mobile-phone .mob-wc-status { background: #ECFDF5; border: 1px solid #6EE7B7; color: #065F46; font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
     html.is-mobile-phone .mob-wc-name {
       font-family: "Inter", "Noto Sans Kannada", sans-serif;
       font-size: 0.84rem;
@@ -25035,68 +25255,24 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       margin-bottom: 8px;
       word-break: break-word;
     }
-    html.is-mobile-phone .mob-wc-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 5px 8px;
-      padding-top: 7px;
-      border-top: 1px dashed #CBD5E1;
-      font-size: 0.72rem;
-    }
+    html.is-mobile-phone .mob-wc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; padding-top: 7px; border-top: 1px dashed #CBD5E1; font-size: 0.72rem; }
     html.is-mobile-phone .mob-wc-kv { min-width: 0; line-height: 1.3; }
-    html.is-mobile-phone .mob-wc-kv span {
-      display: block;
-      font-size: 0.63rem;
-      font-weight: 700;
-      color: #64748B;
-      text-transform: uppercase;
-    }
+    html.is-mobile-phone .mob-wc-kv span { display: block; font-size: 0.63rem; font-weight: 700; color: #64748B; text-transform: uppercase; }
     html.is-mobile-phone .mob-wc-kv b { color: #0F172A; font-weight: 700; word-break: break-word; }
     html.is-mobile-phone .mob-wc-kv.red b { color: #DC2626; font-weight: 800; }
 
     /* Chronic Overdue Modal: Swipeable Single-Row Ageing Tabs on Phone */
-    html.is-mobile-phone .chronic-year-tabs {
-      flex-wrap: nowrap !important;
-      overflow-x: auto !important;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 4px;
-      width: 100%;
-    }
-    html.is-mobile-phone .chronic-yr-btn {
-      flex-shrink: 0 !important;
-      white-space: nowrap !important;
-    }
-    html.is-mobile-phone .chronic-modal-toolbar > div:last-child {
-      width: 100%;
-      display: grid !important;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
-    }
-    html.is-mobile-phone .chronic-modal-toolbar > div:last-child button {
-      width: 100% !important;
-      padding: 8px 6px !important;
-      font-size: 0.75rem !important;
-    }
+    html.is-mobile-phone .chronic-year-tabs { flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; padding-bottom: 4px; width: 100%; }
+    html.is-mobile-phone .chronic-yr-btn { flex-shrink: 0 !important; white-space: nowrap !important; }
+    html.is-mobile-phone .chronic-modal-toolbar { gap: 8px !important; margin-bottom: 8px !important; }
+    html.is-mobile-phone .chronic-modal-toolbar > div:last-child { width: 100%; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    html.is-mobile-phone .chronic-modal-toolbar > div:last-child button { width: 100% !important; padding: 8px 6px !important; font-size: 0.75rem !important; }
 
-    /* 6. Pic 7: Reordered, Compact Zero-Waste Page 4 Action Grid */
-    html.is-mobile-phone #page-allworks .exec-section-banner {
-      padding: 8px 10px !important;
-      gap: 6px !important;
-      margin-bottom: 8px !important;
-    }
-    html.is-mobile-phone #page-allworks .exec-section-title {
-      font-size: 0.88rem !important;
-    }
-    html.is-mobile-phone #page-allworks #aw-preset-controls {
-      width: 100%;
-      display: grid !important;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px !important;
-    }
-    html.is-mobile-phone #page-allworks .aw-preset-btn {
-      justify-content: center !important;
-      padding: 6px 10px !important;
-    }
+    /* 9. Reordered, Compact Zero-Waste Page 4 Action Grid */
+    html.is-mobile-phone #page-allworks .exec-section-banner { padding: 8px 10px !important; gap: 6px !important; margin-bottom: 8px !important; }
+    html.is-mobile-phone #page-allworks .exec-section-title { font-size: 0.88rem !important; }
+    html.is-mobile-phone #page-allworks #aw-preset-controls { width: 100%; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px !important; }
+    html.is-mobile-phone #page-allworks .aw-preset-btn { justify-content: center !important; padding: 6px 10px !important; }
     html.is-mobile-phone #page-allworks .mob-p4-actions-grid,
     html.is-mobile-phone #page-allworks div:has(> #aw-toggle-filters-btn) {
       display: grid !important;
@@ -25104,47 +25280,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       gap: 7px !important;
       width: 100% !important;
     }
-    html.is-mobile-phone #aw-history-picker-wrap {
-      grid-column: 1 / -1 !important;
-      order: 1 !important;
-      width: 100% !important;
-      min-width: 0 !important;
-      padding: 7px 10px !important;
-    }
-    html.is-mobile-phone #aw-toggle-filters-btn {
-      grid-column: 1 !important;
-      order: 2 !important;
-      width: 100% !important;
-      justify-content: center !important;
-      padding: 8px 8px !important;
-      font-size: 0.76rem !important;
-    }
-    html.is-mobile-phone #page-allworks .mmr-ai-inline-strip {
-      grid-column: 2 !important;
-      order: 3 !important;
-      width: 100% !important;
-      justify-content: center !important;
-      padding: 8px 6px !important;
-      border-radius: 9px !important;
-      font-size: 0.74rem !important;
-      white-space: nowrap !important;
-    }
-    html.is-mobile-phone #p4-dl-xlsx-btn {
-      grid-column: 1 !important;
-      order: 4 !important;
-      width: 100% !important;
-      padding: 9px 8px !important;
-      font-size: 0.76rem !important;
-    }
-    html.is-mobile-phone #p4-dl-pdf-btn {
-      grid-column: 2 !important;
-      order: 5 !important;
-      width: 100% !important;
-      padding: 9px 8px !important;
-      font-size: 0.76rem !important;
-    }
+    html.is-mobile-phone #aw-history-picker-wrap { grid-column: 1 / -1 !important; order: 1 !important; width: 100% !important; min-width: 0 !important; padding: 7px 10px !important; }
+    html.is-mobile-phone #aw-toggle-filters-btn { grid-column: 1 !important; order: 2 !important; width: 100% !important; justify-content: center !important; padding: 8px 8px !important; font-size: 0.76rem !important; }
+    html.is-mobile-phone #page-allworks .mmr-ai-inline-strip { grid-column: 2 !important; order: 3 !important; width: 100% !important; justify-content: center !important; padding: 8px 6px !important; border-radius: 9px !important; font-size: 0.74rem !important; white-space: nowrap !important; }
+    html.is-mobile-phone #p4-dl-xlsx-btn { grid-column: 1 !important; order: 4 !important; width: 100% !important; padding: 9px 8px !important; font-size: 0.76rem !important; }
+    html.is-mobile-phone #p4-dl-pdf-btn { grid-column: 2 !important; order: 5 !important; width: 100% !important; padding: 9px 8px !important; font-size: 0.76rem !important; }
 
-    /* 7. Bonus: Floating Mobile Back-to-Top Button */
+    /* 10. Floating Mobile Back-to-Top Button */
     #mi-mob-top-btn { display: none; }
     html.is-mobile-phone #mi-mob-top-btn {
       position: fixed;
@@ -25169,11 +25311,24 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       transform: translateY(10px);
       transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
     }
-    html.is-mobile-phone #mi-mob-top-btn.show {
-      opacity: 1;
-      visibility: visible;
-      transform: translateY(0);
+    html.is-mobile-phone #mi-mob-top-btn.show { opacity: 1; visibility: visible; transform: translateY(0); }
+
+    /* 11. In-Page Mobile PDF Preview Fallback (Used Only If Phone Blocks New Tab) */
+    #mi-mob-pdf-sheet { position: fixed; inset: 0; z-index: 100999; background: #FFFFFF; display: flex; flex-direction: column; }
+    #mi-mob-pdf-sheet .mi-mob-pdf-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #0F172A;
+      color: #FFFFFF;
+      font-family: "Inter", sans-serif;
     }
+    #mi-mob-pdf-sheet .mi-mob-pdf-bar button { border: none; border-radius: 8px; padding: 8px 13px; font-size: 0.80rem; font-weight: 800; cursor: pointer; }
+    #mi-mob-pdf-sheet .mi-mob-pdf-print { background: #059669; color: #FFFFFF; }
+    #mi-mob-pdf-sheet .mi-mob-pdf-close { background: #334155; color: #FFFFFF; }
+    #mi-mob-pdf-sheet iframe { flex: 1; width: 100%; border: 0; background: #FFFFFF; }
   </style>
 
   <script id="mi-mobile-pro-js">
@@ -25182,7 +25337,146 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (window.__miMobileProInit) return;
       window.__miMobileProInit = true;
 
-      /* --- A. Short Phone-Only Button Labels + Page 4 Grid Tag --- */
+      /* --- A. BULLETPROOF MOBILE PDF ENGINE (FIXES iOS SAFARI & ANDROID CHROME) --- */
+      if (typeof window.miPrintHtmlAsPdf === "function") {
+        const origDesktopPrint = window.miPrintHtmlAsPdf;
+        window.miPrintHtmlAsPdf = function (html, fileName = "Report", frameId = "mi-pdf-print-frame", onDone = null) {
+          if (!document.documentElement.classList.contains("is-mobile-phone")) {
+            return origDesktopPrint(html, fileName, frameId, onDone);
+          }
+
+          const safeTitle = typeof miSanitizeFileName === "function"
+            ? miSanitizeFileName(fileName, "Report")
+            : String(fileName || "Report");
+
+          const stripped = String(html || "").replace(
+            /<script>\s*window\.addEventListener\(\s*["']load["'][\s\S]*?window\.print\(\)[\s\S]*?<\/script>/gi,
+            ""
+          );
+
+          const mobToolbarCss = `<style>
+            .mi-mob-top-printbar {
+              position: sticky; top: 0; z-index: 99999;
+              display: flex; align-items: center; justify-content: space-between; gap: 8px;
+              padding: 10px 12px; background: #0F172A; color: #FFFFFF;
+              font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+              box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+            }
+            .mi-mob-top-printbar .pb-title { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .mi-mob-top-printbar .pb-btns { display: flex; gap: 8px; flex-shrink: 0; }
+            .mi-mob-top-printbar button { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer; }
+            .mi-mob-top-printbar .pb-save { background: #10B981; color: #FFFFFF; }
+            .mi-mob-top-printbar .pb-close { background: #334155; color: #FFFFFF; }
+            @media print { .mi-mob-top-printbar { display: none !important; } }
+          </style>`;
+
+          const mobToolbarHtml = `
+            <div class="mi-mob-top-printbar">
+              <span class="pb-title">PDF Ready — Tap Save PDF</span>
+              <div class="pb-btns">
+                <button type="button" class="pb-save" onclick="window.print()">Save / Print PDF</button>
+                <button type="button" class="pb-close" onclick="window.close()">✕ Close</button>
+              </div>
+            </div>`;
+
+          const autoPrintScript = `<script>
+            (function(){
+              document.title = ${JSON.stringify(safeTitle)};
+              var run = function(){ setTimeout(function(){ try { window.focus(); window.print(); } catch(_) {} }, 220); };
+              if (document.fonts && document.fonts.ready) {
+                Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 900); })]).then(run);
+              } else {
+                window.addEventListener("load", run, { once: true });
+              }
+            })();
+          <\/script>`;
+
+          let enhanced = stripped;
+          enhanced = /<\/head>/i.test(enhanced)
+            ? enhanced.replace(/<\/head>/i, `${mobToolbarCss}</head>`)
+            : (mobToolbarCss + enhanced);
+          enhanced = /<body[^>]*>/i.test(enhanced)
+            ? enhanced.replace(/<body[^>]*>/i, (m) => `${m}${mobToolbarHtml}`)
+            : (mobToolbarHtml + enhanced);
+          enhanced = /<\/body>/i.test(enhanced)
+            ? enhanced.replace(/<\/body>/i, `${autoPrintScript}</body>`)
+            : (enhanced + autoPrintScript);
+
+          const finishDone = () => {
+            if (typeof onDone === "function") {
+              try { onDone(); } catch (_) {}
+            }
+          };
+
+          // Primary: Open cleanly in a native mobile tab (works on iOS Safari & Android Chrome)
+          let win = null;
+          try { win = window.open("", "_blank"); } catch (_) {}
+          if (win && !win.closed) {
+            try {
+              win.document.open();
+              win.document.write(enhanced);
+              win.document.close();
+              setTimeout(finishDone, 400);
+              return;
+            } catch (_) {}
+          }
+
+          // Fallback if phone blocks window.open: Full-screen in-page preview sheet
+          const oldSheet = document.getElementById("mi-mob-pdf-sheet");
+          if (oldSheet) oldSheet.remove();
+          const sheet = document.createElement("div");
+          sheet.id = "mi-mob-pdf-sheet";
+          sheet.innerHTML = `
+            <div class="mi-mob-pdf-bar">
+              <span style="font-size:0.80rem;font-weight:700;">PDF Preview</span>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="mi-mob-pdf-print">Save / Print PDF</button>
+                <button type="button" class="mi-mob-pdf-close">✕ Close</button>
+              </div>
+            </div>
+            <iframe title="PDF Preview"></iframe>
+          `;
+          document.body.appendChild(sheet);
+          const ifr = sheet.querySelector("iframe");
+          const iDoc = ifr.contentWindow.document;
+          iDoc.open();
+          iDoc.write(stripped);
+          iDoc.close();
+          sheet.querySelector(".mi-mob-pdf-print")?.addEventListener("click", () => {
+            try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch (_) { window.print(); }
+          });
+          sheet.querySelector(".mi-mob-pdf-close")?.addEventListener("click", () => {
+            sheet.remove();
+            finishDone();
+          });
+          setTimeout(finishDone, 400);
+        };
+      }
+
+      /* --- B. Short Phone-Only Button Labels + Segmented Radio Sync --- */
+      function syncSegmentedRadios() {
+        document.querySelectorAll(".inline-radio-bar label").forEach((lbl) => {
+          const inp = lbl.querySelector('input[type="radio"]');
+          if (!inp) return;
+          lbl.classList.toggle("mob-seg-active", Boolean(inp.checked));
+          if (!lbl.dataset.mobShortDone) {
+            lbl.dataset.mobShortDone = "1";
+            const txtNode = Array.from(lbl.childNodes).find((n) => n.nodeType === 3 && n.textContent.trim());
+            if (txtNode) {
+              const raw = txtNode.textContent.trim();
+              if (raw === "Assistant Engineer") txtNode.textContent = " AE";
+              else if (raw === "Assistant Executive Engineer") txtNode.textContent = " AEE";
+              else if (raw === "Highest Overdue Count at Top") txtNode.textContent = " Overdue Count";
+              else if (raw === "Highest Overdue Percentage (%) at Top") txtNode.textContent = " Overdue %";
+            }
+          }
+        });
+      }
+
+      document.addEventListener("change", (e) => {
+        if (e.target && e.target.type === "radio") syncSegmentedRadios();
+      });
+
       function applyMobileShortLabels() {
         const p4Wrap = document.getElementById("aw-toggle-filters-btn")?.parentElement;
         if (p4Wrap) p4Wrap.classList.add("mob-p4-actions-grid");
@@ -25200,7 +25494,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           "bdm-dl-xlsx-btn": "Download Excel",
           "bdm-dl-pdf-btn": "Download PDF",
           "chronic-dl-xlsx-btn": "Download Excel",
-          "chronic-dl-csv-btn": "Download CSV"
+          "chronic-dl-csv-btn": "Download CSV",
+          "chronic-close-btn": "✕ Close"
         };
         Object.keys(labelMap).forEach((id) => {
           const el = document.getElementById(id);
@@ -25213,12 +25508,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           else if (/csv/i.test(b.textContent)) b.textContent = "Download CSV";
         });
         const aiStrip = document.querySelector("#page-allworks .mmr-ai-inline-strip");
-        if (aiStrip) {
-          aiStrip.innerHTML = '<span>🤖</span><span>Ask <b>MI AI</b></span>';
-        }
+        if (aiStrip) aiStrip.innerHTML = '<span>🤖</span><span>Ask <b>MI AI</b></span>';
+        syncSegmentedRadios();
       }
 
-      /* --- B. Keep Hamburger Fixed Only While Drawer Is Open --- */
+      /* --- C. Keep Hamburger Fixed Only While Drawer Is Open --- */
       function syncMobileSidebarState() {
         const sb = document.getElementById("app-sidebar");
         if (!sb) return;
@@ -25229,7 +25523,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         if (e.target && e.target.id === "mobile-sidebar-backdrop") setTimeout(syncMobileSidebarState, 15);
       });
 
-      /* --- C. Skip Heavy Plotly SVG for #p1-bar-chart on Phones --- */
+      /* --- D. Skip Heavy Plotly SVG for #p1-bar-chart on Phones --- */
       function patchPlotlyForMobile() {
         if (!window.Plotly || window.Plotly.__miMobPatched) return;
         window.Plotly.__miMobPatched = true;
@@ -25248,7 +25542,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       patchPlotlyForMobile();
       window.addEventListener("load", patchPlotlyForMobile);
 
-      /* --- D. Pic 1 ("<6 MONTHS") + Pic 2 (Native Clickable Officer List) --- */
+      /* --- E. Page 1: Clickable Officer List + Mobile Officer-Wise Summary Cards --- */
       let mobOfficerSearchVal = "";
 
       function renderMobileOfficerList() {
@@ -25268,15 +25562,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           const name = r[groupKey];
           if (!name) return;
           if (!includeUnassigned && name === UNASSIGNED_LABEL) return;
-          if (!map.has(name)) map.set(name, { name, total: 0, ets: 0, overdue: 0 });
+          if (!map.has(name)) map.set(name, { name, total: 0, ets: 0, overdue: 0, ongoing: 0 });
           const g = map.get(name);
           g.total += 1;
           g.ets += r.is_status_ets ? 1 : 0;
           g.overdue += r.is_overdue ? 1 : 0;
+          g.ongoing += r.is_status_p ? 1 : 0;
         });
 
         const list = Array.from(map.values()).map((g) => ({
           ...g,
+          rest: Math.max(0, g.total - g.overdue - g.ets),
           pct: g.total > 0 ? Number(((g.overdue / g.total) * 100).toFixed(1)) : 0,
           isUnassigned: g.name === UNASSIGNED_LABEL
         }));
@@ -25317,24 +25613,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
         if (!filtered.length) {
           chartEl.innerHTML = `<div style="padding:20px;text-align:center;font-weight:700;color:#475569;background:#FFF;border-radius:10px;border:1px solid #CBD5E1;">No matching officers found.</div>`;
-          return;
+        } else {
+          chartEl.innerHTML = `<div class="mo-list">${filtered.map((r, i) => `
+            <div class="mo-card${r.overdue === 0 ? " is-zero" : ""}" role="button" tabindex="0" data-mo-name="${escapeHtml(r.name)}" data-mo-aee="${isAeeMode ? "1" : "0"}">
+              <div class="mo-card-top">
+                <span class="mo-rank">${i + 1}</span>
+                <span class="mo-name">${escapeHtml(r.name)}</span>
+                <span class="mo-chev" aria-hidden="true">›</span>
+              </div>
+              <div class="mo-metrics">
+                <div class="mo-pill od"><span class="mo-pill-lbl">OD</span><span class="mo-pill-val">${r.overdue}</span></div>
+                <div class="mo-pill ets"><span class="mo-pill-lbl">ETS</span><span class="mo-pill-val">${r.ets}</span></div>
+                <div class="mo-pill"><span class="mo-pill-lbl">Total</span><span class="mo-pill-val">${r.total}</span></div>
+                <div class="mo-pill pct"><span class="mo-pill-lbl">OD %</span><span class="mo-pill-val">${r.pct.toFixed(1)}%</span></div>
+              </div>
+            </div>
+          `).join("")}</div>`;
         }
-
-        chartEl.innerHTML = `<div class="mo-list">${filtered.map((r, i) => `
-          <div class="mo-card${r.overdue === 0 ? " is-zero" : ""}" role="button" tabindex="0" data-mo-name="${escapeHtml(r.name)}" data-mo-aee="${isAeeMode ? "1" : "0"}">
-            <div class="mo-card-top">
-              <span class="mo-rank">${i + 1}</span>
-              <span class="mo-name">${escapeHtml(r.name)}</span>
-              <span class="mo-chev" aria-hidden="true">›</span>
-            </div>
-            <div class="mo-metrics">
-              <div class="mo-pill od"><span class="mo-pill-lbl">OD</span><span class="mo-pill-val">${r.overdue}</span></div>
-              <div class="mo-pill ets"><span class="mo-pill-lbl">ETS</span><span class="mo-pill-val">${r.ets}</span></div>
-              <div class="mo-pill"><span class="mo-pill-lbl">Total</span><span class="mo-pill-val">${r.total}</span></div>
-              <div class="mo-pill pct"><span class="mo-pill-lbl">OD %</span><span class="mo-pill-val">${r.pct.toFixed(1)}%</span></div>
-            </div>
-          </div>
-        `).join("")}</div>`;
 
         if (!chartEl.dataset.moClickBound) {
           chartEl.dataset.moClickBound = "1";
@@ -25343,6 +25638,40 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             if (!card || typeof openOfficerDetailsModal !== "function") return;
             openOfficerDetailsModal(card.getAttribute("data-mo-name"), card.getAttribute("data-mo-aee") === "1");
           });
+        }
+
+        // Redesign "Officer-Wise Summary Table" into zero-scroll tappable cards
+        const sumWrap = document.getElementById("p1-summary-table-wrap");
+        if (sumWrap) {
+          const activeSum = list.filter((r) => r.overdue > 0);
+          if (!activeSum.length) {
+            sumWrap.innerHTML = `<div class="filter-card" style="padding:12px;font-weight:700;text-align:center;">No officers with overdue works in this scope.</div>`;
+          } else {
+            sumWrap.innerHTML = `<div class="mob-card-scroll-box">${activeSum.map((r, i) => `
+              <div class="mob-sum-card" role="button" tabindex="0" data-mo-name="${escapeHtml(r.name)}" data-mo-aee="${isAeeMode ? "1" : "0"}">
+                <div class="mo-card-top" style="margin-bottom:6px;">
+                  <span class="mo-rank">${i + 1}</span>
+                  <span class="mo-name">${escapeHtml(r.name)}</span>
+                  <span class="mob-sum-pct-badge">${r.pct.toFixed(1)}% OD</span>
+                </div>
+                <div class="mo-metrics cols-5">
+                  <div class="mo-pill"><span class="mo-pill-lbl">Total</span><span class="mo-pill-val">${r.total}</span></div>
+                  <div class="mo-pill od"><span class="mo-pill-lbl">OD</span><span class="mo-pill-val">${r.overdue}</span></div>
+                  <div class="mo-pill ets"><span class="mo-pill-lbl">ETS</span><span class="mo-pill-val">${r.ets}</span></div>
+                  <div class="mo-pill blue"><span class="mo-pill-lbl">Prog</span><span class="mo-pill-val">${r.ongoing}</span></div>
+                  <div class="mo-pill"><span class="mo-pill-lbl">Rest</span><span class="mo-pill-val">${r.rest}</span></div>
+                </div>
+              </div>
+            `).join("")}</div>`;
+          }
+          if (!sumWrap.dataset.moSumClickBound) {
+            sumWrap.dataset.moSumClickBound = "1";
+            sumWrap.addEventListener("click", (e) => {
+              const card = e.target.closest(".mob-sum-card");
+              if (!card || typeof openOfficerDetailsModal !== "function") return;
+              openOfficerDetailsModal(card.getAttribute("data-mo-name"), card.getAttribute("data-mo-aee") === "1");
+            });
+          }
         }
       }
 
@@ -25354,9 +25683,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           const ageTree = document.getElementById("p1-ageing-tree");
           if (ageTree) {
             ageTree.querySelectorAll(".p1-age-card > div > span:first-child").forEach((sp) => {
-              if (/UNDER\s*6\s*MONTHS/i.test(sp.textContent || "")) {
-                sp.textContent = "<6 MONTHS :";
-              }
+              if (/UNDER\s*6\s*MONTHS/i.test(sp.textContent || "")) sp.textContent = "<6 MONTHS :";
             });
           }
           renderMobileOfficerList();
@@ -25365,16 +25692,269 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         };
       }
 
-      if (typeof window.renderActivePage === "function") {
-        const origActive = window.renderActivePage;
-        window.renderActivePage = function (...args) {
-          const res = origActive.apply(this, args);
+      /* --- F. BESCOM Registration Number Pending — Tappable Mobile Cards --- */
+      if (typeof window.renderBescomPendingSection === "function") {
+        const origBescom = window.renderBescomPendingSection;
+        window.renderBescomPendingSection = function (...args) {
+          const res = origBescom.apply(this, args);
+          const wrapEl = document.getElementById("bescom-ae-table-wrap");
+          if (!wrapEl || typeof getBescomPendingRows !== "function") return res;
+
+          const allPending = getBescomPendingRows();
+          const aeMap = new Map();
+          allPending.forEach((r) => {
+            const ae = r.so_name || UNASSIGNED_LABEL;
+            if (!aeMap.has(ae)) aeMap.set(ae, { ae, cf: 0, cp: 0, total: 0, divs: new Set(), aees: new Set() });
+            const g = aeMap.get(ae);
+            const st = String(r.status_raw || "").toUpperCase().trim();
+            if (st === "CF") g.cf += 1;
+            if (st === "CP") g.cp += 1;
+            g.total += 1;
+            if (r.division_name) g.divs.add(r.division_name);
+            if (r.aee_name && r.aee_name !== UNASSIGNED_LABEL) g.aees.add(r.aee_name);
+          });
+
+          const aeList = Array.from(aeMap.values()).sort(
+            (a, b) => (b.total - a.total) || (b.cf - a.cf) || (b.cp - a.cp) || a.ae.localeCompare(b.ae)
+          );
+          const q = (document.getElementById("bescom-ae-search")?.value || "").trim().toLowerCase();
+          const filteredAEs = q
+            ? aeList.filter((g) => g.ae.toLowerCase().includes(q) || Array.from(g.divs).some((x) => x.toLowerCase().includes(q)))
+            : aeList;
+
+          if (!filteredAEs.length) return res;
+
+          wrapEl.innerHTML = `<div class="mob-card-scroll-box">${filteredAEs.map((g, idx) => {
+            const divStr = Array.from(g.divs).join(", ") || "-";
+            const aeeStr = Array.from(g.aees).join(", ") || "-";
+            return `
+              <div class="mob-bescom-card" role="button" tabindex="0" data-bescom-ae="${escapeHtml(g.ae)}">
+                <div class="mo-card-top" style="margin-bottom:4px;">
+                  <span class="mo-rank" style="background:#B45309;">${idx + 1}</span>
+                  <span class="mo-name">${escapeHtml(g.ae)}</span>
+                  <span class="mo-chev" style="color:#B45309;" aria-hidden="true">›</span>
+                </div>
+                <div class="mob-bescom-sub"><b>Div:</b> ${escapeHtml(divStr)} &nbsp;•&nbsp; <b>AEE:</b> ${escapeHtml(aeeStr)}</div>
+                <div class="mo-metrics cols-3">
+                  <div class="mo-pill amber"><span class="mo-pill-lbl">CF Pending</span><span class="mo-pill-val">${g.cf}</span></div>
+                  <div class="mo-pill blue"><span class="mo-pill-lbl">CP Pending</span><span class="mo-pill-val">${g.cp}</span></div>
+                  <div class="mo-pill od"><span class="mo-pill-lbl">Total</span><span class="mo-pill-val">${g.total}</span></div>
+                </div>
+              </div>
+            `;
+          }).join("")}</div>`;
+          return res;
+        };
+      }
+
+      /* --- G. SCP & TSP Weekly Report — Portrait Executive Card View (+ 1-Tap Table Toggle) --- */
+      let mobScpTspMode = "cards";
+
+      function renderMobileScpTspCards() {
+        const wrap = document.getElementById("scp-tsp-table-wrap");
+        if (!wrap || typeof SCP_TSP_STATE === "undefined") return;
+        const rows = SCP_TSP_STATE.renderedRows || [];
+        const gt = SCP_TSP_STATE.grandTotal;
+        if (!rows.length || !gt) return;
+
+        let modeBar = document.getElementById("mob-st-mode-bar");
+        if (!modeBar && wrap.parentElement) {
+          modeBar = document.createElement("div");
+          modeBar.id = "mob-st-mode-bar";
+          modeBar.className = "mob-st-mode-bar";
+          modeBar.innerHTML = `
+            <span>₹ in Lakhs • Mobile View</span>
+            <div class="mob-st-switch">
+              <button type="button" data-st-view="cards" class="active">Cards</button>
+              <button type="button" data-st-view="table">Full Table</button>
+            </div>
+          `;
+          wrap.parentElement.insertBefore(modeBar, wrap);
+          modeBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-st-view]");
+            if (!btn) return;
+            mobScpTspMode = btn.getAttribute("data-st-view");
+            modeBar.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+            if (typeof window.renderScpTspWeeklySection === "function") window.renderScpTspWeeklySection();
+          });
+        }
+        if (mobScpTspMode === "table") return;
+
+        const f2 = (n) => Number(n || 0).toFixed(2);
+        const valCls = (n) => (Number(n || 0) < -0.004 ? "neg" : (Number(n || 0) > 0.004 ? "pos" : ""));
+        const pctPill = (pct) => {
+          const p = Number(pct || 0);
+          const cls = p < -0.04 ? "neg" : (p >= 75 ? "high" : (p >= 35 ? "mid" : (p > 0.04 ? "low" : "zero")));
+          return `<span class="st-pct-pill ${cls}">${p.toFixed(1)}%</span>`;
+        };
+        const wkNo = SCP_TSP_STATE.weekNo || 1;
+        const bDate = SCP_TSP_STATE.baselineDate || STATE.todayStr || "Baseline";
+        const blocks = typeof buildScpTspEeAeeSubtotalBlocks === "function"
+          ? buildScpTspEeAeeSubtotalBlocks(rows)
+          : [{ aeeBlocks: [{ rows, sub: null }], sub: null }];
+
+        const gtCombRem = Number(((gt.curScpBal || 0) + (gt.curTspBal || 0)).toFixed(2));
+        const gtCardHtml = `
+          <div class="mob-st-gt-card">
+            <div class="mob-st-gt-head">
+              <div class="mob-st-gt-title">Grand Total — Week ${wkNo}</div>
+              ${pctPill(gt.combPct)}
+            </div>
+            <div class="mob-st-gt-grid">
+              <div class="mob-st-gt-box"><span>Baseline (${escapeHtml(bDate)})</span><b>SCP ${f2(gt.baseScp)} | TSP ${f2(gt.baseTsp)}</b></div>
+              <div class="mob-st-gt-box"><span>Week ${wkNo} Target</span><b>SCP ${f2(gt.wkScpTgt)} | TSP ${f2(gt.wkTspTgt)}</b></div>
+              <div class="mob-st-gt-box"><span>Week ${wkNo} Progress</span><b>SCP ${f2(gt.wkScpPrg)} | TSP ${f2(gt.wkTspPrg)}</b></div>
+              <div class="mob-st-gt-box"><span>Combined (Tgt / Prg)</span><b>${f2(gt.combTgt)} / ${f2(gt.combPrg)} (${f2(gtCombRem)} bal)</b></div>
+            </div>
+          </div>
+        `;
+
+        const renderFinCard = (obj, kind) => {
+          const isAe = kind === "ae";
+          const isAee = kind === "aee";
+          const cls = isAee ? " is-aee-sub" : (kind === "ee" ? " is-ee-sub" : "");
+          const titleHtml = isAe
+            ? `<div class="mob-st-div">#${obj.sl} • ${escapeHtml(obj.div)} / ${escapeHtml(obj.sub)}</div>
+               <div class="mob-st-ae">${escapeHtml(obj.ae)}</div>
+               <div class="mob-st-hier"><b>AEE:</b> ${escapeHtml(obj.aee)} &nbsp;•&nbsp; <b>EE:</b> ${escapeHtml(obj.ee)}</div>`
+            : (isAee
+              ? `<div class="mob-st-div">${escapeHtml(obj.div)} • AEE SUBTOTAL (${obj.aeCount || 0} AEs)</div>
+                 <div class="mob-st-ae">${escapeHtml(obj.aee)}</div>`
+              : `<div class="mob-st-div">${escapeHtml(obj.div)} • EE SUBTOTAL (${obj.aeCount || 0} AEs)</div>
+                 <div class="mob-st-ae">${escapeHtml(obj.ee)}</div>`);
+
+          const scpCf = isAe && obj.scpShortfall > 0.004 ? ` (+${f2(obj.scpShortfall)} c/f)` : "";
+          const tspCf = isAe && obj.tspShortfall > 0.004 ? ` (+${f2(obj.tspShortfall)} c/f)` : "";
+          const remarkHtml = isAe
+            ? `<div class="mob-st-remark-wrap">
+                 <textarea rows="1" class="st-remark-input" data-st-remark-key="${escapeHtml(obj.safeKey)}" placeholder="Tap to add remark (autosaves)...">${escapeHtml(obj.remark || "")}</textarea>
+               </div>`
+            : "";
+
+          return `
+            <div class="mob-st-card${cls}">
+              <div class="mob-st-card-head">
+                <div class="mob-st-who">${titleHtml}</div>
+                ${pctPill(obj.combPct)}
+              </div>
+              <div class="mob-st-fin-grid">
+                <div class="mob-st-fin-box scp">
+                  <div class="mob-st-fin-hdr">SCP (₹ Lakhs)</div>
+                  <div class="mob-st-fin-row"><span>Baseline</span><b>${f2(obj.baseScp)}</b></div>
+                  <div class="mob-st-fin-row"><span>W${wkNo} Tgt</span><b>${f2(obj.wkScpTgt)}${scpCf}</b></div>
+                  <div class="mob-st-fin-row"><span>W${wkNo} Prg</span><b class="${valCls(obj.wkScpPrg)}">${f2(obj.wkScpPrg)}</b></div>
+                  <div class="mob-st-fin-row"><span>Cum. Prg</span><b class="${valCls(obj.cumScpPrg)}">${f2(obj.cumScpPrg)}</b></div>
+                  <div class="mob-st-fin-row"><span>Rem. Bal</span><b>${f2(obj.curScpBal)}</b></div>
+                </div>
+                <div class="mob-st-fin-box tsp">
+                  <div class="mob-st-fin-hdr">TSP (₹ Lakhs)</div>
+                  <div class="mob-st-fin-row"><span>Baseline</span><b>${f2(obj.baseTsp)}</b></div>
+                  <div class="mob-st-fin-row"><span>W${wkNo} Tgt</span><b>${f2(obj.wkTspTgt)}${tspCf}</b></div>
+                  <div class="mob-st-fin-row"><span>W${wkNo} Prg</span><b class="${valCls(obj.wkTspPrg)}">${f2(obj.wkTspPrg)}</b></div>
+                  <div class="mob-st-fin-row"><span>Cum. Prg</span><b class="${valCls(obj.cumTspPrg)}">${f2(obj.cumTspPrg)}</b></div>
+                  <div class="mob-st-fin-row"><span>Rem. Bal</span><b>${f2(obj.curTspBal)}</b></div>
+                </div>
+              </div>
+              <div class="mob-st-comb-strip">
+                <div><span>Comb. Tgt</span><b>${f2(obj.combTgt)}</b></div>
+                <div><span>Comb. Prg</span><b style="color:${obj.combPrg < -0.004 ? "#B91C1C" : "#047857"};">${f2(obj.combPrg)}</b></div>
+                <div><span>Rem. Bal</span><b>${f2(obj.combRemBal)}</b></div>
+              </div>
+              ${remarkHtml}
+            </div>
+          `;
+        };
+
+        const cardsHtml = blocks.map((eeBlk) => {
+          const inner = (eeBlk.aeeBlocks || []).map((aBlk) => {
+            const aeCards = (aBlk.rows || []).map((r) => renderFinCard(r, "ae")).join("");
+            const aeeSub = aBlk.sub ? renderFinCard(aBlk.sub, "aee") : "";
+            return aeCards + aeeSub;
+          }).join("");
+          const eeSub = eeBlk.sub ? renderFinCard(eeBlk.sub, "ee") : "";
+          return inner + eeSub;
+        }).join("");
+
+        wrap.innerHTML = `<div class="mob-st-cards-wrap">${gtCardHtml}${cardsHtml}</div>`;
+      }
+
+      if (typeof window.renderScpTspWeeklySection === "function") {
+        const origScpTsp = window.renderScpTspWeeklySection;
+        window.renderScpTspWeeklySection = async function (...args) {
+          const res = await origScpTsp.apply(this, args);
+          renderMobileScpTspCards();
           applyMobileShortLabels();
           return res;
         };
       }
 
-      /* --- E. Pic 6: Redesigned Mobile Card Popups (Officer + BESCOM Modals) --- */
+      /* --- H. Chronic / Ageing Bucket Dossier Popup -> Mobile Work Cards --- */
+      let chronicMobQuery = "";
+
+      function renderMobileChronicCards(rows) {
+        const listEl = document.getElementById("mob-chronic-card-list");
+        if (!listEl) return;
+        const q = chronicMobQuery.trim().toLowerCase();
+        const filtered = q
+          ? rows.filter((r) =>
+              `${r["Work Name"] || ""} ${r["Division"] || ""} ${r["Sub-division"] || ""} ${r["Assistant Engineer"] || ""} ${r["Assistant Executive Engineer"] || ""} ${r["H.O.A."] || ""}`
+                .toLowerCase()
+                .includes(q)
+            )
+          : rows;
+
+        if (!filtered.length) {
+          listEl.innerHTML = `<div style="padding:20px;text-align:center;font-weight:700;color:#475569;">No matching overdue works found.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((r) => `
+          <div class="mob-work-card">
+            <div class="mob-wc-head">
+              <span class="mob-wc-left">
+                <span class="mob-wc-sl">#${escapeHtml(r["Sl. No."])}</span>
+                <span class="mob-wc-hoa">${escapeHtml(r["H.O.A."] || "-")}</span>
+              </span>
+              <span class="mob-wc-od">OD ${escapeHtml(r["Overdue By"] || "-")}</span>
+            </div>
+            <div class="mob-wc-name">${escapeHtml(r["Work Name"] || "-")}</div>
+            <div class="mob-wc-grid">
+              <div class="mob-wc-kv"><span>Division / Sub-div</span><b>${escapeHtml(r["Division"] || "-")} / ${escapeHtml(r["Sub-division"] || "-")}</b></div>
+              <div class="mob-wc-kv"><span>AE</span><b>${escapeHtml(r["Assistant Engineer"] || "-")}</b></div>
+              <div class="mob-wc-kv"><span>AEE</span><b>${escapeHtml(r["Assistant Executive Engineer"] || "-")}</b></div>
+              <div class="mob-wc-kv red"><span>Start → Target</span><b>${escapeHtml(r["Start Date"] || "-")} → ${escapeHtml(r["Target Date"] || "-")}</b></div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      if (typeof window.renderChronicModalContent === "function") {
+        const origChronic = window.renderChronicModalContent;
+        window.renderChronicModalContent = function (...args) {
+          const res = origChronic.apply(this, args);
+          chronicMobQuery = "";
+          const wrapEl = document.getElementById("chronic-modal-table-wrap");
+          const rows = (typeof STATE !== "undefined" && Array.isArray(STATE.currentChronicExportRows))
+            ? STATE.currentChronicExportRows
+            : [];
+          if (wrapEl && rows.length) {
+            const searchHtml = rows.length > 4
+              ? `<input type="search" id="mob-chronic-search" class="mob-work-search" placeholder="🔍 Search ${rows.length} overdue works..." autocomplete="off" />`
+              : "";
+            wrapEl.innerHTML = `${searchHtml}<div id="mob-chronic-card-list" class="mob-work-list"></div>`;
+            renderMobileChronicCards(rows);
+            wrapEl.querySelector("#mob-chronic-search")?.addEventListener("input", (e) => {
+              chronicMobQuery = e.target.value || "";
+              renderMobileChronicCards(rows);
+            });
+            wrapEl.scrollTop = 0;
+          }
+          applyMobileShortLabels();
+          return res;
+        };
+      }
+
+      /* --- I. Officer Details Modal & BESCOM Modal -> Mobile Bottom-Sheet Work Cards --- */
       let odmMobQuery = "";
 
       function renderMobileOdmCards(rows, isAeeMode, showStatusCol) {
@@ -25477,13 +26057,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               : "";
             bodyEl.innerHTML = `${searchHtml}<div id="mob-odm-card-list" class="mob-work-list"></div>`;
             renderMobileOdmCards(rows, isAeeMode, showStatusCol);
-            const sIn = document.getElementById("mob-odm-search");
-            if (sIn) {
-              sIn.addEventListener("input", (e) => {
-                odmMobQuery = e.target.value || "";
-                renderMobileOdmCards(rows, isAeeMode, showStatusCol);
-              });
-            }
+            bodyEl.querySelector("#mob-odm-search")?.addEventListener("input", (e) => {
+              odmMobQuery = e.target.value || "";
+              renderMobileOdmCards(rows, isAeeMode, showStatusCol);
+            });
             bodyEl.scrollTop = 0;
           }
           applyMobileShortLabels();
@@ -25554,7 +26131,16 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         };
       }
 
-      /* --- F. Floating Back-to-Top Button for Long Mobile Scrolls --- */
+      if (typeof window.renderActivePage === "function") {
+        const origActive = window.renderActivePage;
+        window.renderActivePage = function (...args) {
+          const res = origActive.apply(this, args);
+          applyMobileShortLabels();
+          return res;
+        };
+      }
+
+      /* --- J. Floating Back-to-Top Button --- */
       const topBtn = document.createElement("button");
       topBtn.type = "button";
       topBtn.id = "mi-mob-top-btn";
@@ -25568,8 +26154,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }, { passive: true });
 
       applyMobileShortLabels();
-      if (typeof STATE !== "undefined" && STATE.dataReady && STATE.activePage === "dashboard") {
-        window.renderDashboardPage();
+      if (typeof STATE !== "undefined" && STATE.dataReady) {
+        if (STATE.activePage === "dashboard" && typeof window.renderDashboardPage === "function") window.renderDashboardPage();
+        else if (STATE.activePage === "scptsp" && typeof window.renderScpTspWeeklySection === "function") window.renderScpTspWeeklySection();
       }
     })();
   </script>
