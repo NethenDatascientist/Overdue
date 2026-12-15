@@ -10304,8 +10304,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         }, { passive: true });
       }
 
-      const sumCols = ["Sl. No.", viewChoice, "Total Works Assigned", "Overdue Works ('P')", "ETS Works ('ETS')", "Rest of Works", "Ongoing Works ('P')", "Overdue %"];
-      const activeSummaryList = summaryList.filter((r) => (Number(r.overdue_works) || 0) > 0);
+      const sumCols = ["Sl. No.", viewChoice, "Total Works Assigned", "Overdue Works ('P')", "ETS Works ('ETS')", "Rest of Works", "Overdue %"];
+   const activeSummaryList = summaryList.filter((r) => (Number(r.overdue_works) || 0) > 0);
    const sumRows = activeSummaryList.map((r, i) => ({
      "Sl. No.": i + 1,
      [viewChoice]: r.name,
@@ -10313,7 +10313,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
      "Overdue Works ('P')": r.overdue_works,
      "ETS Works ('ETS')": r.ets_works,
      "Rest of Works": r.rest_works,
-     "Ongoing Works ('P')": r.ongoing_p_works,
      "Overdue %": `${r.overdue_pct.toFixed(1)}%`
    }));
       STATE.currentOfficerSummaryCols = sumCols;
