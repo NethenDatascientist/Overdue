@@ -26298,5 +26298,308 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
     })();
   </script>
+  <!-- Mobile-Friendly Layout for AI Chatbot Table Popup (Phones Only — PC 100% Untouched) -->
+<style id="mi-ai-modal-mobile-css">
+  .arm-mob-toggle-bar {
+    display: none;
+  }
+
+  html.is-mobile-phone #ai-results-modal .odm-dialog {
+    height: 95dvh !important;
+    max-height: 95dvh !important;
+  }
+
+  /* 1. Compact Header */
+  html.is-mobile-phone #ai-results-modal .odm-header {
+    padding: 9px 12px !important;
+    gap: 8px !important;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-title {
+    font-size: 0.88rem !important;
+    line-height: 1.25 !important;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-close-btn {
+    padding: 5px 10px !important;
+    font-size: 0.75rem !important;
+  }
+
+  /* 2. Sleek Mobile Toggle Strip (Summary ▾ | Filters ▾) */
+  html.is-mobile-phone #ai-results-modal .arm-mob-toggle-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #F1F5F9;
+    border-bottom: 1px solid #CBD5E1;
+    flex-shrink: 0;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-mob-pill {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #1E3A8A;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-mob-pill.is-open {
+    background: #EFF6FF;
+    border-color: #2563EB;
+    color: #1D4ED8;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-mob-pill.has-active {
+    background: #DBEAFE;
+    border-color: #1D4ED8;
+  }
+
+  /* 3. Collapse Heavy Summary & Filter Bars by Default on Phones */
+  html.is-mobile-phone #ai-results-modal:not(.arm-mob-show-summary) .odm-summary-bar {
+    display: none !important;
+  }
+  html.is-mobile-phone #ai-results-modal:not(.arm-mob-show-filters) .arm-filter-bar {
+    display: none !important;
+  }
+
+  /* Compact Summary When Expanded */
+  html.is-mobile-phone #ai-results-modal .odm-summary-bar {
+    padding: 7px 10px !important;
+    gap: 4px !important;
+    max-height: 28dvh;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-chip-row {
+    gap: 4px 10px !important;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-chip {
+    font-size: 0.73rem !important;
+    line-height: 1.3 !important;
+    padding-right: 8px !important;
+    border-right: 1px solid #CBD5E1 !important;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-chip-label {
+    font-size: 0.71rem !important;
+  }
+
+  /* 4. Compact Toolbar (Tabs + Search + Excel/PDF Always 1 Tap Away) */
+  html.is-mobile-phone #ai-results-modal .odm-toolbar {
+    padding: 7px 10px !important;
+    gap: 6px !important;
+    flex-shrink: 0;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-tabs {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    gap: 5px !important;
+    scrollbar-width: none;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-tab-btn {
+    flex: 1 0 auto;
+    padding: 5px 9px !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-toolbar input[type="search"],
+  html.is-mobile-phone #ai-results-modal .odm-toolbar input[type="text"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+    height: 34px !important;
+    padding: 5px 10px !important;
+    font-size: 16px !important;
+    border-radius: 8px !important;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-actions {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  html.is-mobile-phone #ai-results-modal .odm-actions button {
+    padding: 7px 6px !important;
+    font-size: 0.73rem !important;
+    border-radius: 8px !important;
+  }
+
+  /* 5. Compact 2-Column Filter Bar When Expanded (Hide Desktop Drag Tips) */
+  html.is-mobile-phone #ai-results-modal .arm-filter-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+    flex-shrink: 0;
+  }
+  html.is-mobile-phone #ai-results-modal:not(.arm-mob-show-filters) .arm-filter-bar {
+    display: none !important;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-filter-group {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 2px !important;
+    font-size: 0.68rem !important;
+    min-width: 0;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-filter-select {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 32px;
+    font-size: 0.74rem !important;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-filter-reset {
+    align-self: end;
+    height: 32px;
+    width: 100%;
+    font-size: 0.72rem !important;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-mob-hide-el {
+    display: none !important;
+  }
+
+  /* 6. Clean, Tall, Smooth-Scrolling Table Area (Clears iPhone Bottom Bar) */
+  html.is-mobile-phone #ai-results-modal .odm-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 0 6px calc(26px + env(safe-area-inset-bottom)) 6px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-col-move-wrap {
+    display: none !important;
+  }
+  html.is-mobile-phone #ai-results-modal .arm-col-tools {
+    justify-content: flex-end !important;
+  }
+  html.is-mobile-phone #ai-results-modal th[draggable="true"],
+  html.is-mobile-phone #ai-results-modal table.odm-table thead th,
+  html.is-mobile-phone #ai-results-modal table.aw-abstract-table thead th {
+    padding: 15px 6px 6px 6px !important;
+    font-size: 0.71rem !important;
+    cursor: default !important;
+  }
+  html.is-mobile-phone #ai-results-modal table.odm-table thead tr.aw-colnum-row th,
+  html.is-mobile-phone #ai-results-modal table.aw-abstract-table thead tr.aw-colnum-row th {
+    padding: 3px 5px !important;
+    font-size: 0.68rem !important;
+  }
+  html.is-mobile-phone #ai-results-modal table.odm-table td,
+  html.is-mobile-phone #ai-results-modal table.aw-abstract-table td {
+    padding: 6px 6px !important;
+    font-size: 0.72rem !important;
+  }
+  html.is-mobile-phone #ai-results-modal table.odm-table td.odm-work-col {
+    min-width: 170px !important;
+    max-width: 225px !important;
+  }
+</style>
+
+<script>
+  (function initMobileAiPopupEnhancer() {
+    if (!document.documentElement.classList.contains("is-mobile-phone")) return;
+
+    function enhanceModal(modal) {
+      if (!modal || modal.dataset.mobEnhanced === "1") return;
+      const dialog = modal.querySelector(".odm-dialog");
+      const header = modal.querySelector(".odm-header");
+      if (!dialog || !header) return;
+      modal.dataset.mobEnhanced = "1";
+
+      const bar = document.createElement("div");
+      bar.className = "arm-mob-toggle-bar";
+      bar.innerHTML = `
+        <button type="button" class="arm-mob-pill" id="arm-mob-btn-summary">📊 Summary ▾</button>
+        <button type="button" class="arm-mob-pill" id="arm-mob-btn-filters">⚙️ Filters ▾</button>
+      `;
+      header.insertAdjacentElement("afterend", bar);
+
+      const sumBtn = bar.querySelector("#arm-mob-btn-summary");
+      const fltBtn = bar.querySelector("#arm-mob-btn-filters");
+
+      const syncUiState = () => {
+        const sumOpen = modal.classList.contains("arm-mob-show-summary");
+        const fltOpen = modal.classList.contains("arm-mob-show-filters");
+        const sumBar = modal.querySelector(".odm-summary-bar");
+        const fltBar = modal.querySelector(".arm-filter-bar");
+
+        if (sumBtn) {
+          sumBtn.classList.toggle("is-open", sumOpen);
+          sumBtn.textContent = sumOpen ? "📊 Hide Summary ▴" : "📊 Summary ▾";
+          sumBtn.style.display = sumBar && sumBar.textContent.trim() ? "" : "none";
+        }
+        if (fltBtn) {
+          const hasFilterBar = fltBar && fltBar.style.display !== "none" && fltBar.querySelectorAll("select").length > 0;
+          fltBtn.style.display = hasFilterBar ? "" : "none";
+          fltBtn.classList.toggle("is-open", fltOpen);
+          const activeCnt = fltBar
+            ? Array.from(fltBar.querySelectorAll("select")).filter((s) => s.value && s.value !== "ALL").length
+            : 0;
+          fltBtn.classList.toggle("has-active", activeCnt > 0);
+          const tag = activeCnt > 0 ? ` (${activeCnt})` : "";
+          fltBtn.textContent = fltOpen ? `⚙️ Hide Filters${tag} ▴` : `⚙️ Filters${tag} ▾`;
+        }
+
+        if (fltBar) {
+          fltBar.querySelectorAll("button, span, div").forEach((el) => {
+            const t = (el.textContent || "").trim();
+            if (el.children.length === 0 && (/reset column order/i.test(t) || /drag column headers/i.test(t))) {
+              el.classList.add("arm-mob-hide-el");
+            }
+          });
+        }
+      };
+
+      sumBtn?.addEventListener("click", () => {
+        modal.classList.toggle("arm-mob-show-summary");
+        syncUiState();
+      });
+
+      fltBtn?.addEventListener("click", () => {
+        modal.classList.toggle("arm-mob-show-filters");
+        syncUiState();
+      });
+
+      modal.addEventListener("change", (e) => {
+        if (e.target && e.target.closest(".arm-filter-bar")) syncUiState();
+      });
+      modal.addEventListener("click", (e) => {
+        if (e.target && e.target.closest(".arm-filter-reset")) setTimeout(syncUiState, 30);
+      });
+
+      let wasOpen = modal.classList.contains("open");
+      const clsObs = new MutationObserver(() => {
+        const isOpen = modal.classList.contains("open");
+        if (isOpen && !wasOpen) {
+          modal.classList.remove("arm-mob-show-summary", "arm-mob-show-filters");
+          setTimeout(syncUiState, 20);
+        }
+        wasOpen = isOpen;
+      });
+      clsObs.observe(modal, { attributes: true, attributeFilter: ["class"] });
+      syncUiState();
+    }
+
+    const tryAttach = () => {
+      const m = document.getElementById("ai-results-modal");
+      if (m) enhanceModal(m);
+    };
+
+    tryAttach();
+    const bodyObs = new MutationObserver(tryAttach);
+    if (document.body) bodyObs.observe(document.body, { childList: true });
+    window.addEventListener("DOMContentLoaded", tryAttach);
+  })();
+</script>
 </body>
 </html>
