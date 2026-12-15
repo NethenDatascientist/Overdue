@@ -1,4 +1,4 @@
-export const maxDuration = 25;
+export const maxDuration = 20;
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -53,29 +53,37 @@ export default async function handler(req, res) {
       ? "Recent conversation:\n" + historyText + "\n\nNew User Question: " + question
       : "User Question: " + question;
 
-    // Only GEMINI_PLAN_MODEL overrides the fast planner chain (don't let a slower chat GEMINI_MODEL stall planning)
     const planEnvModel = (process.env.GEMINI_PLAN_MODEL || "").trim();
-    const modelsToTry = [
+    const modelNames = [
       ...(planEnvModel ? [planEnvModel] : []),
       "gemini-3.5-flash-lite",
       "gemini-3.6-flash",
-      "gemini-3.8-flash"
+      "gemini-2.5-flash-lite",
+      "gemini-4-hydrogen"
     ].filter((v, i, a) => v && a.indexOf(v) === i);
 
-    const callModel = async (model, timeoutMs, disableThinking) => {
+    const buildGenConfig = (model, useThinkingOpt) => {
+      const cfg = {
+        responseMimeType: "application/json",
+        maxOutputTokens: model.includes("lite") ? 1024 : 2048
+      };
+      if (!useThinkingOpt) return cfg;
+      if (model.startsWith("gemini-2.5")) {
+        cfg.thinkingConfig = { thinkingBudget: 0 };
+      } else if (model.includes("3.5-flash-lite")) {
+        cfg.thinkingConfig = { thinkingLevel: "minimal" };
+      } else {
+        cfg.thinkingConfig = { thinkingLevel: "low" };
+      }
+      return cfg;
+    };
+
+    const callModel = async (model, timeoutMs, useThinkingOpt) => {
       const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      const generationConfig = {
-        responseMimeType: "application/json",
-        temperature: 0,
-        maxOutputTokens: 512
-      };
-      if (disableThinking) {
-        generationConfig.thinkingConfig = { thinkingBudget: 0 };
-      }
       try {
-        const resp = await fetch(url, {
+        return await fetch(url, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -84,54 +92,51 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-            generationConfig
+            generationConfig: buildGenConfig(model, useThinkingOpt)
           }),
           signal: ctrl.signal
         });
-        return resp;
       } finally {
         clearTimeout(timer);
       }
     };
 
     const startedAt = Date.now();
-    const OVERALL_BUDGET_MS = 18000;
-    let lastErr = "Planner failed";
+    const OVERALL_BUDGET_MS = 11000;
+    const errors = [];
 
-    for (let i = 0; i < modelsToTry.length; i++) {
+    for (let i = 0; i < modelNames.length; i++) {
       const remaining = OVERALL_BUDGET_MS - (Date.now() - startedAt);
-      if (remaining < 2500) break;
+      if (remaining < 1800) break;
 
-      const model = modelsToTry[i];
-      const perModelTimeout = Math.min(i === 0 ? 6000 : 5500, remaining);
+      const model = modelNames[i];
+      const perModelTimeout = Math.min(i === 0 ? 4500 : 3800, remaining);
 
       let resp;
       try {
         resp = await callModel(model, perModelTimeout, true);
-        // If a specific model doesn't accept thinkingConfig, retry immediately without it
         if (resp.status === 400) {
           const err400 = await resp.text().catch(() => "");
           if (/thinking/i.test(err400)) {
             const rem2 = OVERALL_BUDGET_MS - (Date.now() - startedAt);
-            if (rem2 >= 2500) {
-              resp = await callModel(model, Math.min(5500, rem2), false);
+            if (rem2 >= 1800) {
+              resp = await callModel(model, Math.min(3500, rem2), false);
             } else {
-              lastErr = model + ": budget exhausted";
+              errors.push(`${model}:400-budget`);
               break;
             }
           } else {
-            lastErr = model + ": HTTP 400 " + err400.slice(0, 120);
+            errors.push(`${model}:400`);
             continue;
           }
         }
       } catch (fetchErr) {
-        lastErr = model + ": " + (fetchErr && fetchErr.name === "AbortError" ? "timeout" : "network error");
+        errors.push(`${model}:${fetchErr && fetchErr.name === "AbortError" ? "timeout" : "net"}`);
         continue;
       }
 
       if (!resp.ok) {
-        const errTxt = await resp.text().catch(() => "");
-        lastErr = model + ": HTTP " + resp.status + " " + errTxt.slice(0, 120);
+        errors.push(`${model}:${resp.status}`);
         continue;
       }
 
@@ -139,7 +144,7 @@ export default async function handler(req, res) {
       try {
         data = await resp.json();
       } catch (_) {
-        lastErr = model + ": invalid response JSON";
+        errors.push(`${model}:bad-json`);
         continue;
       }
 
@@ -152,7 +157,7 @@ export default async function handler(req, res) {
       const firstBrace = rawText.indexOf("{");
       const lastBrace = rawText.lastIndexOf("}");
       if (firstBrace === -1 || lastBrace <= firstBrace) {
-        lastErr = model + ": non-JSON reply";
+        errors.push(`${model}:empty`);
         continue;
       }
 
@@ -160,7 +165,7 @@ export default async function handler(req, res) {
       try {
         parsed = JSON.parse(rawText.slice(firstBrace, lastBrace + 1));
       } catch (_) {
-        lastErr = model + ": malformed JSON";
+        errors.push(`${model}:parse`);
         continue;
       }
 
@@ -184,7 +189,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, model, plan });
     }
 
-    return res.status(502).json({ ok: false, error: lastErr });
+    return res.status(502).json({ ok: false, error: errors.join(" | ") || "Planner failed" });
   } catch (err) {
     return res.status(500).json({ ok: false, error: String(err && err.message ? err.message : err) });
   }
