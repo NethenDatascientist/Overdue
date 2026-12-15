@@ -21786,6 +21786,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         };
 
         const limitNum = Number(plan.limit) > 0 ? Math.min(50, Number(plan.limit)) : 0;
+        const exactRank = (() => {
+          const s = String(rawQuery || "").toLowerCase();
+          if (/\b(?:1st|first|2nd|second)\s*(?:and|&|,|to|-)\s*(?:2nd|second|3rd|third|4th|fourth)\b/.test(s)) return 0;
+          const ordWords = { second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
+          const qual = "(?:highest|high|largest|biggest|most|max(?:imum)?|top|lowest|low|least|smallest|min(?:imum)?|worst|best|oldest|longest|heaviest|costliest|expensive|rank(?:ed)?|place|position)";
+          const mNum = s.match(new RegExp(`\\b([2-9]|[1-4]\\d)(?:nd|rd|th)\\s+(?:most\\s+)?${qual}\\b`));
+          if (mNum) return parseInt(mNum[1], 10);
+          const mWord = s.match(new RegExp(`\\b(second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\\s+(?:most\\s+)?${qual}\\b`));
+          if (mWord) return ordWords[mWord[1]] || 0;
+          const mRank = s.match(/\brank(?:ed)?\s*#?\s*([2-9]|[1-4]\d)(?:nd|rd|th)?\b/);
+          if (mRank) return parseInt(mRank[1], 10);
+          const mKn = s.match(/([2-9])\s*ನೇ\s*(?:ಅತಿ\s*(?:ಹೆಚ್ಚು|ಕಡಿಮೆ)|ಸ್ಥಾನ)/);
+          if (mKn) return parseInt(mKn[1], 10);
+          if (/ಎರಡನೇ\s*(?:ಅತಿ\s*(?:ಹೆಚ್ಚು|ಕಡಿಮೆ)|ಸ್ಥಾನ)/.test(s)) return 2;
+          if (/ಮೂರನೇ\s*(?:ಅತಿ\s*(?:ಹೆಚ್ಚು|ಕಡಿಮೆ)|ಸ್ಥಾನ)/.test(s)) return 3;
+          return 0;
+        })();
         const sortDirMult = plan.sortDir === "asc" ? 1 : -1;
         const keepColsRaw = Array.isArray(plan.keepColumns) ? plan.keepColumns : [];
         const hideColsRaw = Array.isArray(plan.hideColumns) ? plan.hideColumns : [];
@@ -21816,7 +21833,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             metrics: validMetrics,
             sortBy: plan.sortBy || validMetrics[0],
             sortDir: plan.sortDir || "desc",
-            limit: limitNum,
+            limit: exactRank > 0 ? 0 : limitNum,
             defaultColOrder: ["__sl", "__grp", ...validComps.map((k) => `comp_${k}`), ...validMetrics.map((m) => `m_${m}`)],
             hasExplicitTotalWorks: validMetrics.includes("total_works"),
             hasAmountMetric: validMetrics.some((id) => AI_EXTRACT_METRICS.find((m) => m.id === id)?.isAmt),
@@ -21833,8 +21850,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             if (sortKey === "__grp") return sortDirMult * String(a.__grp || "").localeCompare(String(b.__grp || ""));
             return sortDirMult * ((Number(a[sortKey]) || 0) - (Number(b[sortKey]) || 0));
           });
-          if (limitNum > 0) summary.rows = summary.rows.slice(0, limitNum);
-          summary.rows.forEach((r, idx) => { r.__sl = idx + 1; });
+          if (exactRank > 0 && summary.rows.length >= exactRank) {
+            const pickedRow = summary.rows[exactRank - 1];
+            summary.rows = [pickedRow];
+            summary.metricDefs.forEach((m) => {
+              const v = Number(pickedRow[`m_${m.id}`]) || 0;
+              summary.grandMetrics[m.id] = v;
+              if (summary.totalRow) summary.totalRow[`m_${m.id}`] = v;
+            });
+            if (summary.totalRow) summary.totalRow.__grp = `TOTAL (Rank #${exactRank})`;
+          } else if (limitNum > 0) {
+            summary.rows = summary.rows.slice(0, limitNum);
+          }
+          summary.rows.forEach((r, idx) => { r.__sl = exactRank > 0 ? exactRank : (idx + 1); });
           summary.groupCount = summary.rows.length;
 
           const topLines = summary.rows.slice(0, 25).map((r) => {
@@ -21850,7 +21878,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
           const dimObj = AI_EXTRACT_DIMS[plan.groupBy];
           const allowedGrpSet = new Set(summary.rows.map((sr) => sr.__grp));
-          const scopedGroupWorks = (limitNum > 0 && dimObj && allowedGrpSet.size)
+          const scopedGroupWorks = ((limitNum > 0 || exactRank > 0) && dimObj && allowedGrpSet.size)
             ? filtered.filter((w) => {
                 const k = dimObj.get(w);
                 return allowedGrpSet.has(k && k !== "-" ? k : "Unassigned / Not Specified");
@@ -21903,7 +21931,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             `APPLIED FILTERS: ${filterDesc}`,
             `MATCHING WORKS: ${filtered.length} | GROUPS SHOWN: ${summary.groupCount}`,
             `EXACT GRAND TOTALS (ALL FINANCIAL AMOUNTS IN ₹ LAKHS): ${totLine}`,
-            `ROWS (sorted by ${plan.sortBy || validMetrics[0]} ${plan.sortDir || "desc"}):\n${topLines.length ? topLines.join("\n") : "No matching rows."}`,
+            `ROWS (sorted by ${plan.sortBy || validMetrics[0]} ${plan.sortDir || "desc"}${exactRank > 0 ? ` — EXACT RANK #${exactRank} ONLY` : ""}):\n${topLines.length ? topLines.join("\n") : "No matching rows."}`,
             `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY the exact numbers above. Keep it crisp and scannable, highlight top findings, and mention the Table Popup / Excel / PDF buttons below.`
           ].join("\n");
 
@@ -21990,7 +22018,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           return r._hasCost ? r._costNum : (parseFloat(r.est_cost) || 0);
         };
         const sortedWorks = [...filtered].sort((a, b) => sortDirMult * (sortWorkVal(a) - sortWorkVal(b)));
-        const shownWorks = limitNum > 0 ? sortedWorks.slice(0, limitNum) : sortedWorks;
+        const shownWorks = (exactRank > 0 && sortedWorks.length >= exactRank)
+          ? [sortedWorks[exactRank - 1]]
+          : (limitNum > 0 ? sortedWorks.slice(0, limitNum) : sortedWorks);
 
         let actionBtns = "";
         if (shownWorks.length > 0) {
