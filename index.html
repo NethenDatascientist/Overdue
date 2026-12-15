@@ -8119,7 +8119,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         el.setAttribute("role", "status");
         el.setAttribute("aria-live", "polite");
         el.innerHTML = `
-          <span class="mi-live-text" id="mi-live-pill-text">Live data synced from spreadsheet</span>
+          <span class="mi-live-text" id="mi-live-pill-text">Live data update from spreadsheet</span>
           <button type="button" id="mi-live-apply-btn">Update View</button>
           <button type="button" id="mi-live-dismiss-btn" title="Dismiss">✕</button>
         `;
@@ -8151,7 +8151,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const dismissBtn = el.querySelector("#mi-live-dismiss-btn");
 
         el.classList.remove("is-updated");
-        if (txt) txt.textContent = `New data synced (${formatShortTime(remoteTs)})`;
+        if (txt) txt.textContent = `Live data update from spreadsheet (${formatShortTime(remoteTs)})`;
         if (applyBtn) {
           applyBtn.style.display = "";
           applyBtn.disabled = false;
