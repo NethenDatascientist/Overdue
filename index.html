@@ -8054,20 +8054,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             background: #065F46;
             border-color: #6EE7B7;
           }
-          .mi-live-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #10B981;
-            flex-shrink: 0;
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-            animation: miLiveDotPulse 1.8s ease-out infinite;
-          }
-          @keyframes miLiveDotPulse {
-            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
-            70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-          }
           .mi-live-text {
             white-space: nowrap;
             overflow: hidden;
@@ -8133,8 +8119,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         el.setAttribute("role", "status");
         el.setAttribute("aria-live", "polite");
         el.innerHTML = `
-          <span class="mi-live-dot" aria-hidden="true"></span>
-          <span class="mi-live-text" id="mi-live-pill-text">New data synced</span>
+          <span class="mi-live-text" id="mi-live-pill-text">Live data synced from spreadsheet</span>
           <button type="button" id="mi-live-apply-btn">Update View</button>
           <button type="button" id="mi-live-dismiss-btn" title="Dismiss">✕</button>
         `;
