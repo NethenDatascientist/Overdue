@@ -1,21 +1,21 @@
 export const maxDuration = 20;
 
-// /api/chat.js — MI AI Chat (Vercel serverless function)
-// Strict language lock + Indic script purity guard (blocks Bengali/Telugu/Hindi leaks in Kannada)
+// /api/chat.js — Fast, Short & Clean MI AI Chat (Vercel serverless function)
+// Drop-in compatible: POST { question, history, context } -> { reply }
 
-const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite"];
-const MAX_OUTPUT_TOKENS = 2500;
-const TOTAL_BUDGET_MS = 14000;
+const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
+const MAX_OUTPUT_TOKENS = 650;        // Short, clean replies for dashboard queries
+const UPLOAD_OUTPUT_TOKENS = 1400;    // Slightly more room for uploaded Excel/Word files
+const TOTAL_BUDGET_MS = 13000;
 const UPLOAD_BUDGET_MS = 17500;
-const PER_MODEL_MS = 7500;
-const UPLOAD_PER_MODEL_MS = 11000;
-const MAX_QUESTION_CHARS = 1500;
-const MAX_CONTEXT_CHARS = 45000;
-const CONTEXT_HEAD_CHARS = 32000;
-const CONTEXT_TAIL_CHARS = 11000;
+const PER_MODEL_MS = 5500;
+const UPLOAD_PER_MODEL_MS = 10000;
+const MAX_QUESTION_CHARS = 1200;
+const MAX_CONTEXT_CHARS = 24000;      // Lean context = faster replies
+const UPLOAD_CONTEXT_CHARS = 38000;
 const RATE_LIMIT_PER_MIN = 30;
 
-// Detects non-Kannada Indic scripts (Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Malayalam)
+// Rejects stray Bengali, Telugu, Hindi/Devanagari, Tamil, Malayalam, Gujarati, Oriya, Gurmukhi
 const FOREIGN_INDIC_RX = /[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0D00-\u0D7F]/;
 const HAS_KANNADA_RX = /[\u0C80-\u0CFF]/;
 
@@ -45,59 +45,47 @@ function sameOrigin(req) {
   }
 }
 
-function fitContext(raw) {
+function fitContext(raw, isUpload) {
   const s = String(raw || "");
-  if (s.length <= MAX_CONTEXT_CHARS) return s;
-  return s.slice(0, CONTEXT_HEAD_CHARS) + "\n...[middle of the data was shortened to fit]...\n" + s.slice(-CONTEXT_TAIL_CHARS);
+  const maxLen = isUpload ? UPLOAD_CONTEXT_CHARS : MAX_CONTEXT_CHARS;
+  if (s.length <= maxLen) return s;
+  const head = Math.floor(maxLen * 0.68);
+  const tail = maxLen - head - 80;
+  return s.slice(0, head) + "\n...[trimmed]...\n" + s.slice(-tail);
 }
 
-function buildHistory(history) {
-  const items = (Array.isArray(history) ? history : []).slice(-4).map((m) => ({
-    role: m?.role === "assistant" ? "model" : "user",
-    parts: [{ text: String(m?.text || "").slice(0, 1000) }]
-  }));
-  while (items.length && items[0].role === "model") items.shift();
-  return items;
+function formatHistoryText(history) {
+  return (Array.isArray(history) ? history : [])
+    .slice(-2)
+    .map((m) => (m?.role === "assistant" ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 260))
+    .join("\n");
 }
 
-function buildGenConfig(model, includeThinking) {
-  const cfg = { maxOutputTokens: MAX_OUTPUT_TOKENS };
+function buildGenConfig(model, isUpload, includeThinking) {
+  const cfg = { maxOutputTokens: isUpload ? UPLOAD_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS };
   if (!includeThinking) return cfg;
   if (model.startsWith("gemini-2.5")) {
     cfg.thinkingConfig = { thinkingBudget: 0 };
-  } else if (model.includes("3.5-flash-lite")) {
-    cfg.thinkingConfig = { thinkingLevel: "minimal" };
+  } else if (model.includes("flash-lite") || model.includes("3.6-flash")) {
+    cfg.thinkingConfig = { thinkingLevel: "minimal", includeThoughts: false };
   } else {
-    cfg.thinkingConfig = { thinkingLevel: "low" };
+    cfg.thinkingConfig = { thinkingLevel: "low", includeThoughts: false };
   }
   return cfg;
 }
 
 const SYSTEM_INSTRUCTION = [
-  "ROLE",
-  "You are the Minor Irrigation (South Zone, Karnataka) Overdue Works Dashboard Assistant.",
-  "",
-  "ACCURACY",
-  "- Answer strictly from LIVE DASHBOARD DATA. Never invent numbers, dates, or work names.",
-  "- Copy every count, ₹ Lakhs figure, and date verbatim. Never recompute or round differently.",
-  "- Only list filters shown in 'APPLIED FILTERS:'. If 0 matching works, state 0 clearly.",
-  "",
-  "LANGUAGE & STRICT SCRIPT PURITY",
-  "- If the user writes in English (even using terms like 'Moola Andaju', 'Vibhaga', 'Mathakshethra', 'Taluk'), write your ENTIRE reply in clear English. Keep Kannada ONLY when quoting exact officer/division/work names from the data.",
-  "- Write Kannada sentences ONLY when the user writes in Kannada script (ಕನ್ನಡ) or explicitly asks 'in Kannada'.",
-  "- STRICT SCRIPT PURITY: When writing Kannada, use ONLY Kannada Unicode (U+0C80–U+0CFF) plus English/digits. NEVER output Bengali (এখানে), Telugu (నుండి, లక్ష), Hindi/Devanagari, Tamil, or Malayalam characters anywhere in your reply.",
-  "- Convert Kannada initials cleanly in English (ಎ.ಹೆಚ್.ಉಮೇಶ್ -> A.H. Umesh; ಮಣಿಕಂಠ ಹೆಚ್ ಜೆ -> Manikantha H.J.).",
-  "- Use official Karnataka spellings: Mysuru, Hassan, Bengaluru, Mangaluru, Tumakuru, Kolar, Chikkamagaluru, Chikkaballapura, Chitradurga, Mandya, Shivamogga, Ramanagara, Chamarajanagara, Kodagu, Udupi.",
-  "",
-  "TERMINOLOGY",
-  "- ETS = 'Estimation To be Sanctioned'. P = 'In Progress'. CP = 'Completed Physically'. CF = 'Completed Financially'. TBS = 'To Be Started'. TP = 'Tender Process'. S = 'Spillover (ಮುಂದುವರೆದ)'. F = 'Fresh (ಹೊಸ)'.",
-  "- Overdue rankings are AE-wise or AEE-wise unless TA/AS/EE is explicitly asked.",
-  "- BESCOM Registration Number pending applies ONLY to SCP (Borewell) and TSP (Borewell) non-overdue CF/CP works.",
-  "",
-  "BUTTONS & FORMAT",
-  "- Never draw fake text buttons like '[Download Excel]' and never print internal headers like 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT'.",
-  "- When filtered/DABS/CABS results are present, give a short, crisp bullet summary and point the user to the Table Popup, Excel, and PDF buttons below.",
-  "- For 'UPLOADED FILE FOR DATA ANALYSIS', answer strictly from the uploaded Excel/Word file contents."
+  "You are the Minor Irrigation (South Zone, Karnataka) Dashboard Assistant.",
+  "BREVITY (CRITICAL): Give a VERY SHORT, clean answer — 2 to 5 compact bullet points (under 75 words total for dashboard queries). Skip long intros like 'Based on the live dashboard data...'.",
+  "ACCURACY: Use ONLY numbers, dates, and names from LIVE DATA. Never invent or recalculate figures. If 0 matching works, state 0 clearly.",
+  "EXTRACTION BUTTONS: Real Popup, View All Works, Excel, and PDF buttons appear automatically below your reply. NEVER list all column names or 10 sample works in text; end with one short line pointing to the buttons below. Never draw fake '[Download]' buttons or print internal headers like 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT'.",
+  "LANGUAGE & SCRIPT PURITY:",
+  "- English question (even with 'Moola Andaju', 'Vibhaga', 'Taluk', 'Mathakshethra') => Reply in pure English ONLY (quote original Kannada names only if helpful).",
+  "- Kannada question => Reply in pure Kannada Unicode (U+0C80–U+0CFF) + digits/English terms ONLY. NEVER output Bengali, Telugu, Hindi/Devanagari, Tamil, or Malayalam characters.",
+  "- Use official spellings: Mysuru, Bengaluru, Mangaluru, Tumakuru, Kolar, Hassan, Chikkamagaluru, Chikkaballapura, Chitradurga, Mandya, Shivamogga, Ramanagara, Chamarajanagara, Kodagu, Udupi.",
+  "- Convert Kannada initials cleanly (ಎ.ಹೆಚ್.ಉಮೇಶ್ -> A.H. Umesh).",
+  "TERMS: ETS = Estimation To be Sanctioned. P = In Progress. CP = Completed Physically. CF = Completed Financially. S = Spillover. F = Fresh. Overdue rankings are AE/AEE-wise unless TA/AS/EE is asked. BESCOM RR No. pending applies only to SCP/TSP Borewell non-overdue CF/CP works.",
+  "UPLOADED FILES: If data starts with 'UPLOADED FILE FOR DATA ANALYSIS', answer strictly from that file in concise bullet points."
 ].join("\n");
 
 async function callGemini(model, apiKey, payload, ms) {
@@ -132,22 +120,34 @@ export default async function handler(req, res) {
     const question = typeof body.question === "string" ? body.question.trim().slice(0, MAX_QUESTION_CHARS) : "";
     if (!question) return res.status(400).json({ error: "Question is required." });
 
-    const context = fitContext(body.context);
-    const isUpload = context.startsWith("UPLOADED FILE FOR DATA ANALYSIS");
+    const rawCtx = String(body.context || "");
+    const isUpload = rawCtx.startsWith("UPLOADED FILE FOR DATA ANALYSIS");
+    const context = fitContext(rawCtx, isUpload);
     const budget = isUpload ? UPLOAD_BUDGET_MS : TOTAL_BUDGET_MS;
     const perModelCap = isUpload ? UPLOAD_PER_MODEL_MS : PER_MODEL_MS;
 
-    // Hard language lock so English prompts with "Moola Andaju" never trigger broken Kannada replies
     const wantsKannada = HAS_KANNADA_RX.test(question) || /\b(?:in\s+kannada|kannada\s+(?:reply|answer|language|summary))\b/i.test(question);
     const langDirective = wantsKannada
-      ? "REPLY LANGUAGE: Pure Kannada Unicode (U+0C80–U+0CFF) + digits/English terms ONLY. Zero Bengali, Telugu, Hindi, Tamil, or Malayalam characters."
-      : "REPLY LANGUAGE: Pure English ONLY (do NOT write Kannada sentences; only quote exact Kannada names from the data where helpful).";
+      ? "REPLY LANGUAGE: Pure Kannada Unicode (U+0C80–U+0CFF) ONLY. Zero Bengali, Telugu, Hindi, Tamil, or Malayalam characters."
+      : "REPLY LANGUAGE: Pure English ONLY (do NOT write Kannada sentences).";
 
-    const userPrompt = `LIVE DASHBOARD DATA:\n${context}\n\n${langDirective}\n\nUSER QUESTION:\n${question}`;
-    const contents = [...buildHistory(body.history), { role: "user", parts: [{ text: userPrompt }] }];
+    const histText = formatHistoryText(body.history);
+    // Single-turn contents avoids Gemini 3 multi-turn thought-signature 400 errors with thinkingLevel: "minimal"
+    const userPrompt = [
+      "LIVE DATA:\n" + context,
+      histText ? "RECENT CHAT:\n" + histText : "",
+      langDirective,
+      "STYLE: Ultra-short, clean reply (2-5 bullets, no filler).",
+      "USER QUESTION: " + question
+    ].filter(Boolean).join("\n\n");
 
     const envModel = (process.env.GEMINI_CHAT_MODEL || process.env.GEMINI_MODEL || "").trim();
     const models = [envModel, ...MODEL_FALLBACKS].filter((v, i, a) => v && a.indexOf(v) === i);
+
+    const commonPayload = {
+      systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }]
+    };
 
     const startedAt = Date.now();
     let lastStatus = 502;
@@ -155,26 +155,21 @@ export default async function handler(req, res) {
 
     for (const model of models) {
       const remaining = budget - (Date.now() - startedAt);
-      if (remaining < 1800) break;
+      if (remaining < 1600) break;
       const ms = Math.min(perModelCap, remaining);
-
-      const commonPayload = {
-        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-        contents
-      };
 
       let resp;
       try {
-        resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, true) }, ms);
+        resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, isUpload, true) }, ms);
         if (resp.status === 400) {
           const left = budget - (Date.now() - startedAt);
-          if (left > 1800) {
-            resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, false) }, Math.min(perModelCap, left));
+          if (left > 1600) {
+            resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, isUpload, false) }, Math.min(perModelCap, left));
           }
         }
       } catch (e) {
         lastStatus = 504;
-        lastError = e && e.name === "AbortError" ? "The AI took too long to reply. Please try again." : "Network error reaching the AI service.";
+        lastError = e && e.name === "AbortError" ? "AI timeout. Please try again." : "Network error reaching AI service.";
         continue;
       }
 
@@ -188,7 +183,7 @@ export default async function handler(req, res) {
       }
 
       if (data?.promptFeedback?.blockReason) {
-        return res.status(200).json({ reply: "I could not answer that question. Please rephrase it and try again." });
+        return res.status(200).json({ reply: "Could not answer that phrasing. Please rephrase and try again." });
       }
 
       const cand = data?.candidates?.[0];
@@ -198,19 +193,19 @@ export default async function handler(req, res) {
 
       if (!reply) {
         lastStatus = 502;
-        lastError = "The AI returned an empty reply.";
+        lastError = "Empty AI reply.";
         continue;
       }
 
-      // Guardrail: Reject any reply polluted with Bengali/Telugu/Hindi/Tamil/Malayalam characters and try the next model
+      // Block mixed Bengali/Telugu/Hindi/Tamil/Malayalam script pollution
       if (FOREIGN_INDIC_RX.test(reply)) {
         lastStatus = 502;
-        lastError = "Mixed non-Kannada script detected; retrying.";
+        lastError = "Mixed script detected; retrying.";
         continue;
       }
 
       if (cand?.finishReason === "MAX_TOKENS") {
-        reply += "\n\n_(The reply was cut short because it was long. Ask for fewer columns or a narrower filter to see the rest.)_";
+        reply += "\n\n_(Use the Popup, Excel, or PDF buttons below for the full details.)_";
       }
 
       return res.status(200).json({ reply });
