@@ -22260,99 +22260,53 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           text: String(m.text || "").slice(0, 500)
         }));
 
-        // Extraction-First Smart Router:
-        // - Simple/standard queries -> Instant Local JS (0ms, 0 Gemini calls, 100% exact)
-        // - Complex queries (exclusions, rankings, custom columns, follow-ups) -> /api/plan ONLY -> compact exact card + buttons (no slow /api/chat essay)
-        // - Uploaded files or general explain questions -> /api/chat
-        const wantsLegacyBescom = /\b(bescom|rr\s*no|rr\s*number|rr\s*pending)\b|ಬೆಸ್ಕಾಂ|ಆರ್\.?\s*ಆರ್/i.test(q);
-        const stripHtmlForHist = (html) => String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
-
-        // Instant Greeting (0ms, no API call)
+        // Instant reply ONLY for plain greetings ("hi", "hello", "thanks")
         if (!useUploadedDoc && isSimpleGreeting) {
           typingRow.remove();
-          const greetHtml = `Hello! Ask for any <b>division, AE/AEE, overdue works, Moola Andaju range, BESCOM, DABS, or CABS</b> — I'll show a quick summary with Popup, Excel &amp; PDF buttons.`;
-          chatHistory.push({ role: "user", text: q }, { role: "assistant", text: "Ready to extract live MI data." });
+          const greetHtml = `Hello! Ask any question about divisions, AE/AEE, overdue works, Moola Andaju, BESCOM, DABS, or CABS.`;
+          chatHistory.push({ role: "user", text: q }, { role: "assistant", text: greetHtml });
           appendMessage("bot", greetHtml);
           return;
         }
 
-        const isGeneralExplain = !useUploadedDoc &&
-          /^(?:what\s+(?:is|does|are)|explain|meaning\s+of|define|how\s+(?:do|does|to)|why\s+)/i.test(q) &&
-          !/\b(how\s+many|list|show|give|total|count|works|overdue|highest|lowest|top|dabs|cabs|bescom)\b/i.test(q);
-
-        const wordCount = q.split(/\s+/).filter(Boolean).length;
-        const hasKannadaScript = /[\u0C80-\u0CFF]/.test(q);
-        const isComplexQuery =
-          /\b(exclud\w*|except|without|other\s+than|not\s+in|but\s+not|minus)\b|ಹೊರತುಪಡಿಸಿ|ಬಿಟ್ಟು/i.test(q) ||
-          /\b(col(?:umn)?s?|keep\s+only|only\s+show|show\s+only|hide|remove)\b|ಕಾಲಂ/i.test(q) ||
-          /\b(top\s+\d+|bottom\s+\d+|first\s+\d+|last\s+\d+|\d+(?:nd|rd|th)\s+(?:highest|lowest|most|least|largest|biggest|rank)|second|third|fourth|fifth|rank(?:ed)?|compare|comparison|\bvs\b|versus|wise|group\s*by|sort\s*by|by\s+(?:pending|cost|exp|balance|overdue|works))\b|ನೇ\s*ಅತಿ|ಎರಡನೇ|ಮೂರನೇ/i.test(q) ||
-          (recentHistory.length > 0 && wordCount <= 6 && /^(?:and|now|also|same|only|what\s+about|for|in|show|give|make\s+it|change)\b/i.test(q)) ||
-          (hasKannadaScript && wordCount > 3) ||
-          wordCount > 11;
-
+        // Step 1: Gemini Smart Extraction Planner (skipped for uploaded files or BESCOM)
         let plannedResult = null;
+        let plannerNote = "";
         let mmr = null;
+        const wantsLegacyBescom = /\b(bescom|rr\s*no|rr\s*number|rr\s*pending)\b|ಬೆಸ್ಕಾಂ|ಆರ್\.?\s*ಆರ್/i.test(q);
 
-        // Tier 1: Try Instant Local Engine FIRST for standard data queries & BESCOM
-        if (!useUploadedDoc && !isGeneralExplain && (wantsLegacyBescom || !isComplexQuery)) {
-          mmr = parseMmrQueryFilters(q, ds);
-          const localHtml = buildLocalFallbackReply(q, mmr);
-          const hasDataOutput = /mi-ai-action-btn|mi-ai-card|mi-ai-stat-grid|mi-ai-mini-table/i.test(localHtml);
-          const looksUnmatched = /try asking|ask me about|for example|not sure|couldn't understand/i.test(localHtml);
-
-          if (wantsLegacyBescom || (hasDataOutput && !looksUnmatched)) {
-            typingRow.remove();
-            chatHistory.push({ role: "user", text: q }, { role: "assistant", text: stripHtmlForHist(localHtml) });
-            appendMessage("bot", localHtml + `<div style="margin-top:6px;font-size:0.66rem;color:#059669;font-weight:700;">⚡ Instant Local Extraction</div>`);
-            return;
-          }
-        }
-
-        // Tier 2: Complex or unmatched data query -> Single Gemini Planner call -> Exact compact card + buttons (skips slow /api/chat essay)
-        let useChatApi = useUploadedDoc || isGeneralExplain;
-        if (!useChatApi) {
+        if (!useUploadedDoc && !wantsLegacyBescom) {
           const planResp = await fetchAiQueryPlan(q, recentHistory, ds);
           if (planResp.plan && planResp.plan.usePlanner) {
             plannedResult = executeAiQueryPlan(planResp.plan, ds, q);
             if (plannedResult) {
-              typingRow.remove();
-              const badge = `<div style="margin-top:6px;font-size:0.66rem;color:#2563EB;font-weight:700;">⚡ Smart Extraction (${esc(planResp.model)})</div>`;
-              chatHistory.push({ role: "user", text: q }, { role: "assistant", text: stripHtmlForHist(plannedResult.localFallbackHtml) });
-              appendMessage("bot", plannedResult.localFallbackHtml + badge);
-              return;
+              plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#64748B;font-weight:700;">⚡ Smart Extraction (${esc(planResp.model)})</div>`;
             }
-          } else if (planResp.plan && planResp.plan.usePlanner === false) {
-            useChatApi = true; // Non-data question -> let chat give a brief answer
-          } else {
-            // Planner unavailable -> return instant local result cleanly
-            if (!mmr) mmr = parseMmrQueryFilters(q, ds);
-            const fallbackHtml = buildLocalFallbackReply(q, mmr);
-            typingRow.remove();
-            chatHistory.push({ role: "user", text: q }, { role: "assistant", text: stripHtmlForHist(fallbackHtml) });
-            appendMessage("bot", fallbackHtml + `<div style="margin-top:6px;font-size:0.66rem;color:#64748B;font-weight:700;">⚡ Local Extraction</div>`);
-            return;
+          } else if (planResp.error) {
+            console.warn("AI Query Planner fallback:", planResp.error);
+            plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#B45309;font-weight:700;">⚠️ Fallback mode (${esc(planResp.error)})</div>`;
           }
         }
 
-        // Tier 3: Uploaded Excel/Word files or general explanation questions ONLY -> /api/chat (concise reply)
+        // Build local context whenever Planner wasn't used or couldn't run
+        if (!useUploadedDoc && !plannedResult) {
+          mmr = parseMmrQueryFilters(q, ds);
+        }
+
+        // Step 2: Gemini Chat generates a short, clean answer (local fallback ONLY if Gemini fails)
         try {
-          if (!useUploadedDoc && !mmr) mmr = parseMmrQueryFilters(q, ds);
           const context = useUploadedDoc
             ? buildUploadedFileContext(q, uploadedDocState)
-            : buildLiveContextForGemini(q, mmr);
+            : (plannedResult ? plannedResult.context : buildLiveContextForGemini(q, mmr));
 
           const aiAbort = new AbortController();
-          const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 18000 : 12000);
+          const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 19000 : 14500);
           let resp;
           try {
             resp = await fetch("/api/chat", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                question: q + (useUploadedDoc ? "" : " (Keep the reply very brief: 2 to 4 short lines max.)"),
-                history: recentHistory,
-                context
-              }),
+              body: JSON.stringify({ question: q, history: recentHistory, context }),
               signal: aiAbort.signal
             });
           } finally {
@@ -22365,20 +22319,22 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
           typingRow.remove();
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: data.reply });
-          const actionBtns = useUploadedDoc ? "" : attachGeminiActionButtons(q, data.reply, mmr);
-          appendMessage("bot", formatAiMarkdown(data.reply) + actionBtns);
+          const actionBtns = useUploadedDoc
+            ? ""
+            : (plannedResult ? plannedResult.actionBtns : attachGeminiActionButtons(q, data.reply, mmr));
+          appendMessage("bot", formatAiMarkdown(data.reply) + actionBtns + plannerNote);
         } catch (err) {
-          console.warn("Gemini chat fallback:", err);
+          console.warn("Gemini API fallback to local engine:", err);
           typingRow.remove();
           if (useUploadedDoc) {
-            appendMessage("bot", `AI service is temporarily busy for <b>${esc(uploadedDocState.fileName)}</b>. Please try again in a few seconds.`);
+            appendMessage("bot", `Gemini API is temporarily unavailable to analyze <b>${esc(uploadedDocState.fileName)}</b>. Please try again in a few seconds.`);
+          } else if (plannedResult) {
+            appendMessage("bot", plannedResult.localFallbackHtml + plannerNote);
           } else {
-            if (!mmr) mmr = parseMmrQueryFilters(q, ds);
-            appendMessage("bot", buildLocalFallbackReply(q, mmr));
+            appendMessage("bot", buildLocalFallbackReply(q, mmr) + plannerNote);
           }
         }
       }
-
       // Living Robot Brain: 12 Expressions + Head Tilt + Typing + Fast-Scroll Dizzy + Sleepy Yawn
       (function initLivingBot() {
         const botEl = launcher.querySelector("#mi-living-bot");
