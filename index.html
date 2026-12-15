@@ -3746,14 +3746,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       border-color: #93C5FD !important;
       box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.32), 0 0 26px rgba(37, 99, 235, 0.72) !important;
     }
-    .mi-ai-live-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: #10B981;
-      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
-      flex-shrink: 0;
-    }
     .mi-ai-bot-svg {
       width: 20px;
       height: 20px;
@@ -20929,7 +20921,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           </svg>
         </span>
       `;
-      launcher.innerHTML = `<span class="mi-ai-live-dot"></span>${LIVING_BOT_SVG}<span>Ask MI AI</span>`;
+      launcher.innerHTML = `${LIVING_BOT_SVG}<span>Ask MI AI</span>`;
 
       const panel = document.createElement("div");
       panel.id = "mi-ai-panel";
