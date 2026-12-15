@@ -13871,7 +13871,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         "PC-2Z2AJ6": "Mlr Ofc -2",
         "PC-JA747S": "CE Office -6",
         "PC-YKPVMO": "CE Office -7",
-        "PC-RQTLQO": "Hn"
+        "PC-RQTLQO": "Hn",
+        "PC-JP6V8C": "Nethen"
         // , "PC-XXXXXX": "Office PC"
       };
       const formatVisitorCell = (id, count) => {
@@ -18681,6 +18682,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         cabsColOrder: [],
         customColOrder: [],
         customPlan: null,
+        subView: "summary",
+        drillGroup: "",
         showAllRendered: false
       };
 
@@ -18831,6 +18834,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           AI_MODAL_STATE.filterDiv = "";
           AI_MODAL_STATE.filterHoa = "";
           AI_MODAL_STATE.filterStatus = "";
+          AI_MODAL_STATE.drillGroup = "";
           const searchEl = document.getElementById("arm-search");
           if (searchEl) searchEl.value = "";
           populateArmFilterDropdowns();
@@ -18856,7 +18860,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             const ds = getAiDataset();
             const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
             exportAiDabsExcel(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols, AI_MODAL_STATE.dabsColOrder);
-          } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+          } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan && AI_MODAL_STATE.subView !== "works") {
             const summary = buildAiCustomExtractTable(getAiModalBaseRows(), AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, AI_MODAL_STATE.hiddenCustomCols);
             exportAiCustomSummaryExcel(summary, AI_MODAL_STATE.title);
           } else {
@@ -18869,7 +18873,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             const ds = getAiDataset();
             const dabs = buildAiDabsTableData(rows, ds.divisions.length, AI_MODAL_STATE.dabsGroupBy);
             exportAiDabsPdf(dabs.tableRows, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, rows.length, dabs.activeDivs.length, e.currentTarget, AI_MODAL_STATE.dabsGroupBy, AI_MODAL_STATE.hiddenDabsCols, AI_MODAL_STATE.dabsColOrder);
-          } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan) {
+          } else if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.customPlan && AI_MODAL_STATE.subView !== "works") {
             const baseW = getAiModalBaseRows();
             const summary = buildAiCustomExtractTable(baseW, AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, AI_MODAL_STATE.hiddenCustomCols);
             exportAiCustomSummaryPdf(summary, AI_MODAL_STATE.title, AI_MODAL_STATE.filterSummary, baseW.length, e.currentTarget);
@@ -18914,6 +18918,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         });
 
         armBody?.addEventListener("click", (e) => {
+          const drillBtn = e.target.closest("[data-arm-drill-group]");
+          if (drillBtn && AI_MODAL_STATE.mode === "custom") {
+            AI_MODAL_STATE.drillGroup = drillBtn.getAttribute("data-arm-drill-group") || "";
+            AI_MODAL_STATE.subView = "works";
+            AI_MODAL_STATE.showAllRendered = false;
+            renderAiResultsModalBody();
+            return;
+          }
           const moveBtn = e.target.closest("[data-arm-move-col]");
           if (moveBtn) {
             moveArmColumn(moveBtn.getAttribute("data-arm-move-col"), moveBtn.getAttribute("data-arm-move-dir"));
@@ -18987,6 +18999,16 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           else rows = rows.filter((r) => cleanAiCell(r.hoa) === filterHoa);
         }
         if (filterStatus) rows = rows.filter((r) => String(r.status_raw || "").toUpperCase().trim() === filterStatus);
+        if (AI_MODAL_STATE.mode === "custom" && AI_MODAL_STATE.subView === "works" && AI_MODAL_STATE.drillGroup && AI_MODAL_STATE.customPlan) {
+          const dObj = AI_EXTRACT_DIMS[AI_MODAL_STATE.customPlan.groupBy];
+          if (dObj) {
+            rows = rows.filter((r) => {
+              const rawK = dObj.get(r);
+              const gK = rawK && rawK !== "-" ? rawK : "Unassigned / Not Specified";
+              return gK === AI_MODAL_STATE.drillGroup;
+            });
+          }
+        }
         return rows;
       }
 
@@ -19108,7 +19130,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const sumEl = document.getElementById("arm-summary-bar");
         if (sumEl) {
           const fmtTag = mode === "custom"
-            ? `${AI_MODAL_STATE.customPlan?.groupBy?.toUpperCase() || "Custom"}-Wise Summary`
+            ? (AI_MODAL_STATE.subView === "works"
+              ? `Each Work Details${AI_MODAL_STATE.drillGroup ? ` (${AI_MODAL_STATE.drillGroup})` : ""}`
+              : `${AI_MODAL_STATE.customPlan?.groupBy?.toUpperCase() || "Custom"}-Wise Summary`)
             : (mode === "dabs" ? (isConstDabs ? "DABS (Mathakshethra Wise)" : "DABS (Division Wise)") : "CABS / Works List");
           sumEl.innerHTML = `
             <div class="odm-chip-row">
@@ -19138,11 +19162,35 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           tabs.push({ id: "overdue", label: `Overdue (${odCnt})`, isOd: true });
           if (mode !== "dabs") tabs.push({ id: "ets", label: `ETS (${etsCnt})` });
 
-          tabsEl.innerHTML = tabs.map((t) => {
+          let subViewHtml = "";
+          if (mode === "custom" && AI_MODAL_STATE.customPlan) {
+            const isWorksSub = AI_MODAL_STATE.subView === "works";
+            const dimShort = AI_EXTRACT_DIMS[AI_MODAL_STATE.customPlan.groupBy]?.short || "Summary";
+            subViewHtml = `
+              <button type="button" class="${!isWorksSub ? "odm-tab-btn active" : "odm-tab-btn"}" data-arm-subview="summary">${esc(dimShort)}-Wise Table</button>
+              <button type="button" class="${isWorksSub ? "odm-tab-btn active" : "odm-tab-btn"}" data-arm-subview="works">Each Work Details (${rows.length})</button>
+              ${isWorksSub && AI_MODAL_STATE.drillGroup ? `<button type="button" class="odm-tab-btn" data-arm-clear-drill="1">← All Groups</button>` : ""}
+            `;
+          }
+
+          tabsEl.innerHTML = subViewHtml + tabs.map((t) => {
             const cls = activeTab === t.id ? (t.isOd ? "odm-tab-btn active-od" : "odm-tab-btn active") : "odm-tab-btn";
             return `<button type="button" class="${cls}" data-arm-tab="${t.id}">${t.label}</button>`;
           }).join("");
 
+          tabsEl.querySelectorAll("[data-arm-subview]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              AI_MODAL_STATE.subView = btn.getAttribute("data-arm-subview") || "summary";
+              if (AI_MODAL_STATE.subView === "summary") AI_MODAL_STATE.drillGroup = "";
+              AI_MODAL_STATE.showAllRendered = false;
+              renderAiResultsModalBody();
+            });
+          });
+          tabsEl.querySelector("[data-arm-clear-drill]")?.addEventListener("click", () => {
+            AI_MODAL_STATE.drillGroup = "";
+            AI_MODAL_STATE.showAllRendered = false;
+            renderAiResultsModalBody();
+          });
           tabsEl.querySelectorAll("[data-arm-tab]").forEach((btn) => {
             btn.addEventListener("click", () => {
               AI_MODAL_STATE.activeTab = btn.getAttribute("data-arm-tab");
@@ -19160,7 +19208,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           return;
         }
 
-        if (mode === "custom" && AI_MODAL_STATE.customPlan) {
+        if (mode === "custom" && AI_MODAL_STATE.customPlan && AI_MODAL_STATE.subView !== "works") {
           const baseWorks = getAiModalBaseRows();
           const summary = buildAiCustomExtractTable(baseWorks, AI_MODAL_STATE.customPlan, AI_MODAL_STATE.customColOrder, AI_MODAL_STATE.hiddenCustomCols);
           const q = (document.getElementById("arm-search")?.value || "").trim().toLowerCase();
@@ -19185,6 +19233,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           const tbodyHtml = filteredGrpRows.map((r, i) => `
             <tr>${cols.map((c) => {
               const val = c.key === "__sl" ? (i + 1) : fmtVal(c, r[c.key]);
+              if (c.key === "__grp") {
+                return `<td style="text-align:${c.align};"><button type="button" data-arm-drill-group="${esc(r.__grp)}" title="Click to inspect each work in ${esc(val)}" style="background:#EFF6FF;border:1px solid #93C5FD;color:#1E3A8A;font-family:inherit;font-size:0.78rem;font-weight:800;padding:4px 9px;border-radius:7px;cursor:pointer;text-align:left;">${esc(val)} <span style="font-size:0.70rem;color:#2563EB;">→</span></button></td>`;
+              }
               return `<td style="text-align:${c.align};${c.isAmt ? "font-weight:800;color:#1E3A8A;white-space:nowrap;" : ""}">${esc(val)}</td>`;
             }).join("")}</tr>
           `).join("");
@@ -19345,9 +19396,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           hiddenCabsCols: Array.isArray(pack.hiddenCabsCols) ? [...pack.hiddenCabsCols] : [],
           hiddenCustomCols: [],
           dabsColOrder: Array.isArray(pack.dabsColOrder) ? [...pack.dabsColOrder] : [],
-       cabsColOrder: Array.isArray(pack.cabsColOrder) ? [...pack.cabsColOrder] : [],
+          cabsColOrder: Array.isArray(pack.cabsColOrder) ? [...pack.cabsColOrder] : [],
           customColOrder: Array.isArray(pack.customPlan?.defaultColOrder) ? [...pack.customPlan.defaultColOrder] : [],
           customPlan: pack.customPlan || null,
+          subView: pack.subView || "summary",
+          drillGroup: "",
           showAllRendered: false
         };
         const titleEl = document.getElementById("arm-title");
@@ -20040,6 +20093,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         if (opts.resultModalId && opts.modalCount > 0) {
           const mLbl = opts.modalLabel || `View All ${opts.modalCount} Works (Table Popup) →`;
           btns.push(`<button type="button" class="mi-ai-action-btn" data-open-ai-modal="${esc(opts.resultModalId)}">${esc(mLbl)}</button>`);
+        }
+        if (opts.worksModalId && opts.worksModalCount > 0) {
+          const wLbl = opts.worksModalLabel || `View All Works (${opts.worksModalCount}) →`;
+          btns.push(`<button type="button" class="mi-ai-action-btn" data-open-ai-modal="${esc(opts.worksModalId)}">${esc(wLbl)}</button>`);
         }
         if (opts.mmrAbstractId) {
           btns.push(`<button type="button" class="mi-ai-action-btn" data-open-mmr-abstract="${esc(opts.mmrAbstractId)}">Open in MMR Abstract →</button>`);
@@ -21791,6 +21848,16 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             .map((m) => `${m.label}: ${m.isAmt ? `₹${Number(summary.grandMetrics[m.id]).toFixed(2)} Lakhs` : summary.grandMetrics[m.id]}`)
             .join(" | ");
 
+          const dimObj = AI_EXTRACT_DIMS[plan.groupBy];
+          const allowedGrpSet = new Set(summary.rows.map((sr) => sr.__grp));
+          const scopedGroupWorks = (limitNum > 0 && dimObj && allowedGrpSet.size)
+            ? filtered.filter((w) => {
+                const k = dimObj.get(w);
+                return allowedGrpSet.has(k && k !== "-" ? k : "Unassigned / Not Specified");
+              })
+            : filtered;
+          const scopedDef17Works = scopedGroupWorks.filter((r) => isDefaultAwHoa(r.hoa));
+
           let actionBtns = "";
           if (filtered.length > 0) {
             const modalId = saveResultModalPack({
@@ -21798,19 +21865,29 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               customPlan,
               title: reportTitle,
               filterSummary: filterDesc,
-              allRows: filtered,
-              def17Rows: def17Filtered.length ? def17Filtered : filtered
+              allRows: scopedGroupWorks,
+              def17Rows: scopedDef17Works.length ? scopedDef17Works : scopedGroupWorks
+            });
+            const worksModalId = saveResultModalPack({
+              mode: "works",
+              title: `${reportTitle} — All Works`,
+              filterSummary: filterDesc,
+              allRows: scopedGroupWorks,
+              def17Rows: scopedDef17Works.length ? scopedDef17Works : scopedGroupWorks
             });
             const packId = saveCustomSummaryExportPack({
               summary,
               title: reportTitle,
               filterSummary: filterDesc,
-              workCount: filtered.length
+              workCount: scopedGroupWorks.length
             });
             actionBtns = buildActionButtonsHtml({
               resultModalId: modalId,
               modalCount: summary.groupCount,
               modalLabel: `View ${summary.dim.short}-Wise Table (${summary.groupCount}) →`,
+              worksModalId,
+              worksModalCount: scopedGroupWorks.length,
+              worksModalLabel: `View All Works (${scopedGroupWorks.length}) →`,
               packId,
               packCount: summary.groupCount,
               allowPdf: true,
