@@ -1,11 +1,12 @@
 export const maxDuration = 20;
 
-// /api/plan.js — Fast MI AI Query Planner (dynamic prompt trimming + no slow schema compilation)
+// /api/plan.js — Fast, Clean MI AI Extraction Planner
+// Drop-in compatible: POST { question, history, catalog, previousPlan } -> { ok, model, plan }
 
-const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite"];
-const TOTAL_BUDGET_MS = 14000;
-const PER_MODEL_MS = 6500;
-const MAX_QUESTION_CHARS = 1000;
+const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
+const TOTAL_BUDGET_MS = 12500;
+const PER_MODEL_MS = 4500;
+const MAX_QUESTION_CHARS = 800;
 const RATE_LIMIT_PER_MIN = 40;
 
 const TEXT_FIELDS = [
@@ -75,7 +76,7 @@ function sanitizeCatalog(c) {
 
 function buildSystemPrompt(catalog, includeColIndices) {
   const lines = [
-    "Fast strict JSON Query Planner for Karnataka Minor Irrigation (South Zone) MMR Dashboard. Return ONLY ONE valid JSON object:",
+    "Strict JSON Query Planner for Karnataka Minor Irrigation (South Zone) MMR Dashboard. Output ONLY ONE valid JSON object:",
     '{"usePlanner":true,"scope":"default17"|"all"|"overdue"|"ets"|"bescom","filters":[{"field":"<FIELD>","op":"eq"|"neq"|"in"|"not_in"|"contains"|"not_contains"|"gt"|"gte"|"lt"|"lte","values":["..."]}],"groupBy":"none"|"division"|"subdivision"|"district"|"taluk"|"constituency"|"hoa"|"ae"|"aee"|"ee"|"ta"|"as"|"contractor"|"status"|"go_fy","companions":[],"metrics":["total_works"],"sortBy":"total_works"|"overdue_works"|"ets_works"|"est_cost"|"contract_amt"|"revised_est"|"exp_mar26"|"exp_2627"|"total_exp"|"pending_bill"|"bal_to_complete"|"od_days"|"name","sortDir":"desc"|"asc","limit":0,"outputType":"summary"|"custom_table"|"works_list"|"dabs"|"cabs","dabsGroupBy":"division"|"constituency","keepColumns":[],"hideColumns":[],"title":"Short title"}',
     "TEXT FIELDS: " + TEXT_FIELDS.join(", ") + " (work_type:'S'|'F').",
     "NUM FIELDS (Lakhs/Days/Flags): " + NUM_FIELDS.join(", ") + " (flags:'1'|'0').",
@@ -84,20 +85,23 @@ function buildSystemPrompt(catalog, includeColIndices) {
 
   if (includeColIndices) {
     lines.push(
-      "CABS/WORKS_LIST COL INDICES (keepColumns/hideColumns): 0:SlNo, 1:Vibhaga/Division, 2:Jille/District, 3:Taluk, 4:Mathakshethra/Constituency, 5:HOA, 6:WorkName, 7:S/F, 8:MoolaAndaju/EstCost, 9:Achukattu, 10:GO_No, 11:GO_Date, 12:TS_No, 13:TS_Date, 14:ContractAmt, 15:Contractor, 16:RevisedEst, 17:Duration, 18:WO_Date, 19:StartDate, 20:TargetDate, 21:ActualDate, 22:ExpMar26, 23:TotalExp, 24:PendingBill, 25:Status, 26:ApprovedYr/GO_FY, 27:AE, 28:AEE.",
-      "DABS COL INDICES: 0:SlNo, 1:Zone/Division, 30:Constituency(only if dabsGroupBy='constituency'), 2:HOA, 3:SpilloverCnt, 4:SpilloverEst, 5:FreshCnt, 6:FreshEst, 7:TotalCnt, 8:TotalEst, 9:ContractAmt, 10:RevisedEst, 11:Grant, 12:ExpMar26, 13:Exp26_27, 14:TotalExp, 15:PendingBill, 16:BalanceToComplete, 17..29:CP,CF,P,TBS,TP,ETS,OTH,CBW,CEF,PBW,CBWPM,RRR,BWF."
+      "CABS/WORKS_LIST COLS (keepColumns/hideColumns): 0:SlNo, 1:Vibhaga/Division, 2:Jille/District, 3:Taluk, 4:Mathakshethra/Constituency, 5:HOA, 6:WorkName, 7:S/F, 8:MoolaAndaju/EstCost, 9:Achukattu, 10:GO_No, 11:GO_Date, 12:TS_No, 13:TS_Date, 14:ContractAmt, 15:Contractor, 16:RevisedEst, 17:Duration, 18:WO_Date, 19:StartDate, 20:TargetDate, 21:ActualDate, 22:ExpMar26, 23:TotalExp, 24:PendingBill, 25:Status, 26:ApprovedYr/GO_FY, 27:AE, 28:AEE.",
+      "DABS COLS: 0:SlNo, 1:Zone/Division, 30:Constituency(if dabsGroupBy='constituency'), 2:HOA, 3:SpilloverCnt, 4:SpilloverEst, 5:FreshCnt, 6:FreshEst, 7:TotalCnt, 8:TotalEst, 9:ContractAmt, 10:RevisedEst, 11:Grant, 12:ExpMar26, 13:Exp26_27, 14:TotalExp, 15:PendingBill, 16:BalanceToComplete, 17..29:CP,CF,P,TBS,TP,ETS,OTH,CBW,CEF,PBW,CBWPM,RRR,BWF."
     );
   }
 
   lines.push(
     "RULES:",
-    "1. usePlanner=false ONLY for greetings ('hi','hello','thanks') or non-data questions.",
-    "2. Pick exact Kannada Division names from LIVE CATALOG (Mangalore=>'ಮಂಗಳೂರು', Tumakuru=>'ತುಮಕೂರು', Kolar=>'ಕೋಲಾರ', Bengaluru=>'ಬೆಂಗಳೂರು', Mysuru=>'ಮೈಸೂರು').",
-    "3. 'in Tumakuru excluding SCP' => division_name eq ['ತುಮಕೂರು'] AND hoa not_contains ['SCP'].",
-    "4. Amounts are in ₹ Lakhs (1 Cr='100', 50 Lakhs='50'). Spillover=>'S', Fresh/New=>'F'. Chronic/2+ yrs overdue => is_overdue eq ['1'] AND od_days gt ['730'].",
-    "5. 'all 21 sheets'/'other dept funds' => scope='all'; overdue-only => scope='overdue' with metric 'overdue_works' (NOT 'total_works'); both total & overdue => scope='all' or 'default17'.",
-    "6. Follow-ups with PREVIOUS PLAN: copy previous plan and change only what changed.",
-    "7. 'keep/show only columns X,Y' => indices in keepColumns, hideColumns=[]. 'hide/remove X,Y' => hideColumns, keepColumns=[].",
+    "1. usePlanner=false ONLY for greetings or general non-data questions.",
+    "2. ALWAYS pick exact Kannada Division names from CATALOG (Mangalore=>'ಮಂಗಳೂರು', Tumakuru=>'ತುಮಕೂರು', Kolar=>'ಕೋಲಾರ', Bengaluru=>'ಬೆಂಗಳೂರು', Mysuru=>'ಮೈಸೂರು').",
+    "3. Amounts are in ₹ Lakhs (1 Cr='100', 50 Lakhs='50'). Plain digit strings only. Spillover=>'S', Fresh=>'F'. Chronic/2+ yrs overdue => is_overdue eq ['1'] AND od_days gt ['730'].",
+    "4. 'all 21 sheets'/'other dept funds' => scope='all'. Overdue-only => scope='overdue', metrics=['overdue_works']. Comparing total vs overdue => scope='default17' or 'all', metrics=['total_works','overdue_works'].",
+    "5. Keep/show only columns X,Y => keepColumns=[...], hideColumns=[]. Hide/remove X,Y => hideColumns=[...], keepColumns=[].",
+    "6. Follow-up with PREVIOUS PLAN: modify only what changed (a new division replaces the old division filter).",
+    "EXAMPLES:",
+    "- 'top 5 taluks in Tumakuru by pending bill excluding SCP' => scope:'default17', filters:[division_name eq ['ತುಮಕೂರು'], hoa not_contains ['SCP']], groupBy:'taluk', metrics:['total_works','pending_bill'], sortBy:'pending_bill', sortDir:'desc', limit:5, outputType:'custom_table'.",
+    "- 'works with Moola Andaju 500 to 1000 lakhs' => scope:'default17', filters:[est_cost gte ['500'], est_cost lte ['1000']], groupBy:'none', outputType:'works_list'.",
+    "- '2nd highest overdue division' => scope:'overdue', groupBy:'division', metrics:['overdue_works'], sortBy:'overdue_works', sortDir:'desc', limit:2, outputType:'custom_table'.",
     "CATALOG:",
     "Divisions: " + JSON.stringify(catalog.divisions),
     "HOAs: " + JSON.stringify(catalog.hoas),
@@ -110,15 +114,15 @@ function buildSystemPrompt(catalog, includeColIndices) {
 function buildGenConfig(model, includeThinking) {
   const cfg = {
     responseMimeType: "application/json",
-    maxOutputTokens: model.includes("lite") ? 768 : 1536
+    maxOutputTokens: 512
   };
   if (!includeThinking) return cfg;
   if (model.startsWith("gemini-2.5")) {
     cfg.thinkingConfig = { thinkingBudget: 0 };
-  } else if (model.includes("3.5-flash-lite")) {
-    cfg.thinkingConfig = { thinkingLevel: "minimal" };
+  } else if (model.includes("flash-lite") || model.includes("3.6-flash")) {
+    cfg.thinkingConfig = { thinkingLevel: "minimal", includeThoughts: false };
   } else {
-    cfg.thinkingConfig = { thinkingLevel: "low" };
+    cfg.thinkingConfig = { thinkingLevel: "low", includeThoughts: false };
   }
   return cfg;
 }
@@ -149,36 +153,55 @@ function normalizePlan(parsed) {
       .map((v) => String(v ?? "").trim())
       .filter(Boolean)
       .slice(0, 50);
-    if (!ALL_FIELDS.includes(field)) { warnings.push(`Ignored unknown filter field "${field}"`); return; }
-    if (!OPS.includes(op)) { warnings.push(`Ignored unknown operator "${op}" on ${field}`); return; }
-    if (!values.length) { warnings.push(`Ignored empty filter on ${field}`); return; }
+    if (!ALL_FIELDS.includes(field)) { warnings.push(`Ignored unknown filter "${field}"`); return; }
+    if (!OPS.includes(op)) { warnings.push(`Ignored unknown op "${op}"`); return; }
+    if (!values.length) return;
     filters.push({ field, op, values });
   });
 
+  const scope = SCOPES.includes(parsed.scope) ? parsed.scope : "default17";
+  const outputType = OUTPUT_TYPES.includes(parsed.outputType) ? parsed.outputType : "summary";
+  const groupBy = (outputType === "cabs" || outputType === "dabs")
+    ? "none"
+    : (GROUP_BYS.includes(parsed.groupBy) ? parsed.groupBy : "none");
+
   let metrics = (Array.isArray(parsed.metrics) ? parsed.metrics : []).filter((m) => METRICS.includes(m));
-  if (!metrics.length) metrics = ["total_works"];
+  if (!metrics.length) {
+    metrics = scope === "overdue" ? ["overdue_works"] : (scope === "ets" ? ["ets_works"] : ["total_works"]);
+  } else if (scope === "overdue" && metrics.length === 1 && metrics[0] === "total_works") {
+    metrics = ["overdue_works"];
+  } else if (scope === "ets" && metrics.length === 1 && metrics[0] === "total_works") {
+    metrics = ["ets_works"];
+  }
+
+  let sortBy = SORT_BYS.includes(parsed.sortBy) ? parsed.sortBy : metrics[0];
+  if (scope === "overdue" && sortBy === "total_works") sortBy = "overdue_works";
+  if (scope === "ets" && sortBy === "total_works") sortBy = "ets_works";
+
+  const keepColumns = cols(parsed.keepColumns);
+  const hideColumns = keepColumns.length ? [] : cols(parsed.hideColumns);
 
   const plan = {
     usePlanner: Boolean(parsed.usePlanner),
-    scope: SCOPES.includes(parsed.scope) ? parsed.scope : "default17",
+    scope,
     filters,
-    groupBy: GROUP_BYS.includes(parsed.groupBy) ? parsed.groupBy : "none",
+    groupBy,
     companions: (Array.isArray(parsed.companions) ? parsed.companions : []).filter((c) => typeof c === "string").slice(0, 10),
     metrics,
-    sortBy: SORT_BYS.includes(parsed.sortBy) ? parsed.sortBy : "total_works",
+    sortBy,
     sortDir: parsed.sortDir === "asc" ? "asc" : "desc",
     limit: Number.isFinite(Number(parsed.limit)) ? Math.min(500, Math.max(0, Math.round(Number(parsed.limit)))) : 0,
-    outputType: OUTPUT_TYPES.includes(parsed.outputType) ? parsed.outputType : "summary",
+    outputType,
     dabsGroupBy: parsed.dabsGroupBy === "constituency" ? "constituency" : "division",
-    keepColumns: cols(parsed.keepColumns),
-    hideColumns: cols(parsed.hideColumns),
-    title: String(parsed.title || "MI AI Query Result").slice(0, 120)
+    keepColumns,
+    hideColumns,
+    title: String(parsed.title || "MI AI Query Result").slice(0, 100)
   };
 
   const parts = [`Scope: ${plan.scope}`];
-  if (plan.filters.length) parts.push("Filters: " + plan.filters.map((f) => `${f.field} ${f.op} ${f.values.join("/")}`).join("; "));
-  if (plan.groupBy !== "none") parts.push(`Group by: ${plan.groupBy}`);
-  if (plan.limit) parts.push(`Top ${plan.limit} by ${plan.sortBy} (${plan.sortDir})`);
+  if (plan.filters.length) parts.push(plan.filters.map((f) => `${f.field} ${f.op} ${f.values.join("/")}`).join(", "));
+  if (plan.groupBy !== "none") parts.push(`By: ${plan.groupBy}`);
+  if (plan.limit) parts.push(`Top ${plan.limit}`);
   plan.understood = parts.join(" | ");
   if (warnings.length) plan.warnings = warnings;
   return plan;
@@ -222,12 +245,12 @@ export default async function handler(req, res) {
 
     const history = (Array.isArray(body.history) ? body.history : [])
       .slice(-2)
-      .map((m) => (m?.role === "user" ? "User: " : "Assistant: ") + String(m?.text || "").slice(0, 200))
+      .map((m) => (m?.role === "user" ? "User: " : "Bot: ") + String(m?.text || "").slice(0, 160))
       .join("\n");
 
     let previousPlan = "";
     if (body.previousPlan && typeof body.previousPlan === "object") {
-      try { previousPlan = JSON.stringify(body.previousPlan).slice(0, 1200); } catch (_) {}
+      try { previousPlan = JSON.stringify(body.previousPlan).slice(0, 1000); } catch (_) {}
     }
 
     const userPrompt = [
@@ -249,7 +272,7 @@ export default async function handler(req, res) {
 
     for (const model of models) {
       const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-      if (remaining < 1800) break;
+      if (remaining < 1600) break;
       const ms = Math.min(PER_MODEL_MS, remaining);
 
       let resp;
@@ -257,7 +280,7 @@ export default async function handler(req, res) {
         resp = await callGemini(model, apiKey, { ...commonBody, generationConfig: buildGenConfig(model, true) }, ms);
         if (resp.status === 400) {
           const left = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-          if (left > 1800) {
+          if (left > 1600) {
             resp = await callGemini(model, apiKey, { ...commonBody, generationConfig: buildGenConfig(model, false) }, Math.min(PER_MODEL_MS, left));
           }
         }
