@@ -22083,20 +22083,24 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           `${i + 1}. ${cleanAiCell(r.work_name)} | Div: ${cleanAiCell(r.division_name)} | Taluk: ${cleanAiCell(r.taluk_name)} | HOA: ${cleanAiCell(r.hoa)} | Status: ${cleanAiCell(r.status_raw)} | Est: ₹${(r._hasCost ? r._costNum : 0).toFixed(2)}L | Exp: ₹${(Number(r.total_exp) || 0).toFixed(2)}L | Pend.Bill: ₹${(Number(r.pending_bill) || 0).toFixed(2)}L | Bal: ₹${(Number(r.bal_to_complete) || 0).toFixed(2)}L${r.is_overdue ? ` | Overdue: ${r.overdue_by}` : ""}`
         );
 
+        const hasCustomCabsCols = validKeepCabs.length > 0 || hiddenCabsCols.length > 0;
         const context = [
           `TODAY: ${STATE.todayStr || "-"}`,
           `AI QUERY PLAN EXECUTED (100% EXACT LOCAL JS MATH):`,
           `REPORT TITLE: ${reportTitle}`,
           `APPLIED FILTERS: ${filterDesc}`,
-          `COLUMNS INCLUDED IN POPUP/EXCEL/PDF (${keptColNames.length}): ${keptColNames.join(" | ")}`,
+          ...(hasCustomCabsCols ? [`COLUMNS INCLUDED IN POPUP/EXCEL/PDF (${keptColNames.length}): ${keptColNames.join(" | ")}`] : []),
           `TOTAL MATCHING WORKS: ${totals.works} (Overdue=${totals.overdue}, ETS=${totals.ets})`,
           `EXACT FINANCIAL TOTALS (₹ Lakhs): Original Est=₹${totals.est_cost}L | Contract=₹${totals.contract_amt}L | Revised Est=₹${totals.revised_est}L | Mar-26 Exp=₹${totals.exp_mar26}L | 2026-27 Exp=₹${totals.exp_2627}L | Total Exp=₹${totals.total_exp}L | Pending Bill=₹${totals.pending_bill}L | Balance=₹${totals.bal_to_complete}L`,
           `SAMPLE WORKS (showing ${sampleLines.length} of ${shownWorks.length}):\n${sampleLines.length ? sampleLines.join("\n") : "No matching works."}`,
-          `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY these exact numbers. Explicitly confirm the exact columns included (${keptColNames.join(", ")}) when user requested specific columns, and point them to the Table Popup / Excel / PDF buttons below.`
+          `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY these exact numbers.${hasCustomCabsCols ? " Confirm the selected columns listed above." : ""} Point them to the Table Popup / Excel / PDF buttons below.`
         ].join("\n");
 
+        const colLineHtml = hasCustomCabsCols
+          ? `<br><b>Selected Columns (${keptColNames.length}):</b> ${esc(keptColNames.join(", "))}`
+          : "";
         const localFallbackHtml = shownWorks.length
-          ? `<b>${esc(reportTitle)}</b><br><span style="font-size:0.75rem;color:#475569;">${esc(filterDesc)}</span><div class="mi-ai-card info"><b>Matching Works:</b> ${totals.works} (Overdue: ${totals.overdue}, ETS: ${totals.ets})<br><b>Columns (${keptColNames.length}):</b> ${esc(keptColNames.join(", "))}<br><b>Est. Cost:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Pending Bill:</b> ₹${totals.pending_bill} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`
+          ? `<b>${esc(reportTitle)}</b><br><span style="font-size:0.75rem;color:#475569;">${esc(filterDesc)}</span><div class="mi-ai-card info"><b>Matching Works:</b> ${totals.works} (Overdue: ${totals.overdue}, ETS: ${totals.ets})${colLineHtml}<br><b>Est. Cost:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Pending Bill:</b> ₹${totals.pending_bill} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`
           : `No works matched <b>${esc(filterDesc)}</b>.`;
 
         return { context, actionBtns, localFallbackHtml };
