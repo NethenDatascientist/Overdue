@@ -19342,10 +19342,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             case 22: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.exp_mar26))}</td>`;
             case 23: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.total_exp))}</td>`;
             case 24: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.pending_bill))}</td>`;
-            case 25: return `<td><b>${esc(cleanAiCell(r.status_raw))}</b></td>`;
-            case 26: return `<td style="white-space:nowrap;">${esc(cleanAiCell(r.approved_year || r.go_fy))}</td>`;
-            case 27: return `<td>${esc(cleanAiCell(r.so_name))}</td>`;
-            case 28: return `<td>${esc(cleanAiCell(r.aee_name))}</td>`;
+            case 25: return `<td style="white-space:nowrap;">${fmtNum(fmtAiAmt(r.bal_to_complete))}</td>`;
+            case 26: return `<td><b>${esc(cleanAiCell(r.status_raw))}</b></td>`;
+            case 27: return `<td style="white-space:nowrap;">${esc(cleanAiCell(r.approved_year || r.go_fy))}</td>`;
+            case 28: return `<td>${esc(cleanAiCell(r.so_name))}</td>`;
+            case 29: return `<td>${esc(cleanAiCell(r.aee_name))}</td>`;
             default: return `<td>-</td>`;
           }
         };
@@ -21551,9 +21552,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           });
         }).join("\n");
       }
-      // =========================================================================
-      // UNIVERSAL AI QUERY PLANNER (GEMINI FLASH -> JSON PLAN -> EXACT JS MATH)
-      // =========================================================================
       // =========================================================================
       // UNIVERSAL AI QUERY PLANNER (GEMINI FLASH-LITE -> JSON PLAN -> EXACT JS MATH)
       // =========================================================================
