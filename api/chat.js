@@ -1,13 +1,16 @@
+export const maxDuration = 20;
+
 // /api/chat.js — MI AI Chat (Vercel serverless function)
 // Writes the reply from the live data context built by your page.
 // Request and response shapes are unchanged: POST { question, history, context } -> { reply }
 
 // ---------- Settings ----------
-const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite"];
 const MAX_OUTPUT_TOKENS = 2500;       // Kannada uses many tokens; 1200 was easily cut off
-const TEMPERATURE = 0.2;
 const TOTAL_BUDGET_MS = 11000;        // page aborts at 12s (18s for uploaded files)
 const UPLOAD_BUDGET_MS = 16500;
+const PER_MODEL_MS = 6000;            // cap 1st model so backup models still get a fair window
+const UPLOAD_PER_MODEL_MS = 9500;
 const MAX_QUESTION_CHARS = 1500;
 const MAX_CONTEXT_CHARS = 45000;
 const CONTEXT_HEAD_CHARS = 32000;     // when too long, keep the start (totals) and the end (instructions)
@@ -48,15 +51,28 @@ function fitContext(raw) {
 }
 
 function buildHistory(history) {
-  const items = (Array.isArray(history) ? history : []).slice(-6).map((m) => ({
+  const items = (Array.isArray(history) ? history : []).slice(-4).map((m) => ({
     role: m?.role === "assistant" ? "model" : "user",
-    parts: [{ text: String(m?.text || "").slice(0, 1500) }]
+    parts: [{ text: String(m?.text || "").slice(0, 1000) }]
   }));
   while (items.length && items[0].role === "model") items.shift(); // Gemini expects the first turn to be the user's
   return items;
 }
 
-// ---------- System instruction (same rules as before, de-duplicated and grouped) ----------
+function buildGenConfig(model, includeThinking) {
+  const cfg = { maxOutputTokens: MAX_OUTPUT_TOKENS };
+  if (!includeThinking) return cfg;
+  if (model.startsWith("gemini-2.5")) {
+    cfg.thinkingConfig = { thinkingBudget: 0 };
+  } else if (model.includes("3.5-flash-lite")) {
+    cfg.thinkingConfig = { thinkingLevel: "minimal" };
+  } else {
+    cfg.thinkingConfig = { thinkingLevel: "low" };
+  }
+  return cfg;
+}
+
+// ---------- System instruction (de-duplicated and grouped) ----------
 const SYSTEM_INSTRUCTION = [
   "ROLE",
   "You are the Minor Irrigation (South Zone, Karnataka) Overdue Works Dashboard Assistant. You are fluent in English and Kannada (ಕನ್ನಡ). Officer names and work names in the data are often in Kannada.",
@@ -82,8 +98,8 @@ const SYSTEM_INSTRUCTION = [
   "",
   "DASHBOARD FEATURES AND BUTTONS",
   "- The dashboard adds real clickable buttons under your message whenever filtered or full-list data is attached. NEVER draw fake text buttons like '[View All Works (Table Popup)]', '[Download Excel]' or '[Download PDF]'.",
-  "- NEVER copy or print internal context headers such as 'LIVE DABS — MODE SELECTION NEEDED', 'LIVE DABS RESULT', 'LIVE CABS' or 'LIVE FILTERED QUERY RESULT'. Speak directly and naturally to the user.",
-  "- Only mention 'View All Works (Table Popup)' or 'Download Excel/PDF' when a 'LIVE FILTERED QUERY RESULT' section is present. In that case ALWAYS answer directly from its exact filtered counts, financial totals, division/H.O.A. breakdown and sample works, and tell the user they can click those buttons to inspect the complete list.",
+  "- NEVER copy or print internal context headers such as 'AI QUERY PLAN EXECUTED', 'LIVE DABS — MODE SELECTION NEEDED', 'LIVE DABS RESULT', 'LIVE CABS' or 'LIVE FILTERED QUERY RESULT'. Speak directly and naturally to the user.",
+  "- Mention the Table Popup, View All Works, and Download Excel/PDF buttons below whenever 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT' is present. In that case ALWAYS answer directly from its exact filtered counts, financial totals, breakdown and sample works.",
   "- DABS = the MMR Division Wise Abstract format (Spillover/Fresh counts and estimates, Total Works and Estimate, Contract Amount, Revised Estimate, 2026-27 Grant, Exp upto Mar 2026, Exp 2026-27, Total Exp, Pending Bills, Balance to Complete, and status counts CP/CF/P/TBS/TP/ETS etc.). It has two modes: 'Division Wise' (30 columns) and 'Mathakshethra Wise' (31 columns, with ಮತಕ್ಷೇತ್ರ next to ವಲಯ/ವಿಭಾಗ).",
   "- If 'LIVE DABS — MODE SELECTION NEEDED' is present: briefly confirm the applied filters and the matching work count, then ask the user to choose 'Division Wise' or 'Mathakshethra Wise' with the two buttons below.",
   "- If a full 'LIVE DABS' section is present: give a concise structured summary of the Grand Total and the Division-wise or Mathakshethra-wise figures (in ₹ Lakhs), and tell the user they can click 'View DABS Table Popup', 'Download DABS Excel' or 'Download DABS PDF' below.",
@@ -106,7 +122,7 @@ async function callGemini(model, apiKey, payload, ms) {
   try {
     return await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, // key in header, not in the URL
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(payload),
       signal: ctrl.signal
     });
@@ -117,6 +133,7 @@ async function callGemini(model, apiKey, payload, ms) {
 
 // ---------- Handler ----------
 export default async function handler(req, res) {
+  if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   if (!sameOrigin(req)) return res.status(403).json({ error: "Forbidden origin" });
 
@@ -134,6 +151,7 @@ export default async function handler(req, res) {
     const context = fitContext(body.context);
     const isUpload = context.startsWith("UPLOADED FILE FOR DATA ANALYSIS");
     const budget = isUpload ? UPLOAD_BUDGET_MS : TOTAL_BUDGET_MS;
+    const perModelCap = isUpload ? UPLOAD_PER_MODEL_MS : PER_MODEL_MS;
 
     const userPrompt = `LIVE DASHBOARD DATA:\n${context}\n\nUSER QUESTION:\n${question}`;
     const contents = [...buildHistory(body.history), { role: "user", parts: [{ text: userPrompt }] }];
@@ -141,30 +159,28 @@ export default async function handler(req, res) {
     const envModel = (process.env.GEMINI_CHAT_MODEL || process.env.GEMINI_MODEL || "").trim();
     const models = [envModel, ...MODEL_FALLBACKS].filter((v, i, a) => v && a.indexOf(v) === i);
 
-    const baseConfig = { temperature: TEMPERATURE, maxOutputTokens: MAX_OUTPUT_TOKENS };
     const startedAt = Date.now();
     let lastStatus = 502;
     let lastError = "Gemini API request failed.";
 
     for (const model of models) {
       const remaining = budget - (Date.now() - startedAt);
-      if (remaining < 2000) break;
+      if (remaining < 1800) break;
+      const ms = Math.min(perModelCap, remaining);
 
-      const payload = {
-        system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-        contents,
-        // Low thinking keeps answers fast and stops "thinking" from eating the output limit.
-        generationConfig: { ...baseConfig, thinkingConfig: { thinkingLevel: "low" } }
+      const commonPayload = {
+        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+        contents
       };
 
       let resp;
       try {
-        resp = await callGemini(model, apiKey, payload, remaining);
-        // If this model does not accept thinkingConfig, retry once without it.
+        resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, true) }, ms);
+        // If this model rejects thinkingConfig with 400, retry once cleanly without it
         if (resp.status === 400) {
           const left = budget - (Date.now() - startedAt);
-          if (left > 2000) {
-            resp = await callGemini(model, apiKey, { ...payload, generationConfig: baseConfig }, left);
+          if (left > 1800) {
+            resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, false) }, Math.min(perModelCap, left));
           }
         }
       } catch (e) {
@@ -178,7 +194,7 @@ export default async function handler(req, res) {
       if (!resp.ok) {
         lastStatus = resp.status;
         lastError = data?.error?.message || "Gemini API request failed.";
-        if ([429, 500, 502, 503, 504].includes(resp.status)) continue; // try the next model
+        if ([400, 404, 429, 500, 502, 503, 504].includes(resp.status)) continue; // try the next model
         return res.status(resp.status).json({ error: lastError });
       }
 
@@ -187,7 +203,9 @@ export default async function handler(req, res) {
       }
 
       const cand = data?.candidates?.[0];
-      let reply = (cand?.content?.parts || []).map((p) => p?.text || "").join("").trim();
+      const parts = cand?.content?.parts || [];
+      const nonThought = parts.filter((p) => p && !p.thought && typeof p.text === "string").map((p) => p.text).join("").trim();
+      let reply = nonThought || parts.map((p) => p?.text || "").join("").trim();
 
       if (!reply) {
         lastStatus = 502;
