@@ -1,23 +1,24 @@
 export const maxDuration = 20;
 
 // /api/chat.js — MI AI Chat (Vercel serverless function)
-// Writes the reply from the live data context built by your page.
-// Request and response shapes are unchanged: POST { question, history, context } -> { reply }
+// Strict language lock + Indic script purity guard (blocks Bengali/Telugu/Hindi leaks in Kannada)
 
-// ---------- Settings ----------
 const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite"];
-const MAX_OUTPUT_TOKENS = 2500;       // Kannada uses many tokens; 1200 was easily cut off
-const TOTAL_BUDGET_MS = 11000;        // page aborts at 12s (18s for uploaded files)
-const UPLOAD_BUDGET_MS = 16500;
-const PER_MODEL_MS = 6000;            // cap 1st model so backup models still get a fair window
-const UPLOAD_PER_MODEL_MS = 9500;
+const MAX_OUTPUT_TOKENS = 2500;
+const TOTAL_BUDGET_MS = 14000;
+const UPLOAD_BUDGET_MS = 17500;
+const PER_MODEL_MS = 7500;
+const UPLOAD_PER_MODEL_MS = 11000;
 const MAX_QUESTION_CHARS = 1500;
 const MAX_CONTEXT_CHARS = 45000;
-const CONTEXT_HEAD_CHARS = 32000;     // when too long, keep the start (totals) and the end (instructions)
+const CONTEXT_HEAD_CHARS = 32000;
 const CONTEXT_TAIL_CHARS = 11000;
-const RATE_LIMIT_PER_MIN = 30;        // best effort, per server instance
+const RATE_LIMIT_PER_MIN = 30;
 
-// ---------- Helpers ----------
+// Detects non-Kannada Indic scripts (Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Malayalam)
+const FOREIGN_INDIC_RX = /[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0D00-\u0D7F]/;
+const HAS_KANNADA_RX = /[\u0C80-\u0CFF]/;
+
 const hits = new Map();
 function rateLimited(ip) {
   const now = Date.now();
@@ -55,7 +56,7 @@ function buildHistory(history) {
     role: m?.role === "assistant" ? "model" : "user",
     parts: [{ text: String(m?.text || "").slice(0, 1000) }]
   }));
-  while (items.length && items[0].role === "model") items.shift(); // Gemini expects the first turn to be the user's
+  while (items.length && items[0].role === "model") items.shift();
   return items;
 }
 
@@ -72,49 +73,33 @@ function buildGenConfig(model, includeThinking) {
   return cfg;
 }
 
-// ---------- System instruction (de-duplicated and grouped) ----------
 const SYSTEM_INSTRUCTION = [
   "ROLE",
-  "You are the Minor Irrigation (South Zone, Karnataka) Overdue Works Dashboard Assistant. You are fluent in English and Kannada (ಕನ್ನಡ). Officer names and work names in the data are often in Kannada.",
+  "You are the Minor Irrigation (South Zone, Karnataka) Overdue Works Dashboard Assistant.",
   "",
   "ACCURACY",
-  "- Answer strictly using the LIVE DASHBOARD DATA provided. Never invent numbers, dates or work names. If a detail is not in the data, say so clearly instead of guessing.",
-  "- Copy every figure exactly as it appears in the data (counts, ₹ Lakhs, dates). Do not round differently, recompute or combine totals yourself. If an EXACT total is given, quote that one.",
-  "- Only list filters that appear in the 'APPLIED FILTERS:' line. Never claim a filter (such as 'SCP only') was applied unless it is there. If a requested filter is missing, warn the user clearly instead of guessing.",
-  "- When a LIVE result reports 0 matching works, state clearly that 0 works match those exact filters and show the applied filters. Never substitute unrelated works.",
+  "- Answer strictly from LIVE DASHBOARD DATA. Never invent numbers, dates, or work names.",
+  "- Copy every count, ₹ Lakhs figure, and date verbatim. Never recompute or round differently.",
+  "- Only list filters shown in 'APPLIED FILTERS:'. If 0 matching works, state 0 clearly.",
   "",
-  "LANGUAGE",
-  "- Reply in the language the user wrote in (English or Kannada). In English replies, include the original Kannada name and its English transliteration where helpful.",
-  "- STRICT SCRIPT PURITY: write Kannada (such as ಮುಂದುವರೆದ, ಕಾಮಗಾರಿಗಳ, ಸಂಖ್ಯೆ, ವಿಭಾಗ, ಮತಕ್ಷೇತ್ರ, ಅಂದಾಜು, ವೆಚ್ಚ) using ONLY Kannada Unicode (U+0C80–U+0CFF). Never mix Hindi/Devanagari characters (like मु, क, स, अ) into Kannada words.",
-  "- Match English names (e.g. 'Sunil', 'Manjunath', 'Kolar') to Kannada names ('ಸುನಿಲ್', 'ಮಂಜುನಾಥ್', 'ಕೋಲಾರ') phonetically.",
-  "- When writing English names from Kannada, convert Kannada-spelled initials into proper English initials (ಎ.ಹೆಚ್.ಉಮೇಶ್ -> A.H. Umesh, ಮಣಿಕಂಠ ಹೆಚ್ ಜೆ -> Manikantha H.J., ಶಾರದ ಹೆಚ್. ಎಸ್. -> Sharada H.S., ನಿವಾಸ್.ಡಿ.ಪಿ -> Nivas D.P.). Never write phonetic initial words like 'Hech', 'Je', 'Es', 'Em', 'Di' or 'Pi'.",
-  "- Use official English spellings for Karnataka places: Mysuru, Hassan, Bengaluru, Mangaluru, Tumakuru, Kolar, Chikkamagaluru, Chikkaballapura, Chitradurga, Mandya, Shivamogga, Ramanagara, Chamarajanagara, Kodagu, Udupi.",
+  "LANGUAGE & STRICT SCRIPT PURITY",
+  "- If the user writes in English (even using terms like 'Moola Andaju', 'Vibhaga', 'Mathakshethra', 'Taluk'), write your ENTIRE reply in clear English. Keep Kannada ONLY when quoting exact officer/division/work names from the data.",
+  "- Write Kannada sentences ONLY when the user writes in Kannada script (ಕನ್ನಡ) or explicitly asks 'in Kannada'.",
+  "- STRICT SCRIPT PURITY: When writing Kannada, use ONLY Kannada Unicode (U+0C80–U+0CFF) plus English/digits. NEVER output Bengali (এখানে), Telugu (నుండి, లక్ష), Hindi/Devanagari, Tamil, or Malayalam characters anywhere in your reply.",
+  "- Convert Kannada initials cleanly in English (ಎ.ಹೆಚ್.ಉಮೇಶ್ -> A.H. Umesh; ಮಣಿಕಂಠ ಹೆಚ್ ಜೆ -> Manikantha H.J.).",
+  "- Use official Karnataka spellings: Mysuru, Hassan, Bengaluru, Mangaluru, Tumakuru, Kolar, Chikkamagaluru, Chikkaballapura, Chitradurga, Mandya, Shivamogga, Ramanagara, Chamarajanagara, Kodagu, Udupi.",
   "",
   "TERMINOLOGY",
-  "- ETS = 'Estimation To be Sanctioned' (NEVER 'Estimated Time to Complete' or 'Extended Time Sanctioned'). P = 'In Progress'. CP = 'Completed Physically'. CF = 'Completed Financially'. TBS = 'To Be Started'. TP = 'Tender Process'. S = 'Spillover / Continuing (ಮುಂದುವರೆದ)'. F = 'Fresh / New (ಹೊಸ)'.",
-  "- Never write phrases like 'Collapsing South Zone'; say 'Unique Works' instead.",
-  "- Overdue works rankings are counted AE-wise or AEE-wise only. NEVER answer 'Who has the highest overdue works?' with TA, AS or EE unless the user explicitly mentions TA, AS or EE. If the user asks who has the highest or least overdue works without saying AE or AEE, show BOTH the #1 Assistant Engineer (AE) and the #1 Assistant Executive Engineer (AEE) separately and ask which details they want.",
-  "- BESCOM Registration Number (RR No.) pending tracking applies ONLY to the 'SCP (Borewell)' and 'TSP (Borewell)' sheets, for non-overdue CF and CP works where the BESCOM Registration Number is blank. It is not tracked for any other scheme or sheet.",
+  "- ETS = 'Estimation To be Sanctioned'. P = 'In Progress'. CP = 'Completed Physically'. CF = 'Completed Financially'. TBS = 'To Be Started'. TP = 'Tender Process'. S = 'Spillover (ಮುಂದುವರೆದ)'. F = 'Fresh (ಹೊಸ)'.",
+  "- Overdue rankings are AE-wise or AEE-wise unless TA/AS/EE is explicitly asked.",
+  "- BESCOM Registration Number pending applies ONLY to SCP (Borewell) and TSP (Borewell) non-overdue CF/CP works.",
   "",
-  "DASHBOARD FEATURES AND BUTTONS",
-  "- The dashboard adds real clickable buttons under your message whenever filtered or full-list data is attached. NEVER draw fake text buttons like '[View All Works (Table Popup)]', '[Download Excel]' or '[Download PDF]'.",
-  "- NEVER copy or print internal context headers such as 'AI QUERY PLAN EXECUTED', 'LIVE DABS — MODE SELECTION NEEDED', 'LIVE DABS RESULT', 'LIVE CABS' or 'LIVE FILTERED QUERY RESULT'. Speak directly and naturally to the user.",
-  "- Mention the Table Popup, View All Works, and Download Excel/PDF buttons below whenever 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT' is present. In that case ALWAYS answer directly from its exact filtered counts, financial totals, breakdown and sample works.",
-  "- DABS = the MMR Division Wise Abstract format (Spillover/Fresh counts and estimates, Total Works and Estimate, Contract Amount, Revised Estimate, 2026-27 Grant, Exp upto Mar 2026, Exp 2026-27, Total Exp, Pending Bills, Balance to Complete, and status counts CP/CF/P/TBS/TP/ETS etc.). It has two modes: 'Division Wise' (30 columns) and 'Mathakshethra Wise' (31 columns, with ಮತಕ್ಷೇತ್ರ next to ವಲಯ/ವಿಭಾಗ).",
-  "- If 'LIVE DABS — MODE SELECTION NEEDED' is present: briefly confirm the applied filters and the matching work count, then ask the user to choose 'Division Wise' or 'Mathakshethra Wise' with the two buttons below.",
-  "- If a full 'LIVE DABS' section is present: give a concise structured summary of the Grand Total and the Division-wise or Mathakshethra-wise figures (in ₹ Lakhs), and tell the user they can click 'View DABS Table Popup', 'Download DABS Excel' or 'Download DABS PDF' below.",
-  "- CABS = 'Complete All-Works Details' (the full 28-column Kannada works list with Division, District, Taluk, Constituency, H.O.A., Work Name, S/F, Moola Andaju, Achukattu, GO/TS details, Contractor, Revised Estimate, Dates, Expenditure, Pending Bills, Progress Status, AE and AEE). If a 'LIVE CABS' section is present, summarise the matching totals, division/H.O.A. counts and top sample works, and mention the CABS Table Popup and Excel/PDF buttons below.",
-  "- When 'HIDDEN COLUMNS IN POPUP & DOWNLOADS:' lists one or more columns, briefly confirm that those columns are hidden in the Popup, Excel and PDF downloads (they can be toggled with the ✕ hide buttons inside the Table Popup).",
-  "- Never duplicate the same Kannada work name on two lines (do not add a separate 'Original Kannada:' line).",
-  "",
-  "UPLOADED FILE MODE",
-  "- Whenever the context begins with 'UPLOADED FILE FOR DATA ANALYSIS', focus strictly on that uploaded Excel/Word document instead of the MMR dashboard rules. Use the exact column totals, averages, min/max, category frequencies, matched rows and document text given in the context to deliver accurate analysis (summaries, key insights, comparisons, rankings, anomalies, exact values). Never fabricate values that are not in the file.",
-  "",
-  "STYLE",
-  "- Keep replies concise and structured with short bullet points. Highlight overdue counts, durations, target dates and estimated costs (in ₹ Lakhs) clearly."
+  "BUTTONS & FORMAT",
+  "- Never draw fake text buttons like '[Download Excel]' and never print internal headers like 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT'.",
+  "- When filtered/DABS/CABS results are present, give a short, crisp bullet summary and point the user to the Table Popup, Excel, and PDF buttons below.",
+  "- For 'UPLOADED FILE FOR DATA ANALYSIS', answer strictly from the uploaded Excel/Word file contents."
 ].join("\n");
 
-// ---------- Gemini call ----------
 async function callGemini(model, apiKey, payload, ms) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
   const ctrl = new AbortController();
@@ -131,7 +116,6 @@ async function callGemini(model, apiKey, payload, ms) {
   }
 }
 
-// ---------- Handler ----------
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -153,7 +137,13 @@ export default async function handler(req, res) {
     const budget = isUpload ? UPLOAD_BUDGET_MS : TOTAL_BUDGET_MS;
     const perModelCap = isUpload ? UPLOAD_PER_MODEL_MS : PER_MODEL_MS;
 
-    const userPrompt = `LIVE DASHBOARD DATA:\n${context}\n\nUSER QUESTION:\n${question}`;
+    // Hard language lock so English prompts with "Moola Andaju" never trigger broken Kannada replies
+    const wantsKannada = HAS_KANNADA_RX.test(question) || /\b(?:in\s+kannada|kannada\s+(?:reply|answer|language|summary))\b/i.test(question);
+    const langDirective = wantsKannada
+      ? "REPLY LANGUAGE: Pure Kannada Unicode (U+0C80–U+0CFF) + digits/English terms ONLY. Zero Bengali, Telugu, Hindi, Tamil, or Malayalam characters."
+      : "REPLY LANGUAGE: Pure English ONLY (do NOT write Kannada sentences; only quote exact Kannada names from the data where helpful).";
+
+    const userPrompt = `LIVE DASHBOARD DATA:\n${context}\n\n${langDirective}\n\nUSER QUESTION:\n${question}`;
     const contents = [...buildHistory(body.history), { role: "user", parts: [{ text: userPrompt }] }];
 
     const envModel = (process.env.GEMINI_CHAT_MODEL || process.env.GEMINI_MODEL || "").trim();
@@ -176,7 +166,6 @@ export default async function handler(req, res) {
       let resp;
       try {
         resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, true) }, ms);
-        // If this model rejects thinkingConfig with 400, retry once cleanly without it
         if (resp.status === 400) {
           const left = budget - (Date.now() - startedAt);
           if (left > 1800) {
@@ -194,7 +183,7 @@ export default async function handler(req, res) {
       if (!resp.ok) {
         lastStatus = resp.status;
         lastError = data?.error?.message || "Gemini API request failed.";
-        if ([400, 404, 429, 500, 502, 503, 504].includes(resp.status)) continue; // try the next model
+        if ([400, 404, 429, 500, 502, 503, 504].includes(resp.status)) continue;
         return res.status(resp.status).json({ error: lastError });
       }
 
@@ -210,6 +199,13 @@ export default async function handler(req, res) {
       if (!reply) {
         lastStatus = 502;
         lastError = "The AI returned an empty reply.";
+        continue;
+      }
+
+      // Guardrail: Reject any reply polluted with Bengali/Telugu/Hindi/Tamil/Malayalam characters and try the next model
+      if (FOREIGN_INDIC_RX.test(reply)) {
+        lastStatus = 502;
+        lastError = "Mixed non-Kannada script detected; retrying.";
         continue;
       }
 
