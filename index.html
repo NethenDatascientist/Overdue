@@ -22013,16 +22013,20 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             pdfLabel: "Download DABS PDF",
             xlsxLabel: "Download DABS Excel"
           });
+          const hasCustomDabsCols = validKeep.length > 0 || hiddenDabsCols.length > 0;
           const context = [
             `TODAY: ${STATE.todayStr || "-"}`,
             `LIVE DABS ABSTRACT (${modeLabel.toUpperCase()}):`,
             `APPLIED FILTERS: ${filterDesc}`,
-            `VISIBLE COLUMNS (${keptNames.length}): ${keptNames.join(" | ")}`,
+            ...(hasCustomDabsCols ? [`VISIBLE COLUMNS (${keptNames.length}): ${keptNames.join(" | ")}`] : []),
             `MATCHING WORKS: ${totals.works} | Overdue: ${totals.overdue} | ETS: ${totals.ets}`,
             `FINANCIALS (₹ Lakhs): Original Est=₹${totals.est_cost}L | Contract=₹${totals.contract_amt}L | Total Exp=₹${totals.total_exp}L | Pending Bill=₹${totals.pending_bill}L | Balance=₹${totals.bal_to_complete}L`,
-            `INSTRUCTION: Confirm the applied filters, exact columns kept, and totals clearly, and direct the user to the DABS Popup, Excel, and PDF buttons below.`
+            `INSTRUCTION: Confirm the applied filters and totals clearly${hasCustomDabsCols ? ", and confirm the selected columns listed above" : ""}. Direct the user to the DABS Popup, Excel, and PDF buttons below.`
           ].join("\n");
-          const localFallbackHtml = `<b>${esc(reportTitle)} (${modeLabel})</b><div class="mi-ai-card info"><b>Works:</b> ${totals.works} | <b>Columns:</b> ${keptNames.length} | <b>Est:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`;
+          const dabsColLineHtml = hasCustomDabsCols
+            ? ` | <b>Selected Columns:</b> ${keptNames.length}`
+            : "";
+          const localFallbackHtml = `<b>${esc(reportTitle)} (${modeLabel})</b><div class="mi-ai-card info"><b>Works:</b> ${totals.works}${dabsColLineHtml} | <b>Est:</b> ₹${totals.est_cost} L | <b>Total Exp:</b> ₹${totals.total_exp} L | <b>Balance:</b> ₹${totals.bal_to_complete} L</div>${actionBtns}`;
           return { context, actionBtns, localFallbackHtml };
         }
 
