@@ -17136,7 +17136,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             item.tokens.forEach((it) => {
               if (it === qt) tokBest = Math.max(tokBest, 92);
               else if (!strictExact && qt.length >= 4 && (it.startsWith(qt) || qt.startsWith(it))) tokBest = Math.max(tokBest, 76);
-              else if (!strictExact && qt.length >= 5 && it.length >= 5 && editDistance(qt, it) <= 1) tokBest = Math.max(tokBest, 62);
+              else if (!strictExact && qt.length >= 5 && it.length >= 5 && editDistance(qt, it) <= 1) tokBest = Math.max(tokBest, 68);
             });
             if (tokBest > 0) {
               matchedTokens++;
@@ -21585,20 +21585,59 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         };
 
         const normCmp = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
-        const textMatches = (cellRaw, targetRaw, mode) => {
-          const tClean = String(targetRaw || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || String(targetRaw || "");
-          const cNorm = normCmp(cellRaw);
-          const tNorm = normCmp(tClean);
-          if (!tNorm) return true;
-          const cEn = normCmp(kannadaToEnglish(cellRaw));
-          const tEn = normCmp(kannadaToEnglish(tClean));
-          const cFold = phoneticFold(cellRaw);
-          const tFold = phoneticFold(tClean);
-          if (mode === "contains") {
-            return cNorm.includes(tNorm) || (cEn && tEn && cEn.includes(tEn)) || (cFold && tFold && cFold.includes(tFold));
-          }
-          return cNorm === tNorm || (cEn && tEn && cEn === tEn) || (cFold && tFold && cFold === tFold);
-        };
+     const FUZZY_NAME_FIELDS = new Set([
+       "so_name", "aee_name", "ee_name", "ta_name", "as_name", "contractor_name",
+       "division_name", "subdivision_name", "district_name", "taluk_name", "constituency_name"
+     ]);
+     const fuzzyNameMatches = (cFold, tFold) => {
+       if (!cFold || !tFold) return false;
+       const cNoSp = cFold.replace(/\s+/g, "");
+       const tNoSp = tFold.replace(/\s+/g, "");
+       if (tNoSp.length >= 4 && cNoSp.includes(tNoSp)) return true;
+
+       const cToks = cFold.split(" ").filter((t) => t.length >= 2);
+       const tToks = tFold.split(" ").filter((t) => t.length >= 2);
+       if (!cToks.length || !tToks.length) return false;
+
+       if (tNoSp.length >= 5) {
+         const maxDist = tNoSp.length >= 8 ? 2 : 1;
+         for (let i = 0; i < cToks.length; i++) {
+           if (cToks[i].length >= 5 && editDistance(cToks[i], tNoSp) <= maxDist) return true;
+           if (i + 1 < cToks.length) {
+             const joined = cToks[i] + cToks[i + 1];
+             if (joined.length >= 5 && editDistance(joined, tNoSp) <= maxDist) return true;
+           }
+         }
+       }
+
+       const meaningfulT = tToks.filter((t) => t.length >= 3);
+       if (meaningfulT.length) {
+         return meaningfulT.every((qt) =>
+           cToks.some((ct) =>
+             ct === qt ||
+             (qt.length >= 4 && (ct.startsWith(qt) || qt.startsWith(ct))) ||
+             (qt.length >= 5 && ct.length >= 5 && editDistance(ct, qt) <= 1)
+           )
+         );
+       }
+       return false;
+     };
+     const textMatches = (cellRaw, targetRaw, mode, field = "") => {
+       const tClean = String(targetRaw || "").replace(/\s*\([^)]*\)\s*$/, "").trim() || String(targetRaw || "");
+       const cNorm = normCmp(cellRaw);
+       const tNorm = normCmp(tClean);
+       if (!tNorm) return true;
+       const cEn = normCmp(kannadaToEnglish(cellRaw));
+       const tEn = normCmp(kannadaToEnglish(tClean));
+       const cFold = phoneticFold(cellRaw);
+       const tFold = phoneticFold(tClean);
+       if (mode === "contains") {
+         if (cNorm.includes(tNorm) || (cEn && tEn && cEn.includes(tEn)) || (cFold && tFold && cFold.includes(tFold))) return true;
+         return FUZZY_NAME_FIELDS.has(field) && fuzzyNameMatches(cFold, tFold);
+       }
+       if (cNorm === tNorm || (cEn && tEn && cEn === tEn) || (cFold && tFold && cFold === tFold)) return true;
+       return FUZZY_NAME_FIELDS.has(field) && fuzzyNameMatches(cFold, tFold);
+     };
 
         // Safety Guard: Prevent "Total Works" from silently equaling "Overdue Works"
         let effectiveScope = plan.scope || "default17";
@@ -21667,12 +21706,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               if (op === "not_in" && vals.some((v) => parseFloat(v) === numVal)) return false;
             } else {
               const cellStr = String(getFieldVal(r, field) || "");
-              if (op === "eq" && !vals.some((v) => textMatches(cellStr, v, "eq"))) return false;
-              if (op === "neq" && vals.some((v) => textMatches(cellStr, v, "eq"))) return false;
-              if (op === "in" && !vals.some((v) => textMatches(cellStr, v, "eq") || textMatches(cellStr, v, "contains"))) return false;
-              if (op === "not_in" && vals.some((v) => textMatches(cellStr, v, "eq") || textMatches(cellStr, v, "contains"))) return false;
-              if (op === "contains" && !vals.some((v) => textMatches(cellStr, v, "contains"))) return false;
-              if (op === "not_contains" && vals.some((v) => textMatches(cellStr, v, "contains"))) return false;
+              if (op === "eq" && !vals.some((v) => textMatches(cellStr, v, "eq", field))) return false;
+           if (op === "neq" && vals.some((v) => textMatches(cellStr, v, "eq", field))) return false;
+           if (op === "in" && !vals.some((v) => textMatches(cellStr, v, "eq", field) || textMatches(cellStr, v, "contains", field))) return false;
+           if (op === "not_in" && vals.some((v) => textMatches(cellStr, v, "eq", field) || textMatches(cellStr, v, "contains", field))) return false;
+           if (op === "contains" && !vals.some((v) => textMatches(cellStr, v, "contains", field))) return false;
+           if (op === "not_contains" && vals.some((v) => textMatches(cellStr, v, "contains", field))) return false;
             }
           }
           return true;
