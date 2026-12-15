@@ -13790,7 +13790,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     async function logCurrentVisit() {
       const params = new URLSearchParams(window.location.search);
       if (params.get("logs") === "1") return;
-      if (localStorage.getItem("mi_ignore_my_visits") === "1") return;
 
       // Start capturing clicks, filters, exports & AI prompts immediately (0ms)
       const tracker = createEarlySessionTracker();
@@ -13952,17 +13951,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         document.body.appendChild(overlay);
       }
 
-      const isIgnored = localStorage.getItem("mi_ignore_my_visits") === "1";
       overlay.innerHTML = `<div style="max-width:1680px;margin:0 auto;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#0F172A;color:#fff;padding:14px 18px;border-radius:12px;">
           <div>
             <div style="font-size:1.1rem;font-weight:800;">Website Visitor Logs (Private Admin View)</div>
             <div id="vlog-meta" style="font-size:0.8rem;color:#CBD5E1;margin-top:2px;">Loading logs from Firebase...</div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button id="vlog-ignore-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:${isIgnored ? "#16A34A" : "#334155"};color:#fff;">
-              ${isIgnored ? "✓ My PC Ignored" : "Ignore My PC"}
-            </button>
             <button id="vlog-refresh-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#2563EB;color:#fff;">↻ Refresh</button>
             <button id="vlog-xlsx-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#0D9488;color:#fff;">Download Excel</button>
             <button id="vlog-clear-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#DC2626;color:#fff;">Clear Logs</button>
@@ -14025,12 +14019,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           </tbody>
         </table>`;
       }
-
-      document.getElementById("vlog-ignore-btn").onclick = () => {
-        const next = localStorage.getItem("mi_ignore_my_visits") === "1" ? "0" : "1";
-        localStorage.setItem("mi_ignore_my_visits", next);
-        openPrivateLogsViewer();
-      };
       document.getElementById("vlog-refresh-btn").onclick = () => openPrivateLogsViewer();
       document.getElementById("vlog-close-btn").onclick = () => {
         window.history.replaceState({}, "", window.location.pathname);
@@ -14105,9 +14093,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         setTimeout(() => openPrivateLogsViewer(), 600);
       } else {
         // Attach tracker immediately so 0ms clicks/filters/AI actions are never missed
-        if (localStorage.getItem("mi_ignore_my_visits") !== "1") {
-          createEarlySessionTracker();
-        }
+        try { localStorage.removeItem("mi_ignore_my_visits"); } catch (_) {}
+        createEarlySessionTracker();
         setTimeout(() => logCurrentVisit(), 350);
       }
     })();
