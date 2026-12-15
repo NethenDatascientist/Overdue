@@ -24489,5 +24489,1089 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
     })();
   </script>
+  <!-- =========================================================================
+       MOBILE APP UX OVERHAUL (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
+       ========================================================================= -->
+  <style id="mi-mobile-pro-ui">
+    /* 0. Global iOS & Android Touch Polish */
+    html.is-mobile-phone,
+    html.is-mobile-phone * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    html.is-mobile-phone button,
+    html.is-mobile-phone a,
+    html.is-mobile-phone .p1-age-card,
+    html.is-mobile-phone .kpi-card.kpi-clickable,
+    html.is-mobile-phone .mo-card {
+      touch-action: manipulation;
+    }
+    html.is-mobile-phone button:active,
+    html.is-mobile-phone .p1-age-card:active,
+    html.is-mobile-phone .mo-card:active {
+      transform: scale(0.98);
+    }
+
+    /* 1. Pic 4: Eliminate Huge Empty Bottom Gap Above Ask MI AI */
+    html.is-mobile-phone body {
+      padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important;
+    }
+    html.is-mobile-phone .main-container {
+      padding: 10px 10px 8px 10px !important;
+    }
+    html.is-mobile-phone .bescom-section-wrap {
+      margin-top: 0.9rem !important;
+      margin-bottom: 0 !important;
+    }
+    html.is-mobile-phone .ce-table-wrapper {
+      margin-bottom: 4px !important;
+    }
+    html.is-mobile-phone #p1-summary-table-wrap,
+    html.is-mobile-phone #bescom-pending-section,
+    html.is-mobile-phone #scp-tsp-weekly-section {
+      content-visibility: visible !important;
+      contain-intrinsic-size: auto !important;
+    }
+    html.is-mobile-phone #mi-ai-launcher {
+      bottom: max(8px, env(safe-area-inset-bottom)) !important;
+      padding: 6px 16px 6px 11px !important;
+      font-size: 0.82rem !important;
+    }
+
+    /* 2. Pic 3 & Pic 5: Center Header + Non-Overlapping Hamburger & Live Update Pill */
+    html.is-mobile-phone #sidebar-toggle-btn {
+      position: absolute !important;
+      top: 10px !important;
+      left: 10px !important;
+      z-index: 10020 !important;
+    }
+    html.is-mobile-phone.mi-mob-sidebar-open #sidebar-toggle-btn {
+      position: fixed !important;
+      z-index: 10065 !important;
+    }
+    html.is-mobile-phone .top-header-row {
+      gap: 7px !important;
+      margin-bottom: 8px !important;
+    }
+    html.is-mobile-phone .top-header-row .main-title {
+      text-align: center !important;
+      justify-content: center !important;
+      padding: 4px 46px 2px 46px !important;
+      width: 100% !important;
+      font-size: 1.04rem !important;
+      line-height: 1.24 !important;
+    }
+    html.is-mobile-phone #mi-live-update-pill {
+      top: calc(env(safe-area-inset-top, 0px) + 54px) !important;
+      left: 50% !important;
+      width: calc(100vw - 20px) !important;
+      max-width: 420px !important;
+      padding: 7px 10px 7px 13px !important;
+      gap: 8px !important;
+      justify-content: space-between !important;
+      z-index: 10075 !important;
+      font-size: 0.74rem !important;
+    }
+    html.is-mobile-phone #mi-live-update-pill .mi-live-text {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+    }
+
+    /* Compact 2-Column Mobile Status Bar */
+    html.is-mobile-phone .mi-status-bar {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 6px 8px !important;
+      align-items: center !important;
+      padding: 8px 10px !important;
+    }
+    html.is-mobile-phone .mi-status-bar > #status-source-pill {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+    html.is-mobile-phone .mi-status-bar > span:nth-of-type(2) {
+      grid-column: 1 / -1;
+      font-size: 0.73rem;
+    }
+    html.is-mobile-phone #top-sync-btn {
+      grid-column: 1;
+      width: 100% !important;
+      min-height: 32px;
+      padding: 6px 8px !important;
+      border-radius: 7px !important;
+      font-size: 0.73rem !important;
+      justify-content: center !important;
+    }
+    html.is-mobile-phone .mi-status-bar .portal-meta-strip {
+      grid-column: 2;
+      width: 100% !important;
+      border-top: none !important;
+      padding-top: 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+    }
+    html.is-mobile-phone .how-works-wrap {
+      width: 100% !important;
+      margin: 0 !important;
+    }
+    html.is-mobile-phone .how-works-label {
+      display: none !important;
+    }
+    html.is-mobile-phone #how-it-works-btn {
+      width: 100% !important;
+      min-height: 32px;
+      padding: 6px 8px !important;
+      border-radius: 7px !important;
+      font-size: 0.73rem !important;
+    }
+
+    /* 3. Pic 1: Fix Ageing Cards Number Clipping + Clean 2x3 Grid */
+    html.is-mobile-phone .p1-age-card {
+      padding: 8px 8px !important;
+      gap: 4px !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+    }
+    html.is-mobile-phone .p1-age-card > div {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      gap: 4px !important;
+    }
+    html.is-mobile-phone .p1-age-card > div > span:first-child {
+      font-size: 0.63rem !important;
+      letter-spacing: -0.01em !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    html.is-mobile-phone .p1-age-card > div > span:last-child {
+      font-size: 1.00rem !important;
+      font-variant-numeric: tabular-nums !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+    html.is-mobile-phone .p1-age-card > span {
+      flex-shrink: 0 !important;
+      font-size: 0.65rem !important;
+      padding: 2px 6px !important;
+      white-space: nowrap !important;
+    }
+
+    /* 4. Pic 2: Native Mobile Officer List (Replaces Bar Chart) */
+    html.is-mobile-phone #page-dashboard .chart-box {
+      padding: 8px !important;
+      background: #EEF3F9 !important;
+    }
+    html.is-mobile-phone #page-dashboard .odm-chart-topbar {
+      display: none !important;
+    }
+    html.is-mobile-phone #p1-bar-chart {
+      height: auto !important;
+      min-height: 0 !important;
+    }
+    html.is-mobile-phone .mo-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    html.is-mobile-phone .mo-search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #94A3B8;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: "Inter", "Noto Sans Kannada", sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      outline: none;
+    }
+    html.is-mobile-phone .mo-search-input:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+    html.is-mobile-phone .mo-sub-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #334155;
+      padding: 0 2px;
+    }
+    html.is-mobile-phone .mo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 62vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 1px;
+    }
+    html.is-mobile-phone .mo-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-left: 4px solid #DC2626;
+      border-radius: 11px;
+      padding: 9px 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    html.is-mobile-phone .mo-card.is-zero { border-left-color: #94A3B8; }
+    html.is-mobile-phone .mo-card:active { background: #EFF6FF; border-color: #2563EB; }
+    html.is-mobile-phone .mo-card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    html.is-mobile-phone .mo-rank {
+      min-width: 24px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: #1E3A8A;
+      color: #FFFFFF;
+      font-size: 0.69rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    html.is-mobile-phone .mo-name {
+      flex: 1;
+      min-width: 0;
+      font-family: "Inter", "Noto Sans Kannada", sans-serif;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    html.is-mobile-phone .mo-chev {
+      color: #2563EB;
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    html.is-mobile-phone .mo-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    html.is-mobile-phone .mo-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border-radius: 7px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      font-variant-numeric: tabular-nums;
+    }
+    html.is-mobile-phone .mo-pill-lbl {
+      font-size: 0.60rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #64748B;
+      line-height: 1.1;
+    }
+    html.is-mobile-phone .mo-pill-val {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.25;
+      margin-top: 1px;
+    }
+    html.is-mobile-phone .mo-pill.od { background: #FEF2F2; border-color: #FECACA; }
+    html.is-mobile-phone .mo-pill.od .mo-pill-lbl { color: #991B1B; }
+    html.is-mobile-phone .mo-pill.od .mo-pill-val { color: #DC2626; }
+    html.is-mobile-phone .mo-pill.ets { background: #ECFDF5; border-color: #A7F3D0; }
+    html.is-mobile-phone .mo-pill.ets .mo-pill-lbl { color: #065F46; }
+    html.is-mobile-phone .mo-pill.ets .mo-pill-val { color: #059669; }
+    html.is-mobile-phone .mo-pill.pct { background: #FFF1F2; border-color: #FDA4AF; }
+    html.is-mobile-phone .mo-pill.pct .mo-pill-lbl { color: #9F1239; }
+    html.is-mobile-phone .mo-pill.pct .mo-pill-val { color: #BE123C; }
+
+    /* 5. Pic 6: Redesigned Native Bottom-Sheet Modals (Zero Hamburger Overlap) */
+    html.is-mobile-phone .odm-overlay,
+    html.is-mobile-phone #chronic-modal-backdrop,
+    html.is-mobile-phone #arch-modal-backdrop,
+    html.is-mobile-phone #str-ranks-backdrop {
+      z-index: 10090 !important;
+    }
+    html.is-mobile-phone .odm-dialog,
+    html.is-mobile-phone .chronic-modal-window,
+    html.is-mobile-phone .arch-modal-card {
+      border-radius: 20px 20px 0 0 !important;
+      height: 92dvh !important;
+      max-height: 92dvh !important;
+      border: none !important;
+      box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.35) !important;
+    }
+    html.is-mobile-phone .odm-header {
+      position: relative;
+      padding: 18px 14px 12px 14px !important;
+      gap: 10px !important;
+    }
+    html.is-mobile-phone .odm-header::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.42);
+    }
+    html.is-mobile-phone .odm-title {
+      font-size: 0.92rem !important;
+      line-height: 1.3 !important;
+      min-width: 0;
+    }
+    html.is-mobile-phone .odm-close-btn {
+      padding: 6px 11px !important;
+      border-radius: 999px !important;
+      font-size: 0.78rem !important;
+      flex-shrink: 0;
+    }
+    html.is-mobile-phone #officer-detail-modal .odm-summary-bar,
+    html.is-mobile-phone #bescom-detail-modal .odm-summary-bar {
+      padding: 10px 12px !important;
+      background: #F8FAFC !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      gap: 8px !important;
+    }
+    html.is-mobile-phone .mob-odm-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    html.is-mobile-phone .mob-odm-stats.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    html.is-mobile-phone .mob-odm-stat {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 9px;
+      padding: 6px 5px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    html.is-mobile-phone .mob-odm-stat .lbl {
+      display: block;
+      font-size: 0.61rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #64748B;
+    }
+    html.is-mobile-phone .mob-odm-stat .val {
+      display: block;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #0F172A;
+      margin-top: 1px;
+    }
+    html.is-mobile-phone .mob-odm-stat.red { background: #FEF2F2; border-color: #FECACA; }
+    html.is-mobile-phone .mob-odm-stat.red .val { color: #DC2626; }
+    html.is-mobile-phone .mob-odm-stat.green { background: #ECFDF5; border-color: #A7F3D0; }
+    html.is-mobile-phone .mob-odm-stat.green .val { color: #059669; }
+    html.is-mobile-phone .mob-odm-stat.amber { background: #FFFBEB; border-color: #FDE68A; }
+    html.is-mobile-phone .mob-odm-stat.amber .val { color: #B45309; }
+    html.is-mobile-phone .mob-odm-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    html.is-mobile-phone .mob-odm-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #1E293B;
+      line-height: 1.3;
+      max-width: 100%;
+    }
+    html.is-mobile-phone .mob-odm-tag b { color: #1E3A8A; font-weight: 800; }
+    html.is-mobile-phone #officer-detail-modal .odm-toolbar,
+    html.is-mobile-phone #bescom-detail-modal .odm-toolbar {
+      padding: 8px 12px !important;
+      gap: 8px !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+    }
+    html.is-mobile-phone #officer-detail-modal .odm-tabs,
+    html.is-mobile-phone #bescom-detail-modal .odm-tabs {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 5px !important;
+      width: 100% !important;
+      background: #F1F5F9;
+      padding: 3px;
+      border-radius: 10px;
+    }
+    html.is-mobile-phone #officer-detail-modal .odm-tab-btn,
+    html.is-mobile-phone #bescom-detail-modal .odm-tab-btn {
+      padding: 7px 4px !important;
+      font-size: 0.72rem !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: transparent;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    html.is-mobile-phone #officer-detail-modal .odm-tab-btn.active,
+    html.is-mobile-phone #bescom-detail-modal .odm-tab-btn.active {
+      background: #1D4ED8 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.28);
+    }
+    html.is-mobile-phone #officer-detail-modal .odm-tab-btn.active-od,
+    html.is-mobile-phone #bescom-detail-modal .odm-tab-btn.active-od {
+      background: #DC2626 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28);
+    }
+    html.is-mobile-phone #officer-detail-modal .odm-body,
+    html.is-mobile-phone #bescom-detail-modal .odm-body {
+      padding: 8px 10px calc(16px + env(safe-area-inset-bottom)) 10px !important;
+      background: #F1F5F9;
+    }
+    html.is-mobile-phone .mob-work-search {
+      width: 100%;
+      padding: 8px 11px;
+      margin-bottom: 8px;
+      border-radius: 9px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      font-size: 16px;
+      font-weight: 600;
+      color: #0F172A;
+      outline: none;
+    }
+    html.is-mobile-phone .mob-work-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    html.is-mobile-phone .mob-work-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 10px 11px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    html.is-mobile-phone .mob-work-card.is-pkg {
+      border-left: 4px solid #4F46E5;
+      background: #FAF9FF;
+    }
+    html.is-mobile-phone .mob-wc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    html.is-mobile-phone .mob-wc-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    html.is-mobile-phone .mob-wc-sl {
+      background: #1E3A8A;
+      color: #FFFFFF;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    html.is-mobile-phone .mob-wc-hoa {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E40AF;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    html.is-mobile-phone .mob-wc-od {
+      background: #FEF2F2;
+      border: 1px solid #FCA5A5;
+      color: #B91C1C;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    html.is-mobile-phone .mob-wc-status {
+      background: #ECFDF5;
+      border: 1px solid #6EE7B7;
+      color: #065F46;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    html.is-mobile-phone .mob-wc-name {
+      font-family: "Inter", "Noto Sans Kannada", sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.42;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+    html.is-mobile-phone .mob-wc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px 8px;
+      padding-top: 7px;
+      border-top: 1px dashed #CBD5E1;
+      font-size: 0.72rem;
+    }
+    html.is-mobile-phone .mob-wc-kv { min-width: 0; line-height: 1.3; }
+    html.is-mobile-phone .mob-wc-kv span {
+      display: block;
+      font-size: 0.63rem;
+      font-weight: 700;
+      color: #64748B;
+      text-transform: uppercase;
+    }
+    html.is-mobile-phone .mob-wc-kv b { color: #0F172A; font-weight: 700; word-break: break-word; }
+    html.is-mobile-phone .mob-wc-kv.red b { color: #DC2626; font-weight: 800; }
+
+    /* Chronic Overdue Modal: Swipeable Single-Row Ageing Tabs on Phone */
+    html.is-mobile-phone .chronic-year-tabs {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+      width: 100%;
+    }
+    html.is-mobile-phone .chronic-yr-btn {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+    }
+    html.is-mobile-phone .chronic-modal-toolbar > div:last-child {
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    html.is-mobile-phone .chronic-modal-toolbar > div:last-child button {
+      width: 100% !important;
+      padding: 8px 6px !important;
+      font-size: 0.75rem !important;
+    }
+
+    /* 6. Pic 7: Reordered, Compact Zero-Waste Page 4 Action Grid */
+    html.is-mobile-phone #page-allworks .exec-section-banner {
+      padding: 8px 10px !important;
+      gap: 6px !important;
+      margin-bottom: 8px !important;
+    }
+    html.is-mobile-phone #page-allworks .exec-section-title {
+      font-size: 0.88rem !important;
+    }
+    html.is-mobile-phone #page-allworks #aw-preset-controls {
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px !important;
+    }
+    html.is-mobile-phone #page-allworks .aw-preset-btn {
+      justify-content: center !important;
+      padding: 6px 10px !important;
+    }
+    html.is-mobile-phone #page-allworks .mob-p4-actions-grid,
+    html.is-mobile-phone #page-allworks div:has(> #aw-toggle-filters-btn) {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 7px !important;
+      width: 100% !important;
+    }
+    html.is-mobile-phone #aw-history-picker-wrap {
+      grid-column: 1 / -1 !important;
+      order: 1 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      padding: 7px 10px !important;
+    }
+    html.is-mobile-phone #aw-toggle-filters-btn {
+      grid-column: 1 !important;
+      order: 2 !important;
+      width: 100% !important;
+      justify-content: center !important;
+      padding: 8px 8px !important;
+      font-size: 0.76rem !important;
+    }
+    html.is-mobile-phone #page-allworks .mmr-ai-inline-strip {
+      grid-column: 2 !important;
+      order: 3 !important;
+      width: 100% !important;
+      justify-content: center !important;
+      padding: 8px 6px !important;
+      border-radius: 9px !important;
+      font-size: 0.74rem !important;
+      white-space: nowrap !important;
+    }
+    html.is-mobile-phone #p4-dl-xlsx-btn {
+      grid-column: 1 !important;
+      order: 4 !important;
+      width: 100% !important;
+      padding: 9px 8px !important;
+      font-size: 0.76rem !important;
+    }
+    html.is-mobile-phone #p4-dl-pdf-btn {
+      grid-column: 2 !important;
+      order: 5 !important;
+      width: 100% !important;
+      padding: 9px 8px !important;
+      font-size: 0.76rem !important;
+    }
+
+    /* 7. Bonus: Floating Mobile Back-to-Top Button */
+    #mi-mob-top-btn { display: none; }
+    html.is-mobile-phone #mi-mob-top-btn {
+      position: fixed;
+      right: 12px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      z-index: 9996;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(147, 197, 253, 0.55);
+      background: rgba(15, 23, 42, 0.90);
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+    }
+    html.is-mobile-phone #mi-mob-top-btn.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+  </style>
+
+  <script id="mi-mobile-pro-js">
+    (function initMobileProExperience() {
+      if (!document.documentElement.classList.contains("is-mobile-phone")) return;
+      if (window.__miMobileProInit) return;
+      window.__miMobileProInit = true;
+
+      /* --- A. Short Phone-Only Button Labels + Page 4 Grid Tag --- */
+      function applyMobileShortLabels() {
+        const p4Wrap = document.getElementById("aw-toggle-filters-btn")?.parentElement;
+        if (p4Wrap) p4Wrap.classList.add("mob-p4-actions-grid");
+
+        const labelMap = {
+          "p4-dl-xlsx-btn": "Download Excel",
+          "p4-dl-pdf-btn": "Download PDF",
+          "p3-dl-xlsx-btn": "Download Excel",
+          "p1-summary-dl-pdf-btn": "Download PDF",
+          "scp-tsp-dl-xlsx-btn": "Download Excel",
+          "scp-tsp-dl-pdf-btn": "Download PDF",
+          "scp-tsp-rollover-btn": "🔒 Next Week →",
+          "scp-tsp-relock-btn": "🔒 Re-lock",
+          "how-it-works-btn": "Architecture",
+          "bdm-dl-xlsx-btn": "Download Excel",
+          "bdm-dl-pdf-btn": "Download PDF",
+          "chronic-dl-xlsx-btn": "Download Excel",
+          "chronic-dl-csv-btn": "Download CSV"
+        };
+        Object.keys(labelMap).forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && !el.disabled) el.textContent = labelMap[id];
+        });
+        document.querySelectorAll("#officer-detail-modal .odm-actions button").forEach((b) => {
+          if (b.disabled) return;
+          if (/excel|xlsx/i.test(b.textContent)) b.textContent = "Download Excel";
+          else if (/pdf/i.test(b.textContent)) b.textContent = "Download PDF";
+          else if (/csv/i.test(b.textContent)) b.textContent = "Download CSV";
+        });
+        const aiStrip = document.querySelector("#page-allworks .mmr-ai-inline-strip");
+        if (aiStrip) {
+          aiStrip.innerHTML = '<span>🤖</span><span>Ask <b>MI AI</b></span>';
+        }
+      }
+
+      /* --- B. Keep Hamburger Fixed Only While Drawer Is Open --- */
+      function syncMobileSidebarState() {
+        const sb = document.getElementById("app-sidebar");
+        if (!sb) return;
+        document.documentElement.classList.toggle("mi-mob-sidebar-open", !sb.classList.contains("collapsed"));
+      }
+      document.getElementById("sidebar-toggle-btn")?.addEventListener("click", () => setTimeout(syncMobileSidebarState, 15));
+      document.addEventListener("click", (e) => {
+        if (e.target && e.target.id === "mobile-sidebar-backdrop") setTimeout(syncMobileSidebarState, 15);
+      });
+
+      /* --- C. Skip Heavy Plotly SVG for #p1-bar-chart on Phones --- */
+      function patchPlotlyForMobile() {
+        if (!window.Plotly || window.Plotly.__miMobPatched) return;
+        window.Plotly.__miMobPatched = true;
+        ["newPlot", "react"].forEach((fn) => {
+          const orig = window.Plotly[fn];
+          if (typeof orig !== "function") return;
+          window.Plotly[fn] = function (gd, ...rest) {
+            const el = typeof gd === "string" ? document.getElementById(gd) : gd;
+            if (el && el.id === "p1-bar-chart" && document.documentElement.classList.contains("is-mobile-phone")) {
+              return Promise.resolve(el);
+            }
+            return orig.apply(this, [gd, ...rest]);
+          };
+        });
+      }
+      patchPlotlyForMobile();
+      window.addEventListener("load", patchPlotlyForMobile);
+
+      /* --- D. Pic 1 ("<6 MONTHS") + Pic 2 (Native Clickable Officer List) --- */
+      let mobOfficerSearchVal = "";
+
+      function renderMobileOfficerList() {
+        const chartEl = document.getElementById("p1-bar-chart");
+        if (!chartEl || typeof getFilteredScopeRows !== "function") return;
+
+        const scopeRows = getFilteredScopeRows();
+        const viewChoice = document.querySelector('input[name="p1-view"]:checked')?.value || "Assistant Engineer";
+        const sortChoice = document.querySelector('input[name="p1-sort"]:checked')?.value || "count";
+        const hideZero = document.getElementById("chk-hide-zero")?.checked ?? true;
+        const includeUnassigned = document.getElementById("chk-unassigned")?.checked ?? true;
+        const isAeeMode = viewChoice !== "Assistant Engineer";
+        const groupKey = isAeeMode ? "aee_name" : "so_name";
+
+        const map = new Map();
+        scopeRows.forEach((r) => {
+          const name = r[groupKey];
+          if (!name) return;
+          if (!includeUnassigned && name === UNASSIGNED_LABEL) return;
+          if (!map.has(name)) map.set(name, { name, total: 0, ets: 0, overdue: 0 });
+          const g = map.get(name);
+          g.total += 1;
+          g.ets += r.is_status_ets ? 1 : 0;
+          g.overdue += r.is_overdue ? 1 : 0;
+        });
+
+        const list = Array.from(map.values()).map((g) => ({
+          ...g,
+          pct: g.total > 0 ? Number(((g.overdue / g.total) * 100).toFixed(1)) : 0,
+          isUnassigned: g.name === UNASSIGNED_LABEL
+        }));
+
+        list.sort((a, b) => {
+          if (a.isUnassigned !== b.isUnassigned) return a.isUnassigned ? 1 : -1;
+          if (sortChoice === "pct") return (b.pct - a.pct) || (b.overdue - a.overdue) || (b.total - a.total);
+          return (b.overdue - a.overdue) || (b.pct - a.pct) || (b.total - a.total);
+        });
+
+        const visible = hideZero ? list.filter((r) => r.overdue > 0 || r.isUnassigned) : list;
+        const q = mobOfficerSearchVal.trim().toLowerCase();
+        const filtered = q ? visible.filter((r) => String(r.name || "").toLowerCase().includes(q)) : visible;
+
+        const chartBox = chartEl.parentElement;
+        if (chartBox && !document.getElementById("mo-toolbar")) {
+          const tb = document.createElement("div");
+          tb.id = "mo-toolbar";
+          tb.className = "mo-toolbar";
+          tb.innerHTML = `
+            <input type="search" id="mo-officer-search" class="mo-search-input" placeholder="🔍 Search AE / AEE name..." autocomplete="off" />
+            <div class="mo-sub-hint">
+              <span>Tap any officer to view full details</span>
+              <span id="mo-count-badge"></span>
+            </div>
+          `;
+          chartBox.insertBefore(tb, chartEl);
+          let tmr = null;
+          tb.querySelector("#mo-officer-search")?.addEventListener("input", (e) => {
+            mobOfficerSearchVal = e.target.value || "";
+            clearTimeout(tmr);
+            tmr = setTimeout(renderMobileOfficerList, 90);
+          });
+        }
+
+        const badge = document.getElementById("mo-count-badge");
+        if (badge) badge.textContent = `${filtered.length} ${isAeeMode ? "AEEs" : "AEs"}`;
+
+        if (!filtered.length) {
+          chartEl.innerHTML = `<div style="padding:20px;text-align:center;font-weight:700;color:#475569;background:#FFF;border-radius:10px;border:1px solid #CBD5E1;">No matching officers found.</div>`;
+          return;
+        }
+
+        chartEl.innerHTML = `<div class="mo-list">${filtered.map((r, i) => `
+          <div class="mo-card${r.overdue === 0 ? " is-zero" : ""}" role="button" tabindex="0" data-mo-name="${escapeHtml(r.name)}" data-mo-aee="${isAeeMode ? "1" : "0"}">
+            <div class="mo-card-top">
+              <span class="mo-rank">${i + 1}</span>
+              <span class="mo-name">${escapeHtml(r.name)}</span>
+              <span class="mo-chev" aria-hidden="true">›</span>
+            </div>
+            <div class="mo-metrics">
+              <div class="mo-pill od"><span class="mo-pill-lbl">OD</span><span class="mo-pill-val">${r.overdue}</span></div>
+              <div class="mo-pill ets"><span class="mo-pill-lbl">ETS</span><span class="mo-pill-val">${r.ets}</span></div>
+              <div class="mo-pill"><span class="mo-pill-lbl">Total</span><span class="mo-pill-val">${r.total}</span></div>
+              <div class="mo-pill pct"><span class="mo-pill-lbl">OD %</span><span class="mo-pill-val">${r.pct.toFixed(1)}%</span></div>
+            </div>
+          </div>
+        `).join("")}</div>`;
+
+        if (!chartEl.dataset.moClickBound) {
+          chartEl.dataset.moClickBound = "1";
+          chartEl.addEventListener("click", (e) => {
+            const card = e.target.closest(".mo-card");
+            if (!card || typeof openOfficerDetailsModal !== "function") return;
+            openOfficerDetailsModal(card.getAttribute("data-mo-name"), card.getAttribute("data-mo-aee") === "1");
+          });
+        }
+      }
+
+      if (typeof window.renderDashboardPage === "function") {
+        const origDash = window.renderDashboardPage;
+        window.renderDashboardPage = function (...args) {
+          patchPlotlyForMobile();
+          const res = origDash.apply(this, args);
+          const ageTree = document.getElementById("p1-ageing-tree");
+          if (ageTree) {
+            ageTree.querySelectorAll(".p1-age-card > div > span:first-child").forEach((sp) => {
+              if (/UNDER\s*6\s*MONTHS/i.test(sp.textContent || "")) {
+                sp.textContent = "<6 MONTHS :";
+              }
+            });
+          }
+          renderMobileOfficerList();
+          applyMobileShortLabels();
+          return res;
+        };
+      }
+
+      if (typeof window.renderActivePage === "function") {
+        const origActive = window.renderActivePage;
+        window.renderActivePage = function (...args) {
+          const res = origActive.apply(this, args);
+          applyMobileShortLabels();
+          return res;
+        };
+      }
+
+      /* --- E. Pic 6: Redesigned Mobile Card Popups (Officer + BESCOM Modals) --- */
+      let odmMobQuery = "";
+
+      function renderMobileOdmCards(rows, isAeeMode, showStatusCol) {
+        const listWrap = document.getElementById("mob-odm-card-list");
+        if (!listWrap) return;
+        const q = odmMobQuery.trim().toLowerCase();
+        const filtered = q
+          ? rows.filter((r) =>
+              `${r.work_name || ""} ${r.hoa || ""} ${r.division_name || ""} ${r.subdivision_name || ""} ${r.aee_name || ""} ${r.so_name || ""}`
+                .toLowerCase()
+                .includes(q)
+            )
+          : rows;
+
+        if (!filtered.length) {
+          listWrap.innerHTML = `<div style="padding:18px;text-align:center;font-weight:700;color:#475569;">No matching works found.</div>`;
+          return;
+        }
+        const counterLbl = isAeeMode ? "AE" : "AEE";
+        listWrap.innerHTML = filtered.map((r, idx) => {
+          const counterVal = isAeeMode ? (r.so_name || "-") : (r.aee_name || "-");
+          const workHtml = typeof renderWorkNameCellHtml === "function"
+            ? renderWorkNameCellHtml(r, showStatusCol ? "all" : "filtered")
+            : escapeHtml(r.work_name || "-");
+          const badgeHtml = r.is_overdue
+            ? `<span class="mob-wc-od">Overdue ${escapeHtml(r.overdue_by || "")}</span>`
+            : `<span class="mob-wc-status">${escapeHtml(r.status_raw || "Active")}</span>`;
+          return `
+            <div class="mob-work-card${r.is_package ? " is-pkg" : ""}">
+              <div class="mob-wc-head">
+                <span class="mob-wc-left">
+                  <span class="mob-wc-sl">#${idx + 1}${r.is_package ? " • PKG" : ""}</span>
+                  <span class="mob-wc-hoa">${escapeHtml(r.hoa || "-")}</span>
+                </span>
+                ${badgeHtml}
+              </div>
+              <div class="mob-wc-name">${workHtml}</div>
+              <div class="mob-wc-grid">
+                <div class="mob-wc-kv"><span>Division / Sub-div</span><b>${escapeHtml(r.division_name || "-")} / ${escapeHtml(r.subdivision_name || "-")}</b></div>
+                <div class="mob-wc-kv"><span>${counterLbl}</span><b>${escapeHtml(counterVal)}</b></div>
+                <div class="mob-wc-kv"><span>Start Date</span><b>${escapeHtml(r.start_date || "-")}</b></div>
+                <div class="mob-wc-kv${r.is_overdue ? " red" : ""}"><span>Target Date</span><b>${escapeHtml(r.target_date || "-")}</b></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (typeof window.renderOfficerDetailsModal === "function") {
+        const origOdm = window.renderOfficerDetailsModal;
+        window.renderOfficerDetailsModal = function (...args) {
+          const res = origOdm.apply(this, args);
+          if (typeof ODM_STATE === "undefined") return res;
+          odmMobQuery = "";
+          const { isAeeMode, activeTab, allRows, odRows, etsRows } = ODM_STATE;
+          const rows = typeof getOdmActiveRows === "function" ? getOdmActiveRows() : odRows;
+          const pct = allRows.length > 0 ? ((odRows.length / allRows.length) * 100).toFixed(1) : "0.0";
+
+          const tOd = document.getElementById("odm-tab-od");
+          const tEts = document.getElementById("odm-tab-ets");
+          const tAll = document.getElementById("odm-tab-all");
+          if (tOd) tOd.textContent = `Overdue (${odRows.length})`;
+          if (tEts) tEts.textContent = `ETS (${etsRows.length})`;
+          if (tAll) tAll.textContent = `All (${allRows.length})`;
+
+          const clean = (v) => {
+            const s = String(v ?? "").trim();
+            return (!s || s === "-" || s === UNSPECIFIED_LABEL || s === UNASSIGNED_LABEL) ? "" : s;
+          };
+          const divs = Array.from(new Set(allRows.map((r) => clean(r.division_name)).filter(Boolean))).join(", ") || "-";
+          const subs = Array.from(new Set(allRows.map((r) => clean(r.subdivision_name)).filter(Boolean))).join(", ") || "-";
+          const hoas = Array.from(new Set(rows.map((r) => clean(r.hoa)).filter(Boolean))).sort().join(", ") || "-";
+          const counterTxt = !isAeeMode
+            ? (Array.from(new Set(allRows.map((r) => clean(r.aee_name)).filter(Boolean))).join(", ") || "-")
+            : (Array.from(new Set(odRows.map((r) => clean(r.so_name)).filter(Boolean))).join(", ") || "None");
+
+          const sumEl = document.getElementById("odm-summary-bar");
+          if (sumEl) {
+            sumEl.innerHTML = `
+              <div class="mob-odm-stats">
+                <div class="mob-odm-stat red"><span class="lbl">Overdue</span><span class="val">${odRows.length}</span></div>
+                <div class="mob-odm-stat green"><span class="lbl">ETS</span><span class="val">${etsRows.length}</span></div>
+                <div class="mob-odm-stat"><span class="lbl">Total</span><span class="val">${allRows.length}</span></div>
+                <div class="mob-odm-stat amber"><span class="lbl">OD %</span><span class="val">${pct}%</span></div>
+              </div>
+              <div class="mob-odm-meta">
+                <span class="mob-odm-tag"><b>Div:</b> ${escapeHtml(divs)}</span>
+                <span class="mob-odm-tag"><b>Sub:</b> ${escapeHtml(subs)}</span>
+                <span class="mob-odm-tag"><b>${isAeeMode ? "OD AEs" : "AEE"}:</b> ${escapeHtml(counterTxt)}</span>
+                <span class="mob-odm-tag"><b>HOA:</b> ${escapeHtml(hoas)}</span>
+              </div>
+            `;
+          }
+
+          const bodyEl = document.getElementById("odm-body");
+          if (bodyEl && rows.length) {
+            const showStatusCol = activeTab !== "overdue";
+            const searchHtml = rows.length > 4
+              ? `<input type="search" id="mob-odm-search" class="mob-work-search" placeholder="🔍 Filter ${rows.length} works..." autocomplete="off" />`
+              : "";
+            bodyEl.innerHTML = `${searchHtml}<div id="mob-odm-card-list" class="mob-work-list"></div>`;
+            renderMobileOdmCards(rows, isAeeMode, showStatusCol);
+            const sIn = document.getElementById("mob-odm-search");
+            if (sIn) {
+              sIn.addEventListener("input", (e) => {
+                odmMobQuery = e.target.value || "";
+                renderMobileOdmCards(rows, isAeeMode, showStatusCol);
+              });
+            }
+            bodyEl.scrollTop = 0;
+          }
+          applyMobileShortLabels();
+          return res;
+        };
+      }
+
+      if (typeof window.renderBescomAeModal === "function") {
+        const origBdm = window.renderBescomAeModal;
+        window.renderBescomAeModal = function (...args) {
+          const res = origBdm.apply(this, args);
+          if (typeof BESCOM_MODAL_STATE === "undefined") return res;
+          const { rows } = BESCOM_MODAL_STATE;
+          const activeRows = typeof getBescomModalActiveRows === "function" ? getBescomModalActiveRows() : rows;
+          const cfCnt = rows.filter((r) => String(r.status_raw || "").toUpperCase().trim() === "CF").length;
+          const cpCnt = rows.filter((r) => String(r.status_raw || "").toUpperCase().trim() === "CP").length;
+          const divs = Array.from(new Set(rows.map((r) => r.division_name).filter(Boolean))).join(", ") || "-";
+          const aees = Array.from(new Set(rows.map((r) => r.aee_name).filter((x) => x && x !== UNASSIGNED_LABEL))).join(", ") || "-";
+
+          const tAll = document.getElementById("bdm-tab-all");
+          const tCf = document.getElementById("bdm-tab-cf");
+          const tCp = document.getElementById("bdm-tab-cp");
+          if (tAll) tAll.textContent = `All (${rows.length})`;
+          if (tCf) tCf.textContent = `CF (${cfCnt})`;
+          if (tCp) tCp.textContent = `CP (${cpCnt})`;
+
+          const sumEl = document.getElementById("bdm-summary-bar");
+          if (sumEl) {
+            sumEl.innerHTML = `
+              <div class="mob-odm-stats cols-3">
+                <div class="mob-odm-stat amber"><span class="lbl">CF Pending</span><span class="val">${cfCnt}</span></div>
+                <div class="mob-odm-stat"><span class="lbl">CP Pending</span><span class="val">${cpCnt}</span></div>
+                <div class="mob-odm-stat red"><span class="lbl">Total</span><span class="val">${rows.length}</span></div>
+              </div>
+              <div class="mob-odm-meta">
+                <span class="mob-odm-tag"><b>Div:</b> ${escapeHtml(divs)}</span>
+                <span class="mob-odm-tag"><b>AEE:</b> ${escapeHtml(aees)}</span>
+              </div>
+            `;
+          }
+
+          const bodyEl = document.getElementById("bdm-body");
+          if (bodyEl && activeRows.length) {
+            bodyEl.innerHTML = `<div class="mob-work-list">${activeRows.map((r, idx) => {
+              const st = String(r.status_raw || "").toUpperCase().trim();
+              const stCls = st === "CF" ? "bescom-badge-cf" : "bescom-badge-cp";
+              return `
+                <div class="mob-work-card">
+                  <div class="mob-wc-head">
+                    <span class="mob-wc-left">
+                      <span class="mob-wc-sl">#${idx + 1}</span>
+                      <span class="mob-wc-hoa">${escapeHtml(r.sheet_name || "-")}</span>
+                    </span>
+                    <span class="${stCls}">${escapeHtml(st)}</span>
+                  </div>
+                  <div class="mob-wc-name">${escapeHtml(r.work_name || "-")}</div>
+                  <div class="mob-wc-grid">
+                    <div class="mob-wc-kv"><span>Division / Sub-div</span><b>${escapeHtml(r.division_name || "-")} / ${escapeHtml(r.subdivision_name || "-")}</b></div>
+                    <div class="mob-wc-kv"><span>AEE</span><b>${escapeHtml(r.aee_name || "-")}</b></div>
+                  </div>
+                </div>
+              `;
+            }).join("")}</div>`;
+            bodyEl.scrollTop = 0;
+          }
+          applyMobileShortLabels();
+          return res;
+        };
+      }
+
+      /* --- F. Floating Back-to-Top Button for Long Mobile Scrolls --- */
+      const topBtn = document.createElement("button");
+      topBtn.type = "button";
+      topBtn.id = "mi-mob-top-btn";
+      topBtn.setAttribute("aria-label", "Scroll to top");
+      topBtn.textContent = "↑";
+      topBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+      document.body.appendChild(topBtn);
+
+      window.addEventListener("scroll", () => {
+        topBtn.classList.toggle("show", window.scrollY > 420);
+      }, { passive: true });
+
+      applyMobileShortLabels();
+      if (typeof STATE !== "undefined" && STATE.dataReady && STATE.activePage === "dashboard") {
+        window.renderDashboardPage();
+      }
+    })();
+  </script>
 </body>
 </html>
