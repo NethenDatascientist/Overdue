@@ -33,7 +33,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet">
 
   <!-- Plotly.js (Basic: Bar & Pie) & SheetJS (XLSX) -->
-  <script src="https://cdn.plot.ly/plotly-basic-2.32.0.min.js" defer></script>
+  <script src="https://cdn.plot.ly/plotly-basic-2.32.0.min.js" defer onerror="(function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js';s.onload=function(){if(typeof hookOfficerBarChartClicks==='function')hookOfficerBarChartClicks();if(typeof renderActivePage==='function'&&typeof STATE!=='undefined'&&STATE.dataReady)renderActivePage();};document.head.appendChild(s);})()"></script>
   <style>
     :root {
       color-scheme: light !important;
@@ -8551,6 +8551,15 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
         const arrayBuffer = await resp.arrayBuffer();
         const parsed = await parseWorkbookArrayBuffer(arrayBuffer);
+        const parsedCount = Array.isArray(parsed?.masterRows) ? parsed.masterRows.length : 0;
+        let prevCount = Array.isArray(STATE.masterRows) ? STATE.masterRows.length : 0;
+        if (!prevCount) {
+          const prevSnap = await loadFromFirebaseCache().catch(() => null);
+          prevCount = Array.isArray(prevSnap?.masterRows) ? prevSnap.masterRows.length : 0;
+        }
+        if (!parsedCount || (prevCount > 0 && parsedCount < prevCount * 0.8)) {
+          throw new Error(`Sync blocked for safety: parsed ${parsedCount} rows, expected near ${prevCount}. Existing cloud data was kept safe.`);
+        }
 
         const currentTodayIST = getSafeTodayIST();
         STATE.masterRows = parsed.masterRows;
@@ -16153,7 +16162,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       miPrintHtmlAsPdf(html, `SCP_TSP_Weekly_Targets_Progress_W${wkNo}`, "scp-tsp-pdf-frame");
     }
 
-    const SCP_TSP_ADMIN_HASH = "06348ed5c6045e9c33e19d153a83e8942bdef13d2bf3438dcecea9a15d848e1f"; // Default passcode: MI@2026
+    const SCP_TSP_ADMIN_HASH = "06348ed5c6045e9c33e19d153a83e8942bdef13d2bf3438dcecea9a15d848e1f";
     async function verifyScpTspAdmin(actionLabel) {
       if (sessionStorage.getItem("mi_scp_tsp_admin_ok") === "1") return true;
       const entered = prompt(`Admin Password Required to ${actionLabel}:`);
