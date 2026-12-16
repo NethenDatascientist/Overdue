@@ -14887,9 +14887,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               const cloud = await resp.json();
               if (cloud && typeof cloud === "object") {
                 if (cloud.baseline && typeof cloud.baseline === "object" && Object.keys(cloud.baseline).length > 0) {
-                  SCP_TSP_STATE.baseline = cloud.baseline;
-                  SCP_TSP_STATE.cloudBaselineExists = true;
-                }
+               SCP_TSP_STATE.baseline = cloud.baseline;
+               SCP_TSP_STATE.cloudBaselineExists = true;
+             }
+             if (cloud.baselineWorks && typeof cloud.baselineWorks === "object") SCP_TSP_STATE.baselineWorks = cloud.baselineWorks;
                 if (cloud.prevProgress && typeof cloud.prevProgress === "object") SCP_TSP_STATE.prevProgress = cloud.prevProgress;
                 if (cloud.weekHistory && typeof cloud.weekHistory === "object") SCP_TSP_STATE.weekHistory = cloud.weekHistory;
                 if (cloud.remarks && typeof cloud.remarks === "object") SCP_TSP_STATE.remarks = cloud.remarks;
@@ -15151,16 +15152,35 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
 
       const newBaseline = {};
+      const newBaselineWorks = {};
       const newPrev = {};
+      const keyByGroup = new Map();
+      const normKey = (d, s, ae, aee) => [d, s, ae, aee].map((v) => String(v || "").trim() || "-").join("||");
       allGroups.forEach((g) => {
         newBaseline[g.safeKey] = {
           scp: Number(g.curScpBal.toFixed(2)),
           tsp: Number(g.curTspBal.toFixed(2))
         };
+        newBaselineWorks[g.safeKey] = [];
         newPrev[g.safeKey] = { scp: 0, tsp: 0 };
+        keyByGroup.set(normKey(g.div, g.sub, g.ae, g.aee), g.safeKey);
+      });
+      (STATE.masterRows || []).forEach((m) => {
+        if (!m || String(m.status_raw || "").toUpperCase().trim() === "CF") return;
+        const sk = keyByGroup.get(normKey(m.division_name, m.subdivision_name, m.so_name, m.aee_name));
+        if (!sk) return;
+        const isScp = (typeof isScpWorkRow === "function") ? isScpWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("SCP") || String(m.sheet_name || "").toUpperCase().startsWith("SCP"));
+        const isTsp = (typeof isTspWorkRow === "function") ? isTspWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("TSP") || String(m.sheet_name || "").toUpperCase().startsWith("TSP"));
+        if (!isScp && !isTsp) return;
+        const b = Number((Number(m.bal_to_complete) || 0).toFixed(2));
+        const p = Number((Number(m.pending_bill) || 0).toFixed(2));
+        const n = Number((b - p).toFixed(2));
+        if (isScp) newBaselineWorks[sk].push(["S", String(m.hoa || "-"), String(m.work_name || "-"), String(m.status_raw || "-"), b, p, n]);
+        if (isTsp) newBaselineWorks[sk].push(["T", String(m.hoa || "-"), String(m.work_name || "-"), String(m.status_raw || "-"), b, p, n]);
       });
 
       SCP_TSP_STATE.baseline = newBaseline;
+      SCP_TSP_STATE.baselineWorks = newBaselineWorks;
       SCP_TSP_STATE.cloudBaselineExists = true;
       SCP_TSP_STATE.baselineDate = STATE.todayStr || formatIsoToDDMMYYYY(getScpTspTodayIso());
       if (forceRelock) {
@@ -15175,6 +15195,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       await Promise.all([
         saveScpTspCloudPath("baseline", SCP_TSP_STATE.baseline),
+        saveScpTspCloudPath("baselineWorks", SCP_TSP_STATE.baselineWorks),
         saveScpTspCloudPath("prevProgress", SCP_TSP_STATE.prevProgress),
         saveScpTspCloudPath("weekHistory", SCP_TSP_STATE.weekHistory),
         saveScpTspCloudPath("meta", {
@@ -15948,80 +15969,350 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         stAuditStyle.textContent = `
           #scp-tsp-weekly-section td.st-audit-cell { cursor: pointer; transition: background 0.12s ease, box-shadow 0.12s ease; }
           #scp-tsp-weekly-section td.st-audit-cell:hover { background: #DBEAFE !important; box-shadow: inset 0 0 0 1.5px #2563EB; }
-          #st-audit-modal .st-audit-box { background:#fff; border-radius:14px; width:min(1200px, 96vw); max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(15,23,42,0.32); }
+          #st-audit-modal .st-audit-box { background:#fff; border-radius:14px; width:min(1260px, 96vw); max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(15,23,42,0.32); }
           #st-audit-modal .st-audit-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 18px; background:linear-gradient(135deg,#0F172A,#1E3A8A); color:#fff; }
           #st-audit-modal .st-audit-body { padding:14px 18px; overflow-y:auto; overscroll-behavior:contain; font-size:0.83rem; color:#0F172A; }
-          #st-audit-modal .st-formula-card { background:#EFF6FF; border:1px solid #93C5FD; border-left:4px solid #1D4ED8; border-radius:9px; padding:10px 14px; margin-bottom:12px; line-height:1.5; }
-          #st-audit-modal table { width:100%; border-collapse:collapse; font-size:0.79rem; }
-          #st-audit-modal th { background:#F1F5F9; color:#1E293B; text-align:left; padding:8px 9px; border:1px solid #CBD5E1; position:sticky; top:0; z-index:2; line-height:1.3; }
-          #st-audit-modal td { padding:7px 9px; border:1px solid #E2E8F0; vertical-align:top; }
+          #st-audit-modal .st-formula-card { background:#EFF6FF; border:1px solid #93C5FD; border-left:4px solid #1D4ED8; border-radius:9px; padding:10px 14px; margin-bottom:12px; line-height:1.55; }
+          #st-audit-modal .st-warn-card { background:#FFFBEB; border:1px solid #FCD34D; border-left:4px solid #D97706; border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:0.77rem; color:#92400E; }
+          #st-audit-modal table { width:100%; border-collapse:collapse; font-size:0.78rem; }
+          #st-audit-modal th { background:#F1F5F9; color:#1E293B; text-align:left; padding:8px 8px; border:1px solid #CBD5E1; position:sticky; top:0; z-index:2; line-height:1.3; }
+          #st-audit-modal td { padding:7px 8px; border:1px solid #E2E8F0; vertical-align:top; }
           #st-audit-modal td.num, #st-audit-modal th.num { text-align:right; white-space:nowrap; }
+          #st-audit-modal td.base-c { background:#F8FAFC; font-weight:700; color:#334155; }
           #st-audit-modal td.deduct { color:#B45309; font-weight:700; background:#FFFBEB; }
           #st-audit-modal td.ans { color:#1E3A8A; font-weight:800; background:#EFF6FF; }
+          #st-audit-modal td.prg-pos { color:#047857; font-weight:800; background:#ECFDF5; }
+          #st-audit-modal td.prg-neg { color:#BE123C; font-weight:800; background:#FFF1F2; }
+          #st-audit-modal tr.st-wk-active td { background:#DBEAFE !important; font-weight:800; color:#1E3A8A; }
+          #st-audit-modal .st-tag { display:inline-block; padding:1px 5px; border-radius:4px; font-size:0.66rem; font-weight:800; margin-left:4px; vertical-align:middle; }
+          #st-audit-modal .st-tag-new { background:#FEE2E2; color:#991B1B; }
+          #st-audit-modal .st-tag-cf { background:#DCFCE7; color:#166534; }
           #st-audit-modal tfoot td { background:#F8FAFC; font-weight:800; border-top:2px solid #94A3B8; }
         `;
         document.head.appendChild(stAuditStyle);
 
-        document.addEventListener("click", (e) => {
-          const td = e.target.closest("#scp-tsp-weekly-section td.st-audit-cell");
-          if (!td) return;
-          const key = td.getAttribute("data-st-key");
-          const col = td.getAttribute("data-st-col");
-          const r = (SCP_TSP_STATE.renderedRows || []).find((x) => x.safeKey === key);
-          if (!r) return;
-
+        const openStAuditModal = (r, col) => {
           const f2 = (n) => Number(n || 0).toFixed(2);
+          const r2 = (n) => Number((Number(n) || 0).toFixed(2));
           const isScpCol = /Scp/.test(col);
           const isTspCol = /Tsp/.test(col);
           const schemeLbl = isScpCol ? "SCP" : (isTspCol ? "TSP" : "SCP + TSP");
-          const netFormulaLbl = "(ಕಾಮಗಾರಿಯನ್ನು ಮುಕ್ತಾಯಗೊಳಿಸಲು ಬೇಕಾದ ಬಾಕಿ ಮೊತ್ತ − ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ)";
+          const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
+          const bDate = SCP_TSP_STATE.baselineDate || "-";
 
-          const colMeta = {
-            baseScp: ["Baseline SCP Balance", `₹${f2(r.baseScp)} L`, `Locked Baseline (${SCP_TSP_STATE.baselineDate || "-"}) sum of ${netFormulaLbl} for active SCP works (Status ≠ CF). Live sheet net balance is currently ₹${f2(r.curScpBal)} L.`],
-            baseTsp: ["Baseline TSP Balance", `₹${f2(r.baseTsp)} L`, `Locked Baseline (${SCP_TSP_STATE.baselineDate || "-"}) sum of ${netFormulaLbl} for active TSP works (Status ≠ CF). Live sheet net balance is currently ₹${f2(r.curTspBal)} L.`],
-            prevScpTgt: ["Prev. Week Cum. SCP Target", `₹${f2(r.prevScpTgt)} L`, `10-week schedule cumulative SCP target up to previous week (from Baseline ₹${f2(r.baseScp)} L).`],
-            prevScpPrg: ["Prev. Week Cum. SCP Progress", `₹${f2(r.prevScpPrg)} L`, `Cumulative SCP progress frozen at end of previous week. Remaining balance then: ₹${f2(r.prevRemScp)} L.`],
-            prevTspTgt: ["Prev. Week Cum. TSP Target", `₹${f2(r.prevTspTgt)} L`, `10-week schedule cumulative TSP target up to previous week (from Baseline ₹${f2(r.baseTsp)} L).`],
-            prevTspPrg: ["Prev. Week Cum. TSP Progress", `₹${f2(r.prevTspPrg)} L`, `Cumulative TSP progress frozen at end of previous week. Remaining balance then: ₹${f2(r.prevRemTsp)} L.`],
-            wkScpTgt: ["This Week SCP Target", `₹${f2(r.wkScpTgt)} L`, `Base Week Target (₹${f2(r.baseWkScp)} L) + Carry-Forward Shortfall (₹${f2(r.scpShortfall)} L) = ₹${f2(r.wkScpTgt)} L.`],
-            wkScpPrg: ["This Week SCP Progress", `₹${f2(r.wkScpPrg)} L`, `Cum. SCP Progress (₹${f2(r.cumScpPrg)} L) − Prev. Week Progress (₹${f2(r.prevScpPrg)} L) = ₹${f2(r.wkScpPrg)} L.`],
-            wkTspTgt: ["This Week TSP Target", `₹${f2(r.wkTspTgt)} L`, `Base Week Target (₹${f2(r.baseWkTsp)} L) + Carry-Forward Shortfall (₹${f2(r.tspShortfall)} L) = ₹${f2(r.wkTspTgt)} L.`],
-            wkTspPrg: ["This Week TSP Progress", `₹${f2(r.wkTspPrg)} L`, `Cum. TSP Progress (₹${f2(r.cumTspPrg)} L) − Prev. Week Progress (₹${f2(r.prevTspPrg)} L) = ₹${f2(r.wkTspPrg)} L.`],
-            cumScpTgt: ["Cumulative SCP Target", `₹${f2(r.cumScpTgt)} L`, `Cumulative SCP target up to selected week from Baseline ₹${f2(r.baseScp)} L.`],
-            cumScpPrg: ["Cumulative SCP Progress", `₹${f2(r.cumScpPrg)} L`, `Baseline SCP (₹${f2(r.baseScp)} L) − Live Sheet SCP Net Balance (₹${f2(r.curScpBal)} L) = ₹${f2(r.cumScpPrg)} L.`],
-            cumTspTgt: ["Cumulative TSP Target", `₹${f2(r.cumTspTgt)} L`, `Cumulative TSP target up to selected week from Baseline ₹${f2(r.baseTsp)} L.`],
-            cumTspPrg: ["Cumulative TSP Progress", `₹${f2(r.cumTspPrg)} L`, `Baseline TSP (₹${f2(r.baseTsp)} L) − Live Sheet TSP Net Balance (₹${f2(r.curTspBal)} L) = ₹${f2(r.cumTspPrg)} L.`],
-            combTgt: ["Combined Target (SCP+TSP)", `₹${f2(r.combTgt)} L`, `Cum. SCP Target (₹${f2(r.cumScpTgt)} L) + Cum. TSP Target (₹${f2(r.cumTspTgt)} L) = ₹${f2(r.combTgt)} L.`],
-            combPrg: ["Combined Progress (SCP+TSP)", `₹${f2(r.combPrg)} L`, `Cum. SCP Progress (₹${f2(r.cumScpPrg)} L) + Cum. TSP Progress (₹${f2(r.cumTspPrg)} L) = ₹${f2(r.combPrg)} L (Live Net Bal: ₹${f2(r.combRemBal)} L).`],
-            combPct: ["Combined Achievement %", `${Number(r.combPct || 0).toFixed(1)}%`, `(Combined Progress ₹${f2(r.combPrg)} L ÷ Combined Target ₹${f2(r.combTgt)} L) × 100 = ${Number(r.combPct || 0).toFixed(1)}%.`]
+          const isBaseMode = col === "baseScp" || col === "baseTsp";
+          const isTgtMode = /Tgt$/.test(col);
+
+          const titles = {
+            baseScp: ["Baseline SCP Balance", `₹${f2(r.baseScp)} L`],
+            baseTsp: ["Baseline TSP Balance", `₹${f2(r.baseTsp)} L`],
+            prevScpTgt: ["Prev. Week Cum. SCP Target", `₹${f2(r.prevScpTgt)} L`],
+            prevScpPrg: ["Prev. Week Cum. SCP Progress", `₹${f2(r.prevScpPrg)} L`],
+            prevTspTgt: ["Prev. Week Cum. TSP Target", `₹${f2(r.prevTspTgt)} L`],
+            prevTspPrg: ["Prev. Week Cum. TSP Progress", `₹${f2(r.prevTspPrg)} L`],
+            wkScpTgt: [`Week ${weekIdx} SCP Target`, `₹${f2(r.wkScpTgt)} L`],
+            wkScpPrg: [`Week ${weekIdx} SCP Progress`, `₹${f2(r.wkScpPrg)} L`],
+            wkTspTgt: [`Week ${weekIdx} TSP Target`, `₹${f2(r.wkTspTgt)} L`],
+            wkTspPrg: [`Week ${weekIdx} TSP Progress`, `₹${f2(r.wkTspPrg)} L`],
+            cumScpTgt: [`Cumulative SCP Target (W1–W${weekIdx})`, `₹${f2(r.cumScpTgt)} L`],
+            cumScpPrg: [`Cumulative SCP Progress (W1–W${weekIdx})`, `₹${f2(r.cumScpPrg)} L`],
+            cumTspTgt: [`Cumulative TSP Target (W1–W${weekIdx})`, `₹${f2(r.cumTspTgt)} L`],
+            cumTspPrg: [`Cumulative TSP Progress (W1–W${weekIdx})`, `₹${f2(r.cumTspPrg)} L`],
+            combTgt: [`Combined Target (SCP + TSP)`, `₹${f2(r.combTgt)} L`],
+            combPrg: [`Combined Progress (SCP + TSP)`, `₹${f2(r.combPrg)} L`],
+            combPct: [`Combined Achievement %`, `${Number(r.combPct || 0).toFixed(1)}%`]
           };
-          const [title, valStr, formulaTxt] = colMeta[col] || [col, "-", ""];
+          const [title, valStr] = titles[col] || [col, "-"];
 
-          const allMatches = (STATE.masterRows || []).filter((m) => {
-            if (!m) return false;
-            if (String(m.division_name || "").trim() !== r.div || String(m.subdivision_name || "").trim() !== r.sub) return false;
-            if (String(m.so_name || "").trim() !== r.ae || String(m.aee_name || "").trim() !== r.aee) return false;
-            const scp = (typeof isScpWorkRow === "function") ? isScpWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("SCP") || String(m.sheet_name || "").toUpperCase().startsWith("SCP"));
-            const tsp = (typeof isTspWorkRow === "function") ? isTspWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("TSP") || String(m.sheet_name || "").toUpperCase().startsWith("TSP"));
-            return isScpCol ? scp : (isTspCol ? tsp : (scp || tsp));
-          });
-
-          const activeWorks = allMatches.filter((m) => String(m.status_raw || "").toUpperCase().trim() !== "CF");
-          const cfWorks = allMatches.filter((m) => String(m.status_raw || "").toUpperCase().trim() === "CF");
-
-          const targetLiveBal = isScpCol ? r.curScpBal : (isTspCol ? r.curTspBal : r.combRemBal);
-          const rawNetSum = activeWorks.reduce((s, m) => s + ((Number(m.bal_to_complete) || 0) - (Number(m.pending_bill) || 0)), 0);
-          const clampedNetSum = activeWorks.reduce((s, m) => s + Math.max(0, (Number(m.bal_to_complete) || 0) - (Number(m.pending_bill) || 0)), 0);
-          const useClamp = Math.abs(clampedNetSum - targetLiveBal) < Math.abs(rawNetSum - targetLiveBal);
-          const rowNet = (m) => {
-            const diff = (Number(m.bal_to_complete) || 0) - (Number(m.pending_bill) || 0);
-            return useClamp ? Math.max(0, diff) : diff;
+          const getFrozenBaseWorks = () => {
+            const raw = SCP_TSP_STATE.baselineWorks?.[r.safeKey];
+            const arr = Array.isArray(raw) ? raw : (raw && typeof raw === "object" ? Object.values(raw) : []);
+            return arr
+              .filter((x) => Array.isArray(x) && ((isScpCol && x[0] === "S") || (isTspCol && x[0] === "T") || (!isScpCol && !isTspCol)))
+              .map((x) => ({ sc: x[0], hoa: x[1] || "-", name: x[2] || "-", st: x[3] || "-", b: Number(x[4]) || 0, p: Number(x[5]) || 0, net: Number(x[6]) || 0 }));
           };
 
-          const balSum = activeWorks.reduce((s, m) => s + (Number(m.bal_to_complete) || 0), 0);
-          const pendSum = activeWorks.reduce((s, m) => s + (Number(m.pending_bill) || 0), 0);
-          const netSum = activeWorks.reduce((s, m) => s + rowNet(m), 0);
-          const cfSum = cfWorks.reduce((s, m) => s + rowNet(m), 0);
+          const getLiveWorks = () => {
+            const norm = (v) => String(v || "").trim() || "-";
+            const all = (STATE.masterRows || []).filter((m) => {
+              if (!m) return false;
+              if (norm(m.division_name) !== norm(r.div) || norm(m.subdivision_name) !== norm(r.sub)) return false;
+              if (norm(m.so_name) !== norm(r.ae) || norm(m.aee_name) !== norm(r.aee)) return false;
+              const scp = (typeof isScpWorkRow === "function") ? isScpWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("SCP") || String(m.sheet_name || "").toUpperCase().startsWith("SCP"));
+              const tsp = (typeof isTspWorkRow === "function") ? isTspWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("TSP") || String(m.sheet_name || "").toUpperCase().startsWith("TSP"));
+              return isScpCol ? scp : (isTspCol ? tsp : (scp || tsp));
+            });
+            const active = [];
+            const cf = [];
+            all.forEach((m) => {
+              const isCf = String(m.status_raw || "").toUpperCase().trim() === "CF";
+              const scp = (typeof isScpWorkRow === "function") ? isScpWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("SCP") || String(m.sheet_name || "").toUpperCase().startsWith("SCP"));
+              const tsp = (typeof isTspWorkRow === "function") ? isTspWorkRow(m) : (String(m.hoa || "").toUpperCase().startsWith("TSP") || String(m.sheet_name || "").toUpperCase().startsWith("TSP"));
+              const b = r2(m.bal_to_complete);
+              const p = r2(m.pending_bill);
+              const pushOne = (sc) => {
+                const item = { sc, hoa: m.hoa || "-", name: m.work_name || "-", st: m.status_raw || "-", b, p, net: r2(b - p) };
+                (isCf ? cf : active).push(item);
+              };
+              if (isScpCol) pushOne("S");
+              else if (isTspCol) pushOne("T");
+              else { if (scp) pushOne("S"); if (tsp) pushOne("T"); }
+            });
+            return { active, cf };
+          };
+
+          let bodyHtml = "";
+          let copyLines = [
+            `*SCP/TSP Proof — ${title}: ${valStr}*`,
+            `Division: ${r.div} / ${r.sub}`,
+            `AE: ${r.ae} | AEE: ${r.aee}`
+          ];
+
+          if (isTgtMode) {
+            const buildSchedHtml = (lbl, baseVal, wkTgt, baseWk, shortfall, prevTgt, cumTgt) => {
+              const wk1 = r2((baseVal / 10) / 2);
+              const rem = Math.max(0, r2(baseVal - wk1));
+              const calcCum = (w) => (w <= 0 ? 0 : (w === 1 ? wk1 : (w >= 10 ? baseVal : r2(Math.min(baseVal, wk1 + (rem * (w - 1)) / 9)))));
+              const wkRows = [];
+              let prevC = 0;
+              for (let w = 1; w <= 10; w++) {
+                const c = calcCum(w);
+                const bw = w === 1 ? wk1 : r2(c - prevC);
+                const pct = baseVal !== 0 ? ((c / baseVal) * 100).toFixed(1) : "0.0";
+                wkRows.push(`
+                  <tr class="${w === weekIdx ? "st-wk-active" : ""}">
+                    <td>Week ${w}${w === weekIdx ? " (Selected)" : ""}</td>
+                    <td>${w === 1 ? "50% × (Baseline ÷ 10)  [5.0%]" : (w === 10 ? "Final Balance to reach 100%" : "Remaining 95% ÷ 9  [10.56%]")}</td>
+                    <td class="num">₹${f2(bw)} L</td>
+                    <td class="num ans">₹${f2(c)} L (${pct}%)</td>
+                  </tr>`);
+                prevC = c;
+              }
+              const negNote = baseVal < -0.004 ? `<div class="st-warn-card"><b>Why is this negative?</b> Locked Baseline (${lbl}) is <b>₹${f2(baseVal)} L</b> because pending bills (B) exceeded balance to complete (A) on ${escapeHtml(bDate)}.</div>` : "";
+              const sfLine = shortfall > 0.004 ? `<br>• <b>Week ${weekIdx} Total Target:</b> Base Target (₹${f2(baseWk)} L) + Prev. Shortfall Carry-Forward (₹${f2(shortfall)} L) = <b style="color:#1E3A8A;">₹${f2(wkTgt)} L</b>` : "";
+              copyLines.push(`${lbl} Baseline (${bDate}): ₹${f2(baseVal)} L | W1 (5%): ₹${f2(wk1)} L | W${weekIdx} Target: ₹${f2(wkTgt)} L | Cum. Target: ₹${f2(cumTgt)} L`);
+              return `
+                ${negNote}
+                <div class="st-formula-card">
+                  <b>${lbl} Target Formula (from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
+                  • <b>Locked Baseline (${lbl}):</b> ₹${f2(baseVal)} L &nbsp;
+                    <button type="button" class="st-jump-base-btn" data-jump-col="${lbl === "SCP" ? "baseScp" : "baseTsp"}" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">View Baseline Works →</button><br>
+                  • <b>Week 1 Rule (5%):</b> 50% × (₹${f2(baseVal)} L ÷ 10) = <b>₹${f2(wk1)} L</b><br>
+                  • <b>Weeks 2–10 Rule (95% ÷ 9 = 10.56%/wk):</b> Remaining ₹${f2(rem)} L ÷ 9 = <b>₹${f2(rem / 9)} L / week</b>
+                  ${sfLine}
+                  <br>• <b>Prev. Cum. Target:</b> ₹${f2(prevTgt)} L &nbsp;|&nbsp; <b>Week ${weekIdx} Target:</b> ₹${f2(wkTgt)} L &nbsp;|&nbsp; <b>Cum. Target (W1–W${weekIdx}):</b> <b style="color:#1E3A8A;">₹${f2(cumTgt)} L</b>
+                </div>
+                <div style="border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;margin-bottom:12px;">
+                  <table>
+                    <thead><tr><th>Week</th><th>Formula Rule</th><th class="num">Weekly Base Target</th><th class="num">Cumulative Target</th></tr></thead>
+                    <tbody>${wkRows.join("")}</tbody>
+                  </table>
+                </div>`;
+            };
+
+            if (col === "combTgt") {
+              bodyHtml = `
+                <div class="st-formula-card">
+                  <b>Combined Target = Cum. SCP Target (₹${f2(r.cumScpTgt)} L) + Cum. TSP Target (₹${f2(r.cumTspTgt)} L) = <span style="color:#1E3A8A;">₹${f2(r.combTgt)} L</span></b>
+                </div>
+                ${buildSchedHtml("SCP", r.baseScp, r.wkScpTgt, r.baseWkScp, r.scpShortfall, r.prevScpTgt, r.cumScpTgt)}
+                ${buildSchedHtml("TSP", r.baseTsp, r.wkTspTgt, r.baseWkTsp, r.tspShortfall, r.prevTspTgt, r.cumTspTgt)}`;
+            } else if (isScpCol) {
+              bodyHtml = buildSchedHtml("SCP", r.baseScp, r.wkScpTgt, r.baseWkScp, r.scpShortfall, r.prevScpTgt, r.cumScpTgt);
+            } else {
+              bodyHtml = buildSchedHtml("TSP", r.baseTsp, r.wkTspTgt, r.baseWkTsp, r.tspShortfall, r.prevTspTgt, r.cumTspTgt);
+            }
+          } else if (isBaseMode) {
+            const frozen = getFrozenBaseWorks();
+            const hasSaved = Boolean(SCP_TSP_STATE.baselineWorks && SCP_TSP_STATE.baselineWorks[r.safeKey]);
+            const list = hasSaved ? frozen : getLiveWorks().active;
+            const bSum = list.reduce((s, w) => s + w.b, 0);
+            const pSum = list.reduce((s, w) => s + w.p, 0);
+            const nSum = list.reduce((s, w) => s + w.net, 0);
+            const lockedVal = isScpCol ? r.baseScp : r.baseTsp;
+
+            const warnHtml = !hasSaved
+              ? `<div class="st-warn-card"><b>Frozen Baseline work-list not saved in Firebase yet:</b> Click <b>Re-lock Baseline</b> once to save the exact Baseline works snapshot in Firebase. Showing live sheet works below for now.</div>`
+              : "";
+
+            const rowsHtml = list.length
+              ? list.map((w, i) => `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td style="white-space:nowrap;">${escapeHtml(w.hoa)}</td>
+                    <td>${escapeHtml(w.name)}</td>
+                    <td style="white-space:nowrap;">${escapeHtml(w.st)}</td>
+                    <td class="num">${f2(w.b)}</td>
+                    <td class="num ${w.p > 0.004 ? "deduct" : ""}">${w.p > 0.004 ? `− ${f2(w.p)}` : "0.00"}</td>
+                    <td class="num ans">= ${f2(w.net)}</td>
+                  </tr>`).join("")
+              : `<tr><td colspan="7" style="text-align:center;color:#64748B;">No active ${schemeLbl} works in Baseline.</td></tr>`;
+
+            bodyHtml = `
+              ${warnHtml}
+              <div class="st-formula-card">
+                <b>Frozen Baseline Proof (Locked on ${escapeHtml(bDate)}):</b>
+                Sum of <b>ಕಾಮಗಾರಿಯನ್ನು ಮುಕ್ತಾಯಗೊಳಿಸಲು ಬೇಕಾದ ಬಾಕಿ ಮೊತ್ತ (A) − ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (B)</b> for <b>${list.length} Active ${schemeLbl} Works</b> (Status ≠ CF).<br>
+                <b>Baseline Total:</b> ₹${f2(bSum)} L − <b style="color:#B45309;">₹${f2(pSum)} L</b> = <b style="color:#1E3A8A;">₹${f2(nSum)} L</b>
+                ${Math.abs(nSum - lockedVal) > 0.02 ? ` &nbsp;<i>(Locked table value: ₹${f2(lockedVal)} L)</i>` : ""}
+              </div>
+              <div style="max-height:60vh;overflow:auto;border:1px solid #CBD5E1;border-radius:8px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:36px;">#</th>
+                      <th>H.O.A.</th>
+                      <th>Work Name</th>
+                      <th>Status</th>
+                      <th class="num" style="min-width:150px;">ಕಾಮಗಾರಿಯನ್ನು ಮುಕ್ತಾಯಗೊಳಿಸಲು ಬೇಕಾದ ಬಾಕಿ ಮೊತ್ತ (A)</th>
+                      <th class="num" style="min-width:115px;">− ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (B)</th>
+                      <th class="num" style="min-width:110px;">= Net Bal (A − B)</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="4" style="text-align:right;">Baseline Total (${list.length} Works):</td>
+                      <td class="num">₹${f2(bSum)} L</td>
+                      <td class="num" style="color:#B45309;">− ₹${f2(pSum)} L</td>
+                      <td class="num" style="color:#1E3A8A;">= ₹${f2(nSum)} L</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>`;
+
+            copyLines.push(`Locked Baseline (${bDate}) — ${list.length} ${schemeLbl} Works:`);
+            list.forEach((w, i) => copyLines.push(`${i + 1}. [${w.hoa}] ${w.name} (${w.st}): ${f2(w.b)} − ${f2(w.p)} = ₹${f2(w.net)} L`));
+            copyLines.push(`*Baseline Total: ₹${f2(bSum)} L − ₹${f2(pSum)} L = ₹${f2(nSum)} L*`);
+          } else {
+            // PROGRESS & % MODE: Baseline vs Live Sheet (Baseline - (A - B))
+            const hasSaved = Boolean(SCP_TSP_STATE.baselineWorks && SCP_TSP_STATE.baselineWorks[r.safeKey]);
+            const frozen = hasSaved ? getFrozenBaseWorks() : [];
+            const { active: liveActive, cf: liveCf } = getLiveWorks();
+
+            const baseTotal = isScpCol ? r.baseScp : (isTspCol ? r.baseTsp : r2(r.baseScp + r.baseTsp));
+            const liveTotal = isScpCol ? r.curScpBal : (isTspCol ? r.curTspBal : r.combRemBal);
+            const cumPrgVal = isScpCol ? r.cumScpPrg : (isTspCol ? r.cumTspPrg : r.combPrg);
+            const prevPrgVal = isScpCol ? r.prevScpPrg : (isTspCol ? r.prevTspPrg : r2(r.prevScpPrg + r.prevTspPrg));
+            const wkPrgVal = isScpCol ? r.wkScpPrg : (isTspCol ? r.wkTspPrg : r2(r.wkScpPrg + r.wkTspPrg));
+
+            const cfNames = new Set(liveCf.map((w) => `${w.sc}|${w.hoa}|${w.name}`));
+            const makeIdxMap = (arr) => {
+              const cnt = new Map();
+              const out = new Map();
+              arr.forEach((w) => {
+                const k0 = `${w.sc}|${w.hoa}|${w.name}`;
+                const n = cnt.get(k0) || 0;
+                cnt.set(k0, n + 1);
+                out.set(`${k0}#${n}`, w);
+              });
+              return out;
+            };
+            const baseMap = makeIdxMap(frozen);
+            const liveMap = makeIdxMap(liveActive);
+            const allKeys = Array.from(new Set([...baseMap.keys(), ...liveMap.keys()]));
+
+            const merged = allKeys.map((k) => {
+              const bw = baseMap.get(k);
+              const lw = liveMap.get(k);
+              const ref = lw || bw;
+              const baseNet = hasSaved ? (bw ? bw.net : 0) : null;
+              const curB = lw ? lw.b : 0;
+              const curP = lw ? lw.p : 0;
+              const curNet = lw ? lw.net : 0;
+              const prg = hasSaved ? r2(baseNet - curNet) : null;
+              const isNew = hasSaved && !bw && Boolean(lw);
+              const isRemoved = hasSaved && Boolean(bw) && !lw;
+              const isNowCf = isRemoved && cfNames.has(`${ref.sc}|${ref.hoa}|${ref.name}`);
+              return { hoa: ref.hoa, name: ref.name, st: lw ? lw.st : (isNowCf ? "CF" : "Removed"), baseNet, curB, curP, curNet, prg, isNew, isRemoved, isNowCf };
+            });
+
+            if (hasSaved) {
+              merged.sort((a, b) => Math.abs(b.prg || 0) - Math.abs(a.prg || 0));
+            }
+
+            const sumB0 = hasSaved ? merged.reduce((s, x) => s + (x.baseNet || 0), 0) : baseTotal;
+            const sumA = merged.reduce((s, x) => s + x.curB, 0);
+            const sumB = merged.reduce((s, x) => s + x.curP, 0);
+            const sumNet = merged.reduce((s, x) => s + x.curNet, 0);
+            const sumPrg = r2(sumB0 - sumNet);
+
+            const extraLine = col === "combPct"
+              ? `<br>• <b>Achievement %:</b> (Combined Progress ₹${f2(r.combPrg)} L ÷ Combined Target ₹${f2(r.combTgt)} L) × 100 = <b style="color:#1E3A8A;">${Number(r.combPct || 0).toFixed(1)}%</b>`
+              : (/^wk/.test(col) && weekIdx > 1
+                ? `<br>• <b>Week ${weekIdx} Progress:</b> Cum. Progress (₹${f2(cumPrgVal)} L) − Prev. Week Progress (₹${f2(prevPrgVal)} L) = <b style="color:#1E3A8A;">₹${f2(wkPrgVal)} L</b>`
+                : "");
+
+            const warnHtml = !hasSaved
+              ? `<div class="st-warn-card"><b>Per-work Baseline not saved yet:</b> Click <b>Re-lock Baseline</b> once to save work-level Baseline values in Firebase. Officer total subtraction (<b>₹${f2(baseTotal)} L − ₹${f2(liveTotal)} L = ₹${f2(cumPrgVal)} L</b>) is verified below.</div>`
+              : "";
+
+            const rowsHtml = merged.length
+              ? merged.map((w, i) => {
+                  const tag = w.isNew ? `<span class="st-tag st-tag-new">NEW</span>` : (w.isNowCf ? `<span class="st-tag st-tag-cf">CF</span>` : (w.isRemoved ? `<span class="st-tag st-tag-cf">OUT</span>` : ""));
+                  const pCls = w.prg === null ? "" : (w.prg > 0.004 ? "prg-pos" : (w.prg < -0.004 ? "prg-neg" : ""));
+                  return `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td style="white-space:nowrap;">${escapeHtml(w.hoa)}</td>
+                    <td>${escapeHtml(w.name)}${tag}</td>
+                    <td style="white-space:nowrap;">${escapeHtml(w.st)}</td>
+                    <td class="num base-c">${w.baseNet === null ? "—" : f2(w.baseNet)}</td>
+                    <td class="num">${f2(w.curB)}</td>
+                    <td class="num ${w.curP > 0.004 ? "deduct" : ""}">${w.curP > 0.004 ? `− ${f2(w.curP)}` : "0.00"}</td>
+                    <td class="num ans">= ${f2(w.curNet)}</td>
+                    <td class="num ${pCls}">${w.prg === null ? "—" : f2(w.prg)}</td>
+                  </tr>`;
+                }).join("")
+              : `<tr><td colspan="9" style="text-align:center;color:#64748B;">No ${schemeLbl} works found.</td></tr>`;
+
+            bodyHtml = `
+              ${warnHtml}
+              <div class="st-formula-card">
+                <b>Progress Formula:</b> <b>Baseline (${escapeHtml(bDate)}) − Current Live Net (A − B)</b><br>
+                • <b>Locked Baseline:</b> ₹${f2(baseTotal)} L &nbsp;−&nbsp; <b>Current Live Net (A − B):</b> ₹${f2(liveTotal)} L &nbsp;=&nbsp;
+                <b style="color:${cumPrgVal < -0.004 ? "#BE123C" : "#047857"};">₹${f2(cumPrgVal)} L</b>
+                ${extraLine}
+                ${hasSaved ? `<div style="font-size:0.73rem;color:#475569;margin-top:3px;">Works with changes (NEW / CF / Modified) are sorted to the top so you can spot the exact reason immediately.</div>` : ""}
+              </div>
+              <div style="max-height:56vh;overflow:auto;border:1px solid #CBD5E1;border-radius:8px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:34px;">#</th>
+                      <th>H.O.A.</th>
+                      <th>Work Name</th>
+                      <th>Status</th>
+                      <th class="num" style="min-width:95px;">Baseline Data (B0)</th>
+                      <th class="num" style="min-width:140px;">ಕಾಮಗಾರಿಯನ್ನು ಮುಕ್ತಾಯಗೊಳಿಸಲು ಬೇಕಾದ ಬಾಕಿ ಮೊತ್ತ (A)</th>
+                      <th class="num" style="min-width:105px;">− ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (B)</th>
+                      <th class="num" style="min-width:100px;">= Net (A − B)</th>
+                      <th class="num" style="min-width:120px;">Baseline − Net (A − B)</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="4" style="text-align:right;">Total (${merged.length} Works):</td>
+                      <td class="num">₹${f2(sumB0)} L</td>
+                      <td class="num">₹${f2(sumA)} L</td>
+                      <td class="num" style="color:#B45309;">− ₹${f2(sumB)} L</td>
+                      <td class="num" style="color:#1E3A8A;">= ₹${f2(sumNet)} L</td>
+                      <td class="num" style="color:${sumPrg < -0.004 ? "#BE123C" : "#047857"};">= ₹${f2(sumPrg)} L</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div style="margin-top:8px;padding:7px 10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:0.75rem;color:#475569;">
+                <b>Live Completed Works (Status = CF):</b> ${liveCf.length} work(s) — excluded from Current Net (A − B).
+              </div>`;
+
+            copyLines.push(`Formula: Baseline (${bDate}) ₹${f2(baseTotal)} L − Current Net ₹${f2(liveTotal)} L = ₹${f2(cumPrgVal)} L`);
+            merged.filter((w) => !hasSaved || Math.abs(w.prg || 0) > 0.004).slice(0, 30).forEach((w, i) => {
+              copyLines.push(`${i + 1}. [${w.hoa}] ${w.name} (${w.st}): Base ${w.baseNet === null ? "-" : f2(w.baseNet)} | Cur (${f2(w.curB)}−${f2(w.curP)}=${f2(w.curNet)}) | Diff=${w.prg === null ? "-" : f2(w.prg)}`);
+            });
+            copyLines.push(`*Total: Base ₹${f2(sumB0)} L − Cur Net ₹${f2(sumNet)} L = ₹${f2(sumPrg)} L*`);
+          }
 
           let modal = document.getElementById("st-audit-modal");
           if (!modal) {
@@ -16032,24 +16323,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             document.body.appendChild(modal);
           }
 
-          const rowsHtml = activeWorks.length
-            ? activeWorks.map((m, i) => {
-                const b = Number(m.bal_to_complete) || 0;
-                const p = Number(m.pending_bill) || 0;
-                const ans = rowNet(m);
-                return `
-                <tr>
-                  <td>${i + 1}</td>
-                  <td style="white-space:nowrap;">${escapeHtml(m.hoa || "-")}</td>
-                  <td>${escapeHtml(m.work_name || "-")}</td>
-                  <td style="white-space:nowrap;">${escapeHtml(m.status_raw || "-")}</td>
-                  <td class="num">${f2(b)}</td>
-                  <td class="num ${p > 0.004 ? "deduct" : ""}">${p > 0.004 ? `− ${f2(p)}` : "0.00"}</td>
-                  <td class="num ans">= ${f2(ans)}</td>
-                </tr>`;
-              }).join("")
-            : `<tr><td colspan="7" style="text-align:center;color:#64748B;">No active ${schemeLbl} works (non-CF) in live spreadsheet.</td></tr>`;
-
           modal.innerHTML = `
             <div class="st-audit-box">
               <div class="st-audit-head">
@@ -16058,69 +16331,34 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                   <div style="font-size:0.75rem;opacity:0.9;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)} • AE: ${escapeHtml(r.ae)} • AEE: ${escapeHtml(r.aee)}</div>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                  <button type="button" id="st-audit-copy-btn" style="padding:6px 12px;border-radius:7px;border:1px solid #93C5FD;background:#2563EB;color:#fff;font-size:0.75rem;font-weight:700;cursor:pointer;">Copy in text form</button>
+                  <button type="button" id="st-audit-copy-btn" style="padding:6px 12px;border-radius:7px;border:1px solid #93C5FD;background:#2563EB;color:#fff;font-size:0.75rem;font-weight:700;cursor:pointer;">Copy WhatsApp Proof</button>
                   <button type="button" id="st-audit-close-btn" style="width:30px;height:30px;border-radius:7px;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:1rem;cursor:pointer;">✕</button>
                 </div>
               </div>
-              <div class="st-audit-body">
-                <div class="st-formula-card">
-                  <b>Calculation Logic:</b> ${escapeHtml(formulaTxt)}
-                  <div style="font-size:0.76rem;color:#1E293B;margin-top:5px;">
-                    Live Spreadsheet Source (<b>${activeWorks.length} Active ${schemeLbl} Works</b>, Status ≠ CF):
-                    <b>₹${f2(balSum)} L</b> − <b style="color:#B45309;">₹${f2(pendSum)} L</b> = <b style="color:#1E3A8A;">₹${f2(netSum)} L</b>
-                  </div>
-                </div>
-                <div style="max-height:58vh;overflow:auto;border:1px solid #CBD5E1;border-radius:8px;">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th style="width:38px;">#</th>
-                        <th>H.O.A.</th>
-                        <th>Work Name</th>
-                        <th>Status</th>
-                        <th class="num" style="min-width:155px;">ಕಾಮಗಾರಿಯನ್ನು ಮುಕ್ತಾಯಗೊಳಿಸಲು ಬೇಕಾದ ಬಾಕಿ ಮೊತ್ತ (A)</th>
-                        <th class="num" style="min-width:120px;">− ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (B)</th>
-                        <th class="num" style="min-width:115px;">= Net Bal (A − B)</th>
-                      </tr>
-                    </thead>
-                    <tbody>${rowsHtml}</tbody>
-                    <tfoot>
-                      <tr>
-                        <td colspan="4" style="text-align:right;">Live Sheet Total (${activeWorks.length} Active Works):</td>
-                        <td class="num">₹${f2(balSum)} L</td>
-                        <td class="num" style="color:#B45309;">− ₹${f2(pendSum)} L</td>
-                        <td class="num" style="color:#1E3A8A;">= ₹${f2(netSum)} L</td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-                <div style="margin-top:10px;padding:7px 10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:0.75rem;color:#475569;">
-                  <b>Excluded Completed Works (Status = CF):</b> ${cfWorks.length} work(s) (₹${f2(cfSum)} L) — strictly excluded from target &amp; balance.
-                </div>
-              </div>
+              <div class="st-audit-body">${bodyHtml}</div>
             </div>
           `;
 
           modal.querySelector("#st-audit-close-btn")?.addEventListener("click", () => modal.classList.remove("open"));
+          modal.querySelectorAll(".st-jump-base-btn").forEach((btn) => {
+            btn.addEventListener("click", () => openStAuditModal(r, btn.getAttribute("data-jump-col")));
+          });
           modal.querySelector("#st-audit-copy-btn")?.addEventListener("click", (ev) => {
-            const lines = [
-              `*SCP/TSP Spreadsheet Proof — ${title}: ${valStr}*`,
-              `Division: ${r.div} / ${r.sub}`,
-              `AE: ${r.ae} | AEE: ${r.aee}`,
-              `Formula: ಕಾಮಗಾರಿಯನ್ನು ಮುಕ್ತಾಯಗೊಳಿಸಲು ಬೇಕಾದ ಬಾಕಿ ಮೊತ್ತ − ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ`,
-              `--- Live Sheet Works (${activeWorks.length} Active ${schemeLbl}, Excl. ${cfWorks.length} CF) ---`,
-              ...activeWorks.map((m, i) => {
-                const b = Number(m.bal_to_complete) || 0;
-                const p = Number(m.pending_bill) || 0;
-                return `${i + 1}. [${m.hoa || "-"}] ${m.work_name || "-"} (${m.status_raw || "-"}): ${f2(b)} − ${f2(p)} = ₹${f2(rowNet(m))} L`;
-              }),
-              `*Live Sheet Total: ₹${f2(balSum)} L − ₹${f2(pendSum)} L = ₹${f2(netSum)} L*`
-            ].join("\n");
-            navigator.clipboard?.writeText(lines);
+            navigator.clipboard?.writeText(copyLines.join("\n"));
             ev.target.textContent = "Copied ✓";
-            setTimeout(() => { ev.target.textContent = "Copy in text form"; }, 1500);
+            setTimeout(() => { ev.target.textContent = "Copy WhatsApp Proof"; }, 1500);
           });
           modal.classList.add("open");
+        };
+
+        document.addEventListener("click", (e) => {
+          const td = e.target.closest("#scp-tsp-weekly-section td.st-audit-cell");
+          if (!td) return;
+          const key = td.getAttribute("data-st-key");
+          const col = td.getAttribute("data-st-col");
+          const r = (SCP_TSP_STATE.renderedRows || []).find((x) => x.safeKey === key);
+          if (!r) return;
+          openStAuditModal(r, col);
         });
       }
 
