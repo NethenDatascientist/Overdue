@@ -4,8 +4,8 @@ export const maxDuration = 20;
 // Drop-in compatible: POST { question, history, catalog, previousPlan } -> { ok, model, plan }
 
 const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
-const TOTAL_BUDGET_MS = 12500;
-const PER_MODEL_MS = 4500;
+const TOTAL_BUDGET_MS = 14000;
+const PER_MODEL_MS = 6000;
 const MAX_QUESTION_CHARS = 800;
 const RATE_LIMIT_PER_MIN = 40;
 
