@@ -26700,5 +26700,204 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     window.addEventListener("DOMContentLoaded", tryAttach);
   })();
 </script>
+  <!-- =========================================================================
+     GLOBAL POPUP BACKGROUND SCROLL LOCK (MOBILE iOS/ANDROID + PC)
+     ========================================================================= -->
+<style id="mi-modal-scroll-lock-css">
+  html.mi-scroll-locked,
+  body.mi-scroll-locked {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+  html.mi-scroll-locked #scroll-hud-root,
+  html.mi-scroll-locked #scroll-hud-drag-zone {
+    pointer-events: none !important;
+  }
+  /* Stop scroll-chaining from every popup & chat box into the page behind */
+  .odm-overlay,
+  #chronic-modal-backdrop,
+  #arch-modal-backdrop,
+  #scp-tsp-ranks-backdrop,
+  .odm-body,
+  #chronic-modal-table-wrap,
+  #chronic-modal-table-wrap .ce-table-wrapper,
+  .arch-modal-body,
+  .str-body,
+  .mi-ai-body,
+  .odm-tabs,
+  .chronic-year-tabs {
+    overscroll-behavior: contain !important;
+  }
+</style>
+
+<script id="mi-modal-scroll-lock-js">
+  (function initGlobalPopupScrollLock() {
+    if (window.__miPopupScrollLockInit) return;
+    window.__miPopupScrollLockInit = true;
+
+    const WATCH_SELECTORS = [
+      ".odm-overlay",
+      "#chronic-modal-backdrop",
+      "#arch-modal-backdrop",
+      "#scp-tsp-ranks-backdrop",
+      "#mobile-sidebar-backdrop",
+      "#mi-ai-panel"
+    ];
+
+    const OPEN_SELECTORS = [
+      ".odm-overlay.open",
+      "#chronic-modal-backdrop.open",
+      "#arch-modal-backdrop.open",
+      "#scp-tsp-ranks-backdrop.open",
+      "#mobile-sidebar-backdrop.open",
+      "#mi-mob-pdf-sheet"
+    ];
+
+    const isTouchPhone = () =>
+      document.documentElement.classList.contains("is-mobile-phone") ||
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+
+    let locked = false;
+    let savedScrollY = 0;
+
+    function getOpenPopupRoot() {
+      for (let i = 0; i < OPEN_SELECTORS.length; i++) {
+        const el = document.querySelector(OPEN_SELECTORS[i]);
+        if (el) return el;
+      }
+      if (isTouchPhone()) {
+        const aiPanel = document.querySelector("#mi-ai-panel.open");
+        if (aiPanel) return aiPanel;
+      }
+      return null;
+    }
+
+    function lockPageScroll() {
+      if (locked) return;
+      locked = true;
+      savedScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      document.documentElement.classList.add("mi-scroll-locked");
+      document.body.classList.add("mi-scroll-locked");
+
+      // Extra iOS Safari / Mobile Chrome lock (prevents touch-drag scrolling behind popups)
+      if (isTouchPhone()) {
+        document.body.style.position = "fixed";
+        document.body.style.top = `-${savedScrollY}px`;
+        document.body.style.left = "0";
+        document.body.style.right = "0";
+        document.body.style.width = "100%";
+      }
+    }
+
+    function unlockPageScroll() {
+      if (!locked) return;
+      locked = false;
+      document.documentElement.classList.remove("mi-scroll-locked");
+      document.body.classList.remove("mi-scroll-locked");
+
+      const wasFixed = document.body.style.position === "fixed";
+      document.body.style.position = "";
+      document.body.style.top = "";
+      document.body.style.left = "";
+      document.body.style.right = "";
+      document.body.style.width = "";
+      document.body.style.overflow = "";
+
+      if (wasFixed) {
+        window.scrollTo(0, savedScrollY);
+      }
+    }
+
+    function syncScrollLock() {
+      if (getOpenPopupRoot()) lockPageScroll();
+      else unlockPageScroll();
+    }
+
+    // Zero-lag observers: attach only to popup elements themselves (never slows down page scrolling)
+    const watched = new WeakSet();
+    const classObs = new MutationObserver(syncScrollLock);
+
+    function attachPopupWatchers() {
+      document.querySelectorAll(WATCH_SELECTORS.join(",")).forEach((el) => {
+        if (watched.has(el)) return;
+        watched.add(el);
+        classObs.observe(el, { attributes: true, attributeFilter: ["class"] });
+      });
+      syncScrollLock();
+    }
+
+    const bodyChildObs = new MutationObserver(attachPopupWatchers);
+    const startWatching = () => {
+      if (!document.body) return;
+      bodyChildObs.observe(document.body, { childList: true });
+      attachPopupWatchers();
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startWatching);
+    } else {
+      startWatching();
+    }
+
+    // Touch boundary guard: stops iOS Safari rubber-banding from leaking behind popups
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    document.addEventListener("touchstart", (e) => {
+      if (!locked || e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!locked || e.touches.length !== 1) return;
+
+      const openRoot = getOpenPopupRoot();
+      if (!openRoot) return;
+
+      const target = e.target;
+      if (!target || typeof target.closest !== "function") return;
+      if (target.closest("input, select, textarea, #arch-img-viewport")) return;
+
+      // Mobile sidebar drawer lives beside #mobile-sidebar-backdrop, so allow scrolling inside it
+      const boundary = openRoot.id === "mobile-sidebar-backdrop"
+        ? document.getElementById("app-sidebar")
+        : openRoot;
+
+      if (!boundary || !boundary.contains(target)) {
+        e.preventDefault();
+        return;
+      }
+
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+      const isHorizontal = Math.abs(dx) > Math.abs(dy);
+
+      let node = target;
+      while (node && node !== document.body) {
+        const cs = window.getComputedStyle(node);
+        if (isHorizontal) {
+          const canScrollX = /(auto|scroll)/.test(cs.overflowX) && node.scrollWidth > node.clientWidth + 1;
+          if (canScrollX) {
+            const atLeft = node.scrollLeft <= 0 && dx > 0;
+            const atRight = node.scrollLeft + node.clientWidth >= node.scrollWidth - 1 && dx < 0;
+            if (!atLeft && !atRight) return;
+          }
+        } else {
+          const canScrollY = /(auto|scroll)/.test(cs.overflowY) && node.scrollHeight > node.clientHeight + 1;
+          if (canScrollY) {
+            const atTop = node.scrollTop <= 0 && dy > 0;
+            const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 1 && dy < 0;
+            if (!atTop && !atBottom) return;
+          }
+        }
+        if (node === boundary) break;
+        node = node.parentElement;
+      }
+
+      // Not inside a scrollable area (or hit top/bottom edge) -> block background scroll
+      e.preventDefault();
+    }, { passive: false });
+  })();
+</script>
 </body>
 </html>
