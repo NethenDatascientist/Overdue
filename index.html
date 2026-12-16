@@ -21563,12 +21563,22 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         return {
           divisions: (ds.divisions || []).map((d) => `${d.raw} (${d.enName || d.raw})`),
           hoas: (ds.hoas || []).map((h) => h.raw),
+          districts: (ds.districts || []).map((d) => `${d.raw} (${d.enName || d.raw})`),
+          taluks: (ds.taluks || []).map((d) => `${d.raw} (${d.enName || d.raw})`),
+          constituencies: (ds.constituencies || []).map((d) => `${d.raw} (${d.enName || d.raw})`),
           statuses: uniq((ds.rows || []).map((r) => r._statusUp), 25),
           fys: uniq((ds.rows || []).map((r) => r.go_fy), 20)
         };
       }
 
       const _miPlanCache = new Map();
+      let _miLastPlan = null; // lets follow-ups like "same for Kolar" keep the earlier filters
+
+      function compactAiPlan(plan) {
+        if (!plan) return null;
+        const keys = ["scope", "filters", "groupBy", "metrics", "sortBy", "sortDir", "limit", "outputType", "dabsGroupBy", "keepColumns", "hideColumns"];
+        return Object.fromEntries(keys.map((k) => [k, plan[k]]));
+      }
       let _miPlanWarmAt = 0;
 
       function warmAiPlannerBackend() {
@@ -21583,7 +21593,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       async function fetchAiQueryPlan(question, recentHistory, ds) {
         const prevTurn = (recentHistory || []).slice(-1).map((m) => m.text).join("");
-        const cacheKey = `${String(question || "").trim().toLowerCase()}|${prevTurn}`;
+        const previousPlan = compactAiPlan(_miLastPlan);
+        const cacheKey = `${String(question || "").trim().toLowerCase()}|${prevTurn}|${JSON.stringify(previousPlan)}`;
         const cached = _miPlanCache.get(cacheKey);
         if (cached && (Date.now() - cached.ts) < 120000) {
           return cached.res;
@@ -21602,6 +21613,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             body: JSON.stringify({
               question,
               history: compactHistory,
+              previousPlan,
               catalog: buildAiPlannerCatalog(ds)
             }),
             signal: ctrl.signal
@@ -21790,6 +21802,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             filterSummaryParts.push(`${flt.field} ${flt.op} ${flt.values.join(", ")}`);
           }
         });
+        if (Array.isArray(plan.warnings) && plan.warnings.length) {
+          filterSummaryParts.push(`NOT APPLIED: ${plan.warnings.join("; ")}`);
+        }
         const filterDesc = filterSummaryParts.length ? filterSummaryParts.join(" | ") : "All Works (South Zone)";
         const def17Filtered = filtered.filter((r) => isDefaultAwHoa(r.hoa));
         const reportTitle = String(plan.title || "MI AI Query Result").trim();
@@ -21954,7 +21969,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             `REPORT TITLE: ${reportTitle}`,
             `APPLIED FILTERS: ${filterDesc}`,
             `MATCHING WORKS: ${filtered.length} | GROUPS SHOWN: ${summary.groupCount}`,
-            `EXACT GRAND TOTALS (ALL FINANCIAL AMOUNTS IN ₹ LAKHS): ${totLine}`,
+            `EXACT GRAND TOTALS (ALL FINANCIAL AMOUNTS IN ₹ LAKHS; ${exactRank > 0 ? "for the ranked row only" : `covering all ${filtered.length} matching works, including groups not listed below`}): ${totLine}`,
             `ROWS (sorted by ${plan.sortBy || validMetrics[0]} ${plan.sortDir || "desc"}${exactRank > 0 ? ` — EXACT RANK #${exactRank} ONLY` : ""}):\n${topLines.length ? topLines.join("\n") : "No matching rows."}`,
             `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY the exact numbers above. Keep it crisp and scannable, highlight top findings, and mention the Table Popup / Excel / PDF buttons below.`
           ].join("\n");
@@ -22277,6 +22292,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           if (planResp.plan && planResp.plan.usePlanner) {
             plannedResult = executeAiQueryPlan(planResp.plan, ds, q);
             if (plannedResult) {
+              plannedResult.plan = planResp.plan;
               plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#64748B;font-weight:700;">⚡ Smart Extraction (${esc(planResp.model)})</div>`;
             }
           } else if (planResp.error) {
@@ -22284,6 +22300,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#B45309;font-weight:700;">⚠️ Fallback mode (${esc(planResp.error)})</div>`;
           }
         }
+
+        _miLastPlan = plannedResult ? plannedResult.plan : null;
 
         // Build local context whenever Planner wasn't used or couldn't run
         if (!useUploadedDoc && !plannedResult) {
@@ -22323,6 +22341,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         } catch (err) {
           console.warn("Gemini API fallback to local engine:", err);
           typingRow.remove();
+          chatHistory.push({ role: "user", text: q }, { role: "assistant", text: "Showed results from local data." });
           if (useUploadedDoc) {
             appendMessage("bot", `Gemini API is temporarily unavailable to analyze <b>${esc(uploadedDocState.fileName)}</b>. Please try again in a few seconds.`);
           } else if (plannedResult) {
@@ -25789,13 +25808,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                   <span class="mo-name">${escapeHtml(r.name)}</span>
                   <span class="mob-sum-pct-badge">${r.pct.toFixed(1)}% OD</span>
                 </div>
-                <div class="mo-metrics cols-5">
-                  <div class="mo-pill"><span class="mo-pill-lbl">Total</span><span class="mo-pill-val">${r.total}</span></div>
-                  <div class="mo-pill od"><span class="mo-pill-lbl">OD</span><span class="mo-pill-val">${r.overdue}</span></div>
-                  <div class="mo-pill ets"><span class="mo-pill-lbl">ETS</span><span class="mo-pill-val">${r.ets}</span></div>
-                  <div class="mo-pill blue"><span class="mo-pill-lbl">Prog</span><span class="mo-pill-val">${r.ongoing}</span></div>
-                  <div class="mo-pill"><span class="mo-pill-lbl">Rest</span><span class="mo-pill-val">${r.rest}</span></div>
-                </div>
+                <div class="mo-metrics">
+                <div class="mo-pill"><span class="mo-pill-lbl">Total</span><span class="mo-pill-val">${r.total}</span></div>
+                <div class="mo-pill od"><span class="mo-pill-lbl">OD</span><span class="mo-pill-val">${r.overdue}</span></div>
+                <div class="mo-pill ets"><span class="mo-pill-lbl">ETS</span><span class="mo-pill-val">${r.ets}</span></div>
+                <div class="mo-pill"><span class="mo-pill-lbl">Rest</span><span class="mo-pill-val">${r.rest}</span></div>
+              </div>
               </div>
             `).join("")}</div>`;
           }
