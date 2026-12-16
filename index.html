@@ -15416,7 +15416,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const eeBlocks = buildScpTspEeAeeSubtotalBlocks(computed);
       const tbodyHtml = eeBlocks.map((eeBlk) => {
         const aeeSectionsHtml = eeBlk.aeeBlocks.map((blk) => {
-          const cAttr = (r, col) => `class="st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="${col}" title="Click to view spreadsheet proof"`;
+          const cAttr = (r, col, extraCls = "") => {
+            const v = Number(r[col] || 0);
+            const isZero = col === "combPct" ? Math.abs(v) < 0.04 : Math.abs(v) < 0.004;
+            if (isZero) return extraCls ? `class="${extraCls}"` : "";
+            return `class="${extraCls ? extraCls + " " : ""}st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="${col}" title="Click for proof"`;
+          };
           const aeRowsHtml = blk.rows.map((r) => `
             <tr>
               <td class="st-sl">${r.sl}</td>
@@ -15426,23 +15431,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                 <div class="st-aee-line"><span class="st-sub-role-lbl">AEE:</span> ${escapeHtml(r.aee)}</div>
                 <div class="st-ee-line"><span class="st-sub-role-lbl">EE:</span> ${escapeHtml(r.ee)}</div>
               </td>
-              <td class="st-base st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="baseScp" title="Click for proof">${fmtNum(r.baseScp)}</td>
-              <td class="st-base st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="baseTsp" title="Click for proof">${fmtNum(r.baseTsp)}</td>
+              <td ${cAttr(r, "baseScp", "st-base")}>${fmtNum(r.baseScp)}</td>
+              <td ${cAttr(r, "baseTsp", "st-base st-grp-end")}>${fmtNum(r.baseTsp)}</td>
               <td ${cAttr(r, "prevScpTgt")}>${fmtNum(r.prevScpTgt)}</td>
               <td ${cAttr(r, "prevScpPrg")}>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
               <td ${cAttr(r, "prevTspTgt")}>${fmtNum(r.prevTspTgt)}</td>
-              <td class="st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="prevTspPrg" title="Click for proof">${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
-              <td class="st-wk-col st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkScpTgt" title="Click for proof">${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
-              <td class="st-wk-col st-prg st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkScpPrg" title="Click for proof">${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
-              <td class="st-wk-col st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkTspTgt" title="Click for proof">${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
-              <td class="st-wk-col st-prg st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkTspPrg" title="Click for proof">${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
-              <td class="st-cum st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumScpTgt" title="Click for proof">${fmtNum(r.cumScpTgt)}</td>
-              <td class="st-cum st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumScpPrg" title="Click for proof">${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
-              <td class="st-cum st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumTspTgt" title="Click for proof">${fmtNum(r.cumTspTgt)}</td>
-              <td class="st-cum st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumTspPrg" title="Click for proof">${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
-              <td class="st-comb st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="combTgt" title="Click for proof">${fmtNum(r.combTgt)}</td>
-              <td class="st-comb st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="combPrg" title="Click for proof">${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
-              <td class="st-pct st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="combPct" title="Click for proof">${fmtPctPill(r.combPct)}</td>
+              <td ${cAttr(r, "prevTspPrg", "st-grp-end")}>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
+              <td ${cAttr(r, "wkScpTgt", "st-wk-col")}>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
+              <td ${cAttr(r, "wkScpPrg", "st-wk-col st-prg")}>${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
+              <td ${cAttr(r, "wkTspTgt", "st-wk-col")}>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
+              <td ${cAttr(r, "wkTspPrg", "st-wk-col st-prg st-grp-end")}>${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
+              <td ${cAttr(r, "cumScpTgt", "st-cum")}>${fmtNum(r.cumScpTgt)}</td>
+              <td ${cAttr(r, "cumScpPrg", "st-cum")}>${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
+              <td ${cAttr(r, "cumTspTgt", "st-cum")}>${fmtNum(r.cumTspTgt)}</td>
+              <td ${cAttr(r, "cumTspPrg", "st-cum st-grp-end")}>${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
+              <td ${cAttr(r, "combTgt", "st-comb")}>${fmtNum(r.combTgt)}</td>
+              <td ${cAttr(r, "combPrg", "st-comb")}>${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
+              <td ${cAttr(r, "combPct", "st-pct st-grp-end")}>${fmtPctPill(r.combPct)}</td>
               <td class="st-remark-td">
                 <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
               </td>
@@ -15736,7 +15741,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const eeBlocksPdf = buildScpTspEeAeeSubtotalBlocks(rows);
       const bodyRows = eeBlocksPdf.map((eeBlk) => {
         const aeeSectionsHtml = eeBlk.aeeBlocks.map((blk) => {
-          const cAttr = (r, col) => `class="st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="${col}" title="Click to view spreadsheet proof"`;
+          const cAttr = (r, col, extraCls = "") => {
+            const v = Number(r[col] || 0);
+            const isZero = col === "combPct" ? Math.abs(v) < 0.04 : Math.abs(v) < 0.004;
+            if (isZero) return extraCls ? `class="${extraCls}"` : "";
+            return `class="${extraCls ? extraCls + " " : ""}st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="${col}" title="Click for proof"`;
+          };
           const aeRowsHtml = blk.rows.map((r) => `
             <tr>
               <td class="st-sl">${r.sl}</td>
@@ -15746,23 +15756,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                 <div class="st-aee-line"><span class="st-sub-role-lbl">AEE:</span> ${escapeHtml(r.aee)}</div>
                 <div class="st-ee-line"><span class="st-sub-role-lbl">EE:</span> ${escapeHtml(r.ee)}</div>
               </td>
-              <td class="st-base st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="baseScp" title="Click for proof">${fmtNum(r.baseScp)}</td>
-              <td class="st-base st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="baseTsp" title="Click for proof">${fmtNum(r.baseTsp)}</td>
+              <td ${cAttr(r, "baseScp", "st-base")}>${fmtNum(r.baseScp)}</td>
+              <td ${cAttr(r, "baseTsp", "st-base st-grp-end")}>${fmtNum(r.baseTsp)}</td>
               <td ${cAttr(r, "prevScpTgt")}>${fmtNum(r.prevScpTgt)}</td>
               <td ${cAttr(r, "prevScpPrg")}>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
               <td ${cAttr(r, "prevTspTgt")}>${fmtNum(r.prevTspTgt)}</td>
-              <td class="st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="prevTspPrg" title="Click for proof">${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
-              <td class="st-wk-col st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkScpTgt" title="Click for proof">${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
-              <td class="st-wk-col st-prg st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkScpPrg" title="Click for proof">${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
-              <td class="st-wk-col st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkTspTgt" title="Click for proof">${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
-              <td class="st-wk-col st-prg st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="wkTspPrg" title="Click for proof">${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
-              <td class="st-cum st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumScpTgt" title="Click for proof">${fmtNum(r.cumScpTgt)}</td>
-              <td class="st-cum st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumScpPrg" title="Click for proof">${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
-              <td class="st-cum st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumTspTgt" title="Click for proof">${fmtNum(r.cumTspTgt)}</td>
-              <td class="st-cum st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="cumTspPrg" title="Click for proof">${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
-              <td class="st-comb st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="combTgt" title="Click for proof">${fmtNum(r.combTgt)}</td>
-              <td class="st-comb st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="combPrg" title="Click for proof">${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
-              <td class="st-pct st-grp-end st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="combPct" title="Click for proof">${fmtPctPill(r.combPct)}</td>
+              <td ${cAttr(r, "prevTspPrg", "st-grp-end")}>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
+              <td ${cAttr(r, "wkScpTgt", "st-wk-col")}>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
+              <td ${cAttr(r, "wkScpPrg", "st-wk-col st-prg")}>${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
+              <td ${cAttr(r, "wkTspTgt", "st-wk-col")}>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
+              <td ${cAttr(r, "wkTspPrg", "st-wk-col st-prg st-grp-end")}>${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
+              <td ${cAttr(r, "cumScpTgt", "st-cum")}>${fmtNum(r.cumScpTgt)}</td>
+              <td ${cAttr(r, "cumScpPrg", "st-cum")}>${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
+              <td ${cAttr(r, "cumTspTgt", "st-cum")}>${fmtNum(r.cumTspTgt)}</td>
+              <td ${cAttr(r, "cumTspPrg", "st-cum st-grp-end")}>${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
+              <td ${cAttr(r, "combTgt", "st-comb")}>${fmtNum(r.combTgt)}</td>
+              <td ${cAttr(r, "combPrg", "st-comb")}>${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
+              <td ${cAttr(r, "combPct", "st-pct st-grp-end")}>${fmtPctPill(r.combPct)}</td>
               <td class="st-remark-td">
                 <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
               </td>
@@ -16048,7 +16058,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                   <div style="font-size:0.75rem;opacity:0.9;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)} • AE: ${escapeHtml(r.ae)} • AEE: ${escapeHtml(r.aee)}</div>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                  <button type="button" id="st-audit-copy-btn" style="padding:6px 12px;border-radius:7px;border:1px solid #93C5FD;background:#2563EB;color:#fff;font-size:0.75rem;font-weight:700;cursor:pointer;">Copy WhatsApp Proof</button>
+                  <button type="button" id="st-audit-copy-btn" style="padding:6px 12px;border-radius:7px;border:1px solid #93C5FD;background:#2563EB;color:#fff;font-size:0.75rem;font-weight:700;cursor:pointer;">Copy in text form</button>
                   <button type="button" id="st-audit-close-btn" style="width:30px;height:30px;border-radius:7px;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:1rem;cursor:pointer;">✕</button>
                 </div>
               </div>
@@ -16108,7 +16118,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             ].join("\n");
             navigator.clipboard?.writeText(lines);
             ev.target.textContent = "Copied ✓";
-            setTimeout(() => { ev.target.textContent = "Copy WhatsApp Proof"; }, 1500);
+            setTimeout(() => { ev.target.textContent = "Copy in text form"; }, 1500);
           });
           modal.classList.add("open");
         });
