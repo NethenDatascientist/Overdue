@@ -5545,7 +5545,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         <h1 class="main-title" id="page-main-title">Overdue Works Dashboard</h1>
         <div class="header-right-actions">
           <button type="button" id="scptsp-switch-btn" class="btn-primary" style="width:auto;white-space:nowrap;padding:0.48rem 0.9rem;">SCP TSP Prog. & Tgt.</button>
-          <button type="button" id="page-switch-btn" class="btn-primary" style="width:auto;min-width:155px;">Analytics View →</button>
+          <button type="button" id="page-switch-btn" class="btn-primary" style="width:auto;min-width:155px;">OD Wise Ranks →</button>
         </div>
       </div>
 
@@ -12217,7 +12217,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (STATE.activePage === "dashboard") {
         if (dashSec) dashSec.style.display = "block";
         if (titleEl) titleEl.textContent = "Overdue Works Dashboard";
-        if (switchBtn) switchBtn.textContent = "Analytics View →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
@@ -12233,7 +12233,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       } else if (STATE.activePage === "abstract") {
         if (absSec) absSec.style.display = "block";
         if (titleEl) titleEl.textContent = "Division Wise Overdue Abstract";
-        if (switchBtn) switchBtn.textContent = "Analytics View →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
         if (absBtn) absBtn.textContent = "← Main Dashboard";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
@@ -12241,7 +12241,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       } else if (STATE.activePage === "allworks") {
         if (awSec) awSec.style.display = "block";
         if (titleEl) titleEl.textContent = "2026-27 Progress Report";
-        if (switchBtn) switchBtn.textContent = "Analytics View →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "← Main Dashboard";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
@@ -12249,7 +12249,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       } else if (STATE.activePage === "scptsp") {
         if (scpSec) scpSec.style.display = "block";
         if (titleEl) titleEl.textContent = "SCP & TSP Weekly Report";
-        if (switchBtn) switchBtn.textContent = "Analytics View →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "← Main Dashboard";
@@ -12984,7 +12984,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
     function getTrackedPageInfo() {
       const page = (typeof STATE !== "undefined" && STATE.activePage) ? STATE.activePage : "dashboard";
-      if (page === "analytics") return { key: "analytics", label: "Analytics View" };
+      if (page === "analytics") return { key: "analytics", label: "OD Wise Ranks" };
       if (page === "abstract") return { key: "abstract", label: "Extd. Overdue List" };
       if (page === "scptsp") return { key: "scptsp_weekly", label: "SCP TSP Weekly" };
       if (page === "allworks") {
