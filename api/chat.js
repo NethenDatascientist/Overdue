@@ -17,7 +17,21 @@ const RATE_LIMIT_PER_MIN = 30;
 
 // Rejects stray Bengali, Telugu, Hindi/Devanagari, Tamil, Malayalam, Gujarati, Oriya, Gurmukhi
 const FOREIGN_INDIC_RX = /[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0D00-\u0D7F]/;
-const HAS_KANNADA_RX = /[\u0C80-\u0CFF]/;
+// A word counts as Kannada or English by its script, so one Kannada name
+// inside an English question does not switch the reply language.
+function wantsKannadaReply(q) {
+  if (/\bin\s+english\b/i.test(q)) return false;
+  if (/\b(?:in\s+kannada|kannada\s+(?:reply|answer|language|summary))\b/i.test(q)) return true;
+  const kannada = (q.match(/[\u0C80-\u0CFF\u200C\u200D]+/g) || []).length;
+  const english = (q.match(/[A-Za-z]+/g) || []).length;
+  return kannada > english;
+}
+
+// Other Indian scripts are allowed only if the user or the data already uses them
+function hasStrayScript(reply, source) {
+  const all = new RegExp(FOREIGN_INDIC_RX.source, "g");
+  return (reply.match(all) || []).some((ch) => !source.includes(ch));
+}
 
 const hits = new Map();
 function rateLimited(ip) {
@@ -49,15 +63,22 @@ function fitContext(raw, isUpload) {
   const s = String(raw || "");
   const maxLen = isUpload ? UPLOAD_CONTEXT_CHARS : MAX_CONTEXT_CHARS;
   if (s.length <= maxLen) return s;
-  const head = Math.floor(maxLen * 0.68);
-  const tail = maxLen - head - 80;
-  return s.slice(0, head) + "\n...[trimmed]...\n" + s.slice(-tail);
+  const note = "\n...[DATA TRIMMED: some rows are missing here. Do not count or total rows from this text.]...\n";
+  const room = maxLen - note.length;
+  // Cut on line breaks so the model never sees half a row
+  let head = s.slice(0, Math.floor(room * 0.68));
+  let tail = s.slice(-(room - head.length));
+  const headCut = head.lastIndexOf("\n");
+  const tailCut = tail.indexOf("\n");
+  if (headCut > head.length / 2) head = head.slice(0, headCut);
+  if (tailCut !== -1 && tailCut < tail.length / 2) tail = tail.slice(tailCut + 1);
+  return head + note + tail;
 }
 
 function formatHistoryText(history) {
   return (Array.isArray(history) ? history : [])
-    .slice(-2)
-    .map((m) => (m?.role === "assistant" ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 260))
+    .slice(-4)
+    .map((m) => (/^(assistant|bot|model|ai)$/i.test(m?.role) ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 400))
     .join("\n");
 }
 
@@ -76,7 +97,7 @@ function buildGenConfig(model, isUpload, includeThinking) {
 
 const SYSTEM_INSTRUCTION = [
   "You are the Minor Irrigation (South Zone, Karnataka) Dashboard Assistant.",
-  "BREVITY (CRITICAL): Give a VERY SHORT, clean answer — 2 to 5 compact bullet points (under 75 words total for dashboard queries). Skip long intros like 'Based on the live dashboard data...'.",
+  "BREVITY (CRITICAL): Give a VERY SHORT, clean answer — one line for a single count or fact, otherwise 2 to 5 compact bullet points (under 75 words total for dashboard queries). Skip long intros like 'Based on the live dashboard data...'.",
   "ACCURACY: Use ONLY numbers, dates, and names from LIVE DATA. Never invent or recalculate figures. If 0 matching works, state 0 clearly.",
   "EXTRACTION BUTTONS: Real Popup, View All Works, Excel, and PDF buttons appear automatically below your reply. NEVER list all column names or 10 sample works in text; end with one short line pointing to the buttons below. Never draw fake '[Download]' buttons or print internal headers like 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT'.",
   "LANGUAGE & SCRIPT PURITY:",
@@ -126,7 +147,7 @@ export default async function handler(req, res) {
     const budget = isUpload ? UPLOAD_BUDGET_MS : TOTAL_BUDGET_MS;
     const perModelCap = isUpload ? UPLOAD_PER_MODEL_MS : PER_MODEL_MS;
 
-    const wantsKannada = HAS_KANNADA_RX.test(question) || /\b(?:in\s+kannada|kannada\s+(?:reply|answer|language|summary))\b/i.test(question);
+    const wantsKannada = wantsKannadaReply(question);
     const langDirective = wantsKannada
       ? "REPLY LANGUAGE: Pure Kannada Unicode (U+0C80–U+0CFF) ONLY. Zero Bengali, Telugu, Hindi, Tamil, or Malayalam characters."
       : "REPLY LANGUAGE: Pure English ONLY (do NOT write Kannada sentences).";
@@ -137,7 +158,7 @@ export default async function handler(req, res) {
       "LIVE DATA:\n" + context,
       histText ? "RECENT CHAT:\n" + histText : "",
       langDirective,
-      "STYLE: Ultra-short, clean reply (2-5 bullets, no filler).",
+      "STYLE: Ultra-short, clean reply (1 line or 2-5 bullets, no filler).",
       "USER QUESTION: " + question
     ].filter(Boolean).join("\n\n");
 
@@ -177,7 +198,8 @@ export default async function handler(req, res) {
 
       if (!resp.ok) {
         lastStatus = resp.status;
-        lastError = data?.error?.message || "Gemini API request failed.";
+        console.error("chat:", model, resp.status, data?.error?.message);
+        lastError = resp.status === 429 ? "AI is busy right now. Please try again in a minute." : "AI service error. Please try again.";
         if ([400, 404, 429, 500, 502, 503, 504].includes(resp.status)) continue;
         return res.status(resp.status).json({ error: lastError });
       }
@@ -198,14 +220,16 @@ export default async function handler(req, res) {
       }
 
       // Block mixed Bengali/Telugu/Hindi/Tamil/Malayalam script pollution
-      if (FOREIGN_INDIC_RX.test(reply)) {
+      if (hasStrayScript(reply, question + context)) {
         lastStatus = 502;
         lastError = "Mixed script detected; retrying.";
         continue;
       }
 
       if (cand?.finishReason === "MAX_TOKENS") {
-        reply += "\n\n_(Use the Popup, Excel, or PDF buttons below for the full details.)_";
+        reply += isUpload
+          ? "\n\n_(Reply cut off. Ask about a smaller part of the file.)_"
+          : "\n\n_(Use the Popup, Excel, or PDF buttons below for the full details.)_";
       }
 
       return res.status(200).json({ reply });
