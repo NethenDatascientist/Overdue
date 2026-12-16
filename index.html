@@ -5937,7 +5937,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           </div>
 
           <div class="scp-tsp-toolbar">
-            <input type="search" id="scp-tsp-search" class="bescom-search-input" placeholder="🔍 Search Division, AE, AEE, EE, or Remarks..." />
+            <div id="scp-tsp-div-wrap" title="Filter SCP & TSP Weekly Progress by Division">
+           <span class="st-div-filter-lbl">Division:</span>
+           <select id="scp-tsp-div-filter" aria-label="Filter by Division">
+             <option value="ALL">All Divisions</option>
+           </select>
+         </div>
             <div id="scp-tsp-meta-info" class="st-meta-strip"></div>
           </div>
 
@@ -13042,7 +13047,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       } else if (page === "scptsp") {
         const wkVal = document.getElementById("scp-tsp-week-no")?.value;
         if (wkVal && wkVal !== "1") tags.push(`SCP-TSP Week ${wkVal}`);
-        const stSearch = (document.getElementById("scp-tsp-search")?.value || "").trim();
+        const stDivVal = document.getElementById("scp-tsp-div-filter")?.value || "ALL";
+        const stSearch = stDivVal !== "ALL" ? `Division: ${stDivVal}` : "";
         if (stSearch) tags.push(`Search: ${stSearch.slice(0, 24)}`);
       } else {
         const checkSel = (id, lbl) => {
@@ -15224,17 +15230,16 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
    const scopeRows = window._awCollapsedCache.rows;
       const groups = aggregateCurrentScpTspGroups(scopeRows);
 
-      const q = (document.getElementById("scp-tsp-search")?.value || "").trim().toLowerCase();
-      const filteredGroups = q
-        ? groups.filter((g) =>
-            g.div.toLowerCase().includes(q) ||
-            g.sub.toLowerCase().includes(q) ||
-            g.ae.toLowerCase().includes(q) ||
-            g.aee.toLowerCase().includes(q) ||
-            (g.ee || "").toLowerCase().includes(q) ||
-            (SCP_TSP_STATE.remarks[g.safeKey] || "").toLowerCase().includes(q)
-          )
-        : groups;
+      const divSel = document.getElementById("scp-tsp-div-filter");
+   const allDivs = Array.from(new Set(groups.map((g) => String(g.div || "").trim()).filter((d) => d && d !== "-"))).sort((a, b) => a.localeCompare(b));
+   let pickedDiv = divSel?.value || "ALL";
+   if (pickedDiv !== "ALL" && !allDivs.includes(pickedDiv)) pickedDiv = "ALL";
+   if (divSel) {
+     divSel.innerHTML = [`<option value="ALL">All Divisions (${allDivs.length})</option>`, ...allDivs.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`)].join("");
+     divSel.value = pickedDiv;
+     divSel.parentElement?.classList.toggle("is-filtered", pickedDiv !== "ALL");
+   }
+   const filteredGroups = pickedDiv !== "ALL" ? groups.filter((g) => String(g.div || "").trim() === pickedDiv) : groups;
 
       const r2 = (n) => Number((Number(n) || 0).toFixed(2));
       const prevWeekSnapMap = weekIdx === 1
@@ -15909,10 +15914,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }, true);
 
       let stSearchTimer = null;
-      document.getElementById("scp-tsp-search")?.addEventListener("input", () => {
-        clearTimeout(stSearchTimer);
-        stSearchTimer = setTimeout(renderScpTspWeeklySection, 140);
-      });
+      document.getElementById("scp-tsp-div-filter")?.addEventListener("change", () => renderScpTspWeeklySection());
 
       document.getElementById("scp-tsp-week-date")?.addEventListener("change", (e) => {
         const wk = String(SCP_TSP_STATE.weekNo || 1);
@@ -23592,46 +23594,47 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const st = document.createElement("style");
         st.id = "mi-scptsp-ranks-styles";
         st.textContent = `
-          /* Eye-catching Officer Wise Ranks trigger button in SCP/TSP toolbar */
-          #scp-tsp-ranks-open-btn {
-            position: relative;
-            overflow: hidden;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-right: auto;
-            padding: 7px 16px;
-            border-radius: 9px;
-            border: 1.5px solid #F59E0B;
-            background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 55%, #0F766E 100%);
-            color: #FFFFFF;
-            font-family: 'Montserrat', 'Inter', sans-serif;
-            font-size: 0.80rem;
-            font-weight: 800;
-            letter-spacing: 0.02em;
-            cursor: pointer;
-            white-space: nowrap;
-            box-shadow: 0 4px 14px rgba(30, 58, 138, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-          }
-          #scp-tsp-ranks-open-btn:hover {
-            transform: translateY(-1.5px);
-            box-shadow: 0 7px 18px rgba(30, 58, 138, 0.44), 0 0 0 2px rgba(245, 158, 11, 0.35);
-            filter: brightness(1.06);
-          }
-          #scp-tsp-ranks-open-btn:active {
-            transform: translateY(0);
-          }
-          .st-rank-btn-badge {
-            padding: 1.5px 7px;
-            border-radius: 999px;
-            background: #FEF08A;
-            color: #78350F;
-            font-size: 0.64rem;
-            font-weight: 900;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-          }
+          /* Clean Flush Two-Row Header + Far-Left Ranks Button + Division Dropdown */
+       #scp-tsp-weekly-section { border-top: 3.5px solid #1E3A8A !important; border-radius: 14px !important; }
+       #scp-tsp-weekly-section .scp-tsp-subbar,
+       .sidebar.collapsed ~ .main-container #scp-tsp-weekly-section .scp-tsp-subbar {
+         padding: 10px 16px !important; background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+         border-bottom: 1px solid #E2E8F0 !important; gap: 10px 14px !important; align-items: center !important;
+       }
+       #scp-tsp-weekly-section .scp-tsp-input, #scp-tsp-weekly-section .scp-tsp-week-end-pill, #scp-tsp-weekly-section .scp-tsp-btn { height: 32px; border-radius: 8px; }
+       #scp-tsp-dl-xlsx-btn { margin-left: 4px; background: linear-gradient(180deg, #059669 0%, #047857 100%) !important; border-color: #047857 !important; }
+       #scp-tsp-dl-pdf-btn { background: linear-gradient(180deg, #1E40AF 0%, #1E3A8A 100%) !important; border-color: #1E3A8A !important; }
+       #scp-tsp-weekly-section .scp-tsp-toolbar {
+         display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+         gap: 10px 12px !important; padding: 10px 16px !important; background: #F1F5F9 !important; border-bottom: 1.5px solid #CBD5E1 !important;
+       }
+       #scp-tsp-ranks-open-btn {
+         position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px;
+         margin-right: 0 !important; height: 34px; padding: 0 14px; border-radius: 9px;
+         border: 1.5px solid #F59E0B; background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 55%, #0F766E 100%);
+         color: #FFFFFF; font-family: 'Montserrat', 'Inter', sans-serif; font-size: 0.78rem; font-weight: 800;
+         letter-spacing: 0.02em; cursor: pointer; white-space: nowrap;
+         box-shadow: 0 3px 10px rgba(30, 58, 138, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+         transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+       }
+       #scp-tsp-ranks-open-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+       .st-rank-btn-badge { padding: 1.5px 7px; border-radius: 999px; background: #FEF08A; color: #78350F; font-size: 0.64rem; font-weight: 900; text-transform: uppercase; }
+       #scp-tsp-div-wrap {
+         display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 11px;
+         border-radius: 9px; background: #FFFFFF; border: 1.5px solid #93C5FD; box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06);
+       }
+       #scp-tsp-div-wrap.is-filtered { background: #EFF6FF; border-color: #1D4ED8; }
+       .st-div-filter-lbl { font-family: 'Montserrat', 'Inter', sans-serif; font-size: 0.77rem; font-weight: 800; color: #1E3A8A; white-space: nowrap; }
+       #scp-tsp-div-filter {
+         height: 100%; min-width: 175px; max-width: 235px; border: none; border-left: 1.5px solid #CBD5E1;
+         padding-left: 8px; background: transparent; color: #0F172A; font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
+         font-size: 0.80rem; font-weight: 700; outline: none; cursor: pointer;
+       }
+       #scp-tsp-meta-info.st-meta-strip { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+       #scp-tsp-meta-info .st-meta-chip { height: 32px; padding: 0 10px; border-radius: 8px; }
+       html.is-mobile-phone #scp-tsp-div-wrap { width: 100%; height: 38px; }
+       html.is-mobile-phone #scp-tsp-div-filter { flex: 1; width: 100%; min-width: 0; max-width: none; font-size: 14px; }
+       html.is-mobile-phone #scp-tsp-meta-info.st-meta-strip { margin-left: 0; }
 
           /* Modal Shell */
           #scp-tsp-ranks-backdrop {
@@ -24499,21 +24502,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
 
       function mountTriggerButton() {
-        const toolbar = document.querySelector("#scp-tsp-weekly-section .scp-tsp-toolbar");
-        const metaEl = document.getElementById("scp-tsp-meta-info");
-        if (!toolbar || !metaEl || document.getElementById("scp-tsp-ranks-open-btn")) return;
+     const toolbar = document.querySelector("#scp-tsp-weekly-section .scp-tsp-toolbar");
+     if (!toolbar || document.getElementById("scp-tsp-ranks-open-btn")) return;
 
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.id = "scp-tsp-ranks-open-btn";
-        btn.title = "View Top 5 / Top 10 Officer Wise Live Balance Ranks for SCP & TSP (Excl. CF) with JPG export";
-        btn.innerHTML = `
-       <span>Officer Wise Ranks</span>
-       <span class="st-rank-btn-badge">Top 5 / 10</span>
-     `;
-        btn.addEventListener("click", openRanksModal);
-        toolbar.insertBefore(btn, metaEl);
-      }
+     const btn = document.createElement("button");
+     btn.type = "button";
+     btn.id = "scp-tsp-ranks-open-btn";
+     btn.title = "View Top 5 / Top 10 Officer Wise Live Balance Ranks for SCP & TSP (Excl. CF) with JPG export";
+     btn.innerHTML = `<span>Officer Wise Ranks</span><span class="st-rank-btn-badge">Top 5 / 10</span>`;
+     btn.addEventListener("click", openRanksModal);
+     toolbar.insertBefore(btn, toolbar.firstChild);
+   }
 
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", mountTriggerButton);
