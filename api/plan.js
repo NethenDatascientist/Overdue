@@ -35,6 +35,14 @@ const SORT_BYS = [
 ];
 const OUTPUT_TYPES = ["summary", "custom_table", "works_list", "dabs", "cabs"];
 
+// Names the model is likely to use that differ from the dashboard's field names
+const FIELD_ALIASES = {
+  ae_name: "so_name", ae: "so_name", aee: "aee_name", ee: "ee_name", ta: "ta_name", as: "as_name",
+  division: "division_name", subdivision: "subdivision_name", district: "district_name",
+  taluk: "taluk_name", constituency: "constituency_name", contractor: "contractor_name",
+  status: "status_raw"
+};
+
 const hits = new Map();
 function rateLimited(ip) {
   const now = Date.now();
@@ -69,26 +77,28 @@ function sanitizeCatalog(c) {
   return {
     divisions: cleanList(c.divisions, 80, 60),
     hoas: cleanList(c.hoas, 80, 60),
+    districts: cleanList(c.districts, 40, 60),
+    taluks: cleanList(c.taluks, 150, 60),
+    constituencies: cleanList(c.constituencies, 150, 60),
     statuses: cleanList(c.statuses, 40, 40),
     fys: cleanList(c.fys, 30, 20)
   };
 }
 
-function buildSystemPrompt(catalog, includeColIndices) {
+function buildSystemPrompt(catalog) {
   const lines = [
     "Strict JSON Query Planner for Karnataka Minor Irrigation (South Zone) MMR Dashboard. Output ONLY ONE valid JSON object:",
     '{"usePlanner":true,"scope":"default17"|"all"|"overdue"|"ets"|"bescom","filters":[{"field":"<FIELD>","op":"eq"|"neq"|"in"|"not_in"|"contains"|"not_contains"|"gt"|"gte"|"lt"|"lte","values":["..."]}],"groupBy":"none"|"division"|"subdivision"|"district"|"taluk"|"constituency"|"hoa"|"ae"|"aee"|"ee"|"ta"|"as"|"contractor"|"status"|"go_fy","companions":[],"metrics":["total_works"],"sortBy":"total_works"|"overdue_works"|"ets_works"|"est_cost"|"contract_amt"|"revised_est"|"exp_mar26"|"exp_2627"|"total_exp"|"pending_bill"|"bal_to_complete"|"od_days"|"name","sortDir":"desc"|"asc","limit":0,"outputType":"summary"|"custom_table"|"works_list"|"dabs"|"cabs","dabsGroupBy":"division"|"constituency","keepColumns":[],"hideColumns":[],"title":"Short title"}',
     "TEXT FIELDS: " + TEXT_FIELDS.join(", ") + " (work_type:'S'|'F').",
+    "OFFICERS: AE is field so_name (groupBy 'ae'), AEE is aee_name, EE is ee_name.",
     "NUM FIELDS (Lakhs/Days/Flags): " + NUM_FIELDS.join(", ") + " (flags:'1'|'0').",
     "METRICS: " + METRICS.join(", ") + "."
   ];
 
-  if (includeColIndices) {
-    lines.push(
-      "CABS/WORKS_LIST COLS (keepColumns/hideColumns): 0:SlNo, 1:Vibhaga/Division, 2:Jille/District, 3:Taluk, 4:Mathakshethra/Constituency, 5:HOA, 6:WorkName, 7:S/F, 8:MoolaAndaju/EstCost, 9:Achukattu, 10:GO_No, 11:GO_Date, 12:TS_No, 13:TS_Date, 14:ContractAmt, 15:Contractor, 16:RevisedEst, 17:Duration, 18:WO_Date, 19:StartDate, 20:TargetDate, 21:ActualDate, 22:ExpMar26, 23:TotalExp, 24:PendingBill, 25:Status, 26:ApprovedYr/GO_FY, 27:AE, 28:AEE.",
-      "DABS COLS: 0:SlNo, 1:Zone/Division, 30:Constituency(if dabsGroupBy='constituency'), 2:HOA, 3:SpilloverCnt, 4:SpilloverEst, 5:FreshCnt, 6:FreshEst, 7:TotalCnt, 8:TotalEst, 9:ContractAmt, 10:RevisedEst, 11:Grant, 12:ExpMar26, 13:Exp26_27, 14:TotalExp, 15:PendingBill, 16:BalanceToComplete, 17..29:CP,CF,P,TBS,TP,ETS,OTH,CBW,CEF,PBW,CBWPM,RRR,BWF."
-    );
-  }
+  lines.push(
+    "CABS/WORKS_LIST COLS (keepColumns/hideColumns): 0:SlNo, 1:Vibhaga/Division, 2:Jille/District, 3:Taluk, 4:Mathakshethra/Constituency, 5:HOA, 6:WorkName, 7:S/F, 8:MoolaAndaju/EstCost, 9:Achukattu, 10:GO_No, 11:GO_Date, 12:TS_No, 13:TS_Date, 14:ContractAmt, 15:Contractor, 16:RevisedEst, 17:Duration, 18:WO_Date, 19:StartDate, 20:TargetDate, 21:ActualDate, 22:ExpMar26, 23:TotalExp, 24:PendingBill, 25:Status, 26:ApprovedYr/GO_FY, 27:AE, 28:AEE.",
+    "DABS COLS: 0:SlNo, 1:Zone/Division, 30:Constituency(if dabsGroupBy='constituency'), 2:HOA, 3:SpilloverCnt, 4:SpilloverEst, 5:FreshCnt, 6:FreshEst, 7:TotalCnt, 8:TotalEst, 9:ContractAmt, 10:RevisedEst, 11:Grant, 12:ExpMar26, 13:Exp26_27, 14:TotalExp, 15:PendingBill, 16:BalanceToComplete, 17..29:CP,CF,P,TBS,TP,ETS,OTH,CBW,CEF,PBW,CBWPM,RRR,BWF."
+  );
 
   lines.push(
     "RULES:",
@@ -97,7 +107,8 @@ function buildSystemPrompt(catalog, includeColIndices) {
     "3. Amounts are in ₹ Lakhs (1 Cr='100', 50 Lakhs='50'). Plain digit strings only. Spillover=>'S', Fresh=>'F'. Chronic/2+ yrs overdue => is_overdue eq ['1'] AND od_days gt ['730'].",
     "4. 'all 21 sheets'/'other dept funds' => scope='all'. Overdue-only => scope='overdue', metrics=['overdue_works']. Comparing total vs overdue => scope='default17' or 'all', metrics=['total_works','overdue_works'].",
     "5. Keep/show only columns X,Y => keepColumns=[...], hideColumns=[]. Hide/remove X,Y => hideColumns=[...], keepColumns=[].",
-    "6. Follow-up with PREVIOUS PLAN: modify only what changed (a new division replaces the old division filter).",
+    "6. PREVIOUS PLAN is context only. If the question depends on it ('same for Kolar', 'only overdue', 'hide taluk'), start from it and change only what was asked (a new division replaces the old one). If the question stands on its own, ignore it.",
+    "7. For district, taluk and constituency filters, copy the Kannada name from CATALOG without the English part in brackets.",
     "EXAMPLES:",
     "- 'top 5 taluks in Tumakuru by pending bill excluding SCP' => scope:'default17', filters:[division_name eq ['ತುಮಕೂರು'], hoa not_contains ['SCP']], groupBy:'taluk', metrics:['total_works','pending_bill'], sortBy:'pending_bill', sortDir:'desc', limit:5, outputType:'custom_table'.",
     "- 'works with Moola Andaju 500 to 1000 lakhs' => scope:'default17', filters:[est_cost gte ['500'], est_cost lte ['1000']], groupBy:'none', outputType:'works_list'.",
@@ -105,6 +116,9 @@ function buildSystemPrompt(catalog, includeColIndices) {
     "CATALOG:",
     "Divisions: " + JSON.stringify(catalog.divisions),
     "HOAs: " + JSON.stringify(catalog.hoas),
+    "Districts: " + JSON.stringify(catalog.districts),
+    "Taluks: " + JSON.stringify(catalog.taluks),
+    "Constituencies: " + JSON.stringify(catalog.constituencies),
     "Statuses: " + JSON.stringify(catalog.statuses),
     "FYs: " + JSON.stringify(catalog.fys)
   );
@@ -114,7 +128,7 @@ function buildSystemPrompt(catalog, includeColIndices) {
 function buildGenConfig(model, includeThinking) {
   const cfg = {
     responseMimeType: "application/json",
-    maxOutputTokens: 512
+    maxOutputTokens: 1024
   };
   if (!includeThinking) return cfg;
   if (model.startsWith("gemini-2.5")) {
@@ -147,10 +161,12 @@ function normalizePlan(parsed) {
 
   const filters = [];
   (Array.isArray(parsed.filters) ? parsed.filters : []).forEach((f) => {
-    const field = String(f?.field || "");
+    const rawField = String(f?.field || "");
+    const field = Object.hasOwn(FIELD_ALIASES, rawField) ? FIELD_ALIASES[rawField] : rawField;
     const op = String(f?.op || "");
     const values = (Array.isArray(f?.values) ? f.values : [f?.values])
       .map((v) => String(v ?? "").trim())
+      .map((v) => (NUM_FIELDS.includes(field) ? v.replace(/,/g, "") : v))
       .filter(Boolean)
       .slice(0, 50);
     if (!ALL_FIELDS.includes(field)) { warnings.push(`Ignored unknown filter "${field}"`); return; }
@@ -202,6 +218,7 @@ function normalizePlan(parsed) {
   if (plan.filters.length) parts.push(plan.filters.map((f) => `${f.field} ${f.op} ${f.values.join("/")}`).join(", "));
   if (plan.groupBy !== "none") parts.push(`By: ${plan.groupBy}`);
   if (plan.limit) parts.push(`Top ${plan.limit}`);
+  if (warnings.length) parts.push(`NOT APPLIED: ${warnings.join("; ")}`);
   plan.understood = parts.join(" | ");
   if (warnings.length) plan.warnings = warnings;
   return plan;
@@ -240,17 +257,16 @@ export default async function handler(req, res) {
     if (!question) return res.status(400).json({ ok: false, error: "Question is required" });
 
     const catalog = sanitizeCatalog(body.catalog);
-    const needsCols = /\b(col(?:umn)?s?|hide|remove|keep|only\s+show|cabs|dabs)\b|ಕಾಲಂ/i.test(question);
-    const systemPrompt = buildSystemPrompt(catalog, needsCols);
+    const systemPrompt = buildSystemPrompt(catalog);
 
     const history = (Array.isArray(body.history) ? body.history : [])
       .slice(-2)
-      .map((m) => (m?.role === "user" ? "User: " : "Bot: ") + String(m?.text || "").slice(0, 160))
+      .map((m) => (/^(assistant|bot|model|ai)$/i.test(m?.role) ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 160))
       .join("\n");
 
     let previousPlan = "";
     if (body.previousPlan && typeof body.previousPlan === "object") {
-      try { previousPlan = JSON.stringify(body.previousPlan).slice(0, 1000); } catch (_) {}
+      try { previousPlan = JSON.stringify(body.previousPlan).slice(0, 2000); } catch (_) {}
     }
 
     const userPrompt = [
@@ -291,6 +307,7 @@ export default async function handler(req, res) {
 
       if (!resp.ok) {
         errors.push(`${model}:${resp.status}`);
+        console.error("plan:", model, resp.status, (await resp.text().catch(() => "")).slice(0, 300));
         continue;
       }
 
