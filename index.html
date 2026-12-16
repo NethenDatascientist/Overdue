@@ -1226,16 +1226,6 @@
       color: #334155;
       width: 44px;
     }
-
-    .truth-audit-box {
-      background: linear-gradient(145deg, #E2E8F0 0%, #EDF2F7 100%);
-      border: 1px solid #94A3B8;
-      border-left: 6px solid #B91C1C;
-      border-radius: 12px;
-      padding: 16px 18px;
-      margin-top: 8px;
-      margin-bottom: 14px;
-    }
     .lb-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5088,9 +5078,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
 
     /* 8. Page 2 Analytics Verdict & Leaderboards */
-    html.is-mobile-phone #page-analytics > .filter-card {
-      display: none !important;
-    }
     html.is-mobile-phone .lb-grid-2 {
       grid-template-columns: 1fr;
     }
@@ -5673,25 +5660,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
            ===================================================================== -->
       <section id="page-analytics" style="display:none;">
         <div class="kpi-grid-6" id="p2-kpi-grid"></div>
-
-        <div class="filter-card" style="padding:14px;margin-bottom:14px;">
-          <div class="inline-radio-bar" style="margin-bottom:10px;">
-            <span>Select Officer Cadre:</span>
-            <label><input type="radio" name="p2-audit-role" value="Assistant Engineer" checked /> Assistant Engineer</label>
-            <label><input type="radio" name="p2-audit-role" value="Assistant Executive Engineer" /> Assistant Executive Engineer</label>
-          </div>
-          <label for="p2-audit-officer-select" id="p2-audit-select-lbl">Select Officer to verify their ETS claim:</label>
-          <select id="p2-audit-officer-select" class="filter-select" style="margin-bottom:10px;"></select>
-
-          <div id="p2-truth-verdict-box"></div>
-
-          <div class="lb-grid-2" style="align-items:center;">
-            <div class="chart-box" style="margin-bottom:0;">
-              <div id="p2-donut-chart" style="width:100%;height:300px;"></div>
-            </div>
-            <div id="p2-proof-table-wrap"></div>
-          </div>
-        </div>
 
         <div class="sub-controls-row">
           <div class="inline-radio-bar">
@@ -10474,8 +10442,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
     function renderAnalyticsPage() {
       const scopeRows = getFilteredScopeRows();
-      const aeStats = buildOfficerAnalyticsList(scopeRows, "so_name");
-      const aeeStats = buildOfficerAnalyticsList(scopeRows, "aee_name");
 
       const totWorks = scopeRows.length;
       const totOd = scopeRows.reduce((a, r) => a + r.is_overdue, 0);
@@ -10521,112 +10487,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         </div>
       `;
 
-      const auditRole = document.querySelector('input[name="p2-audit-role"]:checked').value;
-      const auditList = [...(auditRole === "Assistant Engineer" ? aeStats : aeeStats)]
-        .sort((a, b) => (b.overdue_works - a.overdue_works) || (b.ets_works - a.ets_works));
-
-      const auditSel = document.getElementById("p2-audit-officer-select");
-      const prevPicked = auditSel.value;
-      auditSel.innerHTML = auditList.map((r) => `<option value="${escapeHtml(r.name)}">${escapeHtml(r.name)} (${r.overdue_works} OD | ${r.ets_works} ETS)</option>`).join("");
-      if (auditList.some((r) => r.name === prevPicked)) auditSel.value = prevPicked;
-      syncCustomSelect(auditSel);
-
-      renderAuditOfficerDetails(scopeRows, auditRole, auditList);
       renderAllLeaderboards(scopeRows);
     }
-
-    function renderAuditOfficerDetails(scopeRows, auditRole, auditList) {
-      const picked = document.getElementById("p2-audit-officer-select").value;
-      const offRow = auditList.find((r) => r.name === picked);
-      if (!offRow) return;
-
-      let vColor = "#B45309", vTitle = "", vMsg = "";
-      if (offRow.overdue_works === 0 && offRow.ets_works === 0) {
-        vColor = "#047857";
-        vTitle = "CLEAN RECORD (0 Overdue, 0 ETS)";
-        vMsg = `<b>${escapeHtml(picked)}</b> has zero overdue works and zero ETS works across <b>${offRow.total_works}</b> assigned works.`;
-      } else if (offRow.overdue_works > 0 && offRow.ets_works === 0) {
-        vColor = "#B91C1C";
-        vTitle = "100% UNEXCUSED OVERDUE (ZERO ETS)";
-        vMsg = `If <b>${escapeHtml(picked)}</b> claims their delayed works are in ETS, <b>that is inaccurate</b>: <b>${offRow.overdue_works} work(s)</b> are sitting in Overdue ('P') and <b>0 works</b> are in ETS.`;
-      } else if (offRow.overdue_works > offRow.ets_works) {
-        vColor = "#C2410C";
-        vTitle = `MORE OVERDUE THAN ETS (${offRow.unexcused_ratio_pct.toFixed(1)}% Unexcused)`;
-        vMsg = `Out of <b>${offRow.overdue_works + offRow.ets_works}</b> delayed works under <b>${escapeHtml(picked)}</b>, only <b>${offRow.ets_works}</b> are in ETS while <b>${offRow.overdue_works} works (${offRow.unexcused_ratio_pct.toFixed(1)}%)</b> are sitting in Overdue ('P').`;
-      } else {
-        vColor = "#B45309";
-        vTitle = `ETS HEAVY (${offRow.ets_works} in ETS vs. ${offRow.overdue_works} Overdue)`;
-        vMsg = `<b>${escapeHtml(picked)}</b> has placed <b>${offRow.ets_works}</b> works in ETS, and still has <b>${offRow.overdue_works}</b> active Overdue ('P') work(s) (${offRow.overdue_pct.toFixed(1)}% of total).`;
-      }
-
-      const colKey = auditRole === "Assistant Engineer" ? "so_name" : "aee_name";
-      const offOdRows = scopeRows.filter((r) => r.is_overdue && r[colKey] === picked);
-
-      const tc = { "Under 6 Months": 0, "6 Months to 1 Year": 0, "1 - 2 Years": 0, "2 - 3 Years": 0, "3 - 4 Years": 0, "4+ Years": 0 };
-      offOdRows.forEach((r) => { if (tc[r.tree_bucket] !== undefined) tc[r.tree_bucket]++; });
-
-      document.getElementById("p2-truth-verdict-box").innerHTML = `
-        <div class="truth-audit-box" style="border-left-color:${vColor};">
-          <div style="font-size:0.95rem;font-weight:800;color:${vColor};margin-bottom:6px;">${vTitle}</div>
-          <div style="font-size:0.86rem;color:#0F172A;line-height:1.45;margin-bottom:14px;">${vMsg}</div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;">
-            <div style="background:#FEE2E2;border:1.5px solid #F87171;border-radius:8px;padding:10px;">
-              <div style="font-size:0.73rem;color:#991B1B;font-weight:800;">OVERDUE ('P')</div>
-              <div style="font-size:1.45rem;font-weight:800;color:#991B1B;">${offRow.overdue_works}</div>
-            </div>
-            <div style="background:#D1FAE5;border:1.5px solid #34D399;border-radius:8px;padding:10px;">
-              <div style="font-size:0.73rem;color:#065F46;font-weight:800;">IN 'ETS'</div>
-              <div style="font-size:1.45rem;font-weight:800;color:#065F46;">${offRow.ets_works}</div>
-            </div>
-            <div style="background:#DBEAFE;border:1.5px solid #60A5FA;border-radius:8px;padding:10px;">
-              <div style="font-size:0.73rem;color:#1E40AF;font-weight:800;">ON-TRACK ('P')</div>
-              <div style="font-size:1.45rem;font-weight:800;color:#1E3A8A;">${offRow.on_track_p}</div>
-            </div>
-            <div style="background:#CBD5E1;border:1.5px solid #94A3B8;border-radius:8px;padding:10px;">
-              <div style="font-size:0.73rem;color:#1E293B;font-weight:800;">TOTAL WORKS</div>
-              <div style="font-size:1.45rem;font-weight:800;color:#0F172A;">${offRow.total_works}</div>
-            </div>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px;text-align:center;">
-            <div style="background:#FECDD3;border:1px solid #FB7185;border-radius:8px;padding:7px;"><div style="font-size:0.66rem;font-weight:800;color:#881337;">UNDER 6 MOS</div><div style="font-size:1.2rem;font-weight:800;">${tc["Under 6 Months"]}</div></div>
-            <div style="background:#FECDD3;border:1px solid #FB7185;border-radius:8px;padding:7px;"><div style="font-size:0.66rem;font-weight:800;color:#881337;">6–12 MOS</div><div style="font-size:1.2rem;font-weight:800;">${tc["6 Months to 1 Year"]}</div></div>
-            <div style="background:#FECDD3;border:1px solid #FB7185;border-radius:8px;padding:7px;"><div style="font-size:0.66rem;font-weight:800;color:#881337;">1–2 YRS</div><div style="font-size:1.2rem;font-weight:800;">${tc["1 - 2 Years"]}</div></div>
-            <div style="background:#FECDD3;border:1px solid #FB7185;border-radius:8px;padding:7px;"><div style="font-size:0.66rem;font-weight:800;color:#881337;">2–3 YRS</div><div style="font-size:1.2rem;font-weight:800;">${tc["2 - 3 Years"]}</div></div>
-            <div style="background:#FECDD3;border:1px solid #FB7185;border-radius:8px;padding:7px;"><div style="font-size:0.66rem;font-weight:800;color:#881337;">3–4 YRS</div><div style="font-size:1.2rem;font-weight:800;">${tc["3 - 4 Years"]}</div></div>
-            <div style="background:#FECDD3;border:1px solid #FB7185;border-radius:8px;padding:7px;"><div style="font-size:0.66rem;font-weight:800;color:#881337;">4+ YRS</div><div style="font-size:1.2rem;font-weight:800;">${tc["4+ Years"]}</div></div>
-          </div>
-        </div>
-      `;
-
-      if (typeof Plotly !== "undefined" && typeof Plotly.newPlot === "function") {
-     Plotly.newPlot("p2-donut-chart", [{
-       type: "pie",
-       labels: ["Overdue", "ETS", "In Progress", "Completed"],
-       values: [offRow.overdue_works, offRow.ets_works, offRow.on_track_p, offRow.rest_works],
-       hole: 0.56,
-       marker: { colors: ["#DC2626", "#059669", "#2563EB", "#64748B"], line: { color: "#E2E8F0", width: 3 } },
-       textinfo: "label+value",
-       textfont: { size: 12, color: "#0F172A" }
-     }], {
-       height: 290,
-       margin: { l: 10, r: 10, t: 10, b: 10 },
-       paper_bgcolor: "#E8EEF5",
-       showlegend: false,
-       annotations: [{ text: `<b>${offRow.total_works}</b><br>Works`, x: 0.5, y: 0.5, showarrow: false, font: { size: 15, color: "#0F172A" } }]
-     }, { responsive: true, displayModeBar: false });
-   }
-
-      const pCols = ["Sl. No.", "Work Name", "Target Date", "Overdue By", "H.O.A."];
-      const pRows = offOdRows.map((r, i) => ({
-        "Sl. No.": i + 1,
-        "Work Name": r.work_name || "-",
-        "Target Date": r.target_date || "-",
-        "Overdue By": r.overdue_by || "-",
-        "H.O.A.": r.hoa || "-"
-      }));
-      document.getElementById("p2-proof-table-wrap").innerHTML = buildHtmlTable(pCols, pRows, 275);
-    }
-
     function buildLeaderboardPanelHtml(slice, title, subtitle, isDanger, metric) {
       const panelCls = isDanger ? "exec-lb-panel-danger" : "exec-lb-panel-success";
       const pillCls = isDanger ? "exec-pill-danger" : "exec-pill-success";
@@ -12725,18 +12587,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     document.getElementById("chk-scroll-hud")?.addEventListener("change", (e) => {
       const hud = document.getElementById("scroll-hud-root");
       if (hud) hud.style.display = e.target.checked ? "block" : "none";
-    });
-
-    document.querySelectorAll('input[name="p2-audit-role"]').forEach((el) => {
-      el.addEventListener("change", renderAnalyticsPage);
-    });
-
-    document.getElementById("p2-audit-officer-select")?.addEventListener("change", () => {
-      const scopeRows = getFilteredScopeRows();
-      const auditRole = document.querySelector('input[name="p2-audit-role"]:checked').value;
-      const colKey = auditRole === "Assistant Engineer" ? "so_name" : "aee_name";
-      const auditList = buildOfficerAnalyticsList(scopeRows, colKey);
-      renderAuditOfficerDetails(scopeRows, auditRole, auditList);
     });
 
     document.getElementById("p2-min-works")?.addEventListener("input", () => renderAllLeaderboards(getFilteredScopeRows()));
