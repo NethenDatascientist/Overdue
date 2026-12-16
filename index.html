@@ -23087,6 +23087,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const HISTORY_ROOT = "mi_history_v1";
       const RETENTION_DAYS = 365; // 1 full year retention
       const NIGHTLY_START_HOUR_IST = 21; // Save automatically every evening after 9:00 PM IST
+      const ARCHIVE_RESTART_PASSWORD = "CABSDABS"; // <-- Set your admin password here
 
       const CONTENT_HASH_FIELDS = [
         "sheet_name", "work_name", "division_name", "subdivision_name",
@@ -23109,22 +23110,34 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const st = document.createElement("style");
         st.id = "mi-history-archive-styles";
         st.textContent = `
-          div:has(> #aw-history-picker-wrap) {
+          div:has(> #aw-history-controls-group) {
             flex: 1 1 100%;
             width: 100%;
             align-items: center;
           }
+          #aw-history-controls-group {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-right: auto;
+          }
           #aw-history-picker-wrap {
             display: inline-flex;
             align-items: center;
-            flex: 1 1 360px;
-            min-width: 280px;
             gap: 8px;
+            width: auto;
+            max-width: 100%;
             background: #FFFFFF;
             border: 1.5px solid #93C5FD;
-            border-radius: 9px;
-            padding: 0.28rem 0.85rem;
-            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+            border-radius: 10px;
+            padding: 0.40rem 0.85rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+          }
+          #aw-history-picker-wrap:hover {
+            border-color: #2563EB;
+            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.14);
           }
           #aw-history-picker-wrap.is-archive {
             background: #FFFBEB;
@@ -23132,8 +23145,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             box-shadow: 0 2px 8px rgba(217, 119, 6, 0.22);
           }
           .aw-history-lbl {
-            font-size: 0.76rem;
+            font-family: 'Montserrat', 'Inter', sans-serif;
+            font-size: 0.84rem;
             font-weight: 800;
+            letter-spacing: -0.01em;
             color: #1E3A8A;
             white-space: nowrap;
             flex-shrink: 0;
@@ -23142,18 +23157,53 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             color: #92400E;
           }
           #aw-history-select {
-            flex: 1;
-            width: 100%;
-            min-width: 0;
-            max-width: none;
+            width: 215px;
+            max-width: 235px;
+            min-width: 155px;
             border: none;
+            border-left: 1.5px solid #CBD5E1;
+            padding-left: 8px;
             background: transparent;
-            font-family: inherit;
-            font-size: 0.78rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.84rem;
             font-weight: 700;
             color: #0F172A;
             outline: none;
             cursor: pointer;
+            text-overflow: ellipsis;
+          }
+          #aw-history-restart-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.44rem 0.90rem;
+            border-radius: 10px;
+            border: 1.5px solid #FCA5A5;
+            background: #FFFFFF;
+            color: #991B1B;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s ease, color 0.15s ease;
+          }
+          #aw-history-restart-btn:hover:not(:disabled) {
+            background: #FEF2F2;
+            border-color: #DC2626;
+            color: #7F1D1D;
+            transform: translateY(-1px);
+          }
+          #aw-history-restart-btn:disabled {
+            opacity: 0.65;
+            cursor: wait;
+            transform: none;
+          }
+          #aw-history-restart-btn.is-done {
+            background: #ECFDF5;
+            border-color: #34D399;
+            color: #065F46;
           }
           #aw-archive-banner {
             display: none;
@@ -23188,6 +23238,35 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           }
           #aw-archive-back-btn:hover {
             background: #92400E;
+          }
+          html.is-mobile-phone #aw-history-controls-group {
+            grid-column: 1 / -1 !important;
+            order: 1 !important;
+            width: 100% !important;
+            margin-right: 0 !important;
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+          }
+          html.is-mobile-phone #aw-history-controls-group #aw-history-picker-wrap {
+            flex: 1 1 200px !important;
+            width: auto !important;
+            min-width: 0 !important;
+            padding: 7px 10px !important;
+          }
+          html.is-mobile-phone #aw-history-controls-group .aw-history-lbl {
+            font-size: 0.78rem !important;
+          }
+          html.is-mobile-phone #aw-history-controls-group #aw-history-select {
+            flex: 1 1 auto !important;
+            width: auto !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            font-size: 0.79rem !important;
+          }
+          html.is-mobile-phone #aw-history-restart-btn {
+            padding: 7px 11px !important;
+            font-size: 0.76rem !important;
           }
         `;
         document.head.appendChild(st);
@@ -23581,13 +23660,75 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         }
       }
 
+      async function restartArchiveSaving() {
+        const entered = window.prompt("Admin Only — Enter password to Restart Saving (clears saved Past Date Abstracts and starts fresh from today):");
+        if (entered === null) return;
+        if (String(entered).trim() !== ARCHIVE_RESTART_PASSWORD) {
+          alert("Incorrect password. Action cancelled.");
+          return;
+        }
+        const ok = window.confirm(
+          "This will clear all saved Past Date Abstracts in cloud storage and immediately save today's live data as a fresh Day-1 snapshot. Continue?"
+        );
+        if (!ok) return;
+
+        const fbUrl = getFbUrlSafe();
+        if (!fbUrl) {
+          alert("Firebase URL not configured.");
+          return;
+        }
+
+        const btn = document.getElementById("aw-history-restart-btn");
+        const sel = document.getElementById("aw-history-select");
+        if (btn) {
+          btn.disabled = true;
+          btn.classList.remove("is-done");
+          btn.textContent = "Restarting...";
+        }
+        if (sel) sel.disabled = true;
+
+        try {
+          if (activeArchiveKey !== "LIVE") restoreLiveState(false);
+
+          const delResp = await req(`${fbUrl}/${HISTORY_ROOT}.json`, { method: "DELETE" }, 12000);
+          if (!delResp.ok) throw new Error(`Could not clear old history (HTTP ${delResp.status})`);
+
+          historyIndex = {};
+          activeArchiveKey = "LIVE";
+          indexLoaded = true;
+          updateArchiveBanner();
+
+          // Immediately capture today's live data as fresh Day-1 snapshot
+          if (typeof window.__runNightlyArchiveIfDue === "function") {
+            await window.__runNightlyArchiveIfDue(true);
+          }
+          await fetchHistoryIndex(true);
+
+          if (btn) {
+            btn.classList.add("is-done");
+            btn.textContent = "✓ Restarted";
+            setTimeout(() => {
+              btn.classList.remove("is-done");
+              btn.textContent = "🔒 Restart Saving";
+            }, 2200);
+          }
+        } catch (err) {
+          console.error("Restart archive saving failed:", err);
+          alert("Failed to restart archive saving: " + (err?.message || err));
+          if (btn) btn.textContent = "🔒 Restart Saving";
+        } finally {
+          if (btn) btn.disabled = false;
+          if (sel) sel.disabled = false;
+        }
+      }
+
       function populateHistoryDropdown() {
         const sel = document.getElementById("aw-history-select");
         if (!sel) return;
         const keysDesc = Object.keys(historyIndex || {}).sort().reverse();
         const opts = [`<option value="LIVE">Live (Current Data)</option>`];
         if (!keysDesc.length) {
-          opts.push(`<option value="" disabled>No past archives yet (auto-saves after 9 PM IST)</option>`);
+          opts.push(`<option value="" disabled>No past dates yet (saves 9 PM IST)</option>`);
         } else {
           keysDesc.forEach((k) => {
             const label = formatEntryLabel(historyIndex[k]);
@@ -23618,20 +23759,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       function mountHistoryUi() {
         const toggleBtn = document.getElementById("aw-toggle-filters-btn");
         const tableWrap = document.getElementById("p4-allworks-table-wrap");
-        if (toggleBtn && !document.getElementById("aw-history-picker-wrap")) {
-          const wrap = document.createElement("div");
-          wrap.id = "aw-history-picker-wrap";
-          wrap.title = "View saved daily Abstract snapshots (1-year history, auto-saved every evening after 9 PM IST when edited)";
-          wrap.innerHTML = `
-            <span class="aw-history-lbl">📅 History:</span>
-            <select id="aw-history-select" aria-label="Select archived date">
-              <option value="LIVE">Live (Current Data)</option>
-            </select>
+        if (toggleBtn && !document.getElementById("aw-history-controls-group")) {
+          const group = document.createElement("div");
+          group.id = "aw-history-controls-group";
+          group.innerHTML = `
+            <div id="aw-history-picker-wrap" title="View saved daily Past Date Abstracts (1-year history, auto-saved every evening after 9 PM IST when edited)">
+              <span class="aw-history-lbl">📅 Past Date Abstract</span>
+              <select id="aw-history-select" aria-label="Select past date abstract">
+                <option value="LIVE">Live (Current Data)</option>
+              </select>
+            </div>
+            <button type="button" id="aw-history-restart-btn" title="Admin Only: Clear saved past date history and restart saving fresh from today">🔒 Restart Saving</button>
           `;
-          toggleBtn.parentElement.insertBefore(wrap, toggleBtn);
-          wrap.querySelector("#aw-history-select")?.addEventListener("change", (e) => {
+          toggleBtn.parentElement.insertBefore(group, toggleBtn);
+          group.querySelector("#aw-history-select")?.addEventListener("change", (e) => {
             loadArchiveIntoAbstract(e.target.value);
           });
+          group.querySelector("#aw-history-restart-btn")?.addEventListener("click", restartArchiveSaving);
         }
 
         if (tableWrap && !document.getElementById("aw-archive-banner")) {
