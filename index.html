@@ -16109,14 +16109,57 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                   </table>
                 </div>`;
             };
-
-            if (col === "combTgt") {
+              if (col === "combTgt") {
+              const wk1S = r2((r.baseScp / 10) / 2), remS = Math.max(0, r2(r.baseScp - wk1S));
+              const wk1T = r2((r.baseTsp / 10) / 2), remT = Math.max(0, r2(r.baseTsp - wk1T));
+              const calcC = (b, w1, rem, w) => (w <= 0 ? 0 : (w === 1 ? w1 : (w >= 10 ? b : r2(Math.min(b, w1 + (rem * (w - 1)) / 9)))));
+              const combBase = r2(r.baseScp + r.baseTsp);
+              const fmtEq = (s, t) => `${f2(s)} ${t < -0.004 ? "− " + f2(Math.abs(t)) : "+ " + f2(t)} =`;
+              const wkRows = [];
+              let prevS = 0, prevT = 0;
+              for (let w = 1; w <= 10; w++) {
+                const cS = calcC(r.baseScp, wk1S, remS, w), cT = calcC(r.baseTsp, wk1T, remT, w);
+                const bwS = w === 1 ? wk1S : r2(cS - prevS), bwT = w === 1 ? wk1T : r2(cT - prevT);
+                const bwTot = r2(bwS + bwT), cTot = r2(cS + cT);
+                const pct = combBase !== 0 ? ((cTot / combBase) * 100).toFixed(1) : "0.0";
+                wkRows.push(`
+                  <tr class="${w === weekIdx ? "st-wk-active" : ""}">
+                    <td>Week ${w}${w === weekIdx ? " (Selected)" : ""}</td>
+                    <td>${w === 1 ? "50% × (Baseline ÷ 10)  [5.0%]" : (w === 10 ? "Final Balance to reach 100%" : "Remaining 95% ÷ 9  [10.56%]")}</td>
+                    <td class="num"><span style="color:#475569;font-weight:600;">${fmtEq(bwS, bwT)}</span> <b>₹${f2(bwTot)} L</b></td>
+                    <td class="num ans"><span style="color:#475569;font-weight:600;">${fmtEq(cS, cT)}</span> <b>₹${f2(cTot)} L</b> (${pct}%)</td>
+                  </tr>`);
+                prevS = cS; prevT = cT;
+              }
+              const negNote = (r.baseScp < -0.004 || r.baseTsp < -0.004)
+                ? `<div class="st-warn-card"><b>Note:</b> One of the locked baselines is negative (SCP: ₹${f2(r.baseScp)} L, TSP: ₹${f2(r.baseTsp)} L) because pending bills (B) exceeded balance to complete (A) on ${escapeHtml(bDate)}.</div>`
+                : "";
+              copyLines.push(`Combined Baseline (${bDate}): ${f2(r.baseScp)} + ${f2(r.baseTsp)} = ₹${f2(combBase)} L`);
+              copyLines.push(`Week 1 Base Target (5%): ${f2(wk1S)} + ${f2(wk1T)} = ₹${f2(r2(wk1S + wk1T))} L`);
+              copyLines.push(`Cum. Target (W1–W${weekIdx}): ${f2(r.cumScpTgt)} + ${f2(r.cumTspTgt)} = ₹${f2(r.combTgt)} L`);
               bodyHtml = `
+                ${negNote}
                 <div class="st-formula-card">
-                  <b>Combined Target = Cum. SCP Target (₹${f2(r.cumScpTgt)} L) + Cum. TSP Target (₹${f2(r.cumTspTgt)} L) = <span style="color:#1E3A8A;">₹${f2(r.combTgt)} L</span></b>
+                  <b>Combined Target Formula (SCP + TSP from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
+                  • <b>Locked Baseline (SCP + TSP):</b> ${fmtEq(r.baseScp, r.baseTsp)} <b>₹${f2(combBase)} L</b> &nbsp;
+                    <button type="button" class="st-jump-base-btn" data-jump-col="baseScp" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">SCP Works →</button>
+                    <button type="button" class="st-jump-base-btn" data-jump-col="baseTsp" style="padding:2px 8px;border-radius:6px;border:1px solid #B45309;background:#fff;color:#B45309;font-size:0.72rem;font-weight:700;cursor:pointer;">TSP Works →</button><br>
+                  • <b>Week 1 Rule (5%):</b> ${fmtEq(wk1S, wk1T)} <b>₹${f2(r2(wk1S + wk1T))} L</b> &nbsp;|&nbsp; <b>Weeks 2–10 (95% ÷ 9):</b> ${fmtEq(remS / 9, remT / 9)} <b>₹${f2(r2((remS + remT) / 9))} L / week</b><br>
+                  • <b>Combined Target up to Week ${weekIdx}:</b> Cum. SCP (₹${f2(r.cumScpTgt)} L) + Cum. TSP (₹${f2(r.cumTspTgt)} L) = <b style="color:#1E3A8A;">₹${f2(r.combTgt)} L</b>
                 </div>
-                ${buildSchedHtml("SCP", r.baseScp, r.wkScpTgt, r.baseWkScp, r.scpShortfall, r.prevScpTgt, r.cumScpTgt)}
-                ${buildSchedHtml("TSP", r.baseTsp, r.wkTspTgt, r.baseWkTsp, r.tspShortfall, r.prevTspTgt, r.cumTspTgt)}`;
+                <div style="border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Week</th>
+                        <th>Formula Rule</th>
+                        <th class="num">SCP + TSP Weekly Base Target</th>
+                        <th class="num">SCP + TSP Cumulative Target</th>
+                      </tr>
+                    </thead>
+                    <tbody>${wkRows.join("")}</tbody>
+                  </table>
+                </div>`;
             } else if (isScpCol) {
               bodyHtml = buildSchedHtml("SCP", r.baseScp, r.wkScpTgt, r.baseWkScp, r.scpShortfall, r.prevScpTgt, r.cumScpTgt);
             } else {
