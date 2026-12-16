@@ -7370,11 +7370,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           const expMar26Val = colMap.exp_mar26 !== undefined ? parseCostNumber(r[colMap.exp_mar26]) : NaN;
           const exp2627Val = colMap.exp_2627 !== undefined ? parseCostNumber(r[colMap.exp_2627]) : NaN;
           const rawTotExp = colMap.total_exp !== undefined ? parseCostNumber(r[colMap.total_exp]) : NaN;
-          const totalExpVal = !isNaN(rawTotExp) ? rawTotExp : ((isNaN(expMar26Val) ? 0 : expMar26Val) + (isNaN(exp2627Val) ? 0 : exp2627Val));
+          const totalExpVal = !isNaN(rawTotExp) ? rawTotExp : 0;
           const pendingBillVal = colMap.pending_bill !== undefined ? parseCostNumber(r[colMap.pending_bill]) : NaN;
           const rawBalVal = colMap.bal_to_complete !== undefined ? parseCostNumber(r[colMap.bal_to_complete]) : NaN;
-          const baseEstForBal = !isNaN(revisedEstVal) && revisedEstVal > 0 ? revisedEstVal : (isNaN(estCostVal) ? 0 : estCostVal);
-          const balCompleteVal = !isNaN(rawBalVal) ? rawBalVal : Math.max(0, baseEstForBal - totalExpVal);
+          const balCompleteVal = !isNaN(rawBalVal) ? rawBalVal : 0;
 
           const sfRaw = colMap.work_type !== undefined ? normalizeText(r[colMap.work_type]).toUpperCase().trim() : "";
           let isNewWork = 0; // S = ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳು
