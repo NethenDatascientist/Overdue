@@ -5659,7 +5659,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
            PAGE 2: CE ANALYTICS & OVERDUE AND ETS
            ===================================================================== -->
       <section id="page-analytics" style="display:none;">
-        <div class="kpi-grid-6" id="p2-kpi-grid"></div>
 
         <div class="sub-controls-row">
           <div class="inline-radio-bar">
@@ -10441,54 +10440,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
 
     function renderAnalyticsPage() {
-      const scopeRows = getFilteredScopeRows();
-
-      const totWorks = scopeRows.length;
-      const totOd = scopeRows.reduce((a, r) => a + r.is_overdue, 0);
-      const totEts = scopeRows.reduce((a, r) => a + r.is_status_ets, 0);
-      const odPct = totWorks > 0 ? ((totOd / totWorks) * 100).toFixed(1) : "0.0";
-      const etsPct = totWorks > 0 ? ((totEts / totWorks) * 100).toFixed(1) : "0.0";
-      const totDelayed = totOd + totEts;
-      const unexcusedShare = totDelayed > 0 ? ((totOd / totDelayed) * 100).toFixed(1) : "0.0";
-      const chronic2Yr = scopeRows.filter((r) => r.is_overdue && (r.age_bucket === "4. 2 – 5 Years" || r.age_bucket === "5. > 5 Years (Chronic)")).length;
-
-      document.getElementById("p2-kpi-grid").innerHTML = `
-        <div class="kpi-card kpi-teal">
-  <div class="kpi-label">Total Works</div>
-  <div class="kpi-val">${totWorks.toLocaleString()}</div>
-  <div style="font-size:0.65rem; font-weight:700; opacity:0.8; margin-top:2px; line-height:1.2;">
-    Inc.Other Dept Funds
-  </div>
-</div>
-        <div class="kpi-card kpi-rose">
-          <div class="kpi-label">Overdue ('P')</div>
-          <div class="kpi-val" style="color:#991B1B;">${totOd.toLocaleString()} (${odPct}%)</div>
-          <div class="kpi-sub">Status = "Progress" &amp; Not in ETS</div>
-        </div>
-        <div class="kpi-card kpi-sage">
-          <div class="kpi-label">'ETS' Works</div>
-          <div class="kpi-val" style="color:#065F46;">${totEts.toLocaleString()} (${etsPct}%)</div>
-          <div class="kpi-sub">Estimation to be Sanctioned</div>
-        </div>
-        <div class="kpi-card kpi-amber">
-          <div class="kpi-label">Total Delayed Exposure</div>
-          <div class="kpi-val" style="color:#92400E;">${totDelayed.toLocaleString()}</div>
-          <div class="kpi-sub">Overdue ('P') + 'ETS' Combined</div>
-        </div>
-        <div class="kpi-card kpi-pink">
-          <div class="kpi-label">Overdue Ratio</div>
-          <div class="kpi-val" style="color:#9D174D;">${unexcusedShare}%</div>
-          <div class="kpi-sub">Of delayed works are NOT in ETS</div>
-        </div>
-        <div class="kpi-card kpi-lavender">
-          <div class="kpi-label">Chronic Overdue (&gt;2 Yrs)</div>
-          <div class="kpi-val" style="color:#5B21B6;">${chronic2Yr.toLocaleString()}</div>
-          <div class="kpi-sub">Target elapsed by 2+ years</div>
-        </div>
-      `;
-
-      renderAllLeaderboards(scopeRows);
-    }
+   const scopeRows = getFilteredScopeRows();
+   renderAllLeaderboards(scopeRows);
+ }
     function buildLeaderboardPanelHtml(slice, title, subtitle, isDanger, metric) {
       const panelCls = isDanger ? "exec-lb-panel-danger" : "exec-lb-panel-success";
       const pillCls = isDanger ? "exec-pill-danger" : "exec-pill-success";
