@@ -8070,13 +8070,15 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const txt = el.querySelector("#mi-live-pill-text");
         const applyBtn = el.querySelector("#mi-live-apply-btn");
         const dismissBtn = el.querySelector("#mi-live-dismiss-btn");
+        const isMob = document.documentElement.classList.contains("is-mobile-phone");
+        const mobTime = formatShortTime(remoteTs).replace(/^0/, "").replace(/\s+/g, "");
 
         el.classList.remove("is-updated");
-        if (txt) txt.textContent = `Live Data Update from Spreadsheet (${formatShortTime(remoteTs)})`;
+        if (txt) txt.textContent = isMob ? `New data (${mobTime})` : `Live Data Update from Spreadsheet (${formatShortTime(remoteTs)})`;
         if (applyBtn) {
           applyBtn.style.display = "";
           applyBtn.disabled = false;
-          applyBtn.textContent = "Update View";
+          applyBtn.textContent = isMob ? "Update" : "Update View";
         }
         if (dismissBtn) dismissBtn.style.display = "";
         el.classList.add("visible");
@@ -24801,19 +24803,28 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       line-height: 1.24 !important;
     }
     html.is-mobile-phone #mi-live-update-pill {
-      top: calc(env(safe-area-inset-top, 0px) + 54px) !important;
+      top: calc(env(safe-area-inset-top, 0px) + 52px) !important;
       left: 50% !important;
-      width: calc(100vw - 20px) !important;
-      max-width: 420px !important;
-      padding: 7px 10px 7px 13px !important;
-      gap: 8px !important;
-      justify-content: space-between !important;
+      width: auto !important;
+      max-width: calc(100vw - 24px) !important;
+      padding: 4px 6px 4px 11px !important;
+      gap: 7px !important;
+      justify-content: center !important;
       z-index: 10075 !important;
-      font-size: 0.74rem !important;
+      font-size: 0.72rem !important;
     }
     html.is-mobile-phone #mi-live-update-pill .mi-live-text {
-      flex: 1 1 auto !important;
+      flex: 0 1 auto !important;
       min-width: 0 !important;
+    }
+    html.is-mobile-phone #mi-live-apply-btn {
+      padding: 3px 9px !important;
+      font-size: 0.70rem !important;
+    }
+    html.is-mobile-phone #mi-live-dismiss-btn {
+      width: 20px !important;
+      height: 20px !important;
+      font-size: 0.66rem !important;
     }
 
     /* Compact Status Bar (Firebase Pill Removed -> Saves Space) */
