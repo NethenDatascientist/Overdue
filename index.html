@@ -15366,20 +15366,15 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       SCP_TSP_STATE.grandTotal = gt;
 
       const metaEl = document.getElementById("scp-tsp-meta-info");
-      if (metaEl) {
-        const modeBadge = isViewingClosedWeek
-          ? `<span class="st-meta-chip" style="background:#FFFBEB;border-color:#FDE68A;color:#92400E;">Viewing Closed Week ${weekIdx} (Live: W${activeIdx})</span>`
-          : (weekIdx > activeIdx
-            ? `<span class="st-meta-chip accent">Previewing Week ${weekIdx} (Live: W${activeIdx})</span>`
-            : "");
-        const prgChipCls = gt.combPrg < -0.004 ? "neg" : "prg";
-        metaEl.innerHTML = `${modeBadge}
-          <span class="st-meta-chip">Officers <b>${countUniqueScpTspOfficers(computed)}</b></span>
-          <span class="st-meta-chip">Baseline <b>${escapeHtml(SCP_TSP_STATE.baselineDate || "-")}</b></span>
-          <span class="st-meta-chip">Status <b>All Excl. CF</b></span>
-          <span class="st-meta-chip accent">Combined Target <b>₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</b></span>
-          <span class="st-meta-chip ${prgChipCls}">Combined Progress <b>₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)</b></span>`;
-      }
+   if (metaEl) {
+     const prgChipCls = gt.combPrg < -0.004 ? "neg" : "prg";
+     metaEl.innerHTML = `
+       <span class="st-meta-chip">Officers <b>${countUniqueScpTspOfficers(computed)}</b></span>
+       <span class="st-meta-chip">Baseline <b>${escapeHtml(SCP_TSP_STATE.baselineDate || "-")}</b></span>
+       <span class="st-meta-chip">Status <b>All Excl. CF</b></span>
+       <span class="st-meta-chip accent">Combined Target <b>₹${gt.combTgt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</b></span>
+       <span class="st-meta-chip ${prgChipCls}">Combined Progress <b>₹${gt.combPrg.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L (${gt.combPct.toFixed(1)}%)</b></span>`;
+   }
 
       if (!computed.length) {
         wrap.innerHTML = `<div class="filter-card" style="padding:14px;font-weight:700;">No SCP / TSP works match the current dashboard filters.</div>`;
