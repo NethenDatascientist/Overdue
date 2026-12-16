@@ -4,11 +4,11 @@ export const maxDuration = 20;
 // Drop-in compatible: POST { question, history, context } -> { reply }
 
 const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
-const MAX_OUTPUT_TOKENS = 650;        // Short, clean replies for dashboard queries
+const MAX_OUTPUT_TOKENS = 900;        // Short, clean replies for dashboard queries
 const UPLOAD_OUTPUT_TOKENS = 1400;    // Slightly more room for uploaded Excel/Word files
 const TOTAL_BUDGET_MS = 13000;
 const UPLOAD_BUDGET_MS = 17500;
-const PER_MODEL_MS = 5500;
+const PER_MODEL_MS = 6500;
 const UPLOAD_PER_MODEL_MS = 10000;
 const MAX_QUESTION_CHARS = 1200;
 const MAX_CONTEXT_CHARS = 24000;      // Lean context = faster replies
