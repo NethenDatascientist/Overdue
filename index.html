@@ -15426,7 +15426,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         <td>${fmtNum(s.combTgt)}</td>
         <td>${fmtPrgCell(s.combPrg, s.combRemBal, s.combPrg !== 0)}</td>
         <td class="st-grp-end">${fmtPctPill(s.combPct)}</td>
-        <td>-</td>
       `;
 
       const eeBlocks = buildScpTspEeAeeSubtotalBlocks(computed);
@@ -15464,9 +15463,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               <td ${cAttr(r, "combTgt", "st-comb")}>${fmtNum(r.combTgt)}</td>
               <td ${cAttr(r, "combPrg", "st-comb")}>${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
               <td ${cAttr(r, "combPct", "st-pct st-grp-end")}>${fmtPctPill(r.combPct)}</td>
-              <td class="st-remark-td">
-                <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
-              </td>
             </tr>
           `).join("");
 
@@ -15524,7 +15520,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           <td>${fmtNum(gt.combTgt)}</td>
           <td>${fmtPrgCell(gt.combPrg, gt.curScpBal + gt.curTspBal, gt.combPrg !== 0)}</td>
           <td class="st-grp-end">${fmtPctPill(gt.combPct)}</td>
-          <td>-</td>
         </tr>
       `;
 
@@ -15540,7 +15535,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                 <th colspan="4" class="st-hdr-active st-grp-end"><span id="scp-tsp-cur-wk-title">Current week - Week ${weekIdx} (${escapeHtml(formatScpTspWeekRange(displayWeekDate))})</span><br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
                 <th colspan="4" class="st-grp-end">Cumulative up to this week<br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
                 <th colspan="3" rowspan="2" class="st-hdr-comb st-grp-end">Combined SCP + TSP<br>up to this week<br><span class="st-hdr-unit">(₹ in Lakhs)</span></th>
-                <th rowspan="3" style="min-width:132px;width:142px;">Remarks</th>
               </tr>
               <tr class="st-hdr-mid">
                 <th colspan="2">SCP</th><th colspan="2" class="st-mid-tsp st-grp-end">TSP</th>
@@ -15789,9 +15783,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               <td ${cAttr(r, "combTgt", "st-comb")}>${fmtNum(r.combTgt)}</td>
               <td ${cAttr(r, "combPrg", "st-comb")}>${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
               <td ${cAttr(r, "combPct", "st-pct st-grp-end")}>${fmtPctPill(r.combPct)}</td>
-              <td class="st-remark-td">
-                <textarea class="st-remark-input" rows="2" data-st-remark-key="${escapeHtml(r.safeKey)}" placeholder="Enter remarks...">${escapeHtml(r.remark)}</textarea>
-              </td>
             </tr>
           `).join("");
 
@@ -15887,7 +15878,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         <th colspan="4" class="h1-active grp-end">Current week - Week ${wkNo} (${escapeHtml(wkRange)})<br>(₹ Lakhs)</th>
         <th colspan="4" class="grp-end">Cumulative up to this week (₹ Lakhs)</th>
         <th colspan="3" rowspan="2" class="h1-comb grp-end">Combined SCP + TSP<br>up to this week<br>(₹ in Lakhs)</th>
-        <th rowspan="3" style="width:12%;">Remarks</th>
       </tr>
       <tr class="h2">
         <th colspan="2">SCP</th><th colspan="2" class="h2-tsp grp-end">TSP</th>
