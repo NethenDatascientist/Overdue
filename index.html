@@ -16331,7 +16331,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                   <div style="font-size:0.75rem;opacity:0.9;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)} • AE: ${escapeHtml(r.ae)} • AEE: ${escapeHtml(r.aee)}</div>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;">
-                  <button type="button" id="st-audit-copy-btn" style="padding:6px 12px;border-radius:7px;border:1px solid #93C5FD;background:#2563EB;color:#fff;font-size:0.75rem;font-weight:700;cursor:pointer;">Copy WhatsApp Proof</button>
+                  <button type="button" id="st-audit-copy-btn" style="padding:6px 12px;border-radius:7px;border:1px solid #93C5FD;background:#2563EB;color:#fff;font-size:0.75rem;font-weight:700;cursor:pointer;">Copy in TEXT form</button>
                   <button type="button" id="st-audit-close-btn" style="width:30px;height:30px;border-radius:7px;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:1rem;cursor:pointer;">✕</button>
                 </div>
               </div>
@@ -16346,7 +16346,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           modal.querySelector("#st-audit-copy-btn")?.addEventListener("click", (ev) => {
             navigator.clipboard?.writeText(copyLines.join("\n"));
             ev.target.textContent = "Copied ✓";
-            setTimeout(() => { ev.target.textContent = "Copy WhatsApp Proof"; }, 1500);
+            setTimeout(() => { ev.target.textContent = "Copy in TEXT form"; }, 1500);
           });
           modal.classList.add("open");
         };
