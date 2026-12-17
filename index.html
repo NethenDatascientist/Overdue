@@ -24601,30 +24601,33 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           }
           html.is-mobile-phone #scp-tsp-ranks-open-btn { margin-right: 0; width: 100%; justify-content: center; }
           html.is-mobile-phone #scp-tsp-ranks-backdrop { padding: 0; align-items: flex-end; }
-          html.is-mobile-phone .str-dialog { width: 100vw; max-width: 100vw; height: 94dvh; max-height: 94dvh; border-radius: 18px 18px 0 0; border: none; border-top: 4px solid #2563EB; background: #F1F5F9; }
+          html.is-mobile-phone .str-dialog { width: 100vw; max-width: 100vw; height: 94dvh; max-height: 94dvh; border-radius: 18px 18px 0 0; border: none; border-top: 4px solid #2563EB; background: #F1F5F9; overflow: hidden; }
           html.is-mobile-phone .str-header { padding: 11px 12px; flex-wrap: nowrap; gap: 8px; }
           html.is-mobile-phone .str-header-title { font-size: 14px; line-height: 1.25; }
           html.is-mobile-phone .str-header-sub { display: none; }
           html.is-mobile-phone .str-close-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
-          html.is-mobile-phone .str-body { padding: 10px 10px calc(16px + env(safe-area-inset-bottom)); gap: 9px; }
-          html.is-mobile-phone .str-controls-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; border-radius: 11px; }
-          html.is-mobile-phone .str-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+          html.is-mobile-phone .str-body { padding: 10px 10px calc(16px + env(safe-area-inset-bottom)); gap: 9px; overflow-x: hidden; width: 100%; }
+          html.is-mobile-phone .str-controls-bar { flex-direction: column; align-items: stretch; gap: 7px; padding: 8px; border-radius: 11px; width: 100%; max-width: 100%; min-width: 0; }
+          html.is-mobile-phone .str-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; }
           html.is-mobile-phone .str-tab-btn { width: 100%; min-height: 36px; padding: 5px 4px; font-size: 12px; text-align: center; }
-          html.is-mobile-phone .str-right-controls { display: grid; grid-template-columns: 1fr auto; gap: 6px; width: 100%; }
-          html.is-mobile-phone .str-ctrl-group { padding: 5px 8px; font-size: 12px; min-height: 36px; }
-          html.is-mobile-phone #str-div-select { flex: 1; min-width: 0; max-width: none; font-size: 12.5px; padding: 4px 6px; }
-          html.is-mobile-phone .str-panel { padding: 10px; border-radius: 12px; }
+          html.is-mobile-phone .str-right-controls { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+          html.is-mobile-phone .str-ctrl-group { display: flex; align-items: center; justify-content: space-between; width: 100%; min-width: 0; padding: 6px 10px; font-size: 12px; min-height: 36px; gap: 8px; white-space: nowrap; }
+          html.is-mobile-phone .str-ctrl-group label { white-space: nowrap; flex-shrink: 0; gap: 5px; }
+          html.is-mobile-phone #str-div-select { flex: 1; width: 100%; min-width: 0; max-width: none; font-size: 12.5px; padding: 4px 6px; }
+          html.is-mobile-phone .str-panels-grid { width: 100%; min-width: 0; }
+          html.is-mobile-phone .str-panel { padding: 10px; border-radius: 12px; width: 100%; max-width: 100%; min-width: 0; overflow: hidden; }
           html.is-mobile-phone .str-panel-head { flex-wrap: nowrap; gap: 6px; margin-bottom: 6px; padding-bottom: 6px; }
-          html.is-mobile-phone .str-panel-title { font-size: 13.5px; line-height: 1.25; }
+          html.is-mobile-phone .str-panel-title { font-size: 13px; line-height: 1.25; min-width: 0; }
           html.is-mobile-phone .str-jpg-btn { padding: 5px 10px; font-size: 11.5px; flex-shrink: 0; }
           html.is-mobile-phone .str-panel-meta-row { padding: 5px 8px; font-size: 11px; margin-bottom: 8px; }
-          html.is-mobile-phone .str-row { padding: 9px 10px; border-radius: 11px; margin-bottom: 7px; }
+          html.is-mobile-phone .str-row { padding: 9px 10px; border-radius: 11px; margin-bottom: 7px; min-width: 0; }
           html.is-mobile-phone .str-row-top { flex-direction: column; align-items: stretch; gap: 6px; }
-          html.is-mobile-phone .str-officer-left { width: 100%; flex-wrap: nowrap; gap: 7px; }
+          html.is-mobile-phone .str-officer-left { width: 100%; flex-wrap: wrap; align-items: center; gap: 5px 6px; }
           html.is-mobile-phone .str-name { font-size: 13.5px; flex: 1 1 auto; min-width: 0; line-height: 1.25; }
           html.is-mobile-phone .str-div-pill, html.is-mobile-phone .str-works-tag { font-size: 11px; flex-shrink: 0; }
-          html.is-mobile-phone .str-amt-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; }
-          html.is-mobile-phone .str-pill-comb-danger, html.is-mobile-phone .str-pill-comb-success, html.is-mobile-phone .str-pill-scp, html.is-mobile-phone .str-pill-tsp { border-radius: 8px; padding: 5px 4px; text-align: center; font-size: 11.5px; white-space: nowrap; }
+          html.is-mobile-phone .str-amt-badges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; width: 100%; }
+          html.is-mobile-phone .str-pill-comb-danger, html.is-mobile-phone .str-pill-comb-success { grid-column: 1 / -1; border-radius: 8px; padding: 5px 8px; text-align: center; font-size: 12px; }
+          html.is-mobile-phone .str-pill-scp, html.is-mobile-phone .str-pill-tsp { border-radius: 8px; padding: 5px 4px; text-align: center; font-size: 11.5px; white-space: nowrap; }
           html.is-mobile-phone .str-subdiv-note { font-size: 11px; }
           html.is-mobile-phone .str-card-footer { font-size: 10.5px; }
         `;
