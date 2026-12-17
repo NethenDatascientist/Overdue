@@ -32,8 +32,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Plotly.js (Basic: Bar & Pie) & SheetJS (XLSX) -->
-  <script src="https://cdn.plot.ly/plotly-basic-2.32.0.min.js" defer onerror="(function(){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js';s.onload=function(){if(typeof hookOfficerBarChartClicks==='function')hookOfficerBarChartClicks();if(typeof renderActivePage==='function'&&typeof STATE!=='undefined'&&STATE.dataReady)renderActivePage();};document.head.appendChild(s);})()"></script>
+  <!-- Plotly.js (Basic: Bar & Pie) — Skipped on Mobile Phones (Uses Native Officer Cards) -->
+  <script>
+    (function loadPlotlyOnlyWhenNeeded() {
+      if (document.documentElement.classList.contains("is-mobile-phone")) return;
+      var onReady = function () {
+        if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
+        if (typeof renderActivePage === "function" && typeof STATE !== "undefined" && STATE.dataReady) renderActivePage();
+      };
+      var s = document.createElement("script");
+      s.src = "https://cdn.plot.ly/plotly-basic-2.32.0.min.js";
+      s.defer = true;
+      s.onload = onReady;
+      s.onerror = function () {
+        var fb = document.createElement("script");
+        fb.src = "https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js";
+        fb.defer = true;
+        fb.onload = onReady;
+        document.head.appendChild(fb);
+      };
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light !important;
@@ -9993,6 +10013,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
      : rawChartSource;
 
       const isPhonePortrait = document.documentElement.classList.contains("is-mobile-phone");
+      if (!isPhonePortrait) {
    const plotArr = [...chartSource].reverse();
    const yNames = plotArr.map((r) => r.name);
    const yMaxChars = isPhonePortrait ? 15 : 36;
@@ -10206,7 +10227,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           }
         }, { passive: true });
       }
-
+    }
       const sumCols = ["Sl. No.", viewChoice, "Total Works Assigned", "Overdue Works ('P')", "ETS Works ('ETS')", "Rest of Works", "Overdue %"];
    const activeSummaryList = summaryList.filter((r) => (Number(r.overdue_works) || 0) > 0);
    const sumRows = activeSummaryList.map((r, i) => ({
@@ -25904,8 +25925,75 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     #mi-mob-pdf-sheet .mi-mob-pdf-print { background: #059669; color: #FFFFFF; }
     #mi-mob-pdf-sheet .mi-mob-pdf-close { background: #334155; color: #FFFFFF; }
     #mi-mob-pdf-sheet iframe { flex: 1; width: 100%; border: 0; background: #FFFFFF; }
+    /* --- Safe Mobile Readability (>=12px), 44px Touch Targets & Sticky Search --- */
+    html.is-mobile-phone .mo-pill-lbl,
+    html.is-mobile-phone .mob-wc-kv span,
+    html.is-mobile-phone .mob-wc-sl,
+    html.is-mobile-phone .mob-wc-hoa,
+    html.is-mobile-phone .mob-wc-od,
+    html.is-mobile-phone .mob-wc-status,
+    html.is-mobile-phone .mob-st-div,
+    html.is-mobile-phone .mob-st-hier,
+    html.is-mobile-phone .mob-st-fin-hdr,
+    html.is-mobile-phone .mob-st-comb-strip span,
+    html.is-mobile-phone .mob-st-gt-box span,
+    html.is-mobile-phone .mob-odm-stat .lbl,
+    html.is-mobile-phone .mo-sub-hint,
+    html.is-mobile-phone .mo-rank,
+    html.is-mobile-phone .mob-odm-tag,
+    html.is-mobile-phone .mob-sum-pct-badge,
+    html.is-mobile-phone .mob-bescom-sub,
+    html.is-mobile-phone .inline-radio-bar > span:first-child,
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip {
+      font-size: 12px !important;
+    }
+    html.is-mobile-phone .p1-age-card > div > span:first-child,
+    html.is-mobile-phone .p1-age-card > span {
+      font-size: 11.5px !important;
+    }
+    html.is-mobile-phone .header-left-actions button,
+    html.is-mobile-phone .header-right-actions button,
+    html.is-mobile-phone #top-sync-btn,
+    html.is-mobile-phone #sidebar-toggle-btn,
+    html.is-mobile-phone .custom-select-trigger,
+    html.is-mobile-phone .scp-tsp-btn,
+    html.is-mobile-phone .aw-mode-btn,
+    html.is-mobile-phone .odm-actions button,
+    html.is-mobile-phone .chronic-modal-toolbar > div:last-child button,
+    html.is-mobile-phone .tab-btn,
+    html.is-mobile-phone .mob-load-more-btn {
+      min-height: 44px !important;
+    }
+    html.is-mobile-phone .mo-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      background: #EEF3F9;
+      padding: 4px 0 6px 0;
+    }
+    html.is-mobile-phone .mob-work-search {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+    }
+    html.is-mobile-phone .mob-load-more-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #2563EB;
+      background: #EFF6FF;
+      color: #1E3A8A;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    html.is-mobile-phone .mob-load-more-btn:active {
+      background: #DBEAFE;
+    }
   </style>
-
+  
   <script id="mi-mobile-pro-js">
     (function initMobileProExperience() {
       if (!document.documentElement.classList.contains("is-mobile-phone")) return;
@@ -26117,10 +26205,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       patchPlotlyForMobile();
       window.addEventListener("load", patchPlotlyForMobile);
 
-      /* --- E. Page 1: Clickable Officer List + Mobile Officer-Wise Summary Cards --- */
       let mobOfficerSearchVal = "";
+      let mobOfficerLimit = 25;
+      let mobSumLimit = 25;
+      let mobLastScopeSig = "";
 
-      function renderMobileOfficerList() {
+      function renderMobileOfficerList(keepLimits = false) {
         const chartEl = document.getElementById("p1-bar-chart");
         if (!chartEl || typeof getFilteredScopeRows !== "function") return;
 
@@ -26131,6 +26221,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const includeUnassigned = document.getElementById("chk-unassigned")?.checked ?? true;
         const isAeeMode = viewChoice !== "Assistant Engineer";
         const groupKey = isAeeMode ? "aee_name" : "so_name";
+
+        const sig = `${scopeRows.length}|${viewChoice}|${sortChoice}|${hideZero}|${includeUnassigned}|${mobOfficerSearchVal}`;
+        if (!keepLimits && sig !== mobLastScopeSig) {
+          mobOfficerLimit = 25;
+          mobSumLimit = 25;
+          mobLastScopeSig = sig;
+        }
 
         const map = new Map();
         scopeRows.forEach((r) => {
@@ -26178,18 +26275,25 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           let tmr = null;
           tb.querySelector("#mo-officer-search")?.addEventListener("input", (e) => {
             mobOfficerSearchVal = e.target.value || "";
+            mobOfficerLimit = 25;
             clearTimeout(tmr);
-            tmr = setTimeout(renderMobileOfficerList, 90);
+            tmr = setTimeout(() => renderMobileOfficerList(true), 90);
           });
         }
 
         const badge = document.getElementById("mo-count-badge");
         if (badge) badge.textContent = `${filtered.length} ${isAeeMode ? "AEEs" : "AEs"}`;
 
+        const prevListScroll = keepLimits ? (chartEl.querySelector(".mo-list")?.scrollTop || 0) : 0;
         if (!filtered.length) {
           chartEl.innerHTML = `<div style="padding:20px;text-align:center;font-weight:700;color:#475569;background:#FFF;border-radius:10px;border:1px solid #CBD5E1;">No matching officers found.</div>`;
         } else {
-          chartEl.innerHTML = `<div class="mo-list">${filtered.map((r, i) => `
+          const shown = filtered.slice(0, mobOfficerLimit);
+          const rem = filtered.length - shown.length;
+          const moreBtn = rem > 0
+            ? `<button type="button" class="mob-load-more-btn" data-mo-more="officers">Show ${Math.min(25, rem)} more (${rem} remaining)</button>`
+            : "";
+          chartEl.innerHTML = `<div class="mo-list">${shown.map((r, i) => `
             <div class="mo-card${r.overdue === 0 ? " is-zero" : ""}" role="button" tabindex="0" data-mo-name="${escapeHtml(r.name)}" data-mo-aee="${isAeeMode ? "1" : "0"}">
               <div class="mo-card-top">
                 <span class="mo-rank">${i + 1}</span>
@@ -26203,26 +26307,38 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                 <div class="mo-pill pct"><span class="mo-pill-lbl">OD %</span><span class="mo-pill-val">${r.pct.toFixed(1)}%</span></div>
               </div>
             </div>
-          `).join("")}</div>`;
+          `).join("")}${moreBtn}</div>`;
+          const newList = chartEl.querySelector(".mo-list");
+          if (newList && prevListScroll > 0) newList.scrollTop = prevListScroll;
         }
 
         if (!chartEl.dataset.moClickBound) {
           chartEl.dataset.moClickBound = "1";
           chartEl.addEventListener("click", (e) => {
+            if (e.target.closest('[data-mo-more="officers"]')) {
+              mobOfficerLimit += 25;
+              renderMobileOfficerList(true);
+              return;
+            }
             const card = e.target.closest(".mo-card");
             if (!card || typeof openOfficerDetailsModal !== "function") return;
             openOfficerDetailsModal(card.getAttribute("data-mo-name"), card.getAttribute("data-mo-aee") === "1");
           });
         }
 
-        // Redesign "Officer-Wise Summary Table" into zero-scroll tappable cards
         const sumWrap = document.getElementById("p1-summary-table-wrap");
         if (sumWrap) {
+          const prevSumScroll = keepLimits ? (sumWrap.querySelector(".mob-card-scroll-box")?.scrollTop || 0) : 0;
           const activeSum = list.filter((r) => r.overdue > 0);
           if (!activeSum.length) {
             sumWrap.innerHTML = `<div class="filter-card" style="padding:12px;font-weight:700;text-align:center;">No officers with overdue works in this scope.</div>`;
           } else {
-            sumWrap.innerHTML = `<div class="mob-card-scroll-box">${activeSum.map((r, i) => `
+            const shownSum = activeSum.slice(0, mobSumLimit);
+            const remSum = activeSum.length - shownSum.length;
+            const moreSumBtn = remSum > 0
+              ? `<button type="button" class="mob-load-more-btn" data-mo-more="summary">Show ${Math.min(25, remSum)} more (${remSum} remaining)</button>`
+              : "";
+            sumWrap.innerHTML = `<div class="mob-card-scroll-box">${shownSum.map((r, i) => `
               <div class="mob-sum-card" role="button" tabindex="0" data-mo-name="${escapeHtml(r.name)}" data-mo-aee="${isAeeMode ? "1" : "0"}">
                 <div class="mo-card-top" style="margin-bottom:6px;">
                   <span class="mo-rank">${i + 1}</span>
@@ -26236,11 +26352,18 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
                 <div class="mo-pill"><span class="mo-pill-lbl">Rest</span><span class="mo-pill-val">${r.rest}</span></div>
               </div>
               </div>
-            `).join("")}</div>`;
+            `).join("")}${moreSumBtn}</div>`;
+            const newBox = sumWrap.querySelector(".mob-card-scroll-box");
+            if (newBox && prevSumScroll > 0) newBox.scrollTop = prevSumScroll;
           }
           if (!sumWrap.dataset.moSumClickBound) {
             sumWrap.dataset.moSumClickBound = "1";
             sumWrap.addEventListener("click", (e) => {
+              if (e.target.closest('[data-mo-more="summary"]')) {
+                mobSumLimit += 25;
+                renderMobileOfficerList(true);
+                return;
+              }
               const card = e.target.closest(".mob-sum-card");
               if (!card || typeof openOfficerDetailsModal !== "function") return;
               openOfficerDetailsModal(card.getAttribute("data-mo-name"), card.getAttribute("data-mo-aee") === "1");
@@ -26462,8 +26585,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         };
       }
 
-      /* --- H. Chronic / Ageing Bucket Dossier Popup -> Mobile Work Cards --- */
       let chronicMobQuery = "";
+      let chronicMobLimit = 25;
 
       function renderMobileChronicCards(rows) {
         const listEl = document.getElementById("mob-chronic-card-list");
@@ -26482,7 +26605,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           return;
         }
 
-        listEl.innerHTML = filtered.map((r) => `
+        const shown = filtered.slice(0, chronicMobLimit);
+        const rem = filtered.length - shown.length;
+        const moreBtn = rem > 0
+          ? `<button type="button" class="mob-load-more-btn" id="mob-chronic-more-btn">Show ${Math.min(25, rem)} more (${rem} remaining)</button>`
+          : "";
+
+        listEl.innerHTML = shown.map((r) => `
           <div class="mob-work-card">
             <div class="mob-wc-head">
               <span class="mob-wc-left">
@@ -26499,7 +26628,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               <div class="mob-wc-kv red"><span>Start → Target</span><b>${escapeHtml(r["Start Date"] || "-")} → ${escapeHtml(r["Target Date"] || "-")}</b></div>
             </div>
           </div>
-        `).join("");
+        `).join("") + moreBtn;
+
+        listEl.querySelector("#mob-chronic-more-btn")?.addEventListener("click", () => {
+          chronicMobLimit += 25;
+          renderMobileChronicCards(rows);
+        });
       }
 
       if (typeof window.renderChronicModalContent === "function") {
@@ -26507,6 +26641,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         window.renderChronicModalContent = function (...args) {
           const res = origChronic.apply(this, args);
           chronicMobQuery = "";
+          chronicMobLimit = 25;
           const wrapEl = document.getElementById("chronic-modal-table-wrap");
           const rows = (typeof STATE !== "undefined" && Array.isArray(STATE.currentChronicExportRows))
             ? STATE.currentChronicExportRows
@@ -26519,6 +26654,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             renderMobileChronicCards(rows);
             wrapEl.querySelector("#mob-chronic-search")?.addEventListener("input", (e) => {
               chronicMobQuery = e.target.value || "";
+              chronicMobLimit = 25;
               renderMobileChronicCards(rows);
             });
             wrapEl.scrollTop = 0;
@@ -26530,6 +26666,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       /* --- I. Officer Details Modal & BESCOM Modal -> Mobile Bottom-Sheet Work Cards --- */
       let odmMobQuery = "";
+      let odmMobLimit = 25;
 
       function renderMobileOdmCards(rows, isAeeMode, showStatusCol) {
         const listWrap = document.getElementById("mob-odm-card-list");
@@ -26548,7 +26685,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           return;
         }
         const counterLbl = isAeeMode ? "AE" : "AEE";
-        listWrap.innerHTML = filtered.map((r, idx) => {
+        const shown = filtered.slice(0, odmMobLimit);
+        const rem = filtered.length - shown.length;
+        const moreBtn = rem > 0
+          ? `<button type="button" class="mob-load-more-btn" id="mob-odm-more-btn">Show ${Math.min(25, rem)} more (${rem} remaining)</button>`
+          : "";
+
+        listWrap.innerHTML = shown.map((r, idx) => {
           const counterVal = isAeeMode ? (r.so_name || "-") : (r.aee_name || "-");
           const workHtml = typeof renderWorkNameCellHtml === "function"
             ? renderWorkNameCellHtml(r, showStatusCol ? "all" : "filtered")
@@ -26574,7 +26717,12 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               </div>
             </div>
           `;
-        }).join("");
+        }).join("") + moreBtn;
+
+        listWrap.querySelector("#mob-odm-more-btn")?.addEventListener("click", () => {
+          odmMobLimit += 25;
+          renderMobileOdmCards(rows, isAeeMode, showStatusCol);
+        });
       }
 
       if (typeof window.renderOfficerDetailsModal === "function") {
@@ -26583,6 +26731,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           const res = origOdm.apply(this, args);
           if (typeof ODM_STATE === "undefined") return res;
           odmMobQuery = "";
+          odmMobLimit = 25;
           const { isAeeMode, activeTab, allRows, odRows, etsRows } = ODM_STATE;
           const rows = typeof getOdmActiveRows === "function" ? getOdmActiveRows() : odRows;
           const pct = allRows.length > 0 ? ((odRows.length / allRows.length) * 100).toFixed(1) : "0.0";
@@ -26633,6 +26782,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             renderMobileOdmCards(rows, isAeeMode, showStatusCol);
             bodyEl.querySelector("#mob-odm-search")?.addEventListener("input", (e) => {
               odmMobQuery = e.target.value || "";
+              odmMobLimit = 25;
               renderMobileOdmCards(rows, isAeeMode, showStatusCol);
             });
             bodyEl.scrollTop = 0;
@@ -26641,7 +26791,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           return res;
         };
       }
-
       if (typeof window.renderBescomAeModal === "function") {
         const origBdm = window.renderBescomAeModal;
         window.renderBescomAeModal = function (...args) {
