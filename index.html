@@ -25165,15 +25165,15 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     html.is-mobile-phone #mi-live-apply-btn { padding: 3px 9px !important; font-size: 0.70rem !important; }
     html.is-mobile-phone #mi-live-dismiss-btn { width: 20px !important; height: 20px !important; font-size: 0.66rem !important; }
 
-    /* Single-Row Status Bar (Last Synced + Compact Force Sync) */
+    /* Single-Row Status Bar (Last Synced + Slim Force Sync) */
     html.is-mobile-phone .mi-status-bar {
       display: flex !important; align-items: center !important; justify-content: space-between !important;
-      gap: 8px !important; padding: 6px 10px !important; margin-bottom: 8px !important; border-radius: 10px !important;
+      gap: 8px !important; padding: 5px 9px !important; margin-bottom: 8px !important; border-radius: 9px !important;
     }
-    html.is-mobile-phone .mi-status-bar > span:nth-of-type(2) { flex: 1 1 auto; min-width: 0; text-align: left; font-size: 11.5px; line-height: 1.3; }
+    html.is-mobile-phone .mi-status-bar > span:nth-of-type(2) { flex: 1 1 auto; min-width: 0; text-align: left; font-size: 11px; line-height: 1.25; }
     html.is-mobile-phone #top-sync-btn {
-      flex: 0 0 auto; width: auto !important; min-height: 32px !important; height: 32px !important;
-      padding: 0 11px !important; border-radius: 8px !important; font-size: 12px !important; justify-content: center !important;
+      flex: 0 0 auto; width: auto !important; min-height: 26px !important; height: 26px !important;
+      padding: 0 9px !important; border-radius: 6px !important; font-size: 11px !important; justify-content: center !important;
     }
 
     /* Section Banners + Compact Summary PDF Strip */
@@ -25275,17 +25275,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       border-radius: 9px !important;
     }
 
-    /* 4. Compact 3x2 KPIs + Compact 3x2 Overdue Ageing Tiles */
+    /* 4. Compact 3x2 KPIs (Centered) + Compact 3x2 Overdue Ageing Tiles */
     html.is-mobile-phone #p1-kpi-grid.kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; margin-bottom: 7px !important; }
-    html.is-mobile-phone #p1-kpi-grid .kpi-card { padding: 7px 7px 6px !important; border-radius: 9px !important; border-top-width: 3px !important; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; }
-    html.is-mobile-phone #p1-kpi-grid .kpi-label { font-size: 10.5px !important; font-weight: 700 !important; line-height: 1.15 !important; margin-bottom: 3px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-    html.is-mobile-phone #p1-kpi-grid .kpi-val { font-size: 13.5px !important; font-weight: 800 !important; letter-spacing: -0.02em !important; line-height: 1.15 !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+    html.is-mobile-phone #p1-kpi-grid .kpi-card { padding: 7px 6px 6px !important; border-radius: 9px !important; border-top-width: 3px !important; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; text-align: center !important; }
+    html.is-mobile-phone #p1-kpi-grid .kpi-label { width: 100% !important; text-align: center !important; font-size: 10.5px !important; font-weight: 700 !important; line-height: 1.15 !important; margin-bottom: 3px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+    html.is-mobile-phone #p1-kpi-grid .kpi-val { width: 100% !important; text-align: center !important; font-size: 13.5px !important; font-weight: 800 !important; letter-spacing: -0.02em !important; line-height: 1.15 !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
     html.is-mobile-phone #p1-ageing-tree > div { margin-top: 0 !important; margin-bottom: 9px !important; }
     html.is-mobile-phone #p1-ageing-tree > div > div:last-child { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 5px !important; }
-    html.is-mobile-phone .p1-age-card { flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; padding: 5px 7px !important; gap: 2px !important; border-radius: 8px !important; border-top-width: 2.5px !important; min-width: 0 !important; overflow: hidden !important; }
-    html.is-mobile-phone .p1-age-card > div { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 1px !important; }
+    html.is-mobile-phone .p1-age-card { flex-direction: column !important; align-items: center !important; justify-content: center !important; padding: 5px 6px !important; gap: 2px !important; border-radius: 8px !important; border-top-width: 2.5px !important; min-width: 0 !important; overflow: hidden !important; }
+    html.is-mobile-phone .p1-age-card > div { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; }
     html.is-mobile-phone .p1-age-card > div > span:first-child { font-size: 10px !important; font-weight: 800 !important; color: #881337 !important; line-height: 1.15 !important; white-space: nowrap !important; }
-    html.is-mobile-phone .p1-age-card > div > span:last-child { font-size: 14px !important; font-weight: 900 !important; color: #0F172A !important; font-variant-numeric: tabular-nums !important; line-height: 1.15 !important; }
+    html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !important; text-align: center !important; font-size: 14px !important; font-weight: 900 !important; color: #0F172A !important; font-variant-numeric: tabular-nums !important; line-height: 1.15 !important; }
     html.is-mobile-phone .p1-age-card > span { position: absolute !important; top: 5px !important; right: 5px !important; font-size: 9.5px !important; padding: 1px 5px !important; line-height: 1.25 !important; white-space: nowrap !important; }
 
     /* 5. Native Mobile Officer List (Replaces Bar Chart on Page 1) */
@@ -25875,7 +25875,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     html.is-mobile-phone .header-left-actions button,
     html.is-mobile-phone .header-right-actions button,
-    html.is-mobile-phone #top-sync-btn,
     html.is-mobile-phone #sidebar-toggle-btn,
     html.is-mobile-phone .custom-select-trigger,
     html.is-mobile-phone .scp-tsp-btn,
