@@ -25143,16 +25143,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     html.is-mobile-phone #scp-tsp-weekly-section { content-visibility: visible !important; contain-intrinsic-size: auto !important; }
     html.is-mobile-phone #mi-ai-launcher { bottom: max(8px, env(safe-area-inset-bottom)) !important; padding: 6px 16px 6px 11px !important; font-size: 0.82rem !important; }
 
-    /* 2. Centered Header + Crisp 34x34 Hamburger & Live Update Pill */
-    html.is-mobile-phone #sidebar-toggle-btn {
-      position: absolute !important; top: 11px !important; left: 10px !important; z-index: 10020 !important;
-      width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
-      padding: 0 !important; border-radius: 9px !important; background: #FFFFFF !important;
-      border: 1px solid #CBD5E1 !important; color: #0F172A !important;
+    /* 2. Centered Header + Slim 28px Arrow Toggle & Live Update Pill */
+    html.is-mobile-phone button#sidebar-toggle-btn {
+      position: absolute !important; top: 14px !important; left: 10px !important; z-index: 10020 !important;
+      width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important;
+      padding: 0 !important; border-radius: 8px !important; background: #FFFFFF !important;
+      border: 1px solid #CBD5E1 !important; color: #1E3A8A !important;
       display: inline-flex !important; align-items: center !important; justify-content: center !important;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10) !important; line-height: 1 !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10) !important; line-height: 1 !important;
     }
-    html.is-mobile-phone.mi-mob-sidebar-open #sidebar-toggle-btn { position: fixed !important; z-index: 10065 !important; }
+    html.is-mobile-phone.mi-mob-sidebar-open button#sidebar-toggle-btn { position: fixed !important; z-index: 10065 !important; }
+    html.is-mobile-phone.mi-mob-sidebar-open button#sidebar-toggle-btn svg { transform: rotate(180deg); }
     html.is-mobile-phone .top-header-row { gap: 7px !important; margin-bottom: 8px !important; }
     html.is-mobile-phone .top-header-row .main-title {
       text-align: center !important; justify-content: center !important;
@@ -25288,8 +25289,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     html.is-mobile-phone .p1-age-card { flex-direction: column !important; align-items: center !important; justify-content: center !important; padding: 5px 6px !important; gap: 2px !important; border-radius: 8px !important; border-top-width: 2.5px !important; min-width: 0 !important; overflow: hidden !important; }
     html.is-mobile-phone .p1-age-card > div { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; }
     html.is-mobile-phone .p1-age-card > div > span:first-child { font-size: 10px !important; font-weight: 800 !important; color: #881337 !important; line-height: 1.15 !important; white-space: nowrap !important; }
-    html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !important; text-align: center !important; font-size: 14px !important; font-weight: 900 !important; color: #0F172A !important; font-variant-numeric: tabular-nums !important; line-height: 1.15 !important; }
-    html.is-mobile-phone .p1-age-card > span { position: absolute !important; top: 5px !important; right: 5px !important; font-size: 9.5px !important; padding: 1px 5px !important; line-height: 1.25 !important; white-space: nowrap !important; }
+html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !important; text-align: left !important; font-size: 14px !important; font-weight: 900 !important; color: #0F172A !important; font-variant-numeric: tabular-nums !important; line-height: 1.15 !important; }    html.is-mobile-phone .p1-age-card > span { position: absolute !important; top: 5px !important; right: 5px !important; font-size: 9.5px !important; padding: 1px 5px !important; line-height: 1.25 !important; white-space: nowrap !important; }
 
     /* 5. Native Mobile Officer List (Replaces Bar Chart on Page 1) */
     html.is-mobile-phone #page-dashboard .chart-box {
@@ -26101,8 +26101,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       /* --- C. Crisp SVG Hamburger & Fixed Drawer State --- */
       const hamBtn = document.getElementById("sidebar-toggle-btn");
-      if (hamBtn) hamBtn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6.5" x2="20" y2="6.5"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17.5" x2="20" y2="17.5"/></svg>`;
-      function syncMobileSidebarState() {
+if (hamBtn) hamBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s ease;"><polyline points="9 6 15 12 9 18"/></svg>`;      function syncMobileSidebarState() {
         const sb = document.getElementById("app-sidebar");
         if (!sb) return;
         document.documentElement.classList.toggle("mi-mob-sidebar-open", !sb.classList.contains("collapsed"));
