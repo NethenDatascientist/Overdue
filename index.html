@@ -25439,10 +25439,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     html.is-mobile-phone .mob-aw-card.is-zone-total .mob-aw-title { color: #FFFFFF; }
     html.is-mobile-phone .mob-aw-card.is-zone-total .mob-aw-sub { color: #BFDBFE; }
     html.is-mobile-phone .mob-aw-card.is-zone-total .mob-aw-cnt-pill { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.35); color: #FFFFFF; }
-    html.is-mobile-phone .mob-aw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; font-variant-numeric: tabular-nums; }
-    html.is-mobile-phone .mob-aw-metric { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 7px; padding: 5px 6px; }
-    html.is-mobile-phone .mob-aw-metric span { display: block; font-size: 10px; font-weight: 700; color: #64748B; line-height: 1.15; }
-    html.is-mobile-phone .mob-aw-metric b { display: block; font-size: 12.5px; font-weight: 800; color: #0F172A; margin-top: 2px; white-space: nowrap; }
+    html.is-mobile-phone .mob-aw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; font-variant-numeric: tabular-nums; }
+    html.is-mobile-phone .mob-aw-metric { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 7px; padding: 5px 7px; min-width: 0; }
+    html.is-mobile-phone .mob-aw-metric.full { grid-column: 1 / -1; }
+    html.is-mobile-phone .mob-aw-metric span { display: block; font-family: "Inter", "Noto Sans Kannada", sans-serif; font-size: 10.5px; font-weight: 700; color: #475569; line-height: 1.25; }
+    html.is-mobile-phone .mob-aw-metric b { display: block; font-family: "Inter", "Noto Sans Kannada", sans-serif; font-size: 12.5px; font-weight: 800; color: #0F172A; margin-top: 2px; line-height: 1.28; word-break: break-word; }
     html.is-mobile-phone .mob-aw-metric.blue { background: #EFF6FF; border-color: #BFDBFE; }
     html.is-mobile-phone .mob-aw-metric.blue b { color: #1D4ED8; }
     html.is-mobile-phone .mob-aw-metric.green { background: #ECFDF5; border-color: #A7F3D0; }
@@ -26752,30 +26753,52 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const wrapEl = document.getElementById("p4-allworks-table-wrap");
         if (!wrapEl) return;
         const isCabs = STATE.awAbstractBy === "cabs";
-        const modeBar = `<div class="mob-aw-mode-bar"><span>View (${isCabs ? "Works" : "Abstract"}):</span><div class="mob-aw-switch"><button type="button" class="${mobAwMode === "cards" ? "active" : ""}" data-mob-aw-mode="cards">Cards</button><button type="button" class="${mobAwMode === "table" ? "active" : ""}" data-mob-aw-mode="table">Table</button></div></div>`;
+        const modeBar = `<div class="mob-aw-mode-bar"><span>${isCabs ? "ಸಂಪೂರ್ಣ ವಿವರ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)" : "ಸಾರಾಂಶ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)"}</span><div class="mob-aw-switch"><button type="button" class="${mobAwMode === "cards" ? "active" : ""}" data-mob-aw-mode="cards">Cards</button><button type="button" class="${mobAwMode === "table" ? "active" : ""}" data-mob-aw-mode="table">Table</button></div></div>`;
         if (mobAwMode === "table") {
           wrapEl.querySelector(".mob-aw-mode-bar")?.remove();
           wrapEl.insertAdjacentHTML("afterbegin", modeBar);
           return;
         }
         const q = mobAwSearch.trim().toLowerCase();
+        const box = (lbl, val, cls = "") => `<div class="mob-aw-metric${cls ? " " + cls : ""}"><span>${lbl}</span><b>${escapeHtml(val)}</b></div>`;
         let cardsHtml = "", rem = 0, totalCnt = 0;
+
         if (isCabs) {
           const allW = STATE.currentAllWorksFilteredRows || [];
           totalCnt = allW.length;
-          const filt = q ? allW.filter((r) => `${r.work_name || ""} ${r.division_name || ""} ${r.hoa || ""} ${r.so_name || ""} ${r.status_raw || ""}`.toLowerCase().includes(q)) : allW;
+          const filt = q ? allW.filter((r) => `${r.work_name || ""} ${r.division_name || ""} ${r.district_name || ""} ${r.taluk_name || ""} ${r.constituency_name || ""} ${r.hoa || ""} ${r.contractor_name || ""} ${r.so_name || ""} ${r.aee_name || ""} ${r.status_raw || ""}`.toLowerCase().includes(q)) : allW;
           const shown = filt.slice(0, mobAwLimit);
           rem = filt.length - shown.length;
+          const getV = (r, i, c) => {
+            const v = typeof getAwCabsCellVal === "function" ? getAwCabsCellVal(r, i, c) : "-";
+            return (typeof v === "number" && typeof AW_CABS_NUM_COLS !== "undefined" && AW_CABS_NUM_COLS.has(c)) ? `₹${fmtAwL(v)}` : String(v ?? "-");
+          };
+          const cabsFields = [
+            [2, "ಜಿಲ್ಲೆ"], [3, "ತಾಲ್ಲೂಕು"],
+            [4, "ಮತಕ್ಷೇತ್ರ"], [7, "ಮುಂದುವರೆದ / ಹೊಸ (S/F)"],
+            [8, "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ", "blue"], [9, "ಅಚ್ಚುಕಟ್ಟು (ಹೆಕ್ಟೇರ್)"],
+            [10, "ಸರ್ಕಾರದ ಆದೇಶ ಸಂಖ್ಯೆ"], [11, "ಸರ್ಕಾರದ ಆದೇಶ ದಿನಾಂಕ"],
+            [12, "ತಾಂತ್ರಿಕ ಮಂಜೂರಾತಿ ಸಂಖ್ಯೆ"], [13, "ತಾಂತ್ರಿಕ ಮಂಜೂರಾತಿ ದಿನಾಂಕ"],
+            [14, "ಗುತ್ತಿಗೆ ಮೊತ್ತ (ಜಿ.ಎಸ್.ಟಿ ಸಹಿತ)"], [16, "ಪರಿಷ್ಕೃತ ಅಂದಾಜು ಮೊತ್ತ"],
+            [15, "ಗುತ್ತಿಗೆದಾರರ ಹೆಸರು", "full"],
+            [17, "ನಿಗದಿಪಡಿಸಿದ ಕಾಲಾವಧಿ (ತಿಂಗಳು)"], [18, "ಕಾರ್ಯಾದೇಶ ನೀಡಿದ ದಿನಾಂಕ"],
+            [19, "ಪ್ರಾರಂಭಿಸಿದ ದಿನಾಂಕ"], [20, "ಮುಕ್ತಾಯಗೊಳಿಸಬೇಕಾದ ದಿನಾಂಕ"],
+            [21, "ಮುಕ್ತಾಯವಾದ ದಿನಾಂಕ"], [27, "ಅನುಮೋದನೆಯಾದ ವರ್ಷ"],
+            [22, "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ"], [23, "ಒಟ್ಟಾರೆ ವೆಚ್ಚ", "green"],
+            [24, "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ", "amber"], [25, "ಪೂರ್ಣಗೊಳಿಸಲು ಬಾಕಿ ಮೊತ್ತ", "blue"],
+            [28, "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು (AE)"], [29, "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ (AEE)"]
+          ];
           cardsHtml = shown.length ? shown.map((r, i) => `
             <div class="mob-aw-card">
-              <div class="mob-aw-head"><div style="min-width:0;flex:1;"><div class="mob-aw-title">#${i + 1}. ${escapeHtml(r.work_name || "-")}</div><div class="mob-aw-sub">${escapeHtml(r.division_name || "-")} • ${escapeHtml(r.hoa || "-")}</div></div><span class="mob-aw-cnt-pill">${escapeHtml(r.status_raw || "-")}</span></div>
+              <div class="mob-aw-head">
+                <div style="min-width:0;flex:1;">
+                  <div class="mob-aw-title">#${i + 1}. ${escapeHtml(getV(r, i, 6))}</div>
+                  <div class="mob-aw-sub">${escapeHtml(getV(r, i, 1))} • ${escapeHtml(getV(r, i, 5))}</div>
+                </div>
+                <span class="mob-aw-cnt-pill">${escapeHtml(getV(r, i, 26))}</span>
+              </div>
               <div class="mob-aw-grid">
-                <div class="mob-aw-metric"><span>Est. Cost (L)</span><b>₹${fmtAwL(r.est_cost)}</b></div>
-                <div class="mob-aw-metric green"><span>Total Exp (L)</span><b>₹${fmtAwL(r.total_exp)}</b></div>
-                <div class="mob-aw-metric amber"><span>Bal. Comp (L)</span><b>₹${fmtAwL(r.bal_to_complete)}</b></div>
-                <div class="mob-aw-metric"><span>AE</span><b style="white-space:normal;">${escapeHtml(r.so_name || "-")}</b></div>
-                <div class="mob-aw-metric"><span>Pend. Bill</span><b>₹${fmtAwL(r.pending_bill)}</b></div>
-                <div class="mob-aw-metric${r.is_overdue ? " amber" : ""}"><span>Target Date</span><b>${escapeHtml(r.target_date || "-")}</b></div>
+                ${cabsFields.map(([cIdx, lbl, cls]) => box(lbl, getV(r, i, cIdx), (cIdx === 20 && r.is_overdue) ? "amber" : (cls || ""))).join("")}
               </div>
             </div>`).join("") : `<div class="filter-card" style="padding:14px;text-align:center;font-weight:700;">No matching works found.</div>`;
         } else {
@@ -26793,21 +26816,35 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             const stChips = stCols.map((k) => [k, Number(row.status?.[k]) || 0]).filter(([, v]) => v > 0).map(([k, v]) => `<span class="mob-aw-st-chip">${escapeHtml(k)}: ${v}</span>`).join("");
             return `
               <div class="mob-aw-card${cls}">
-                <div class="mob-aw-head"><div style="min-width:0;flex:1;"><div class="mob-aw-title">${escapeHtml(row.hoaLabel || "-")}</div><div class="mob-aw-sub">${escapeHtml(sub)}</div></div><span class="mob-aw-cnt-pill">${Number(row.tot_cnt || 0).toLocaleString("en-IN")} Works</span></div>
-                <div class="mob-aw-grid">
-                  <div class="mob-aw-metric"><span>Cont / New</span><b>${Number(row.cont_cnt || 0)} / ${Number(row.new_cnt || 0)}</b></div>
-                  <div class="mob-aw-metric blue"><span>Total Est (L)</span><b>₹${fmtAwL(row.tot_est)}</b></div>
-                  <div class="mob-aw-metric"><span>Grant 26-27</span><b style="white-space:normal;">${escapeHtml(grantTxt)}</b></div>
-                  <div class="mob-aw-metric green"><span>Total Exp (L)</span><b>₹${fmtAwL(row.total_exp)}</b></div>
-                  <div class="mob-aw-metric amber"><span>Pend. Bill (L)</span><b>₹${fmtAwL(row.pending_bill)}</b></div>
-                  <div class="mob-aw-metric blue"><span>Bal. Comp (L)</span><b>₹${fmtAwL(row.bal_to_complete)}</b></div>
+                <div class="mob-aw-head">
+                  <div style="min-width:0;flex:1;">
+                    <div class="mob-aw-title">${escapeHtml(row.hoaLabel || "-")}</div>
+                    <div class="mob-aw-sub">${escapeHtml(sub)}</div>
+                  </div>
+                  <span class="mob-aw-cnt-pill">${Number(row.tot_cnt || 0).toLocaleString("en-IN")} ಕಾಮಗಾರಿ</span>
                 </div>
-                ${stChips ? `<div class="mob-aw-statuses">${stChips}</div>` : ""}
+                <div class="mob-aw-grid">
+                  ${box("ಮುಂದುವರೆದ ಕಾಮಗಾರಿ ಸಂಖ್ಯೆ", Number(row.cont_cnt || 0).toLocaleString("en-IN"))}
+                  ${box("ಮುಂದುವರೆದ ಅಂದಾಜು ಮೊತ್ತ", `₹${fmtAwL(row.cont_est)}`)}
+                  ${box("ಹೊಸ ಕಾಮಗಾರಿ ಸಂಖ್ಯೆ", Number(row.new_cnt || 0).toLocaleString("en-IN"))}
+                  ${box("ಹೊಸ ಅಂದಾಜು ಮೊತ್ತ", `₹${fmtAwL(row.new_est)}`)}
+                  ${box("ಒಟ್ಟು ಕಾಮಗಾರಿ ಸಂಖ್ಯೆ", Number(row.tot_cnt || 0).toLocaleString("en-IN"), "blue")}
+                  ${box("ಒಟ್ಟು ಅಂದಾಜು ಮೊತ್ತ", `₹${fmtAwL(row.tot_est)}`, "blue")}
+                  ${box("ಗುತ್ತಿಗೆ ಮೊತ್ತ (ಜಿ.ಎಸ್.ಟಿ ಸಹಿತ)", `₹${fmtAwL(row.contract_amt)}`)}
+                  ${box("ಪರಿಷ್ಕೃತ ಅಂದಾಜು ಮೊತ್ತ", `₹${fmtAwL(row.revised_est)}`)}
+                  ${box("2026-27 ಹಂಚಿಕೆಯಾದ ಅನುದಾನ", grantTxt)}
+                  ${box("ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ", `₹${fmtAwL(row.exp_mar26)}`)}
+                  ${box("2026-27ನೇ ಸಾಲಿನ ವೆಚ್ಚ", `₹${fmtAwL(row.exp_2627)}`)}
+                  ${box("ಒಟ್ಟಾರೆ ವೆಚ್ಚ", `₹${fmtAwL(row.total_exp)}`, "green")}
+                  ${box("ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ", `₹${fmtAwL(row.pending_bill)}`, "amber")}
+                  ${box("ಪೂರ್ಣಗೊಳಿಸಲು ಬಾಕಿ ಮೊತ್ತ", `₹${fmtAwL(row.bal_to_complete)}`, "blue")}
+                </div>
+                ${stChips ? `<div class="mob-aw-statuses"><span class="mob-aw-st-chip" style="background:transparent;border:none;padding-left:0;">ಪ್ರಗತಿ ಹಂತ:</span>${stChips}</div>` : ""}
               </div>`;
           }).join("") : `<div class="filter-card" style="padding:14px;text-align:center;font-weight:700;">No matching rows found.</div>`;
         }
         const moreBtn = rem > 0 ? `<button type="button" class="mob-load-more-btn" data-mob-aw-more="1">Show ${Math.min(25, rem)} more (${rem} remaining)</button>` : "";
-        wrapEl.innerHTML = `${modeBar}<div class="mob-aw-cards-wrap"><input type="search" id="mob-aw-search-input" class="mob-aw-search" value="${escapeHtml(mobAwSearch)}" placeholder="🔍 Search ${isCabs ? totalCnt + " works, AE, HOA" : "division, HOA, constituency"}..." autocomplete="off" />${cardsHtml}${moreBtn}</div>`;
+        wrapEl.innerHTML = `${modeBar}<div class="mob-aw-cards-wrap"><input type="search" id="mob-aw-search-input" class="mob-aw-search" value="${escapeHtml(mobAwSearch)}" placeholder="🔍 Search ${isCabs ? totalCnt + " works, AE, HOA, contractor" : "division, HOA, constituency"}..." autocomplete="off" />${cardsHtml}${moreBtn}</div>`;
         const sIn = wrapEl.querySelector("#mob-aw-search-input");
         if (sIn) {
           let tmr = null;
