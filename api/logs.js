@@ -1,0 +1,105 @@
+const crypto = require("crypto");
+
+const FIREBASE_DB_URL = (
+  process.env.FIREBASE_DB_URL ||
+  "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app"
+).replace(/\/+$/, "");
+
+const ALLOWED_ORIGINS = new Set([
+  "https://ae-aee-overdue.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000"
+]);
+
+let cachedToken = { value: "", expiresAt: 0 };
+
+function safeEqual(a, b) {
+  const s1 = Buffer.from(String(a || ""), "utf8");
+  const s2 = Buffer.from(String(b || ""), "utf8");
+  if (!s1.length || s1.length !== s2.length) return false;
+  return crypto.timingSafeEqual(s1, s2);
+}
+
+async function getFirebaseAuthQuery() {
+  const saRaw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (saRaw) {
+    const now = Math.floor(Date.now() / 1000);
+    if (cachedToken.value && cachedToken.expiresAt > now + 120) {
+      return `access_token=${encodeURIComponent(cachedToken.value)}`;
+    }
+    const sa = JSON.parse(saRaw);
+    const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
+    const claim = Buffer.from(JSON.stringify({
+      iss: sa.client_email,
+      scope: "https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/firebase.database",
+      aud: sa.token_uri || "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600
+    })).toString("base64url");
+    const signer = crypto.createSign("RSA-SHA256");
+    signer.update(`${header}.${claim}`);
+    const sig = signer.sign(sa.private_key, "base64url");
+
+    const tokenResp = await fetch(sa.token_uri || "https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(`${header}.${claim}.${sig}`)}`
+    });
+    if (!tokenResp.ok) {
+      const errTxt = await tokenResp.text().catch(() => "");
+      throw new Error(`OAuth token error (${tokenResp.status}): ${errTxt.slice(0, 160)}`);
+    }
+    const tokenJson = await tokenResp.json();
+    cachedToken = {
+      value: tokenJson.access_token,
+      expiresAt: now + (Number(tokenJson.expires_in) || 3600)
+    };
+    return `access_token=${encodeURIComponent(cachedToken.value)}`;
+  }
+
+  const dbSecret = process.env.FIREBASE_DB_SECRET;
+  if (dbSecret) {
+    return `auth=${encodeURIComponent(dbSecret.trim())}`;
+  }
+
+  throw new Error("Missing FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_DB_SECRET in Vercel Env Vars");
+}
+
+module.exports = async function handler(req, res) {
+  const origin = String(req.headers.origin || "").replace(/\/+$/, "");
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-pass");
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "GET" && req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!expected) {
+    return res.status(500).json({ error: "ADMIN_PASSWORD not configured on Vercel" });
+  }
+  const provided = req.headers["x-admin-pass"] || "";
+  if (!safeEqual(provided, expected)) {
+    return res.status(401).json({ error: "Incorrect admin password" });
+  }
+
+  try {
+    const authQuery = await getFirebaseAuthQuery();
+    const fbResp = await fetch(`${FIREBASE_DB_URL}/mi_visit_logs.json?${authQuery}`);
+    const respText = await fbResp.text();
+    if (!fbResp.ok) {
+      return res.status(fbResp.status).json({ error: "Failed to read logs" });
+    }
+    res.setHeader("Content-Type", "application/json");
+    return res.status(200).send(respText || "{}");
+  } catch (err) {
+    console.error("logs api error:", err);
+    return res.status(500).json({ error: err?.message || "Internal server error" });
+  }
+};
