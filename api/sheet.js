@@ -1,21 +1,34 @@
+const ALLOWED_ORIGINS = new Set([
+  "https://ae-aee-overdue.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000"
+]);
+
 export default async function handler(req, res) {
-  // Handle CORS preflight requests
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = String(req.headers.origin || "").trim().replace(/\/+$/, "");
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
-    return res.status(200).end();
+    return res.status(204).end();
+  }
+  if (req.method !== "GET") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const defaultUrl =
-    "https://docs.google.com/spreadsheets/d/13W04z-fdU3RhuVJ5vQFRpK4BBSQRJWfscPqpr7Oj2Y8/edit?usp=sharing";
-  const rawUrl = (req.query && req.query.url) ? String(req.query.url).trim() : defaultUrl;
+  // Always use the server-configured spreadsheet (ignores any browser ?url=)
+  const pinnedUrl = (
+    process.env.MI_SHEET_URL ||
+    "https://docs.google.com/spreadsheets/d/13W04z-fdU3RhuVJ5vQFRpK4BBSQRJWfscPqpr7Oj2Y8/edit?usp=sharing"
+  ).trim();
 
-  // Extract the Google Spreadsheet ID
-  const match = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  const match = pinnedUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
   if (!match || !match[1]) {
-    return res.status(400).json({ error: "Invalid Google Spreadsheet URL." });
+    return res.status(500).json({ error: "Server Google Spreadsheet URL is misconfigured." });
   }
 
   const sheetId = match[1];
@@ -33,7 +46,7 @@ export default async function handler(req, res) {
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-          "Accept":
+          Accept:
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*"
         },
         redirect: "follow",
@@ -48,7 +61,6 @@ export default async function handler(req, res) {
       const arrayBuffer = await response.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
-      // Verify we received a valid workbook and not an empty/error response
       if (buffer.length < 1000) {
         lastError = "Downloaded file is too small or empty.";
         continue;
