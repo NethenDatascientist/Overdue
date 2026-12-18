@@ -7,7 +7,7 @@ const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemi
 const TOTAL_BUDGET_MS = 14000;
 const PER_MODEL_MS = 6000;
 const MAX_QUESTION_CHARS = 800;
-const RATE_LIMIT_PER_MIN = 40;
+const RATE_LIMIT_PER_MIN = 20;
 
 const TEXT_FIELDS = [
   "division_name", "subdivision_name", "district_name", "taluk_name", "constituency_name",
@@ -57,16 +57,19 @@ function rateLimited(ip) {
 }
 
 function sameOrigin(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true;
-  try {
-    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
-    if (new URL(origin).host.toLowerCase() === host) return true;
-    const extra = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
-    return extra.includes(origin);
-  } catch (_) {
-    return false;
-  }
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
+  const extra = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const checkUrl = (raw) => {
+    try {
+      const u = new URL(raw);
+      return u.host.toLowerCase() === host || extra.includes(u.origin);
+    } catch (_) {
+      return false;
+    }
+  };
+  if (req.headers.origin) return checkUrl(req.headers.origin);
+  if (req.headers.referer) return checkUrl(req.headers.referer);
+  return false;
 }
 
 const cleanList = (arr, maxItems, maxLen) =>
