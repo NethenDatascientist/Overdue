@@ -7790,6 +7790,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const inputVal = inputEl ? inputEl.value.trim() : "";
       return (inputVal || CONFIG.FIREBASE_DB_URL || "").trim().replace(/\s+/g, "").replace(/\/+$/, "");
     }
+    function fbWrite(path, method, data = undefined, { timeoutMs = 10000, adminPass = "", keepalive = false } = {}) {
+      const headers = { "Content-Type": "application/json" };
+      if (adminPass) headers["x-admin-pass"] = adminPass;
+      const body = JSON.stringify(method === "DELETE" ? { path, method } : { path, method, data });
+      if (keepalive) return fetch("/api/fb-write", { method: "POST", headers, body, keepalive: true });
+      return fetchWithTimeout("/api/fb-write", { method: "POST", headers, body }, timeoutMs);
+    }
 
     function openLocalSnapshotDB() {
       return new Promise((resolve) => {
@@ -7891,12 +7898,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (!fbUrl) return false;
       try {
         const packedWrapper = await packPayloadForCloud(cleanPayload);
-        const bodyStr = JSON.stringify(packedWrapper);
-        const resp = await fetchWithTimeout(`${fbUrl}/mi_cloud_cache_v11.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: bodyStr
-        }, 8000);
+      const resp = await fbWrite("mi_cloud_cache_v11", "PUT", packedWrapper, { timeoutMs: 15000 });
         if (resp.ok) {
           window.__AUTO_SYNC_SAVED = true;
           window.__AUTO_SYNC_ROWS = cleanPayload.masterRows.length;
@@ -13335,14 +13337,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         lastPatchedSig = sig;
 
         try {
-          const opts = {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data)
-          };
-          // Use keepalive only on page unload so active flushes never hit browser keepalive+CORS drops
-          if (useKeepalive) opts.keepalive = true;
-          fetch(`${boundFbUrl}/mi_visit_logs/${boundLogKey}.json`, opts).catch(() => {});
+          fbWrite(`mi_visit_logs/${boundLogKey}`, "PATCH", data, { keepalive: Boolean(useKeepalive) }).catch(() => {});
         } catch (_) {}
       };
 
@@ -13597,11 +13592,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       };
 
       try {
-        const postResp = await fetchWithTimeout(`${fbUrl}/mi_visit_logs.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }, 6500);
+        const postResp = await fbWrite("mi_visit_logs", "POST", payload, { timeoutMs: 6500 });
         if (postResp.ok) {
           const resJson = await postResp.json();
           if (resJson && resJson.name) {
@@ -13788,8 +13779,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         overlay.remove();
       };
       document.getElementById("vlog-clear-btn").onclick = async () => {
-        if (!confirm("Delete all saved visitor logs from Firebase?")) return;
-        await fetch(`${fbUrl}/mi_visit_logs.json`, { method: "DELETE" });
+        const pwd = prompt("Admin Password Required to clear all visitor logs:");
+        if (!pwd) return;
+        const r = await fbWrite("mi_visit_logs", "DELETE", undefined, { adminPass: pwd.trim() });
+        if (!r.ok) { alert("Incorrect admin password or delete failed."); return; }
         openPrivateLogsViewer();
       };
       document.getElementById("vlog-xlsx-btn").onclick = () => {
@@ -14964,11 +14957,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
       setScpTspSaveBadge("Saving...", "saving");
       try {
-        const resp = await fetchWithTimeout(`${fbUrl}/mi_scp_tsp_weekly_v1/${subPath}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }, 6500);
+        const resp = await fbWrite(`mi_scp_tsp_weekly_v1/${subPath}`, "PUT", payload, { timeoutMs: 8000 });
         if (resp.ok) {
           setScpTspSaveBadge("Autosaved ✓", "ok");
           return true;
@@ -23214,11 +23203,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             const fetcher = typeof fetchWithTimeout === "function"
               ? (u, o) => fetchWithTimeout(u, o, 7000)
               : (u, o) => fetch(u, o);
-            const resp = await fetcher(`${fbUrl}/${PRESET_CLOUD_PATH}.json`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
-            });
+            const resp = await fbWrite(PRESET_CLOUD_PATH, "PUT", payload, { timeoutMs: 8000 });
             cloudOk = Boolean(resp && resp.ok);
           } catch (err) {
             console.warn("MMR Preset cloud save failed:", err);
@@ -23270,7 +23255,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             const fetcher = typeof fetchWithTimeout === "function"
               ? (u, o) => fetchWithTimeout(u, o, 7000)
               : (u, o) => fetch(u, o);
-            await fetcher(`${fbUrl}/${PRESET_CLOUD_PATH}.json`, { method: "DELETE" });
+            await fbWrite(PRESET_CLOUD_PATH, "DELETE", undefined, { timeoutMs: 8000 });
           } catch (err) {
             console.warn("MMR Preset cloud delete failed:", err);
           }
@@ -23379,8 +23364,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const HISTORY_ROOT = "mi_history_v1";
       const RETENTION_DAYS = 365; // 1 full year retention
       const NIGHTLY_START_HOUR_IST = 21; // Save automatically every evening after 9:00 PM IST
-      const ARCHIVE_RESTART_PASSWORD = "CABSDABS"; // <-- Set your admin password here
-
+      
       const CONTENT_HASH_FIELDS = [
         "sheet_name", "work_name", "division_name", "subdivision_name",
         "district_name", "taluk_name", "constituency_name",
@@ -23792,11 +23776,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             // Zero spreadsheet edits: extend date range only (0 bytes duplicated!)
             latest.to = todayIso;
             latest.lastCheckedAt = nowLabel;
-            await req(`${fbUrl}/${HISTORY_ROOT}/index/${latestKey}.json`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(latest)
-            }, 9000);
+            await fbWrite(`${HISTORY_ROOT}/index/${latestKey}`, "PUT", latest, { timeoutMs: 9000 });
             action = `extended_no_edits (${latest.from} -> ${todayIso})`;
           } else {
             action = `already_up_to_date (${latest.from} -> ${latest.to})`;
@@ -23805,11 +23785,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           // Handle rare late edit after today was already folded into an earlier no-edit range
           if (latest && latest.to === todayIso && latest.from < todayIso) {
             latest.to = shiftIsoDate(todayIso, -1);
-            await req(`${fbUrl}/${HISTORY_ROOT}/index/${latestKey}.json`, {
-              method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(latest)
-            }, 9000);
+            await fbWrite(`${HISTORY_ROOT}/index/${latestKey}`, "PUT", latest, { timeoutMs: 9000 });
           }
 
           const packed = await packArchiveSnapshot(
@@ -23818,11 +23794,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             isoToDash(todayIso),
             STATE.lastSynced || nowLabel
           );
-          const putSnap = await req(`${fbUrl}/${HISTORY_ROOT}/snaps/${todayIso}.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(packed)
-          }, 25000);
+          const putSnap = await fbWrite(`${HISTORY_ROOT}/snaps/${todayIso}`, "PUT", packed, { timeoutMs: 25000 });
           if (!putSnap.ok) throw new Error(`Archive snapshot upload failed (${putSnap.status})`);
 
           const newEntry = {
@@ -23834,11 +23806,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             lastCheckedAt: nowLabel
           };
           idx[todayIso] = newEntry;
-          await req(`${fbUrl}/${HISTORY_ROOT}/index/${todayIso}.json`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(newEntry)
-          }, 9000);
+          await fbWrite(`${HISTORY_ROOT}/index/${todayIso}`, "PUT", newEntry, { timeoutMs: 9000 });
           action = `saved_new_snapshot (${todayDmy}, ${STATE.masterRows.length} rows)`;
         }
 
@@ -23848,8 +23816,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         for (const k of Object.keys(idx)) {
           const endIso = idx[k]?.to || k;
           if (endIso < cutoffIso) {
-            await req(`${fbUrl}/${HISTORY_ROOT}/snaps/${k}.json`, { method: "DELETE" }, 8000).catch(() => {});
-            await req(`${fbUrl}/${HISTORY_ROOT}/index/${k}.json`, { method: "DELETE" }, 8000).catch(() => {});
+            await fbWrite(`${HISTORY_ROOT}/snaps/${k}`, "DELETE", undefined, { timeoutMs: 8000 }).catch(() => {});
+            await fbWrite(`${HISTORY_ROOT}/index/${k}`, "DELETE", undefined, { timeoutMs: 8000 }).catch(() => {});
             pruned++;
           }
         }
@@ -23954,21 +23922,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       async function restartArchiveSaving() {
         const entered = window.prompt("Admin Only — Enter password to Restart Saving (clears saved Past Date Abstracts and starts fresh from today):");
-        if (entered === null) return;
-        if (String(entered).trim() !== ARCHIVE_RESTART_PASSWORD) {
-          alert("Incorrect password. Action cancelled.");
-          return;
-        }
+        if (entered === null || !String(entered).trim()) return;
         const ok = window.confirm(
           "This will clear all saved Past Date Abstracts in cloud storage and immediately save today's live data as a fresh Day-1 snapshot. Continue?"
         );
         if (!ok) return;
-
-        const fbUrl = getFbUrlSafe();
-        if (!fbUrl) {
-          alert("Firebase URL not configured.");
-          return;
-        }
 
         const btn = document.getElementById("aw-history-restart-btn");
         const sel = document.getElementById("aw-history-select");
@@ -23982,7 +23940,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         try {
           if (activeArchiveKey !== "LIVE") restoreLiveState(false);
 
-          const delResp = await req(`${fbUrl}/${HISTORY_ROOT}.json`, { method: "DELETE" }, 12000);
+          const delResp = await fbWrite(HISTORY_ROOT, "DELETE", undefined, { timeoutMs: 12000, adminPass: String(entered).trim() });
+          if (delResp.status === 403) {
+            alert("Incorrect password. Action cancelled.");
+            return;
+          }
           if (!delResp.ok) throw new Error(`Could not clear old history (HTTP ${delResp.status})`);
 
           historyIndex = {};
