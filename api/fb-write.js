@@ -101,7 +101,7 @@ function validateVisitPayload(data) {
     return "Invalid visit log payload";
   }
   const size = Buffer.byteLength(JSON.stringify(data), "utf8");
-  if (size > 4096) return "Visit log payload too large";
+  if (size > 32768) return "Visit log payload too large";
   return null;
 }
 
