@@ -13,7 +13,7 @@ const UPLOAD_PER_MODEL_MS = 10000;
 const MAX_QUESTION_CHARS = 1200;
 const MAX_CONTEXT_CHARS = 24000;      // Lean context = faster replies
 const UPLOAD_CONTEXT_CHARS = 38000;
-const RATE_LIMIT_PER_MIN = 30;
+const RATE_LIMIT_PER_MIN = 15;
 
 // Rejects stray Bengali, Telugu, Hindi/Devanagari, Tamil, Malayalam, Gujarati, Oriya, Gurmukhi
 const FOREIGN_INDIC_RX = /[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0D00-\u0D7F]/;
@@ -47,16 +47,19 @@ function rateLimited(ip) {
 }
 
 function sameOrigin(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true;
-  try {
-    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
-    if (new URL(origin).host.toLowerCase() === host) return true;
-    const extra = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
-    return extra.includes(origin);
-  } catch (_) {
-    return false;
-  }
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
+  const extra = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const checkUrl = (raw) => {
+    try {
+      const u = new URL(raw);
+      return u.host.toLowerCase() === host || extra.includes(u.origin);
+    } catch (_) {
+      return false;
+    }
+  };
+  if (req.headers.origin) return checkUrl(req.headers.origin);
+  if (req.headers.referer) return checkUrl(req.headers.referer);
+  return false;
 }
 
 function fitContext(raw, isUpload) {
