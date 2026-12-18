@@ -7883,7 +7883,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       return null;
     }
 
-    async function saveToFirebaseCache(payload) {
+    async function saveToFirebaseCache(payload, adminPass = "") {
       const cleanPayload = {
         masterRows: payload.masterRows,
         diagRows: payload.diagRows || [],
@@ -7898,7 +7898,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (!fbUrl) return false;
       try {
         const packedWrapper = await packPayloadForCloud(cleanPayload);
-      const resp = await fbWrite("mi_cloud_cache_v11", "PUT", packedWrapper, { timeoutMs: 15000 });
+        const resp = await fbWrite("mi_cloud_cache_v11", "PUT", packedWrapper, { timeoutMs: 15000, adminPass });
+        if (resp.status === 403 && adminPass) {
+          if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
+          throw new Error("Incorrect admin password. Cloud data was not overwritten.");
+        }
         if (resp.ok) {
           window.__AUTO_SYNC_SAVED = true;
           window.__AUTO_SYNC_ROWS = cleanPayload.masterRows.length;
@@ -7911,6 +7915,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         return resp.ok;
       } catch (e) {
         console.error("Firebase cache write error:", e);
+        if (String(e?.message || "").includes("Incorrect admin password")) throw e;
         return false;
       }
     }
@@ -8431,6 +8436,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     async function syncFromGoogleSheets(skipRender = false) {
    if (window.__miSyncInFlight) return;
+    let manualAdminPass = "";
+if (!skipRender && typeof window.getMiAdminPass === "function") {
+  manualAdminPass = window.getMiAdminPass("Force Sync from Google Sheets to Cloud");
+  if (!manualAdminPass) return;
+}
    window.__miSyncInFlight = true;
    const btn = document.getElementById("sync-btn");
    const topSyncBtn = document.getElementById("top-sync-btn");
@@ -8449,7 +8459,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
    if (!skipRender) startMiSyncBotAnimation();
    try {
      const sheetUrl = document.getElementById("sheet-url-input").value.trim() || CONFIG.DEFAULT_SHEET_URL;
-     const resp = await fetchWithTimeout(`/api/sheet?url=${encodeURIComponent(sheetUrl)}`, { cache: "no-store" }, 60000);
+     const resp = await fetchWithTimeout("/api/sheet", { cache: "no-store" }, 60000);
         if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
         const arrayBuffer = await resp.arrayBuffer();
         const parsed = await parseWorkbookArrayBuffer(arrayBuffer);
@@ -8476,7 +8486,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           grantMap: STATE.grantMap,
           todayStr: currentTodayIST,
           lastSynced: STATE.lastSynced
-        });
+        }, manualAdminPass);
 
         STATE.sourceLabel = cloudSaved
           ? "Google Sheets Live Snapshot (Saved to Cloud ✓)"
@@ -13602,8 +13612,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       } catch (_) {}
     }
 
-    async function openPrivateLogsViewer() {
-      const fbUrl = typeof getFirebaseBaseUrl === "function" ? getFirebaseBaseUrl() : "";
+    async function openPrivateLogsViewer(errorMsg = "") {
       const esc = (v) => String(v ?? "-").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
       const VISITOR_ALIASES = {
         "PC-AZGHYI": "Nethen",
@@ -13626,7 +13635,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         "PC-RQTLQO": "Hn",
         "PC-JP6V8C": "Nethen",
         "PC-MD2KW8": "CE Ofc Sus"
-        // , "PC-XXXXXX": "Office PC"
       };
       const formatVisitorCell = (id, count) => {
         const alias = VISITOR_ALIASES[id];
@@ -13701,16 +13709,51 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (!overlay) {
         overlay = document.createElement("div");
         overlay.id = "mi-private-logs-overlay";
-        overlay.style.cssText = "position:fixed;inset:0;z-index:99999;background:#F1F5F9;overflow:auto;padding:18px;font-family:Inter,system-ui,sans-serif;";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:10000000;background:#F1F5F9;overflow:auto;padding:18px;font-family:Inter,system-ui,sans-serif;";
         document.body.appendChild(overlay);
+      }
+
+      const showLoginScreen = (msg = "") => {
+        overlay.innerHTML = `<div style="max-width:420px;margin:12vh auto;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:14px;padding:24px;box-shadow:0 16px 40px rgba(15,23,42,0.14);">
+          <div style="font-size:1.15rem;font-weight:800;color:#0F172A;margin-bottom:6px;">🔒 Private Visitor Logs</div>
+          <div style="font-size:0.82rem;color:#475569;margin-bottom:16px;">Enter your Admin Password to view website visitor logs.</div>
+          ${msg ? `<div style="background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B;font-size:0.80rem;font-weight:700;padding:8px 10px;border-radius:8px;margin-bottom:12px;">${esc(msg)}</div>` : ""}
+          <form id="vlog-auth-form" style="display:flex;flex-direction:column;gap:10px;">
+            <input type="password" id="vlog-pass-input" placeholder="Admin Password" autocomplete="current-password" required style="padding:10px 12px;border-radius:9px;border:1.5px solid #94A3B8;font-size:0.92rem;outline:none;" />
+            <div style="display:flex;gap:8px;">
+              <button type="submit" style="flex:1;padding:10px;border-radius:9px;border:none;background:#1E3A8A;color:#FFFFFF;font-weight:800;cursor:pointer;">Unlock Logs</button>
+              <button type="button" id="vlog-cancel-btn" style="padding:10px 14px;border-radius:9px;border:1px solid #CBD5E1;background:#F8FAFC;color:#334155;font-weight:700;cursor:pointer;">Back</button>
+            </div>
+          </form>
+        </div>`;
+
+        document.getElementById("vlog-pass-input")?.focus();
+        document.getElementById("vlog-cancel-btn").onclick = () => {
+          window.history.replaceState({}, "", window.location.pathname);
+          overlay.remove();
+        };
+        document.getElementById("vlog-auth-form").onsubmit = (e) => {
+          e.preventDefault();
+          const val = (document.getElementById("vlog-pass-input")?.value || "").trim();
+          if (!val) return;
+          sessionStorage.setItem("mi_admin_pass", val);
+          openPrivateLogsViewer();
+        };
+      };
+
+      const adminPass = (sessionStorage.getItem("mi_admin_pass") || "").trim();
+      if (!adminPass) {
+        showLoginScreen(errorMsg);
+        return;
       }
 
       overlay.innerHTML = `<div style="max-width:1680px;margin:0 auto;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#0F172A;color:#fff;padding:14px 18px;border-radius:12px;">
           <div>
             <div style="font-size:1.1rem;font-weight:800;">Website Visitor Logs (Private Admin View)</div>
-            <div id="vlog-meta" style="font-size:0.8rem;color:#CBD5E1;margin-top:2px;">Loading logs from Firebase...</div>
+            <div id="vlog-meta" style="font-size:0.8rem;color:#CBD5E1;margin-top:2px;">Loading logs securely...</div>
           </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button id="vlog-refresh-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#2563EB;color:#fff;">↻ Refresh</button>
             <button id="vlog-xlsx-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#0D9488;color:#fff;">Download Excel</button>
             <button id="vlog-clear-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#DC2626;color:#fff;">Clear Logs</button>
@@ -13722,13 +13765,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       let logsList = [];
       try {
-        const resp = await fetch(`${fbUrl}/mi_visit_logs.json`, { cache: "no-store" });
-        const raw = resp.ok ? await resp.json() : null;
+        const resp = await fetch("/api/logs", {
+          method: "GET",
+          headers: { "x-admin-pass": adminPass },
+          cache: "no-store"
+        });
+        if (resp.status === 401 || resp.status === 403) {
+          sessionStorage.removeItem("mi_admin_pass");
+          showLoginScreen("Incorrect admin password. Please try again.");
+          return;
+        }
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const raw = await resp.json();
         if (raw && typeof raw === "object") {
           logsList = Object.values(raw).sort((a, b) => (b.ts || 0) - (a.ts || 0));
         }
       } catch (e) {
-        document.getElementById("vlog-meta").textContent = "Error reading Firebase logs.";
+        document.getElementById("vlog-meta").textContent = "Error loading logs from server.";
       }
 
       const uniquePCs = new Set(logsList.map((r) => r.visitorId)).size;
@@ -13773,20 +13826,22 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           </tbody>
         </table>`;
       }
+
       document.getElementById("vlog-refresh-btn").onclick = () => openPrivateLogsViewer();
       document.getElementById("vlog-close-btn").onclick = () => {
         window.history.replaceState({}, "", window.location.pathname);
         overlay.remove();
       };
       document.getElementById("vlog-clear-btn").onclick = async () => {
-        const pwd = prompt("Admin Password Required to clear all visitor logs:");
-        if (!pwd) return;
-        const r = await fbWrite("mi_visit_logs", "DELETE", undefined, { adminPass: pwd.trim() });
+        if (!confirm("Delete all recorded visitor logs permanently?")) return;
+        const r = await fbWrite("mi_visit_logs", "DELETE", undefined, { adminPass });
         if (!r.ok) { alert("Incorrect admin password or delete failed."); return; }
         openPrivateLogsViewer();
       };
-      document.getElementById("vlog-xlsx-btn").onclick = () => {
-        if (!logsList.length || typeof XLSX === "undefined") return;
+      document.getElementById("vlog-xlsx-btn").onclick = async () => {
+        if (!logsList.length) return;
+        if (typeof ensureXlsxLoaded === "function") await ensureXlsxLoaded();
+        if (typeof XLSX === "undefined") return;
         const aoa = [
           [
             "#", "Date & Time (IST)", "Last Active (IST)", "Visitor ID", "Visit #", "IP Address",
@@ -14955,12 +15010,25 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         setScpTspSaveBadge("Saved Locally", "ok");
         return false;
       }
+      const adminPass = typeof window.getMiAdminPass === "function"
+        ? window.getMiAdminPass("save SCP/TSP changes")
+        : "";
+      if (!adminPass) {
+        setScpTspSaveBadge("Admin password required", "err");
+        return false;
+      }
       setScpTspSaveBadge("Saving...", "saving");
       try {
-        const resp = await fbWrite(`mi_scp_tsp_weekly_v1/${subPath}`, "PUT", payload, { timeoutMs: 8000 });
+        const resp = await fbWrite(`mi_scp_tsp_weekly_v1/${subPath}`, "PUT", payload, { timeoutMs: 8000, adminPass });
         if (resp.ok) {
           setScpTspSaveBadge("Autosaved ✓", "ok");
           return true;
+        }
+        if (resp.status === 403) {
+          if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
+          setScpTspSaveBadge("Wrong admin password", "err");
+          alert("Incorrect admin password. Changes were not saved to cloud.");
+          return false;
         }
         setScpTspSaveBadge("Saved Locally (Cloud retry)", "err");
         return false;
@@ -15910,21 +15978,38 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       miPrintHtmlAsPdf(html, `SCP_TSP_Weekly_Targets_Progress_W${wkNo}`, "scp-tsp-pdf-frame");
     }
 
-    const SCP_TSP_ADMIN_HASH = "06348ed5c6045e9c33e19d153a83e8942bdef13d2bf3438dcecea9a15d848e1f";
-    async function verifyScpTspAdmin(actionLabel) {
-      if (sessionStorage.getItem("mi_scp_tsp_admin_ok") === "1") return true;
+    window.getMiAdminPass = function (actionLabel = "perform this admin action", forcePrompt = false) {
+      if (!forcePrompt) {
+        const saved = sessionStorage.getItem("mi_admin_pass");
+        if (saved) return saved;
+      }
       const entered = prompt(`Admin Password Required to ${actionLabel}:`);
-      if (entered === null) return false;
+      if (entered === null || !String(entered).trim()) return "";
+      const clean = String(entered).trim();
+      sessionStorage.setItem("mi_admin_pass", clean);
+      return clean;
+    };
+
+    window.clearMiAdminPass = function () {
+      try { sessionStorage.removeItem("mi_admin_pass"); } catch (_) {}
+    };
+
+    async function verifyScpTspAdmin(actionLabel) {
+      const pass = window.getMiAdminPass(actionLabel);
+      if (!pass) return false;
       try {
-        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(entered));
-        const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-        if (hex === SCP_TSP_ADMIN_HASH) {
-          sessionStorage.setItem("mi_scp_tsp_admin_ok", "1");
-          return true;
-        }
-      } catch (_) {}
-      alert("Incorrect password. Only the administrator can perform this action.");
-      return false;
+        const resp = await fetch("/api/logs", {
+          method: "GET",
+          headers: { "x-admin-pass": pass }
+        });
+        if (resp.ok) return true;
+        window.clearMiAdminPass();
+        alert("Incorrect password. Only the administrator can perform this action.");
+        return false;
+      } catch (_) {
+        alert("Could not verify password with server. Please try again.");
+        return false;
+      }
     }
     (function bindScpTspWeeklyEvents() {
       let remarkTimers = {};
@@ -23186,11 +23271,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
 
       async function savePresetToCloud() {
+        const adminPass = typeof window.getMiAdminPass === "function"
+          ? window.getMiAdminPass("save shared cloud Preset")
+          : "";
+        if (!adminPass) return;
+
         const saveBtn = document.getElementById("aw-preset-save-btn");
         const payload = captureCurrentPreset();
-        try { localStorage.setItem(PRESET_LOCAL_KEY, JSON.stringify(payload)); } catch (_) {}
-
-        activePresetMeta = payload;
         if (saveBtn) {
           saveBtn.disabled = true;
           saveBtn.textContent = "Saving...";
@@ -23200,16 +23287,24 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         let cloudOk = false;
         if (fbUrl) {
           try {
-            const fetcher = typeof fetchWithTimeout === "function"
-              ? (u, o) => fetchWithTimeout(u, o, 7000)
-              : (u, o) => fetch(u, o);
-            const resp = await fbWrite(PRESET_CLOUD_PATH, "PUT", payload, { timeoutMs: 8000 });
+            const resp = await fbWrite(PRESET_CLOUD_PATH, "PUT", payload, { timeoutMs: 8000, adminPass });
+            if (resp && resp.status === 403) {
+              if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
+              alert("Incorrect admin password. Cloud preset was not updated.");
+              if (saveBtn) {
+                saveBtn.disabled = false;
+                refreshPresetButtonUi();
+              }
+              return;
+            }
             cloudOk = Boolean(resp && resp.ok);
           } catch (err) {
             console.warn("MMR Preset cloud save failed:", err);
           }
         }
 
+        try { localStorage.setItem(PRESET_LOCAL_KEY, JSON.stringify(payload)); } catch (_) {}
+        activePresetMeta = payload;
         if (saveBtn) {
           saveBtn.disabled = false;
           saveBtn.classList.add("has-preset");
@@ -23220,14 +23315,21 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       async function resetToDefaultFilters() {
         const resetBtn = document.getElementById("aw-preset-reset-btn");
+        const hadCloudPreset = Boolean(activePresetMeta);
+        let adminPass = "";
+
+        if (hadCloudPreset && typeof window.getMiAdminPass === "function") {
+          adminPass = window.getMiAdminPass("clear the shared cloud Preset (or click Cancel to reset only your view)");
+        }
+
         if (resetBtn) {
           resetBtn.disabled = true;
           resetBtn.textContent = "Resetting...";
         }
 
-        // Restore exact default MMR Meeting Abstract state
+        // Restore default MMR Meeting Abstract filters on this screen
         AW_FILTER_KEYS.forEach((k) => { STATE.awFilters[k] = []; });
-        STATE.awHoaDefaultApplied = false; // Re-applies default 17 MMR HOAs cleanly
+        STATE.awHoaDefaultApplied = false;
         STATE.awCostRange = { min: "", max: "" };
         STATE.awAbstractBy = "division";
         STATE.allWorksOverdueOnly = false;
@@ -23235,10 +23337,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         STATE.awCabsHiddenCols = [];
         syncFilterPanelVisibility(false);
         if (typeof syncAwCostInputsUi === "function") syncAwCostInputsUi();
-
-        activePresetMeta = null;
-        try { localStorage.removeItem(PRESET_LOCAL_KEY); } catch (_) {}
-        refreshPresetButtonUi();
 
         if (
           Array.isArray(STATE.masterRows) &&
@@ -23248,14 +23346,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           renderAllWorksPage();
         }
 
-        // Clear cloud preset so reloads & other devices also reset to default
+        // Clear shared cloud preset only when admin password is provided
         const fbUrl = getFbUrlSafe();
-        if (fbUrl) {
+        if (fbUrl && adminPass) {
           try {
-            const fetcher = typeof fetchWithTimeout === "function"
-              ? (u, o) => fetchWithTimeout(u, o, 7000)
-              : (u, o) => fetch(u, o);
-            await fbWrite(PRESET_CLOUD_PATH, "DELETE", undefined, { timeoutMs: 8000 });
+            const resp = await fbWrite(PRESET_CLOUD_PATH, "DELETE", undefined, { timeoutMs: 8000, adminPass });
+            if (resp && resp.status === 403) {
+              if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
+              alert("Incorrect admin password. Your screen was reset, but the shared cloud preset was kept.");
+            } else if (resp && resp.ok) {
+              activePresetMeta = null;
+              try { localStorage.removeItem(PRESET_LOCAL_KEY); } catch (_) {}
+              refreshPresetButtonUi();
+            }
           } catch (err) {
             console.warn("MMR Preset cloud delete failed:", err);
           }
@@ -23733,7 +23836,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
 
       // Called automatically by GitHub Actions after sync (runs >= 9:00 PM IST or when force=true)
-      window.__runNightlyArchiveIfDue = async function runNightlyArchiveIfDue(force = false) {
+      window.__runNightlyArchiveIfDue = async function runNightlyArchiveIfDue(force = false, adminPass = "") {
         const fbUrl = getFbUrlSafe();
         if (!fbUrl) return { status: "skipped", reason: "No Firebase URL" };
         if (!Array.isArray(STATE?.masterRows) || !STATE.masterRows.length) {
@@ -23776,7 +23879,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             // Zero spreadsheet edits: extend date range only (0 bytes duplicated!)
             latest.to = todayIso;
             latest.lastCheckedAt = nowLabel;
-            await fbWrite(`${HISTORY_ROOT}/index/${latestKey}`, "PUT", latest, { timeoutMs: 9000 });
+            await fbWrite(`${HISTORY_ROOT}/index/${latestKey}`, "PUT", latest, { timeoutMs: 9000, adminPass });
             action = `extended_no_edits (${latest.from} -> ${todayIso})`;
           } else {
             action = `already_up_to_date (${latest.from} -> ${latest.to})`;
@@ -23785,7 +23888,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           // Handle rare late edit after today was already folded into an earlier no-edit range
           if (latest && latest.to === todayIso && latest.from < todayIso) {
             latest.to = shiftIsoDate(todayIso, -1);
-            await fbWrite(`${HISTORY_ROOT}/index/${latestKey}`, "PUT", latest, { timeoutMs: 9000 });
+            await fbWrite(`${HISTORY_ROOT}/index/${latestKey}`, "PUT", latest, { timeoutMs: 9000, adminPass });
           }
 
           const packed = await packArchiveSnapshot(
@@ -23794,7 +23897,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             isoToDash(todayIso),
             STATE.lastSynced || nowLabel
           );
-          const putSnap = await fbWrite(`${HISTORY_ROOT}/snaps/${todayIso}`, "PUT", packed, { timeoutMs: 25000 });
+          const putSnap = await fbWrite(`${HISTORY_ROOT}/snaps/${todayIso}`, "PUT", packed, { timeoutMs: 25000, adminPass });
           if (!putSnap.ok) throw new Error(`Archive snapshot upload failed (${putSnap.status})`);
 
           const newEntry = {
@@ -23806,7 +23909,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             lastCheckedAt: nowLabel
           };
           idx[todayIso] = newEntry;
-          await fbWrite(`${HISTORY_ROOT}/index/${todayIso}`, "PUT", newEntry, { timeoutMs: 9000 });
+          await fbWrite(`${HISTORY_ROOT}/index/${todayIso}`, "PUT", newEntry, { timeoutMs: 9000, adminPass });
           action = `saved_new_snapshot (${todayDmy}, ${STATE.masterRows.length} rows)`;
         }
 
@@ -23816,8 +23919,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         for (const k of Object.keys(idx)) {
           const endIso = idx[k]?.to || k;
           if (endIso < cutoffIso) {
-            await fbWrite(`${HISTORY_ROOT}/snaps/${k}`, "DELETE", undefined, { timeoutMs: 8000 }).catch(() => {});
-            await fbWrite(`${HISTORY_ROOT}/index/${k}`, "DELETE", undefined, { timeoutMs: 8000 }).catch(() => {});
+            await fbWrite(`${HISTORY_ROOT}/snaps/${k}`, "DELETE", undefined, { timeoutMs: 8000, adminPass }).catch(() => {});
+            await fbWrite(`${HISTORY_ROOT}/index/${k}`, "DELETE", undefined, { timeoutMs: 8000, adminPass }).catch(() => {});
             pruned++;
           }
         }
@@ -23954,7 +24057,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
           // Immediately capture today's live data as fresh Day-1 snapshot
           if (typeof window.__runNightlyArchiveIfDue === "function") {
-            await window.__runNightlyArchiveIfDue(true);
+            await window.__runNightlyArchiveIfDue(true, String(entered).trim());
           }
           await fetchHistoryIndex(true);
 
@@ -27377,5 +27480,73 @@ if (hamBtn) hamBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" 
     }, { passive: false });
   })();
 </script>
+  <style id="mi-responsive-polish">
+  /* Tablet Layout Polish (768px - 1180px) */
+  @media (min-width: 768px) and (max-width: 1180px) {
+    .main-container {
+      padding: 0.9rem 1rem 3.2rem 1rem;
+    }
+    .top-header-row {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      gap: 8px;
+    }
+    .header-left-actions,
+    .header-right-actions {
+      padding-left: 0;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .filter-grid-5 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .filter-grid-aw-extra {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .kpi-grid-6 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .scp-tsp-subbar,
+    .scp-tsp-toolbar {
+      flex-wrap: wrap;
+      gap: 8px 10px;
+    }
+  }
+
+  /* Phone Minimum 12px Readability Floor (Overrides earlier small labels) */
+  html.is-mobile-phone #p1-kpi-grid .kpi-label,
+  html.is-mobile-phone .p1-age-card > div > span:first-child,
+  html.is-mobile-phone .p1-age-card > span,
+  html.is-mobile-phone .mi-status-bar > span:nth-of-type(2),
+  html.is-mobile-phone #top-sync-btn,
+  html.is-mobile-phone .filter-card label,
+  html.is-mobile-phone .intro-en-subtitle,
+  html.is-mobile-phone .mob-aw-metric span,
+  html.is-mobile-phone .mob-aw-sub,
+  html.is-mobile-phone .mob-aw-st-chip,
+  html.is-mobile-phone .str-panel-meta-row,
+  html.is-mobile-phone .str-div-pill,
+  html.is-mobile-phone .str-works-tag,
+  html.is-mobile-phone .str-pill-scp,
+  html.is-mobile-phone .str-pill-tsp,
+  html.is-mobile-phone .str-subdiv-note,
+  html.is-mobile-phone .str-card-footer,
+  html.is-mobile-phone .str-jpg-btn,
+  html.is-mobile-phone #scp-tsp-weekly-section .scp-tsp-controls-left > label,
+  html.is-mobile-phone #scp-tsp-weekly-section #scp-tsp-week-end-lbl,
+  html.is-mobile-phone #scp-tsp-weekly-section .scp-tsp-save-pill,
+  html.is-mobile-phone #ai-results-modal .odm-chip,
+  html.is-mobile-phone #ai-results-modal .odm-chip-label,
+  html.is-mobile-phone #ai-results-modal .odm-tab-btn,
+  html.is-mobile-phone #ai-results-modal .arm-filter-group,
+  html.is-mobile-phone #ai-results-modal .arm-filter-select,
+  html.is-mobile-phone #ai-results-modal .arm-filter-reset,
+  html.is-mobile-phone #ai-results-modal table.odm-table td,
+  html.is-mobile-phone #ai-results-modal table.odm-table thead th,
+  html.is-mobile-phone #ai-results-modal table.aw-abstract-table td,
+  html.is-mobile-phone #ai-results-modal table.aw-abstract-table thead th {
+    font-size: 12px !important;
+  }
+</style>
 </body>
 </html>
