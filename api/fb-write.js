@@ -34,7 +34,6 @@ function isOriginAllowed(req) {
 }
 
 async function getFirebaseAuthQuery() {
-  // Option 1 (Recommended): Google Service Account JSON -> OAuth2 access_token
   const saRaw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (saRaw) {
     const now = Math.floor(Date.now() / 1000);
@@ -71,7 +70,6 @@ async function getFirebaseAuthQuery() {
     return `access_token=${encodeURIComponent(cachedToken.value)}`;
   }
 
-  // Option 2 (Fallback): Legacy Firebase Database Secret
   const dbSecret = process.env.FIREBASE_DB_SECRET;
   if (dbSecret) {
     return `auth=${encodeURIComponent(dbSecret.trim())}`;
@@ -98,6 +96,15 @@ function validateCompressedSnapshot(wrapper, rowField, minRows = 1000) {
   }
 }
 
+function validateVisitPayload(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return "Invalid visit log payload";
+  }
+  const size = Buffer.byteLength(JSON.stringify(data), "utf8");
+  if (size > 4096) return "Visit log payload too large";
+  return null;
+}
+
 function isOlderThanDays(isoDate, minDays) {
   const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return false;
@@ -111,6 +118,19 @@ function checkAdminPass(req) {
   return safeEqual(provided, expected) ? null : "Incorrect admin password";
 }
 
+function checkSyncToken(req) {
+  const expected = process.env.SYNC_SECRET;
+  if (!expected) return "SYNC_SECRET env var not configured on Vercel";
+  const provided = req.headers["x-sync-token"] || "";
+  return safeEqual(provided, expected) ? null : "Invalid sync token";
+}
+
+function checkSyncOrAdmin(req) {
+  if (checkSyncToken(req) === null) return null;
+  if (checkAdminPass(req) === null) return null;
+  return "Unauthorized: valid sync token or admin password required";
+}
+
 function validateWriteRequest(req, path, method, data) {
   if (!path || typeof path !== "string") return "Missing path";
   if (path.includes("..") || path.startsWith("/") || path.includes("?") || path.includes("#")) {
@@ -119,63 +139,81 @@ function validateWriteRequest(req, path, method, data) {
   const m = String(method || "").toUpperCase();
   if (!["PUT", "POST", "PATCH", "DELETE"].includes(m)) return "Unsupported method";
 
-  // 1. Live Dashboard Cache (PUT only + full gzip/row check -> cannot be wiped)
+  // 1. Live Dashboard Cache (Requires GitHub SYNC_SECRET or ADMIN_PASSWORD)
   if (path === "mi_cloud_cache_v11") {
+    const authErr = checkSyncOrAdmin(req);
+    if (authErr) return authErr;
     if (m !== "PUT") return "Only PUT allowed on cache";
     if (data?.v !== 10) return "Invalid cache version";
     return validateCompressedSnapshot(data, "r", 1000);
   }
 
-  // 2. Daily History Snapshots & Index
+  // 2. Daily History Snapshots & Index (Requires SYNC_SECRET or ADMIN_PASSWORD)
   if (path === "mi_history_v1") {
     if (m !== "DELETE") return "Only admin DELETE allowed on history root";
     return checkAdminPass(req);
   }
   const histSnap = path.match(/^mi_history_v1\/snaps\/(\d{4}-\d{2}-\d{2})$/);
   if (histSnap) {
-    if (m === "PUT") return validateCompressedSnapshot(data, "rows", 1000);
-    if (m === "DELETE") return isOlderThanDays(histSnap[1], 360) ? null : checkAdminPass(req);
+    if (m === "PUT") {
+      const authErr = checkSyncOrAdmin(req);
+      if (authErr) return authErr;
+      return validateCompressedSnapshot(data, "rows", 1000);
+    }
+    if (m === "DELETE") {
+      return isOlderThanDays(histSnap[1], 360) ? checkSyncOrAdmin(req) : checkAdminPass(req);
+    }
     return "Method not allowed on history snap";
   }
   const histIdx = path.match(/^mi_history_v1\/index\/(\d{4}-\d{2}-\d{2})$/);
   if (histIdx) {
     if (m === "PUT") {
+      const authErr = checkSyncOrAdmin(req);
+      if (authErr) return authErr;
       if (!data || typeof data !== "object" || !data.from || !data.to || !data.hash) {
         return "Invalid history index entry";
       }
       return null;
     }
-    if (m === "DELETE") return isOlderThanDays(histIdx[1], 360) ? null : checkAdminPass(req);
+    if (m === "DELETE") {
+      return isOlderThanDays(histIdx[1], 360) ? checkSyncOrAdmin(req) : checkAdminPass(req);
+    }
     return "Method not allowed on history index";
   }
 
-  // 3. SCP & TSP Weekly (Remarks + Baseline/Meta -> DELETE blocked)
+  // 3. SCP & TSP Weekly (Requires ADMIN_PASSWORD on server)
   if (/^mi_scp_tsp_weekly_v1\/remarks\/[A-Za-z0-9_\-]+$/.test(path)) {
+    const authErr = checkAdminPass(req);
+    if (authErr) return authErr;
     if (m !== "PUT") return "Only PUT allowed on remarks";
     if (typeof data !== "string" || data.length > 600) return "Remark must be <= 600 chars";
     return null;
   }
   if (/^mi_scp_tsp_weekly_v1\/(baseline|baselineWorks|prevProgress|weekHistory|weekHistory\/w\d{1,2}|meta)$/.test(path)) {
+    const authErr = checkAdminPass(req);
+    if (authErr) return authErr;
     if (m !== "PUT") return "Only PUT allowed on SCP/TSP state";
     if (!data || typeof data !== "object") return "Invalid SCP/TSP payload";
     return null;
   }
 
-  // 4. MMR Abstract Preset
+  // 4. MMR Abstract Preset (Requires ADMIN_PASSWORD on server)
   if (path === "mi_mmr_abstract_preset_v1") {
+    const authErr = checkAdminPass(req);
+    if (authErr) return authErr;
     if (m === "DELETE") return null;
     if (m === "PUT" && data && typeof data === "object" && data.active === true) return null;
     return "Invalid preset payload";
   }
 
-  // 5. Visitor Logs (POST new visit, PATCH single visit, admin-only DELETE all)
+  // 5. Visitor Logs (Public POST/PATCH capped at 4KB; Admin-only DELETE)
   if (path === "mi_visit_logs") {
-    if (m === "POST" && data && typeof data === "object") return null;
+    if (m === "POST") return validateVisitPayload(data);
     if (m === "DELETE") return checkAdminPass(req);
     return "Method not allowed on visit logs root";
   }
   if (/^mi_visit_logs\/[A-Za-z0-9_\-]+$/.test(path)) {
-    if (m === "PATCH" && data && typeof data === "object") return null;
+    if (m === "PATCH") return validateVisitPayload(data);
     return "Only PATCH allowed on single visit log";
   }
 
@@ -189,11 +227,13 @@ async function handler(req, res) {
     res.setHeader("Vary", "Origin");
   }
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-pass");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-pass, x-sync-token");
 
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  if (!isOriginAllowed(req)) return res.status(403).json({ error: "Forbidden origin" });
+  if (!isOriginAllowed(req) && checkSyncToken(req) !== null) {
+    return res.status(403).json({ error: "Forbidden origin" });
+  }
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
