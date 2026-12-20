@@ -6830,6 +6830,34 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       });
     }
 
+    function parseISTSyncTimestamp(raw) {
+      if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
+      const s = String(raw || "").replace(/[\u00A0\u202F]/g, " ").trim();
+      if (!s || s === "-") return 0;
+      const m = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})[\s,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(am|pm))?/i);
+      if (!m) return 0;
+      const day = parseInt(m[1], 10);
+      const mon = parseInt(m[2], 10);
+      const yr = parseInt(m[3], 10);
+      let hr = parseInt(m[4], 10);
+      const min = parseInt(m[5], 10);
+      const sec = m[6] ? parseInt(m[6], 10) : 0;
+      const ampm = m[7] ? m[7].toLowerCase() : "";
+      if (ampm === "pm" && hr < 12) hr += 12;
+      else if (ampm === "am" && hr === 12) hr = 0;
+      if (mon < 1 || mon > 12 || day < 1 || day > 31 || hr > 23 || min > 59 || sec > 59) return 0;
+      return Date.UTC(yr, mon - 1, day, hr, min, sec) - 19800000;
+    }
+
+    function getSnapshotSyncTimeMs(snap) {
+      if (!snap || typeof snap !== "object") return 0;
+      const parsed = parseISTSyncTimestamp(snap.lastSynced);
+      if (parsed > 0) return parsed;
+      return (typeof snap.syncedAt === "number" && Number.isFinite(snap.syncedAt) && snap.syncedAt > 0)
+        ? snap.syncedAt
+        : 0;
+    }
+
     function normalizeText(val) {
       if (val === null || val === undefined) return "";
       if (val instanceof Date && !isNaN(val)) {
@@ -8120,7 +8148,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             throw new Error("Empty snapshot");
           }
 
-          await saveLocalSnapshot(freshSnap);
+          await saveLocalSnapshot({ ...freshSnap, syncedAt: getSnapshotSyncTimeMs(freshSnap) || Date.now(), localForceSync: false });
           const todayDt = getTodayIST().dateObj;
           STATE.masterRows = freshSnap.masterRows.map((r) => ({
             ...r,
@@ -8176,7 +8204,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           if (typeof remoteTs !== "string" || !remoteTs.trim() || remoteTs === "-") return;
 
           const currentKnown = window.__miKnownCloudSync || STATE.lastSynced || "";
-          if (currentKnown && remoteTs !== currentKnown && remoteTs !== STATE.lastSynced && remoteTs !== dismissedTs) {
+          const remoteMs = parseISTSyncTimestamp(remoteTs);
+          const activeMs = parseISTSyncTimestamp(STATE.lastSynced);
+          const isRemoteOlderOrSame = remoteMs > 0 && activeMs > 0 && remoteMs <= activeMs;
+          if (!isRemoteOlderOrSame && currentKnown && remoteTs !== currentKnown && remoteTs !== STATE.lastSynced && remoteTs !== dismissedTs) {
             showUpdatePill(remoteTs);
           }
         } catch (_) {
@@ -8507,7 +8538,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           diagRows: STATE.diagRows,
           grantMap: STATE.grantMap,
           todayStr: currentTodayIST,
-          lastSynced: STATE.lastSynced
+          lastSynced: STATE.lastSynced,
+          syncedAt: Date.now()
         };
 
         let cloudSaved = false;
@@ -8517,11 +8549,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           } catch (cloudErr) {
             if (isAutosync) throw cloudErr;
             console.warn("Silent cloud update skipped:", cloudErr);
-            await saveLocalSnapshot(syncPayload);
+            await saveLocalSnapshot({ ...syncPayload, localForceSync: true });
           }
         } else {
-          // Viewer-only Force Sync: skip cloud write for speed & security; auto-sync updates cloud in ~5 min
-          saveLocalSnapshot(syncPayload).catch(() => {});
+          // Viewer-only Force Sync: persist locally (awaited so closing tab right away still keeps it)
+          await saveLocalSnapshot({ ...syncPayload, localForceSync: true });
+          if (typeof window.__miHideLiveUpdatePill === "function") {
+            window.__miHideLiveUpdatePill();
+          }
         }
 
         STATE.sourceLabel = cloudSaved
@@ -8584,19 +8619,34 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
        loadLocalSnapshot().catch(() => null)
      ]);
 
-     let cached = fbSnap;
-     // Keep a browser (IndexedDB) copy so a Firebase hiccup never forces the slow Google Sheets path.
-     // Deferred so it never delays the dashboard from appearing.
-     if (fbSnap && Array.isArray(fbSnap.masterRows) && fbSnap.masterRows.length > 0) {
-       const saveBackup = () => { saveLocalSnapshot(fbSnap).catch(() => {}); };
+     const hasFb = Boolean(fbSnap && Array.isArray(fbSnap.masterRows) && fbSnap.masterRows.length > 0);
+     const hasLocal = Boolean(localSnap && Array.isArray(localSnap.masterRows) && localSnap.masterRows.length > 0);
+     const fbTimeMs = hasFb ? getSnapshotSyncTimeMs(fbSnap) : 0;
+     const localTimeMs = hasLocal ? getSnapshotSyncTimeMs(localSnap) : 0;
+     const localIsNewer = hasLocal && (!hasFb || (localSnap.lastSynced !== fbSnap.lastSynced && localTimeMs > fbTimeMs + 1500));
+
+     let cached = null;
+     let sourceText = "Firebase Live Cloud Snapshot";
+
+     if (localIsNewer) {
+       cached = localSnap;
+       sourceText = hasFb
+         ? (localSnap.localForceSync ? "Force Synced Snapshot (Saved Locally)" : "Saved Browser Snapshot (Newer)")
+         : "Saved Browser Snapshot";
+     } else if (hasFb) {
+       cached = fbSnap;
+       sourceText = "Firebase Live Cloud Snapshot";
+       // Keep a browser (IndexedDB) copy so a Firebase hiccup never forces the slow Google Sheets path.
+       // Deferred so it never delays the dashboard from appearing.
+       const saveBackup = () => {
+         saveLocalSnapshot({ ...fbSnap, syncedAt: fbTimeMs || Date.now(), localForceSync: false }).catch(() => {});
+       };
        if (window.requestIdleCallback) window.requestIdleCallback(saveBackup, { timeout: 4000 });
        else setTimeout(saveBackup, 1500);
+     } else if (hasLocal) {
+       cached = localSnap;
+       sourceText = "Saved Browser Snapshot";
      }
-  let sourceText = "Firebase Live Cloud Snapshot";
-  if (!cached && localSnap) {
-    cached = localSnap;
-    sourceText = "Saved Browser Snapshot";
-  }
 
   if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0) {
     // Always show the latest saved snapshot at once. Visitors can no longer write the cloud cache,
