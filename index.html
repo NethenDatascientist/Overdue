@@ -12775,6 +12775,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         globalFilterBar.style.display = (STATE.activePage === "allworks" || STATE.activePage === "scptsp") ? "none" : "";
       }
 
+      // Progress Report page: no blue scroll ruler (native thin scrollbar instead)
+      {
+        const rootEl = document.documentElement;
+        const hadNoHud = rootEl.classList.contains("mi-no-hud");
+        const wantNoHud = STATE.activePage === "allworks";
+        rootEl.classList.toggle("mi-no-hud", wantNoHud);
+        if (hadNoHud && !wantNoHud && typeof window.__miHudResync === "function") {
+          requestAnimationFrame(() => window.__miHudResync());
+        }
+      }
+
       if (STATE.activePage === "dashboard") {
         if (dashSec) dashSec.style.display = "block";
         if (titleEl) titleEl.textContent = "Overdue Works Dashboard";
@@ -12814,7 +12825,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "← Main Dashboard";
-        if (typeof renderScpTspWeeklySection === "function") renderScpTspWeeklySection();
+        if (typeof renderScpTspWeeklySection === "function") window.__miScpPending = renderScpTspWeeklySection();
       }
     }
 
@@ -13013,8 +13024,23 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
  });
 
  document.getElementById("scptsp-switch-btn")?.addEventListener("click", () => {
-   STATE.activePage = STATE.activePage === "scptsp" ? "dashboard" : "scptsp";
-   renderActivePage();
+   const entering = STATE.activePage !== "scptsp";
+   const apply = async () => {
+     STATE.activePage = entering ? "scptsp" : "dashboard";
+     window.__miScpPending = null;
+     renderActivePage();
+     if (entering && window.__miScpPending) {
+       try { await window.__miScpPending; } catch (_) {}
+     }
+   };
+   if (entering && window.miTransitionLoader) {
+     window.miTransitionLoader.run("Loading SCP & TSP Weekly Report…", apply, {
+       minMs: 380,
+       fadeEl: document.getElementById("page-scptsp-weekly")
+     });
+   } else {
+     apply();
+   }
  });
 
 
@@ -13027,23 +13053,22 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       STATE.allWorksOverdueOnly = true;
       renderAllWorksPage();
     });
-    document.getElementById("aw-group-div-btn")?.addEventListener("click", () => {
-      STATE.awAbstractBy = "division";
-      renderAllWorksPage();
-    });
-
-    document.getElementById("aw-group-const-btn")?.addEventListener("click", () => {
-      STATE.awAbstractBy = "constituency";
-      renderAllWorksPage();
-    });
-    document.getElementById("aw-group-cabs-btn")?.addEventListener("click", () => {
-      STATE.awAbstractBy = "cabs";
-      renderAllWorksPage();
-    });
-    document.getElementById("aw-group-scptsp-btn")?.addEventListener("click", () => {
-   STATE.awAbstractBy = "scptsp";
-   renderAllWorksPage();
- });
+    // Abstract-group switch with a short loading transition (masks the re-render lag)
+    function awSwitchGroup(key, label) {
+      const apply = () => {
+        STATE.awAbstractBy = key;
+        renderAllWorksPage();
+      };
+      const current = STATE.awAbstractBy || "division";
+      if (current === key || !window.miTransitionLoader) { apply(); return; }
+      window.miTransitionLoader.run("Loading " + label + "…", apply, {
+        fadeEl: document.getElementById("p4-allworks-table-wrap")
+      });
+    }
+    document.getElementById("aw-group-div-btn")?.addEventListener("click", () => awSwitchGroup("division", "Division Wise"));
+    document.getElementById("aw-group-const-btn")?.addEventListener("click", () => awSwitchGroup("constituency", "Mathakshethra Wise"));
+    document.getElementById("aw-group-cabs-btn")?.addEventListener("click", () => awSwitchGroup("cabs", "Complete Details"));
+    document.getElementById("aw-group-scptsp-btn")?.addEventListener("click", () => awSwitchGroup("scptsp", "SCP - TSP Abstract"));
 
     document.getElementById("p4-dl-pdf-btn")?.addEventListener("click", exportAllWorksFormattedPdf);
     document.getElementById("p4-dl-xlsx-btn")?.addEventListener("click", exportAllWorksFormattedExcel);
@@ -13358,6 +13383,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       let lastMetricsAt = 0;
       function kickHud() {
+        if (document.documentElement.classList.contains("mi-no-hud")) return; // Progress Report page: ruler disabled
         // PERF: do NOT read scrollHeight on every scroll event (it forces a synchronous layout of the
         // whole page, including the big tables). Metrics are cached and refreshed only when the page
         // size really changes (ResizeObserver / resize) or at most once every 1.2 s as a safety net.
@@ -13373,6 +13399,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         }
       }
       function onHudLayoutChange() {
+        if (document.documentElement.classList.contains("mi-no-hud")) return; // Progress Report page: ruler disabled
         lastMetricsAt = performance.now();
         refreshMetrics();
         kickHud();
@@ -13435,6 +13462,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       refreshMetrics();
       displayPct = readPagePct();
       paintHud(displayPct);
+      window.__miHudResync = onHudLayoutChange; // lets renderActivePage re-sync the ruler after leaving the Progress Report page
     })();
     if (new URLSearchParams(window.location.search).get("autosync") !== "1") {
   window.addEventListener("DOMContentLoaded", initAppLoad);
@@ -28073,5 +28101,144 @@ if (hamBtn) hamBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" 
     font-size: 12px !important;
   }
 </style>
+
+<!-- =========================================================================
+     PAGE-TRANSITION LOADER + PROGRESS REPORT NATIVE SCROLLBAR
+     ========================================================================= -->
+<style id="mi-transition-loader-css">
+  /* Progress Report page: no blue ruler HUD, show a slim native scrollbar instead */
+  html.mi-no-hud #scroll-hud-root { display: none !important; }
+  html.mi-no-hud,
+  html.mi-no-hud body {
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(100, 116, 139, 0.55) transparent !important;
+    -ms-overflow-style: auto !important;
+  }
+  html.mi-no-hud::-webkit-scrollbar,
+  html.mi-no-hud body::-webkit-scrollbar {
+    display: block !important;
+    width: 10px !important;
+    height: 10px !important;
+  }
+  html.mi-no-hud::-webkit-scrollbar-track { background: transparent; }
+  html.mi-no-hud::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.55);
+    border-radius: 6px;
+  }
+
+  /* Small loading screen shown while switching groups / entering heavy pages */
+  #mi-trans-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 10000001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(241, 245, 249, 0.62);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+  }
+  #mi-trans-loader.on {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.14s ease, visibility 0s;
+  }
+  .mi-tl-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 22px 12px 16px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #1E293B;
+    transform: translateY(6px) scale(0.98);
+    transition: transform 0.2s ease;
+  }
+  #mi-trans-loader.on .mi-tl-card { transform: none; }
+  .mi-tl-spin {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 3px solid #DBEAFE;
+    border-top-color: #1D72F3;
+    animation: mi-tl-rot 0.7s linear infinite;
+    will-change: transform;
+  }
+  @keyframes mi-tl-rot { to { transform: rotate(360deg); } }
+
+  .mi-fade-in { animation: mi-fade-in 0.26s ease both; }
+  @keyframes mi-fade-in { from { opacity: 0.25; } to { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    #mi-trans-loader, #mi-trans-loader.on, .mi-tl-card { transition: none; }
+    .mi-fade-in { animation: none; }
+  }
+</style>
+<script id="mi-transition-loader-js">
+(function () {
+  const ov = document.createElement("div");
+  ov.id = "mi-trans-loader";
+  ov.setAttribute("role", "status");
+  ov.setAttribute("aria-live", "polite");
+  ov.innerHTML = '<div class="mi-tl-card"><div class="mi-tl-spin"></div><div id="mi-tl-text">Loading…</div></div>';
+  document.body.appendChild(ov);
+  const txt = ov.querySelector("#mi-tl-text");
+
+  let token = 0;
+  let shownAt = 0;
+  let failsafe = null;
+
+  function show(label) {
+    txt.textContent = label || "Loading…";
+    shownAt = performance.now();
+    ov.classList.add("on");
+    clearTimeout(failsafe);
+    failsafe = setTimeout(hide, 10000); // never leave the screen stuck
+  }
+  function hide() {
+    clearTimeout(failsafe);
+    ov.classList.remove("on");
+  }
+  function fadeIn(el) {
+    if (!el) return;
+    el.classList.remove("mi-fade-in");
+    void el.offsetWidth;
+    el.classList.add("mi-fade-in");
+    el.addEventListener("animationend", () => el.classList.remove("mi-fade-in"), { once: true });
+  }
+
+  // Shows the loader, lets it paint, runs the (possibly heavy / async) work, then fades out.
+  async function run(label, work, opts) {
+    opts = opts || {};
+    const minMs = opts.minMs || 260;
+    const my = ++token;
+    show(label);
+    // let the browser actually paint the overlay before the main thread gets busy
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
+    try {
+      await work();
+    } catch (e) {
+      console.error("Transition work failed:", e);
+    }
+    await new Promise((r) => requestAnimationFrame(r));
+    const wait = Math.max(0, minMs - (performance.now() - shownAt));
+    setTimeout(() => {
+      if (my !== token) return; // a newer transition took over
+      hide();
+      fadeIn(opts.fadeEl);
+    }, wait);
+  }
+
+  window.miTransitionLoader = { show, hide, run };
+})();
+</script>
 </body>
 </html>
