@@ -33,7 +33,8 @@ async function downloadWorkbook(exportUrls) {
           headers: {
             "User-Agent":
               "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-            Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*"
+            Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*",
+            "Accept-Encoding": "identity"
           },
           redirect: "follow",
           cache: "no-store"
@@ -47,6 +48,16 @@ async function downloadWorkbook(exportUrls) {
       const buffer = Buffer.from(await response.arrayBuffer());
       if (buffer.length < 1000) {
         lastError = "Downloaded file is too small or empty.";
+        continue;
+      }
+      // Verify valid .xlsx (ZIP magic bytes: "PK") so HTML error/rate-limit pages are never cached
+      if (buffer[0] !== 0x50 || buffer[1] !== 0x4b) {
+        lastError = "Google Sheets did not return a valid Excel (.xlsx) file.";
+        continue;
+      }
+      const expectedLen = Number(response.headers.get("content-length") || 0);
+      if (expectedLen > 0 && buffer.length < expectedLen) {
+        lastError = `Incomplete download from Google Sheets (${buffer.length}/${expectedLen} bytes).`;
         continue;
       }
       return { buffer };
@@ -119,13 +130,19 @@ async function handler(req, res) {
   }
 
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", 'inline; filename="workbook.xlsx"');
+  res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Sheet-Cache", cacheStatus);
   res.setHeader(
     "Cache-Control",
-    wantsFresh ? "no-store" : "public, s-maxage=180, stale-while-revalidate=60"
+    wantsFresh
+      ? "no-store, no-transform"
+      : "public, s-maxage=180, stale-while-revalidate=60, no-transform"
   );
-  res.setHeader("Content-Length", buffer.length);
-  return res.status(200).send(buffer);
+  // Let Node/Vercel frame the response automatically to avoid Content-Length mismatches
+  // if an edge/proxy layer re-encodes the binary payload.
+  res.status(200);
+  return res.end(buffer);
 }
 
 module.exports = handler;
