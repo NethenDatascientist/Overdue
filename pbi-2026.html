@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Data Recovery from Power BI</title>
+  <title>Embedded link from Microsoft PowerBI — 2026-27 ಮತಕ್ಷೇತ್ರವಾರು ವಿವರಗಳು</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -131,7 +131,7 @@
       color: rgba(226, 232, 240, 0.74);
       text-align: right;
       letter-spacing: 0.01em;
-      user-select: text;
+      user-select: none;
     }
 
     /* 2. Power BI Action & Navigation Bar */
@@ -647,6 +647,428 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+
+    /* Print Protection (No Print-to-PDF) */
+    @media print {
+      body { display: none !important; }
+    }
+
+    /* Header Abstract Toggle Button */
+    .pbi-btn-abs {
+      background: linear-gradient(180deg, #10B981 0%, #047857 100%);
+      color: #FFFFFF;
+      border-color: #A7F3D0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .pbi-btn-abs.is-active {
+      background: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%);
+      color: #0F172A;
+      border-color: #FDE047;
+    }
+
+    /* Main Views Wrapper */
+    .pbi-view-pane {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .pbi-view-pane.hidden {
+      display: none !important;
+    }
+
+    /* =========================================================
+       DIVISION WISE ABSTRACT VIEW (2026-27 PROGRESS REPORT STYLE)
+       ========================================================= */
+    .abs-shell {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #E2E8F0;
+      padding: 8px 10px 6px 10px;
+      gap: 7px;
+    }
+    .abs-filters-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .abs-shell.filters-hidden .abs-filters-panel {
+      display: none !important;
+    }
+    .abs-filter-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .abs-filter-card {
+      background: linear-gradient(145deg, #F1F5F9 0%, #E2E8F0 100%);
+      border: 1px solid #94A3B8;
+      border-radius: 8px;
+      padding: 4px 7px 5px 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .abs-filter-card label {
+      font-size: 0.67rem;
+      font-weight: 800;
+      color: #0F172A;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .abs-ms-btn {
+      width: 100%;
+      height: 28px;
+      padding: 0 22px 0 8px;
+      border: 1px solid #64748B;
+      border-radius: 5px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      position: relative;
+    }
+    .abs-ms-btn.has-filter {
+      background: #EFF6FF;
+      border-color: #1D4ED8;
+      color: #1E3A8A;
+    }
+    .abs-ms-btn::after {
+      content: "▾";
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.74rem;
+      color: #475569;
+    }
+    .abs-cost-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+    }
+    .abs-cost-in {
+      flex: 1;
+      min-width: 0;
+      height: 28px;
+      padding: 0 6px;
+      border: 1px solid #64748B;
+      border-radius: 5px;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .abs-cost-in:focus {
+      border-color: #1D4ED8;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+    }
+    .abs-cost-in.invalid {
+      border-color: #DC2626;
+      background: #FEF2F2;
+    }
+    .abs-cost-sep {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #475569;
+    }
+    .abs-cost-clr {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #475569;
+      font-size: 0.65rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .abs-cost-clr.show { display: inline-flex; }
+    .abs-cost-clr:hover { background: #FEE2E2; color: #DC2626; border-color: #FCA5A5; }
+
+    .abs-mode-toggle {
+      display: flex;
+      gap: 5px;
+      height: 28px;
+    }
+    .abs-mode-btn {
+      flex: 1;
+      height: 100%;
+      border-radius: 5px;
+      border: 1px solid #64748B;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 0 6px;
+    }
+    .abs-mode-btn.active-all {
+      background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%);
+      border-color: #1E3A8A;
+      color: #FFFFFF;
+    }
+    .abs-mode-btn.active-od {
+      background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);
+      border-color: #991B1B;
+      color: #FFFFFF;
+    }
+
+    /* Abstract Section Banner */
+    .abs-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: linear-gradient(90deg, #CFD9E6 0%, #DEE7F2 100%);
+      border: 1px solid #94A3B8;
+      border-left: 5px solid #1D4ED8;
+      flex-shrink: 0;
+    }
+    .abs-banner-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #0F172A;
+    }
+    .abs-banner-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .abs-scope-badge {
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #DBEAFE;
+      border: 1px solid #60A5FA;
+      color: #1E3A8A;
+    }
+    .abs-toggle-filters-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 7px;
+      border: 1.5px solid #FDBA74;
+      background: linear-gradient(135deg, #EA580C 0%, #D97706 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .abs-toggle-filters-btn.is-hidden-mode {
+      border-color: #6EE7B7;
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    }
+
+    /* Hidden Columns Restore Bar */
+    .aw-hidden-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #9A3412;
+      flex-shrink: 0;
+    }
+    .aw-hidden-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #FB923C;
+      background: #FFFFFF;
+      color: #9A3412;
+      font-size: 0.69rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .aw-hidden-chip:hover { background: #FFEDD5; }
+    .aw-show-all-btn {
+      margin-left: auto;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid #1D4ED8;
+      background: #1D4ED8;
+      color: #FFFFFF;
+      font-size: 0.69rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Abstract Table Frame (2026-27 Progress Report Style) */
+    .abs-table-frame {
+      flex: 1 1 auto;
+      min-height: 0;
+      border: 1.5px solid #475569;
+      border-radius: 9px;
+      background: #FFFFFF;
+      overflow: auto;
+      position: relative;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.08);
+    }
+    table.aw-abstract-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.74rem;
+      color: #000000;
+      background: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+    }
+    table.aw-abstract-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+    }
+    table.aw-abstract-table thead th {
+      position: relative;
+      background: #CFE2F3;
+      color: #000000;
+      font-weight: 800;
+      text-align: center;
+      vertical-align: middle;
+      padding: 17px 7px 7px 7px;
+      border-right: 1px solid #475569;
+      border-bottom: 1px solid #475569;
+      white-space: normal;
+      min-width: 68px;
+      line-height: 1.28;
+    }
+    table.aw-abstract-table thead th:first-child,
+    table.aw-abstract-table tbody td:first-child {
+      border-left: 1px solid #475569;
+    }
+    table.aw-abstract-table thead tr:first-child th {
+      border-top: 1px solid #475569;
+    }
+    table.aw-abstract-table thead th.aw-col-hoa { min-width: 140px; }
+    table.aw-abstract-table thead th.aw-col-div { min-width: 108px; }
+    table.aw-abstract-table thead th.aw-col-stat { min-width: 48px; }
+    table.aw-abstract-table thead tr.aw-unit-row th {
+      background: #F8FAFC;
+      color: #DC2626;
+      text-align: right;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+    }
+    table.aw-abstract-table thead tr.aw-colnum-row th {
+      background: #EAD1DC;
+      color: #000000;
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 5px;
+    }
+    .aw-th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .aw-col-hide-btn {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 14px;
+      height: 14px;
+      padding: 0;
+      border: 1px solid #94A3B8;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #475569;
+      font-size: 0.56rem;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .aw-col-hide-btn:hover {
+      background: #DC2626;
+      border-color: #991B1B;
+      color: #FFFFFF;
+    }
+    table.aw-abstract-table tbody td {
+      padding: 5.5px 7px;
+      border-right: 1px solid #94A3B8;
+      border-bottom: 1px solid #94A3B8;
+      text-align: center;
+      vertical-align: middle;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    table.aw-abstract-table tbody td.aw-wrap-td {
+      white-space: normal;
+      line-height: 1.25;
+    }
+    table.aw-abstract-table tbody tr:hover td {
+      background: #EFF6FF;
+    }
+    table.aw-abstract-table tr.aw-zone-total-row td {
+      background: #FCE4D6 !important;
+      font-weight: 800;
+      border-top: 2px solid #0F172A;
+      border-bottom: 2px solid #0F172A;
+    }
+    table.aw-abstract-table tr.aw-div-total-row td {
+      background: #FFF2CC !important;
+      font-weight: 800;
+      border-top: 1.5px solid #475569;
+      border-bottom: 2px solid #475569;
+    }
+    table.aw-abstract-table tr.aw-section-divider td {
+      background: #E2E8F0 !important;
+      font-weight: 800;
+      text-align: left;
+      padding-left: 14px;
+      color: #0F172A;
+      letter-spacing: 0.3px;
+    }
+
+    @media (max-width: 1200px) {
+      .abs-filter-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      .abs-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .abs-table-frame { height: 70vh; }
+    }
+
     /* Responsive Breakpoints (Tablet & Phone) */
     @media (max-width: 1200px) {
       .slicers-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -682,7 +1104,8 @@
         </div>
         <div class="pbi-header-actions">
           <a href="/" class="pbi-btn pbi-btn-home" title="Back to Main Dashboard">⌂ HOME</a>
-          <button id="btn-reset" class="pbi-btn pbi-btn-reset" type="button" title="Reset all 8 filters">↺ RESET</button>
+          <button id="btn-reset" class="pbi-btn pbi-btn-reset" type="button" title="Reset active view filters">↺ RESET</button>
+          <button id="btn-abs-toggle" class="pbi-btn pbi-btn-abs" type="button" title="View Division Wise Abstract from this dataset">📊 Division Abstract</button>
         </div>
       </div>
       <div class="pbi-header-center">
@@ -693,7 +1116,7 @@
             <rect x="4" y="12.5" width="5.5" height="9" rx="1.5" fill="#F9E589"/>
           </svg>
         </span>
-        <div class="pbi-title-kn">Embedded link from Microsoft Power BI</div>
+        <div class="pbi-title-kn">Embedded link from Microsoft PowerBI</div>
       </div>
       <div class="pbi-header-right">
         <div class="pbi-refresh-badge">
@@ -704,6 +1127,7 @@
       </div>
     </header>
 
+    <div id="pbi-main-view" class="pbi-view-pane">
     <!-- 8 Cascading Power BI Slicers -->
     <section id="slicers-grid" class="slicers-grid" aria-label="Report Filters"></section>
 
@@ -767,6 +1191,92 @@
         <button id="btn-last" class="pager-btn" type="button">Last »</button>
       </div>
     </footer>
+    </div>
+
+    <!-- Division Wise Abstract View (Read-Only, Non-Selectable, No Downloads) -->
+    <div id="pbi-abs-view" class="pbi-view-pane hidden">
+      <div class="abs-shell" id="abs-shell">
+        <div class="abs-filters-panel" id="abs-filters-panel">
+          <!-- Row 1: Primary Requested Filters + Cost Range & Mode -->
+          <div class="abs-filter-row">
+            <div class="abs-filter-card">
+              <label>ವಿಭಾಗ (Division):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-div" data-abs-filter="div">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-hoa" data-abs-filter="hoa">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>ಮುಂದುವರೆದ / ಹೊಸ (S/F):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-sf" data-abs-filter="sf">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>Progress Status (CP/CF/P/...):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-status" data-abs-filter="status">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label for="abs-cost-min">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Lakhs):</label>
+              <div class="abs-cost-wrap">
+                <input type="text" id="abs-cost-min" class="abs-cost-in" placeholder=">=500" autocomplete="off" />
+                <span class="abs-cost-sep">to</span>
+                <input type="text" id="abs-cost-max" class="abs-cost-in" placeholder="<600" autocomplete="off" />
+                <button type="button" id="abs-cost-clear" class="abs-cost-clr" title="Clear cost range">✕</button>
+              </div>
+            </div>
+            <div class="abs-filter-card">
+              <label>Work Filter Mode:</label>
+              <div class="abs-mode-toggle">
+                <button type="button" id="abs-mode-all-btn" class="abs-mode-btn active-all">All Works</button>
+                <button type="button" id="abs-mode-od-btn" class="abs-mode-btn">🔴 Overdue Only</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Additional Dataset Filters -->
+          <div class="abs-filter-row">
+            <div class="abs-filter-card">
+              <label>ಜಿಲ್ಲೆ (District):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-district" data-abs-filter="district">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>ತಾಲ್ಲೂಕು (Taluk):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-taluk" data-abs-filter="taluk">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>ಮತಕ್ಷೇತ್ರ (Constituency):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-constit" data-abs-filter="constit">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>ಸರ್ಕಾರದ ಆದೇಶ ವರ್ಷ (GO FY):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-gofy" data-abs-filter="gofy">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>ಪ್ರಾರಂಭಿಸಿದ ವರ್ಷ (Start FY):</label>
+              <button type="button" class="abs-ms-btn" id="abs-btn-startfy" data-abs-filter="startfy">ALL</button>
+            </div>
+            <div class="abs-filter-card">
+              <label>Overdue Period / ಪೂರ್ಣಿತಾ CC:</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                <button type="button" class="abs-ms-btn" id="abs-btn-odperiod" data-abs-filter="odperiod" title="Overdue Period">Period: ALL</button>
+                <button type="button" class="abs-ms-btn" id="abs-btn-cc" data-abs-filter="cc" title="ಪೂರ್ಣಿತಾ ಪ್ರಮಾಣ ಪತ್ರ">CC: ALL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="abs-banner">
+          <div class="abs-banner-title" id="abs-banner-title">Division Wise Abstract — Zone &amp; Division Wise (Power BI Dataset)</div>
+          <div class="abs-banner-right">
+            <span class="abs-scope-badge" id="abs-scope-badge">ALL WORKS</span>
+            <button type="button" id="abs-toggle-filters-btn" class="abs-toggle-filters-btn">▲ Hide Filters</button>
+          </div>
+        </div>
+
+        <div id="abs-hidden-bar-wrap"></div>
+        <div class="abs-table-frame" id="abs-table-frame"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Shared Multi-Select Popover -->
@@ -1041,6 +1551,7 @@
       let currentVisibleOptions = [];
 
       function openPopover(key, anchorBtn) {
+        if (typeof ABS_STATE !== "undefined") ABS_STATE.openFilterKey = null;
         STATE.openSlicerKey = key;
         const sc = SLICER_CONFIG.find(x => x.key === key);
         if (!sc) return;
@@ -1123,28 +1634,36 @@
       function closePopover() {
         popover.classList.remove("open");
         STATE.openSlicerKey = null;
+        if (typeof ABS_STATE !== "undefined") ABS_STATE.openFilterKey = null;
       }
 
       spList.addEventListener("change", (e) => {
         const cb = e.target.closest('input[type="checkbox"]');
-        if (!cb || !STATE.openSlicerKey) return;
+        if (!cb) return;
+        const isAbs = Boolean(ABS_STATE.openFilterKey);
+        const key = isAbs ? ABS_STATE.openFilterKey : STATE.openSlicerKey;
+        if (!key) return;
         const idx = Number(cb.getAttribute("data-opt-idx"));
         const opt = currentVisibleOptions[idx];
         if (!opt) return;
-        const raw = opt.raw;
-        const sel = STATE.selections[STATE.openSlicerKey];
-        if (cb.checked) sel.add(raw);
-        else sel.delete(raw);
-        applyFiltersAndRender(true);
+        const sel = isAbs ? ABS_STATE.selections[key] : STATE.selections[key];
+        if (cb.checked) sel.add(opt.raw);
+        else sel.delete(opt.raw);
+        if (isAbs) renderDivisionAbstract();
+        else applyFiltersAndRender(true);
       });
 
-      spSearch.addEventListener("input", renderPopoverList);
+      spSearch.addEventListener("input", () => {
+        if (ABS_STATE.openFilterKey) renderActivePopoverList();
+        else renderPopoverList();
+      });
 
       document.getElementById("sp-select-all").addEventListener("click", () => {
-        if (!STATE.openSlicerKey) return;
-        // In Power BI, empty Set represents All; if user searched, select matching visible items
+        const isAbs = Boolean(ABS_STATE.openFilterKey);
+        const key = isAbs ? ABS_STATE.openFilterKey : STATE.openSlicerKey;
+        if (!key) return;
         const q = spSearch.value.trim().toLowerCase();
-        const sel = STATE.selections[STATE.openSlicerKey];
+        const sel = isAbs ? ABS_STATE.selections[key] : STATE.selections[key];
         if (!q) {
           sel.clear();
         } else {
@@ -1152,20 +1671,33 @@
             .filter(o => o.label.toLowerCase().includes(q))
             .forEach(o => sel.add(o.raw));
         }
-        renderPopoverList();
-        applyFiltersAndRender(true);
+        if (isAbs) {
+          renderActivePopoverList();
+          renderDivisionAbstract();
+        } else {
+          renderPopoverList();
+          applyFiltersAndRender(true);
+        }
       });
 
       document.getElementById("sp-clear").addEventListener("click", () => {
-        if (!STATE.openSlicerKey) return;
-        STATE.selections[STATE.openSlicerKey].clear();
-        renderPopoverList();
-        applyFiltersAndRender(true);
+        const isAbs = Boolean(ABS_STATE.openFilterKey);
+        const key = isAbs ? ABS_STATE.openFilterKey : STATE.openSlicerKey;
+        if (!key) return;
+        const sel = isAbs ? ABS_STATE.selections[key] : STATE.selections[key];
+        sel.clear();
+        if (isAbs) {
+          renderActivePopoverList();
+          renderDivisionAbstract();
+        } else {
+          renderPopoverList();
+          applyFiltersAndRender(true);
+        }
       });
 
       document.getElementById("sp-done").addEventListener("click", closePopover);
       document.addEventListener("click", (e) => {
-        if (STATE.openSlicerKey && !popover.contains(e.target) && !e.target.closest("[data-slicer-btn]")) {
+        if ((STATE.openSlicerKey || ABS_STATE.openFilterKey) && !popover.contains(e.target) && !e.target.closest("[data-slicer-btn]") && !e.target.closest("[data-abs-filter]")) {
           closePopover();
         }
       });
@@ -1211,15 +1743,28 @@
         });
       }
 
-      /* Reset Button */
+      /* Reset Button (Resets Active View) */
       document.getElementById("btn-reset").addEventListener("click", () => {
+        closePopover();
+        if (typeof ABS_STATE !== "undefined" && ABS_STATE.active) {
+          Object.keys(ABS_STATE.selections).forEach(k => ABS_STATE.selections[k].clear());
+          ABS_STATE.overdueOnly = false;
+          ABS_STATE.costMin = "";
+          ABS_STATE.costMax = "";
+          ABS_STATE.hiddenCols = [];
+          const minEl = document.getElementById("abs-cost-min");
+          const maxEl = document.getElementById("abs-cost-max");
+          if (minEl) minEl.value = "";
+          if (maxEl) maxEl.value = "";
+          renderDivisionAbstract();
+          return;
+        }
         SLICER_CONFIG.forEach(s => STATE.selections[s.key].clear());
         STATE.globalSearch = "";
         STATE.sortCol = -1;
         STATE.sortDir = 1;
         if (searchInput) searchInput.value = "";
         if (searchClear) searchClear.style.display = "none";
-        closePopover();
         buildTableHeader();
         applyFiltersAndRender(true);
       });
@@ -1280,6 +1825,7 @@
           }
 
           buildTableHeader();
+          initAbstractEngine();
           applyFiltersAndRender(true);
           document.getElementById("loading-screen").style.display = "none";
         } catch (err) {
@@ -1287,6 +1833,642 @@
             `<span style="color:#FCA5A5;font-weight:700;">Failed to load data: ${escHtml(err.message)}</span>`;
         }
       }
+
+      /* =====================================================================
+         DIVISION WISE ABSTRACT ENGINE (READ-ONLY, NON-SELECTABLE, NO DOWNLOADS)
+         ===================================================================== */
+      const ABS_STATUS_COLS = ["CP", "CF", "P", "TBS", "TP", "ETS", "OTH", "CBW", "RRR", "BWF"];
+      const ABS_HEADERS = [
+        "ಕ್ರ.ಸಂ",
+        "ವಲಯ / ವಿಭಾಗ",
+        "ಲೆಕ್ಕಶೀರ್ಷಿಕೆ",
+        "ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ",
+        "ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳ ಅಂದಾಜು ಮೊತ್ತ",
+        "ಹೊಸ ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ",
+        "ಹೊಸ ಕಾಮಗಾರಿಗಳ ಅಂದಾಜು ಮೊತ್ತ",
+        "ಒಟ್ಟು ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ",
+        "ಒಟ್ಟು ಅಂದಾಜು ಮೊತ್ತ",
+        "ಗುತ್ತಿಗೆ ಮೊತ್ತ (ಜಿ.ಎಸ್.ಟಿ ಸೇರಿದಂತೆ)",
+        "ಪರಿಷ್ಕೃತ ಅಂದಾಜು ಮೊತ್ತ",
+        "ಮಾರ್ಚ್ 2026 ವರೆಗಿನ ವೆಚ್ಚ",
+        "2026-27ನೇ ಸಾಲಿನ ವೆಚ್ಚ",
+        "ಒಟ್ಟಾರೆ ವೆಚ್ಚ",
+        "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ",
+        ...ABS_STATUS_COLS
+      ];
+      const ABS_NUM2_COLS = new Set([4, 6, 8, 9, 10, 11, 12, 13, 14]);
+      const ABS_OD_PERIOD_ORDER = ["<2 Years", "2-5 Years", "5-10 Years", "More than 10 years"];
+
+      const ABS_STATE = {
+        active: false,
+        overdueOnly: false,
+        filtersHidden: false,
+        hiddenCols: [],
+        enrichedRows: [],
+        selections: {
+          div: new Set(),
+          hoa: new Set(),
+          sf: new Set(),
+          status: new Set(),
+          district: new Set(),
+          taluk: new Set(),
+          constit: new Set(),
+          gofy: new Set(),
+          startfy: new Set(),
+          odperiod: new Set(),
+          cc: new Set()
+        },
+        costMin: "",
+        costMax: "",
+        openFilterKey: null,
+        currentTableRows: []
+      };
+
+      function parsePbiDate(raw) {
+        if (!raw) return null;
+        const s = String(raw).trim();
+        if (!s || s.startsWith("#") || s === "0" || s === "-" || s === "--") return null;
+        if (/^\d+$/.test(s)) {
+          const n = Number(s);
+          if (n >= 35000 && n <= 55000) {
+            return new Date(Date.UTC(1899, 11, 30) + n * 86400000);
+          }
+          return null;
+        }
+        const mSlash = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+        if (mSlash) {
+          let p1 = Number(mSlash[1]), p2 = Number(mSlash[2]), y = Number(mSlash[3]);
+          if (y < 100) y += 2000;
+          else if (y === 225) y = 2025;
+          else if (y === 226 || y === 206) y = 2026;
+          if (y < 1990 || y > 2035) return null;
+          if (p1 >= 1 && p1 <= 12 && p2 >= 1 && p2 <= 31) return new Date(Date.UTC(y, p1 - 1, p2));
+          if (p2 >= 1 && p2 <= 12 && p1 >= 1 && p1 <= 31) return new Date(Date.UTC(y, p2 - 1, p1));
+          return null;
+        }
+        const mDot = s.match(/(\d{1,2})[.-](\d{1,2})[.-](\d{2,4})/);
+        if (mDot) {
+          let d = Number(mDot[1]), mo = Number(mDot[2]), y = Number(mDot[3]);
+          if (y < 100) y += 2000;
+          if (y < 1990 || y > 2035) return null;
+          if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return new Date(Date.UTC(y, mo - 1, d));
+          if (d >= 1 && d <= 12 && mo >= 1 && mo <= 31) return new Date(Date.UTC(y, d - 1, mo));
+        }
+        return null;
+      }
+
+      function dateToFy(dt) {
+        if (!dt) return "";
+        const y = dt.getUTCFullYear();
+        const m = dt.getUTCMonth() + 1;
+        return m >= 4 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+      }
+
+      function getHoaRank(hoaName) {
+        const norm = String(hoaName || "").toUpperCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+        const c = norm.replace(/\s+/g, "");
+        if (c === "NT") return 0;
+        if (c === "MOT") return 1;
+        if (c === "APB") return 2;
+        if (c === "LIS") return 3;
+        if (c === "FMP") return 4;
+        if (c === "PV") return 5;
+        if (norm.startsWith("PMKSY")) return 6;
+        if (c === "KMERC") return 7;
+        if (c === "SCPBOREWELL") return 8;
+        if (c === "SCPCHECKDAM") return 9;
+        if (c === "SCPLIS") return 10;
+        if (c === "TSPBOREWELL") return 11;
+        if (c === "TSPCHECKDAM") return 12;
+        if (c === "TSPLIS") return 13;
+        if (c === "NMOT") return 14;
+        if (c === "NFMP") return 15;
+        if (c === "NLIS") return 16;
+        if (c === "KHARLAND") return 17;
+        if (c === "ABHY") return 18;
+        if (c === "SDMF") return 19;
+        return 999;
+      }
+
+      function compareHoa(a, b) {
+        const ra = getHoaRank(a), rb = getHoaRank(b);
+        if (ra !== rb) return ra - rb;
+        return String(a || "").localeCompare(String(b || ""), "kn");
+      }
+
+      function parseCostBound(raw, defaultOp) {
+        const s = String(raw || "").replace(/,/g, "").trim();
+        if (!s) return { active: false, valid: true };
+        const m = s.match(/^(>=|=>|<=|=<|>|<|=)?\s*(-?\d+(?:\.\d+)?)$/);
+        if (!m) return { active: true, valid: false };
+        let op = m[1] || defaultOp;
+        if (op === "=>") op = ">=";
+        if (op === "=<") op = "<=";
+        return { active: true, valid: true, op, val: parseFloat(m[2]) };
+      }
+
+      function checkCostBound(num, b) {
+        if (b.op === ">=") return num >= b.val;
+        if (b.op === ">") return num > b.val;
+        if (b.op === "<=") return num <= b.val;
+        if (b.op === "<") return num < b.val;
+        if (b.op === "=") return num === b.val;
+        return true;
+      }
+
+      function matchesAbsCost(estVal) {
+        const minB = parseCostBound(ABS_STATE.costMin, ">=");
+        const maxB = parseCostBound(ABS_STATE.costMax, "<=");
+        const useMin = minB.active && minB.valid;
+        const useMax = maxB.active && maxB.valid;
+        if (!useMin && !useMax) return true;
+        if (typeof estVal !== "number" || isNaN(estVal)) return false;
+        if (useMin && !checkCostBound(estVal, minB)) return false;
+        if (useMax && !checkCostBound(estVal, maxB)) return false;
+        return true;
+      }
+
+      function initAbstractEngine() {
+        const nowIst = new Date(Date.now() + 19800000);
+        const todayUtc = new Date(Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate()));
+
+        ABS_STATE.enrichedRows = STATE.rows.map((r) => {
+          const isNew = r[6] === NEW_LABEL;
+          const status = String(r[23] || "").toUpperCase().trim();
+          const goDt = parsePbiDate(r[9]);
+          const startDt = parsePbiDate(r[16]);
+          const targetDt = parsePbiDate(r[17]);
+          const actualDt = parsePbiDate(r[18]);
+          const isOverdue = status === "P" && targetDt !== null && targetDt < todayUtc && actualDt === null;
+          let odPeriod = "";
+          if (isOverdue) {
+            const days = Math.floor((todayUtc - targetDt) / 86400000);
+            if (days <= 730) odPeriod = "<2 Years";
+            else if (days <= 1825) odPeriod = "2-5 Years";
+            else if (days <= 3650) odPeriod = "5-10 Years";
+            else odPeriod = "More than 10 years";
+          }
+          return {
+            hoa: String(r[0] || "").trim(),
+            div: String(r[1] || "").trim(),
+            district: String(r[2] || "").replace(/\s+/g, " ").trim(),
+            taluk: String(r[3] || "").replace(/\s+/g, " ").trim(),
+            constit: String(r[4] || "").replace(/\s+/g, " ").trim(),
+            sf: isNew ? "F" : "S",
+            isNew,
+            est: typeof r[7] === "number" ? r[7] : null,
+            contract: typeof r[13] === "number" ? r[13] : 0,
+            revised: typeof r[14] === "number" ? r[14] : 0,
+            expMar26: typeof r[19] === "number" ? r[19] : 0,
+            exp2627: typeof r[20] === "number" ? r[20] : 0,
+            totExp: typeof r[21] === "number" ? r[21] : 0,
+            pendBill: typeof r[22] === "number" ? r[22] : 0,
+            status,
+            gofy: dateToFy(goDt),
+            startfy: dateToFy(startDt),
+            cc: String(r[25] || "").trim(),
+            isOverdue,
+            odperiod: odPeriod
+          };
+        });
+      }
+
+      function absRowMatchesExcept(item, skipKey) {
+        if (ABS_STATE.overdueOnly && !item.isOverdue) return false;
+        if (!matchesAbsCost(item.est)) return false;
+        const s = ABS_STATE.selections;
+        if (skipKey !== "div" && s.div.size && !s.div.has(item.div)) return false;
+        if (skipKey !== "hoa" && s.hoa.size && !s.hoa.has(item.hoa)) return false;
+        if (skipKey !== "sf" && s.sf.size && !s.sf.has(item.sf)) return false;
+        if (skipKey !== "status" && s.status.size && !s.status.has(item.status)) return false;
+        if (skipKey !== "district" && s.district.size && !s.district.has(item.district)) return false;
+        if (skipKey !== "taluk" && s.taluk.size && !s.taluk.has(item.taluk)) return false;
+        if (skipKey !== "constit" && s.constit.size && !s.constit.has(item.constit)) return false;
+        if (skipKey !== "gofy" && s.gofy.size && !s.gofy.has(item.gofy)) return false;
+        if (skipKey !== "startfy" && s.startfy.size && !s.startfy.has(item.startfy)) return false;
+        if (skipKey !== "odperiod" && s.odperiod.size && !s.odperiod.has(item.odperiod)) return false;
+        if (skipKey !== "cc" && s.cc.size && !s.cc.has(item.cc)) return false;
+        return true;
+      }
+
+      function createAbsAgg() {
+        const st = {};
+        ABS_STATUS_COLS.forEach((c) => { st[c] = 0; });
+        return {
+          contCnt: 0, contEst: 0,
+          newCnt: 0, newEst: 0,
+          totCnt: 0, totEst: 0,
+          contract: 0, revised: 0,
+          expMar26: 0, exp2627: 0, totExp: 0, pendBill: 0,
+          st
+        };
+      }
+
+      function addToAbsAgg(agg, r) {
+        const est = typeof r.est === "number" ? r.est : 0;
+        if (r.isNew) { agg.newCnt++; agg.newEst += est; }
+        else { agg.contCnt++; agg.contEst += est; }
+        agg.totCnt++;
+        agg.totEst += est;
+        agg.contract += r.contract;
+        agg.revised += r.revised;
+        agg.expMar26 += r.expMar26;
+        agg.exp2627 += r.exp2627;
+        agg.totExp += r.totExp;
+        agg.pendBill += r.pendBill;
+        if (agg.st[r.status] !== undefined) agg.st[r.status]++;
+      }
+
+      function buildAbsRow(slNo, divLabel, hoaLabel, agg, rowType) {
+        const vals = [
+          slNo,
+          divLabel,
+          hoaLabel,
+          agg.contCnt,
+          agg.contEst,
+          agg.newCnt,
+          agg.newEst,
+          agg.totCnt,
+          agg.totEst,
+          agg.contract,
+          agg.revised,
+          agg.expMar26,
+          agg.exp2627,
+          agg.totExp,
+          agg.pendBill,
+          ...ABS_STATUS_COLS.map((c) => agg.st[c])
+        ];
+        return { rowType, vals };
+      }
+
+      function updateAbsFilterButtons() {
+        const labelForVal = (key, v) => {
+          if (key === "sf") return v === "F" ? "F (ಹೊಸ)" : "S (ಮುಂದುವರೆದ)";
+          return v === "" ? BLANK_DISPLAY : v;
+        };
+        const shortPref = { odperiod: "Period: ", cc: "CC: " };
+        Object.keys(ABS_STATE.selections).forEach((key) => {
+          const btn = document.getElementById(`abs-btn-${key}`);
+          if (!btn) return;
+          const sel = ABS_STATE.selections[key];
+          const pref = shortPref[key] || "";
+          if (sel.size === 0) {
+            btn.textContent = pref + "ALL";
+            btn.classList.remove("has-filter");
+          } else if (sel.size === 1) {
+            btn.textContent = labelForVal(key, Array.from(sel)[0]);
+            btn.classList.add("has-filter");
+          } else {
+            btn.textContent = `${sel.size} Selected`;
+            btn.classList.add("has-filter");
+          }
+        });
+
+        const minIn = document.getElementById("abs-cost-min");
+        const maxIn = document.getElementById("abs-cost-max");
+        const clrBtn = document.getElementById("abs-cost-clear");
+        if (minIn) minIn.classList.toggle("invalid", !parseCostBound(ABS_STATE.costMin, ">=").valid);
+        if (maxIn) maxIn.classList.toggle("invalid", !parseCostBound(ABS_STATE.costMax, "<=").valid);
+        if (clrBtn) clrBtn.classList.toggle("show", Boolean(ABS_STATE.costMin.trim() || ABS_STATE.costMax.trim()));
+
+        const bAll = document.getElementById("abs-mode-all-btn");
+        const bOd = document.getElementById("abs-mode-od-btn");
+        if (bAll && bOd) {
+          bAll.className = "abs-mode-btn" + (!ABS_STATE.overdueOnly ? " active-all" : "");
+          bOd.className = "abs-mode-btn" + (ABS_STATE.overdueOnly ? " active-od" : "");
+        }
+      }
+
+      function renderAbstractTableOnly() {
+        const frame = document.getElementById("abs-table-frame");
+        const hiddenWrap = document.getElementById("abs-hidden-bar-wrap");
+        if (!frame) return;
+
+        const rows = ABS_STATE.currentTableRows || [];
+        if (!rows.length) {
+          if (hiddenWrap) hiddenWrap.innerHTML = "";
+          frame.innerHTML = `<div style="padding:28px;text-align:center;font-weight:700;color:#475569;font-size:0.86rem;">No matching works in the selected filter scope. Click <b>RESET</b> to clear filters.</div>`;
+          return;
+        }
+
+        const hiddenSet = new Set(ABS_STATE.hiddenCols);
+        const visCols = [];
+        for (let i = 0; i < ABS_HEADERS.length; i++) {
+          if (!hiddenSet.has(i)) visCols.push(i);
+        }
+        if (!visCols.length) visCols.push(0);
+
+        if (hiddenWrap) {
+          if (ABS_STATE.hiddenCols.length > 0) {
+            const sortedH = [...ABS_STATE.hiddenCols].sort((a, b) => a - b);
+            hiddenWrap.innerHTML = `
+              <div class="aw-hidden-bar">
+                <span>Hidden Columns (${sortedH.length}):</span>
+                ${sortedH.map((c) => `<button type="button" class="aw-hidden-chip" data-abs-show-col="${c}">+ ${escHtml(ABS_HEADERS[c])}</button>`).join("")}
+                <button type="button" class="aw-show-all-btn" data-abs-show-all="1">Show All Columns</button>
+              </div>
+            `;
+          } else {
+            hiddenWrap.innerHTML = "";
+          }
+        }
+
+        const thClass = (c) => {
+          if (c === 1) return "aw-col-div";
+          if (c === 2) return "aw-col-hoa";
+          if (c >= 15) return "aw-col-stat";
+          return "";
+        };
+
+        const unitRow = `<tr class="aw-unit-row"><th colspan="${visCols.length}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
+        const hdrRow = `<tr>${visCols.map((c) => `
+          <th class="${thClass(c)}">
+            <div class="aw-th-inner">
+              <span>${escHtml(ABS_HEADERS[c])}</span>
+              <button type="button" class="aw-col-hide-btn" data-abs-hide-col="${c}" title="Hide this column">✕</button>
+            </div>
+          </th>
+        `).join("")}</tr>`;
+        const numRow = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
+
+        const bodyHtml = rows.map((row) => {
+          if (row.rowType === "divider") {
+            return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escHtml(row.label)}</td></tr>`;
+          }
+          const trCls = row.rowType === "zone-total"
+            ? "aw-zone-total-row"
+            : (row.rowType === "div-total" ? "aw-div-total-row" : "");
+          const tds = visCols.map((c) => {
+            const v = row.vals[c];
+            if (ABS_NUM2_COLS.has(c)) {
+              return `<td>${Number(v || 0).toFixed(2)}</td>`;
+            }
+            const cls = (c === 1 || c === 2) ? ' class="aw-wrap-td"' : "";
+            return `<td${cls}>${escHtml(v === 0 ? "0" : (v ?? ""))}</td>`;
+          }).join("");
+          return `<tr class="${trCls}">${tds}</tr>`;
+        }).join("");
+
+        frame.innerHTML = `
+          <table class="aw-abstract-table">
+            <thead>
+              ${unitRow}
+              ${hdrRow}
+              ${numRow}
+            </thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        `;
+      }
+
+      function renderDivisionAbstract() {
+        updateAbsFilterButtons();
+        const filtered = ABS_STATE.enrichedRows.filter((r) => absRowMatchesExcept(r, null));
+        const activeDivs = Array.from(new Set(filtered.map((r) => r.div))).sort((a, b) => a.localeCompare(b, "kn"));
+        const tableRows = [];
+
+        // 1. Zone-wise summary section when ALL or multiple divisions are active
+        if (ABS_STATE.selections.div.size !== 1 && filtered.length > 0) {
+          const zHoaMap = new Map();
+          const zTotal = createAbsAgg();
+          filtered.forEach((r) => {
+            const h = r.hoa || "-";
+            if (!zHoaMap.has(h)) zHoaMap.set(h, createAbsAgg());
+            addToAbsAgg(zHoaMap.get(h), r);
+            addToAbsAgg(zTotal, r);
+          });
+          Array.from(zHoaMap.keys()).sort(compareHoa).forEach((h, idx) => {
+            tableRows.push(buildAbsRow(idx + 1, "ದಕ್ಷಿಣ ವಲಯ", h, zHoaMap.get(h), "data"));
+          });
+          tableRows.push(buildAbsRow("", "ದಕ್ಷಿಣ ವಲಯ", "👉 ಸಣ್ಣ ನೀರಾವರಿ (ದ) ಒಟ್ಟು", zTotal, "zone-total"));
+          tableRows.push({ rowType: "divider", label: "ವಿಭಾಗವಾರು" });
+        }
+
+        // 2. Division-wise sections
+        activeDivs.forEach((divName) => {
+          const divRows = filtered.filter((r) => r.div === divName);
+          const dHoaMap = new Map();
+          const dTotal = createAbsAgg();
+          divRows.forEach((r) => {
+            const h = r.hoa || "-";
+            if (!dHoaMap.has(h)) dHoaMap.set(h, createAbsAgg());
+            addToAbsAgg(dHoaMap.get(h), r);
+            addToAbsAgg(dTotal, r);
+          });
+          Array.from(dHoaMap.keys()).sort(compareHoa).forEach((h, idx) => {
+            tableRows.push(buildAbsRow(idx + 1, divName, h, dHoaMap.get(h), "data"));
+          });
+          tableRows.push(buildAbsRow("", divName, `${divName} ಒಟ್ಟು`, dTotal, "div-total"));
+        });
+
+        ABS_STATE.currentTableRows = tableRows;
+
+        const modeTag = ABS_STATE.overdueOnly ? "OVERDUE ONLY" : "ALL WORKS";
+        const titleEl = document.getElementById("abs-banner-title");
+        if (titleEl) {
+          titleEl.textContent = ABS_STATE.overdueOnly
+            ? "Division Wise Abstract — Overdue Works Only (Power BI Dataset)"
+            : "Division Wise Abstract — Zone & Division Wise (Power BI Dataset)";
+        }
+        const badgeEl = document.getElementById("abs-scope-badge");
+        if (badgeEl) {
+          badgeEl.textContent = `${modeTag} | Works: ${fmtInt(filtered.length)} | Divisions: ${activeDivs.length}`;
+        }
+
+        renderAbstractTableOnly();
+      }
+
+      function openAbsFilterPopover(key, anchorBtn) {
+        STATE.openSlicerKey = null;
+        ABS_STATE.openFilterKey = key;
+
+        const countMap = new Map();
+        for (let i = 0; i < ABS_STATE.enrichedRows.length; i++) {
+          const item = ABS_STATE.enrichedRows[i];
+          if (!absRowMatchesExcept(item, key)) continue;
+          const val = item[key];
+          if ((key === "gofy" || key === "startfy" || key === "odperiod") && val === "") continue;
+          countMap.set(val, (countMap.get(val) || 0) + 1);
+        }
+        ABS_STATE.selections[key].forEach((v) => {
+          if (!countMap.has(v)) countMap.set(v, 0);
+        });
+
+        const labelFor = (raw) => {
+          if (key === "sf") return raw === "F" ? "F (ಹೊಸ ಕಾಮಗಾರಿಗಳು)" : "S (ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳು)";
+          return raw === "" ? BLANK_DISPLAY : raw;
+        };
+
+        currentPopoverOptions = Array.from(countMap.entries())
+          .map(([raw, count]) => ({ raw, label: labelFor(raw), count }))
+          .sort((a, b) => {
+            const aSel = ABS_STATE.selections[key].has(a.raw) ? 0 : 1;
+            const bSel = ABS_STATE.selections[key].has(b.raw) ? 0 : 1;
+            if (aSel !== bSel) return aSel - bSel;
+            if (a.raw === "") return 1;
+            if (b.raw === "") return -1;
+            if (key === "hoa") return compareHoa(a.raw, b.raw);
+            if (key === "status") {
+              const ia = ABS_STATUS_COLS.indexOf(a.raw), ib = ABS_STATUS_COLS.indexOf(b.raw);
+              return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            }
+            if (key === "odperiod") {
+              return ABS_OD_PERIOD_ORDER.indexOf(a.raw) - ABS_OD_PERIOD_ORDER.indexOf(b.raw);
+            }
+            if (key === "gofy" || key === "startfy") {
+              return String(b.raw).localeCompare(String(a.raw));
+            }
+            return a.label.localeCompare(b.label, "kn");
+          });
+
+        spSearch.value = "";
+        renderActivePopoverList();
+
+        const rect = anchorBtn.getBoundingClientRect();
+        popover.classList.add("open");
+        const popW = popover.offsetWidth || 270;
+        let left = rect.left;
+        if (left + popW > window.innerWidth - 8) left = Math.max(8, window.innerWidth - popW - 8);
+        let top = rect.bottom + 4;
+        if (top + 330 > window.innerHeight) top = Math.max(8, rect.top - 335);
+        popover.style.left = `${left}px`;
+        popover.style.top = `${top}px`;
+        spSearch.focus();
+      }
+
+      function renderActivePopoverList() {
+        const isAbs = Boolean(ABS_STATE.openFilterKey);
+        const key = isAbs ? ABS_STATE.openFilterKey : STATE.openSlicerKey;
+        if (!key) return;
+        const sel = isAbs ? ABS_STATE.selections[key] : STATE.selections[key];
+        const q = spSearch.value.trim().toLowerCase();
+        const visible = q
+          ? currentPopoverOptions.filter((o) => o.label.toLowerCase().includes(q))
+          : currentPopoverOptions;
+
+        if (!visible.length) {
+          spList.innerHTML = `<div class="sp-empty">No matching options</div>`;
+          return;
+        }
+        const cap = visible.slice(0, 350);
+        currentVisibleOptions = cap;
+        const extraNote = visible.length > 350
+          ? `<div class="sp-empty">Showing first 350 of ${visible.length} — type above to narrow down</div>`
+          : "";
+
+        spList.innerHTML = cap.map((o, idx) => {
+          const checked = sel.has(o.raw) ? "checked" : "";
+          return `
+            <label class="sp-item">
+              <input type="checkbox" ${checked} data-opt-idx="${idx}" />
+              <span class="sp-item-label">${escHtml(o.label)}</span>
+              <span class="sp-item-cnt">${o.count}</span>
+            </label>
+          `;
+        }).join("") + extraNote;
+      }
+
+      // Wire Abstract View toggle button in blue header
+      const btnAbsToggle = document.getElementById("btn-abs-toggle");
+      const pbiMainView = document.getElementById("pbi-main-view");
+      const pbiAbsView = document.getElementById("pbi-abs-view");
+      if (btnAbsToggle) {
+        btnAbsToggle.addEventListener("click", () => {
+          closePopover();
+          ABS_STATE.active = !ABS_STATE.active;
+          if (ABS_STATE.active) {
+            pbiMainView.classList.add("hidden");
+            pbiAbsView.classList.remove("hidden");
+            btnAbsToggle.classList.add("is-active");
+            btnAbsToggle.textContent = "← Back to Power BI";
+            renderDivisionAbstract();
+          } else {
+            pbiAbsView.classList.add("hidden");
+            pbiMainView.classList.remove("hidden");
+            btnAbsToggle.classList.remove("is-active");
+            btnAbsToggle.textContent = "📊 Division Abstract";
+          }
+        });
+      }
+
+      // Wire Abstract multi-select buttons
+      document.getElementById("abs-filters-panel")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-abs-filter]");
+        if (!btn) return;
+        e.stopPropagation();
+        const key = btn.getAttribute("data-abs-filter");
+        if (ABS_STATE.openFilterKey === key) closePopover();
+        else openAbsFilterPopover(key, btn);
+      });
+
+      // Wire Cost Range inputs
+      let absCostTimer = null;
+      const syncCostInputs = (immediate = false) => {
+        const minEl = document.getElementById("abs-cost-min");
+        const maxEl = document.getElementById("abs-cost-max");
+        ABS_STATE.costMin = minEl ? minEl.value.trim() : "";
+        ABS_STATE.costMax = maxEl ? maxEl.value.trim() : "";
+        clearTimeout(absCostTimer);
+        if (immediate) renderDivisionAbstract();
+        else absCostTimer = setTimeout(renderDivisionAbstract, 220);
+      };
+      document.getElementById("abs-cost-min")?.addEventListener("input", () => syncCostInputs(false));
+      document.getElementById("abs-cost-max")?.addEventListener("input", () => syncCostInputs(false));
+      document.getElementById("abs-cost-clear")?.addEventListener("click", () => {
+        const minEl = document.getElementById("abs-cost-min");
+        const maxEl = document.getElementById("abs-cost-max");
+        if (minEl) minEl.value = "";
+        if (maxEl) maxEl.value = "";
+        syncCostInputs(true);
+      });
+
+      // Wire All Works / Overdue Only toggle
+      document.getElementById("abs-mode-all-btn")?.addEventListener("click", () => {
+        ABS_STATE.overdueOnly = false;
+        renderDivisionAbstract();
+      });
+      document.getElementById("abs-mode-od-btn")?.addEventListener("click", () => {
+        ABS_STATE.overdueOnly = true;
+        renderDivisionAbstract();
+      });
+
+      // Wire Hide/Show Filters button
+      document.getElementById("abs-toggle-filters-btn")?.addEventListener("click", () => {
+        ABS_STATE.filtersHidden = !ABS_STATE.filtersHidden;
+        const shell = document.getElementById("abs-shell");
+        const btn = document.getElementById("abs-toggle-filters-btn");
+        if (shell) shell.classList.toggle("filters-hidden", ABS_STATE.filtersHidden);
+        if (btn) {
+          btn.classList.toggle("is-hidden-mode", ABS_STATE.filtersHidden);
+          btn.textContent = ABS_STATE.filtersHidden ? "▼ Show Filters" : "▲ Hide Filters";
+        }
+      });
+
+      // Wire Column Hide / Show in Abstract table
+      document.getElementById("pbi-abs-view")?.addEventListener("click", (e) => {
+        const hideBtn = e.target.closest("[data-abs-hide-col]");
+        if (hideBtn) {
+          const c = Number(hideBtn.getAttribute("data-abs-hide-col"));
+          const visCount = ABS_HEADERS.length - ABS_STATE.hiddenCols.length;
+          if (visCount <= 1) return;
+          if (!ABS_STATE.hiddenCols.includes(c)) {
+            ABS_STATE.hiddenCols.push(c);
+            renderAbstractTableOnly();
+          }
+          return;
+        }
+        const showBtn = e.target.closest("[data-abs-show-col]");
+        if (showBtn) {
+          const c = Number(showBtn.getAttribute("data-abs-show-col"));
+          ABS_STATE.hiddenCols = ABS_STATE.hiddenCols.filter((x) => x !== c);
+          renderAbstractTableOnly();
+          return;
+        }
+        if (e.target.closest("[data-abs-show-all]")) {
+          ABS_STATE.hiddenCols = [];
+          renderAbstractTableOnly();
+        }
+      });
 
       boot();
     })();
@@ -1577,6 +2759,9 @@
         if (t && t.closest) {
           if (t.closest("[data-slicer-btn]")) {
             bumpPbiAction("PBI Slicer");
+          } else if (t.closest("#btn-abs-toggle")) {
+            bumpPbiAction("PBI Division Abstract");
+            urgent = true;
           } else if (t.closest("#btn-reset")) {
             bumpPbiAction("PBI Reset");
             urgent = true;
