@@ -8,7 +8,7 @@ const ALLOWED_ORIGINS = new Set([
 // ?fresh=1 (scheduled sync / admin Force Sync) skips it, but is throttled to protect Google.
 const CACHE_TTL_MS = 3 * 60 * 1000;
 const FRESH_MIN_GAP_MS = 20 * 1000;
-const FETCH_TIMEOUT_MS = 20 * 1000;
+const FETCH_TIMEOUT_MS = 45 * 1000;
 let cached = { buf: null, at: 0 };
 let inflight = null;
 
