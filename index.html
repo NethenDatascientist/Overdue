@@ -8454,11 +8454,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     async function syncFromGoogleSheets(skipRender = false) {
    if (window.__miSyncInFlight) return;
-    let manualAdminPass = "";
-if (!skipRender && typeof window.getMiAdminPass === "function") {
-  manualAdminPass = window.getMiAdminPass("Force Sync from Google Sheets to Cloud");
-  if (!manualAdminPass) return;
-}
+   const isAutosync = new URLSearchParams(window.location.search).get("autosync") === "1";
+   // Never prompt visitors for an admin password on Force Sync.
+   // If admin already unlocked this tab (e.g. ?logs=1 / SCP-TSP), silently reuse it to also update Cloud.
+   let savedAdminPass = "";
+   try { savedAdminPass = sessionStorage.getItem("mi_admin_pass") || ""; } catch (_) {}
+   const canWriteCloud = isAutosync || Boolean(savedAdminPass);
+
    window.__miSyncInFlight = true;
    const btn = document.getElementById("sync-btn");
    const topSyncBtn = document.getElementById("top-sync-btn");
@@ -8477,7 +8479,8 @@ if (!skipRender && typeof window.getMiAdminPass === "function") {
    if (!skipRender) startMiSyncBotAnimation();
    try {
      const sheetUrl = document.getElementById("sheet-url-input").value.trim() || CONFIG.DEFAULT_SHEET_URL;
-     const needFresh = Boolean(manualAdminPass) || new URLSearchParams(window.location.search).get("autosync") === "1";
+     // Manual Force Sync & scheduled autosync request ?fresh=1 (throttled to 20s in api/sheet.js)
+     const needFresh = !skipRender || isAutosync;
      const resp = await fetchWithTimeout(needFresh ? "/api/sheet?fresh=1" : "/api/sheet", { cache: "no-store" }, 60000);
         if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
         const arrayBuffer = await resp.arrayBuffer();
@@ -8499,17 +8502,31 @@ if (!skipRender && typeof window.getMiAdminPass === "function") {
         STATE.todayStr = currentTodayIST;
         STATE.lastSynced = parsed.lastSynced;
 
-        const cloudSaved = await saveToFirebaseCache({
+        const syncPayload = {
           masterRows: STATE.masterRows,
           diagRows: STATE.diagRows,
           grantMap: STATE.grantMap,
           todayStr: currentTodayIST,
           lastSynced: STATE.lastSynced
-        }, manualAdminPass);
+        };
+
+        let cloudSaved = false;
+        if (canWriteCloud) {
+          try {
+            cloudSaved = await saveToFirebaseCache(syncPayload, savedAdminPass);
+          } catch (cloudErr) {
+            if (isAutosync) throw cloudErr;
+            console.warn("Silent cloud update skipped:", cloudErr);
+            await saveLocalSnapshot(syncPayload);
+          }
+        } else {
+          // Viewer-only Force Sync: skip cloud write for speed & security; auto-sync updates cloud in ~5 min
+          saveLocalSnapshot(syncPayload).catch(() => {});
+        }
 
         STATE.sourceLabel = cloudSaved
           ? "Google Sheets Live Snapshot (Saved to Cloud ✓)"
-          : "Google Sheets Snapshot (Saved Locally)";
+          : "Google Sheets Live View (Synced Just Now)";
 
         if (!skipRender) {
           populateFilterDropdowns(true);
