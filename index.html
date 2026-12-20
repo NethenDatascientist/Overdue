@@ -30,7 +30,8 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 
   <!-- Plotly.js (Basic: Bar & Pie) — Skipped on Mobile Phones (Uses Native Officer Cards) -->
   <script>
@@ -38,7 +39,10 @@
       if (document.documentElement.classList.contains("is-mobile-phone")) return;
       var onReady = function () {
         if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
-        if (typeof renderActivePage === "function" && typeof STATE !== "undefined" && STATE.dataReady) renderActivePage();
+        // Re-render only if the chart was waiting for Plotly (avoids a second full-page render)
+        var ph = document.getElementById("p1-bar-chart");
+        var waiting = ph && /Loading interactive chart/.test(ph.textContent || "");
+        if (waiting && typeof renderActivePage === "function" && typeof STATE !== "undefined" && STATE.dataReady) renderActivePage();
       };
       var s = document.createElement("script");
       s.src = "https://cdn.plot.ly/plotly-basic-2.32.0.min.js";
@@ -4916,6 +4920,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     html.is-mobile-phone .header-left-actions { order: 2; }
     html.is-mobile-phone .header-right-actions { order: 3; }
+    /* Right-side header now holds 3 buttons (Power BI + SCP TSP + OD Ranks): keep them on one row */
+    html.is-mobile-phone .header-right-actions {
+      grid-template-columns: auto 1fr 1fr;
+      align-items: center;
+    }
     html.is-mobile-phone .header-left-actions button,
     html.is-mobile-phone .header-right-actions button {
       width: 100% !important;
@@ -5358,6 +5367,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
    content-visibility: auto;
    contain-intrinsic-size: auto 560px;
  }
+  </style>
+  <style>
+    /* Power BI icon button: stays compact on phones (placed last so it wins over generic header button rules) */
+    html.is-mobile-phone .header-right-actions #pbi-archive-btn {
+      width: auto !important;
+      padding: 2px 6px !important;
+      min-height: 38px !important;
+    }
   </style>
 </head>
 <body>
@@ -7571,7 +7588,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
 
     // =========================================================================
-    // 4. SNAPSHOT ENGINE (READS v8 & v11 + 4s NETWORK TIMEOUT GUARD)
+    // 4. SNAPSHOT ENGINE (READS v11 + 12s NETWORK TIMEOUT GUARD)
     // =========================================================================
     function getSafeTodayIST() {
       const istDate = new Date(Date.now() + 19800000);
@@ -7867,7 +7884,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (!fbUrl) return null;
       try {
         // Automatically reads the new v11 snapshot cache containing the new table columns
-        const resp = await fetchWithTimeout(`${fbUrl}/mi_cloud_cache_v11.json`, { cache: "no-store" }, 4500);
+        const resp = await fetchWithTimeout(`${fbUrl}/mi_cloud_cache_v11.json`, { cache: "no-store" }, 12000);
         if (!resp.ok) return null;
         const wrapper = await resp.json();
         if (!wrapper) return null;
@@ -7929,7 +7946,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       if (window.__miLiveWatcherInit) return;
       window.__miLiveWatcherInit = true;
 
-      const POLL_INTERVAL_MS = 30 * 1000; // Check tiny ~28-byte timestamp every 90s
+      const POLL_INTERVAL_MS = 60 * 1000; // Check tiny ~28-byte timestamp every 60s
       const FOCUS_MIN_GAP_MS = 15 * 1000; // Also re-check when returning to tab
       let lastCheckMs = 0;
       let pendingRemoteTs = "";
@@ -8460,7 +8477,8 @@ if (!skipRender && typeof window.getMiAdminPass === "function") {
    if (!skipRender) startMiSyncBotAnimation();
    try {
      const sheetUrl = document.getElementById("sheet-url-input").value.trim() || CONFIG.DEFAULT_SHEET_URL;
-     const resp = await fetchWithTimeout("/api/sheet", { cache: "no-store" }, 60000);
+     const needFresh = Boolean(manualAdminPass) || new URLSearchParams(window.location.search).get("autosync") === "1";
+     const resp = await fetchWithTimeout(needFresh ? "/api/sheet?fresh=1" : "/api/sheet", { cache: "no-store" }, 60000);
         if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
         const arrayBuffer = await resp.arrayBuffer();
         const parsed = await parseWorkbookArrayBuffer(arrayBuffer);
@@ -8550,14 +8568,25 @@ if (!skipRender && typeof window.getMiAdminPass === "function") {
      ]);
 
      let cached = fbSnap;
+     // Keep a browser (IndexedDB) copy so a Firebase hiccup never forces the slow Google Sheets path.
+     // Deferred so it never delays the dashboard from appearing.
+     if (fbSnap && Array.isArray(fbSnap.masterRows) && fbSnap.masterRows.length > 0) {
+       const saveBackup = () => { saveLocalSnapshot(fbSnap).catch(() => {}); };
+       if (window.requestIdleCallback) window.requestIdleCallback(saveBackup, { timeout: 4000 });
+       else setTimeout(saveBackup, 1500);
+     }
   let sourceText = "Firebase Live Cloud Snapshot";
   if (!cached && localSnap) {
     cached = localSnap;
     sourceText = "Saved Browser Snapshot";
   }
 
-  if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0 && cached.todayStr === currentTodayIST) {
-    applyCachedSnapshot(cached, sourceText);
+  if (cached && Array.isArray(cached.masterRows) && cached.masterRows.length > 0) {
+    // Always show the latest saved snapshot at once. Visitors can no longer write the cloud cache,
+    // so re-downloading the whole workbook here would only repeat the slow path on every visit.
+    // The live-update pill (watcher) offers today's data as soon as the scheduled sync saves it.
+    const isOlderDay = cached.todayStr && cached.todayStr !== currentTodayIST;
+    applyCachedSnapshot(cached, isOlderDay ? `Last saved snapshot (${cached.todayStr}) - waiting for today's sync` : sourceText);
      } else {
        await syncFromGoogleSheets(true);
        // Safety net: if office Wi-Fi drops during morning sync, show latest saved snapshot instead of blank screen
@@ -13567,7 +13596,7 @@ if (!skipRender && typeof window.getMiAdminPass === "function") {
 
     async function logCurrentVisit() {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("logs") === "1") return;
+      if (params.get("logs") === "1" || params.get("autosync") === "1") return;
 
       // Start capturing clicks, filters, exports & AI prompts immediately (0ms)
       const tracker = createEarlySessionTracker();
@@ -13912,6 +13941,7 @@ if (!skipRender && typeof window.getMiAdminPass === "function") {
       // Start visit logger & engagement tracking immediately after parse (or open viewer if ?logs=1)
     (() => {
       const params = new URLSearchParams(window.location.search);
+      if (params.get("autosync") === "1") return; // scheduled sync bot: never log as a visitor
       if (params.get("logs") === "1") {
         setTimeout(() => openPrivateLogsViewer(), 600);
       } else {
