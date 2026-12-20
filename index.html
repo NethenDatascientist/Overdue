@@ -15939,38 +15939,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const eeBlocksPdf = buildScpTspEeAeeSubtotalBlocks(rows);
       const bodyRows = eeBlocksPdf.map((eeBlk) => {
         const aeeSectionsHtml = eeBlk.aeeBlocks.map((blk) => {
-          const cAttr = (r, col, extraCls = "") => {
-            const v = Number(r[col] || 0);
-            const isZero = col === "combPct" ? Math.abs(v) < 0.04 : Math.abs(v) < 0.004;
-            if (isZero) return extraCls ? `class="${extraCls}"` : "";
-            return `class="${extraCls ? extraCls + " " : ""}st-audit-cell" data-st-key="${escapeHtml(r.safeKey)}" data-st-col="${col}" title="Click for proof"`;
-          };
           const aeRowsHtml = blk.rows.map((r) => `
             <tr>
-              <td class="st-sl">${r.sl}</td>
-              <td class="st-officer st-grp-end">
-                <div class="st-div-line">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
-                <div class="st-role-row st-ae-line"><span class="st-role-tag ae">AE</span><span>${escapeHtml(r.ae)}</span></div>
-                <div class="st-aee-line"><span class="st-sub-role-lbl">AEE:</span> ${escapeHtml(r.aee)}</div>
-                <div class="st-ee-line"><span class="st-sub-role-lbl">EE:</span> ${escapeHtml(r.ee)}</div>
+              <td>${r.sl}</td>
+              <td class="left grp-end">
+                <div style="color:#1E3A8A;font-weight:700;">${escapeHtml(r.div)} / ${escapeHtml(r.sub)}</div>
+                <div><span class="badge ae">AE</span> <b>${escapeHtml(r.ae)}</b></div>
+                <div style="color:#475569;">AEE: ${escapeHtml(r.aee)} &nbsp;|&nbsp; EE: ${escapeHtml(r.ee)}</div>
               </td>
-              <td ${cAttr(r, "baseScp", "st-base")}>${fmtNum(r.baseScp)}</td>
-              <td ${cAttr(r, "baseTsp", "st-base st-grp-end")}>${fmtNum(r.baseTsp)}</td>
-              <td ${cAttr(r, "prevScpTgt")}>${fmtNum(r.prevScpTgt)}</td>
-              <td ${cAttr(r, "prevScpPrg")}>${fmtPrgCell(r.prevScpPrg, r.prevRemScp, r.prevScpPrg !== 0)}</td>
-              <td ${cAttr(r, "prevTspTgt")}>${fmtNum(r.prevTspTgt)}</td>
-              <td ${cAttr(r, "prevTspPrg", "st-grp-end")}>${fmtPrgCell(r.prevTspPrg, r.prevRemTsp, r.prevTspPrg !== 0)}</td>
-              <td ${cAttr(r, "wkScpTgt", "st-wk-col")}>${fmtWkTgtCell(r.wkScpTgt, r.baseWkScp, r.scpShortfall)}</td>
-              <td ${cAttr(r, "wkScpPrg", "st-wk-col st-prg")}>${fmtPrgCell(r.wkScpPrg, r.curScpBal, r.wkScpPrg !== 0)}</td>
-              <td ${cAttr(r, "wkTspTgt", "st-wk-col")}>${fmtWkTgtCell(r.wkTspTgt, r.baseWkTsp, r.tspShortfall)}</td>
-              <td ${cAttr(r, "wkTspPrg", "st-wk-col st-prg st-grp-end")}>${fmtPrgCell(r.wkTspPrg, r.curTspBal, r.wkTspPrg !== 0)}</td>
-              <td ${cAttr(r, "cumScpTgt", "st-cum")}>${fmtNum(r.cumScpTgt)}</td>
-              <td ${cAttr(r, "cumScpPrg", "st-cum")}>${fmtPrgCell(r.cumScpPrg, r.curScpBal, r.cumScpPrg !== 0)}</td>
-              <td ${cAttr(r, "cumTspTgt", "st-cum")}>${fmtNum(r.cumTspTgt)}</td>
-              <td ${cAttr(r, "cumTspPrg", "st-cum st-grp-end")}>${fmtPrgCell(r.cumTspPrg, r.curTspBal, r.cumTspPrg !== 0)}</td>
-              <td ${cAttr(r, "combTgt", "st-comb")}>${fmtNum(r.combTgt)}</td>
-              <td ${cAttr(r, "combPrg", "st-comb")}>${fmtPrgCell(r.combPrg, r.combRemBal, r.combPrg !== 0)}</td>
-              <td ${cAttr(r, "combPct", "st-pct st-grp-end")}>${fmtPctPill(r.combPct)}</td>
+              <td>${f2(r.baseScp)}</td><td class="grp-end">${f2(r.baseTsp)}</td>
+              <td>${f2(r.prevScpTgt)}</td><td>${f2(r.prevScpPrg)}</td><td>${f2(r.prevTspTgt)}</td><td class="grp-end">${f2(r.prevTspPrg)}</td>
+              <td>${f2(r.wkScpTgt)}</td><td>${f2(r.wkScpPrg)}</td><td>${f2(r.wkTspTgt)}</td><td class="grp-end">${f2(r.wkTspPrg)}</td>
+              <td>${f2(r.cumScpTgt)}</td><td>${f2(r.cumScpPrg)}</td><td>${f2(r.cumTspTgt)}</td><td class="grp-end">${f2(r.cumTspPrg)}</td>
+              <td>${f2(r.combTgt)}</td><td>${f2(r.combPrg)}</td><td class="grp-end"><b>${Number(r.combPct || 0).toFixed(1)}%</b></td>
             </tr>
           `).join("");
 
@@ -15984,7 +15965,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               <td>${f2(s.wkScpTgt)}</td><td>${f2(s.wkScpPrg)}</td><td>${f2(s.wkTspTgt)}</td><td class="grp-end">${f2(s.wkTspPrg)}</td>
               <td>${f2(s.cumScpTgt)}</td><td>${f2(s.cumScpPrg)}</td><td>${f2(s.cumTspTgt)}</td><td class="grp-end">${f2(s.cumTspPrg)}</td>
               <td>${f2(s.combTgt)}</td><td>${f2(s.combPrg)}</td><td class="grp-end">${s.combPct.toFixed(1)}%</td>
-              <td>-</td>
             </tr>
           `;
           return aeRowsHtml + aeeSubHtml;
@@ -16000,7 +15980,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             <td>${f2(eSub.wkScpTgt)}</td><td>${f2(eSub.wkScpPrg)}</td><td>${f2(eSub.wkTspTgt)}</td><td class="grp-end">${f2(eSub.wkTspPrg)}</td>
             <td>${f2(eSub.cumScpTgt)}</td><td>${f2(eSub.cumScpPrg)}</td><td>${f2(eSub.cumTspTgt)}</td><td class="grp-end">${f2(eSub.cumTspPrg)}</td>
             <td>${f2(eSub.combTgt)}</td><td>${f2(eSub.combPrg)}</td><td class="grp-end">${eSub.combPct.toFixed(1)}%</td>
-            <td>-</td>
           </tr>
         `;
         return aeeSectionsHtml + eeSubHtml;
@@ -16015,7 +15994,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           <td>${f2(gt.wkScpTgt)}</td><td>${f2(gt.wkScpPrg)}</td><td>${f2(gt.wkTspTgt)}</td><td class="grp-end">${f2(gt.wkTspPrg)}</td>
           <td>${f2(gt.cumScpTgt)}</td><td>${f2(gt.cumScpPrg)}</td><td>${f2(gt.cumTspTgt)}</td><td class="grp-end">${f2(gt.cumTspPrg)}</td>
           <td>${f2(gt.combTgt)}</td><td>${f2(gt.combPrg)}</td><td class="grp-end">${gt.combPct.toFixed(1)}%</td>
-          <td>-</td>
         </tr>` : "";
 
       const html = `<!DOCTYPE html>
