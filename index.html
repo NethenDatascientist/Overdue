@@ -78,12 +78,21 @@
       try {
         if (new URLSearchParams(location.search).get("autosync") === "1") return;
         var base = "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app";
-        var ctrl = window.AbortController ? new AbortController() : null;
-        var t = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : 0;
+        var isHttp = location.protocol === "http:" || location.protocol === "https:";
+        function fetchJsonTimed(url, ms) {
+          var ctrl = window.AbortController ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : 0;
+          return fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; })
+            .finally(function () { if (timer) clearTimeout(timer); });
+        }
         window.__miFbEarlyUrl = base;
-        window.__miFbEarly = fetch(base + "/mi_cloud_cache_v11.json", { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
-          .then(function (r) { clearTimeout(t); return r.ok ? r.json() : null; })
-          .catch(function () { clearTimeout(t); return null; });
+        window.__miFbEarly = (isHttp ? fetchJsonTimed("/api/cache", 9000) : Promise.resolve(null))
+          .then(function (w) {
+            if (w && w.data) return w;
+            return fetchJsonTimed(base + "/mi_cloud_cache_v11.json", 14000);
+          });
       } catch (e) {}
     })();
   </script>
@@ -6347,11 +6356,20 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           if (!gl) {
             soft = true;                      // browser refused hardware WebGL -> software path
           } else {
-            var ext = gl.getExtension("WEBGL_debug_renderer_info");
-            var name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "") : "";
+            var isFx = /Firefox\//i.test(navigator.userAgent || "");
+            var name = "";
+            if (isFx) {
+              name = String(gl.getParameter(gl.RENDERER) || "");
+            } else {
+              var ext = gl.getExtension("WEBGL_debug_renderer_info");
+              name = ext
+                ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "")
+                : String(gl.getParameter(gl.RENDERER) || "");
+            }
+            window.__MI_GPU_RENDERER = name;
             if (/swiftshader|llvmpipe|software|basic render/i.test(name)) soft = true;
-            var lose = gl.getExtension("WEBGL_lose_context");
-            if (lose) lose.loseContext();
+            cv.width = 0;
+            cv.height = 0;
           }
         } catch (e) { /* unknown -> assume hardware */ }
         window.__MI_SOFT_GPU = soft;
@@ -8099,11 +8117,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const rawBytes = new TextEncoder().encode(str);
       if (typeof CompressionStream !== "undefined") {
         try {
-          const cs = new CompressionStream("gzip");
-          const writer = cs.writable.getWriter();
-          writer.write(rawBytes);
-          writer.close();
-          const compressedBuf = await new Response(cs.readable).arrayBuffer();
+          const stream = new Blob([rawBytes]).stream().pipeThrough(new CompressionStream("gzip"));
+          const compressedBuf = await new Response(stream).arrayBuffer();
           return { fmt: "gzip", data: uint8ToBase64(new Uint8Array(compressedBuf)) };
         } catch (e) {
           console.warn("Gzip fallback to raw base64:", e);
@@ -8115,12 +8130,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     async function decompressString(b64, fmt) {
       const bytes = base64ToUint8(b64);
       if (fmt === "gzip" && typeof DecompressionStream !== "undefined") {
-        const ds = new DecompressionStream("gzip");
-        const writer = ds.writable.getWriter();
-        writer.write(bytes);
-        writer.close();
-        const decompressedBuf = await new Response(ds.readable).arrayBuffer();
-        return new TextDecoder().decode(decompressedBuf);
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return await new Response(stream).text();
       }
       return new TextDecoder().decode(bytes);
     }
@@ -8358,23 +8369,41 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       }
     }
 
-    async function loadFromFirebaseCache() {
+    async function loadFromFirebaseCache(forceFresh = false) {
       const fbUrl = getFirebaseBaseUrl();
       if (!fbUrl) return null;
+      const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+      const isDefaultFb = fbUrl === CONFIG.FIREBASE_DB_URL.replace(/\/+$/, "");
+
+      async function fetchJsonSafe(url, timeoutMs) {
+        try {
+          const resp = await fetchWithTimeout(url, { cache: "no-store" }, timeoutMs);
+          if (!resp.ok) return null;
+          return await resp.json();
+        } catch (_) {
+          return null;
+        }
+      }
+
       try {
         // Automatically reads the new v11 snapshot cache containing the new table columns
         let wrapper = null;
-        if (window.__miFbEarly && window.__miFbEarlyUrl === fbUrl) {
-          // first load: reuse the download that was started in <head> (used once, later refreshes fetch fresh)
+        if (!forceFresh && window.__miFbEarly && window.__miFbEarlyUrl === fbUrl) {
+          // First load: reuse the download started in <head> (used once; later refreshes fetch fresh)
           const early = window.__miFbEarly;
           window.__miFbEarly = null;
           wrapper = await early;
-        } else {
-          const resp = await fetchWithTimeout(`${fbUrl}/mi_cloud_cache_v11.json`, { cache: "no-store" }, 12000);
-          if (!resp.ok) return null;
-          wrapper = await resp.json();
         }
-        if (!wrapper) return null;
+        // Retry once via same-origin Edge cache, then direct Firebase before ever falling back to /api/sheet
+        if (!wrapper || !wrapper.data) {
+          if (isHttp && isDefaultFb) {
+            wrapper = await fetchJsonSafe(forceFresh ? "/api/cache?fresh=1" : "/api/cache", 10000);
+          }
+        }
+        if (!wrapper || !wrapper.data) {
+          wrapper = await fetchJsonSafe(`${fbUrl}/mi_cloud_cache_v11.json`, 14000);
+        }
+        if (!wrapper || !wrapper.data) return null;
         const data = await unpackPayloadFromCloud(wrapper);
         if (data && Array.isArray(data.masterRows) && data.masterRows.length > 0) {
           if (data.lastSynced && data.lastSynced !== "-") {
@@ -8602,7 +8631,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         }
 
         try {
-          const freshSnap = await loadFromFirebaseCache();
+          const freshSnap = await loadFromFirebaseCache(true);
           if (!freshSnap || !Array.isArray(freshSnap.masterRows) || !freshSnap.masterRows.length) {
             throw new Error("Empty snapshot");
           }
@@ -9011,7 +9040,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         const parsedCount = Array.isArray(parsed?.masterRows) ? parsed.masterRows.length : 0;
         let prevCount = Array.isArray(STATE.masterRows) ? STATE.masterRows.length : 0;
         if (!prevCount) {
-          const prevSnap = await loadFromFirebaseCache().catch(() => null);
+          const prevSnap = await loadFromFirebaseCache(true).catch(() => null);
           prevCount = Array.isArray(prevSnap?.masterRows) ? prevSnap.masterRows.length : 0;
         }
         if (!parsedCount || (prevCount > 0 && parsedCount < prevCount * 0.8)) {
@@ -13537,7 +13566,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       window.__miHudResync = onHudLayoutChange; // lets renderActivePage re-sync the ruler after leaving the Progress Report page
     })();
     if (new URLSearchParams(window.location.search).get("autosync") !== "1") {
-  window.addEventListener("DOMContentLoaded", initAppLoad);
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", initAppLoad);
+  } else {
+    initAppLoad();
+  }
 }
     // =========================================================================
     // VISITOR TELEMETRY LOGGER + PRIVATE VIEWER (?logs=1)
@@ -13590,11 +13623,21 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       let gpu = "-";
       try {
-        const canvas = document.createElement("canvas");
-        const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-        if (gl) {
-          const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-          if (dbg) gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "-").slice(0, 75);
+        if (typeof window.__MI_GPU_RENDERER === "string" && window.__MI_GPU_RENDERER.trim()) {
+          gpu = window.__MI_GPU_RENDERER.trim().slice(0, 75);
+        } else {
+          const canvas = document.createElement("canvas");
+          const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+          if (gl) {
+            if (/Firefox\//i.test(ua)) {
+              gpu = String(gl.getParameter(gl.RENDERER) || "-").slice(0, 75);
+            } else {
+              const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+              gpu = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || "-").slice(0, 75);
+            }
+            canvas.width = 0;
+            canvas.height = 0;
+          }
         }
       } catch (_) {}
 
@@ -28375,7 +28418,13 @@ if (hamBtn) hamBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" 
         pill.innerHTML = "<i></i><span>Loading latest data…</span>";
         document.body.appendChild(pill);
         (function watch() {
-          if (STATE.dataReady && STATE.dashboardRendered) { pill.remove(); return; }
+          if (STATE.dataReady) {
+            if (!STATE.dashboardRendered && typeof ensureDashboardRenderedBehindCurtain === "function") {
+              ensureDashboardRenderedBehindCurtain();
+            }
+            pill.remove();
+            return;
+          }
           setTimeout(watch, 300);
         })();
       }
