@@ -3060,7 +3060,7 @@
     }
     .mi-ai-fly-stage {
       position: fixed;
-      top: 41%;
+      top: 60%;
       left: 50%;
       transform: translate(-50%, -50%);
       display: flex;
@@ -5367,6 +5367,134 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
    content-visibility: auto;
    contain-intrinsic-size: auto 560px;
  }
+
+ /* =========================================================================
+    SCROLL SMOOTHNESS + KPI ODOMETER + KPI HOVER REDESIGN
+    ========================================================================= */
+
+ /* --- A. Scroll-time savings (class is toggled by the script before the app logic) --- */
+ /* Table rows under a stationary mouse change every frame while wheel-scrolling; skipping hover
+    hit-testing/restyle on huge tables for ~160 ms after the last scroll tick removes that cost. */
+ html.mi-scrolling .ce-table-wrapper tbody,
+ html.mi-scrolling table.aw-abstract-table tbody {
+   pointer-events: none;
+ }
+ /* Decorative infinite loops pause while scrolling (resume instantly afterwards) */
+ html.mi-scrolling #top-sync-btn::after,
+ html.mi-scrolling #mi-ai-launcher:not(.mi-ai-charging) * {
+   animation-play-state: paused !important;
+ }
+ /* Right-edge ruler: isolate its paint from the rest of the page */
+ #scroll-hud-root { contain: layout paint style; }
+
+ /* --- B. KPI number odometer --- */
+ .kpi-val,
+ [data-odo] { font-variant-numeric: tabular-nums; }
+ .od-col,
+ .od-ch {
+   display: inline-block;
+   height: var(--odh, 1.2em);
+   line-height: var(--odh, 1.2em);
+   vertical-align: top;
+ }
+ .od-col { overflow: hidden; }
+ .od-ch { white-space: pre; }
+ .od-strip { display: block; }
+ .od-strip > i {
+   display: block;
+   height: var(--odh, 1.2em);
+   line-height: var(--odh, 1.2em);
+   font-style: normal;
+ }
+
+ /* --- C. KPI + ageing cards: richer hover (transform / opacity driven, hover-capable desktops only) --- */
+ .kpi-sky      { --kpi-rgb: 29, 78, 216; }
+ .kpi-lavender { --kpi-rgb: 109, 40, 217; }
+ .kpi-teal     { --kpi-rgb: 14, 116, 144; }
+ .kpi-rose     { --kpi-rgb: 185, 28, 28; }
+ .kpi-amber    { --kpi-rgb: 180, 83, 9; }
+ .kpi-sage     { --kpi-rgb: 4, 120, 87; }
+ .kpi-pink     { --kpi-rgb: 190, 24, 93; }
+ .p1-age-card  { --kpi-rgb: 190, 18, 60; }
+
+ @keyframes kpiSheen {
+   from { background-position: 160% 0; }
+   to   { background-position: -70% 0; }
+ }
+
+ @media (hover: hover) and (pointer: fine) {
+   html:not(.is-mobile-phone) .kpi-card,
+   html:not(.is-mobile-phone) .p1-age-card {
+     position: relative;
+     transition:
+       transform 0.32s cubic-bezier(0.34, 1.4, 0.5, 1),
+       box-shadow 0.28s ease,
+       border-color 0.2s ease;
+   }
+   /* Soft light sweep across the card (lives on ::before, invisible until hover) */
+   html:not(.is-mobile-phone) .kpi-card::before,
+   html:not(.is-mobile-phone) .p1-age-card::before {
+     content: "";
+     position: absolute;
+     inset: 0;
+     border-radius: inherit;
+     pointer-events: none;
+     opacity: 0;
+     background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, 0.6) 48%, transparent 62%);
+     background-size: 250% 100%;
+     background-position: 160% 0;
+   }
+   html:not(.is-mobile-phone) .kpi-card:hover::before,
+   html:not(.is-mobile-phone) .p1-age-card:hover::before {
+     opacity: 1;
+     animation: kpiSheen 0.85s ease-out 1 forwards;
+   }
+
+   html:not(.is-mobile-phone) .kpi-card:hover {
+     transform: translate3d(0, -5px, 0) scale(1.025);
+     z-index: 3;
+     box-shadow:
+       0 16px 30px -10px rgba(var(--kpi-rgb), 0.55),
+       0 0 0 1.5px rgba(var(--kpi-rgb), 0.42),
+       0 3px 10px rgba(15, 23, 42, 0.08);
+   }
+   html:not(.is-mobile-phone) .p1-age-card:hover {
+     transform: translate3d(0, -4px, 0) scale(1.03);
+     z-index: 3;
+     filter: none;
+     border-color: rgb(var(--kpi-rgb));
+     box-shadow:
+       0 14px 26px -10px rgba(var(--kpi-rgb), 0.55),
+       0 0 0 1.5px rgba(var(--kpi-rgb), 0.38);
+   }
+   html:not(.is-mobile-phone) .p1-age-card:active,
+   html:not(.is-mobile-phone) .kpi-card:active {
+     transform: translate3d(0, -1px, 0) scale(0.99);
+   }
+
+   /* Value + label react to the hover */
+   html:not(.is-mobile-phone) .kpi-val {
+     transform-origin: left center;
+     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
+   }
+   html:not(.is-mobile-phone) .kpi-card:hover .kpi-val {
+     transform: scale(1.07);
+     color: rgb(var(--kpi-rgb));
+   }
+   html:not(.is-mobile-phone) .kpi-label { transition: color 0.2s ease; }
+   html:not(.is-mobile-phone) .kpi-card:hover .kpi-label { color: rgb(var(--kpi-rgb)); }
+   html:not(.is-mobile-phone) .p1-age-card > div > span:last-child {
+     display: inline-block;
+     transform-origin: left center;
+     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+   }
+   html:not(.is-mobile-phone) .p1-age-card:hover > div > span:last-child { transform: scale(1.1); }
+ }
+ @media (prefers-reduced-motion: reduce) {
+   html:not(.is-mobile-phone) .kpi-card:hover,
+   html:not(.is-mobile-phone) .p1-age-card:hover { transform: none; }
+   .kpi-card::before, .p1-age-card::before { animation: none !important; }
+ }
   </style>
   <style>
     /* Power BI icon button: stays compact on phones (placed last so it wins over generic header button rules) */
@@ -6094,6 +6222,165 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     </div>
   </div>
 
+
+  <!-- Scroll-time savings + KPI odometer engine (runs before the app logic) -->
+  <script id="mi-odometer-and-scroll-boost">
+    (function () {
+      "use strict";
+
+      /* 1) Flag the page as "scrolling" so CSS can skip hover work on huge tables ------------ */
+      var rootEl = document.documentElement;
+      var scrollTimer = 0;
+      var scrolling = false;
+      function endScroll() { scrolling = false; rootEl.classList.remove("mi-scrolling"); }
+      window.addEventListener("scroll", function () {
+        if (!scrolling) { scrolling = true; rootEl.classList.add("mi-scrolling"); }
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(endScroll, 160);
+      }, { passive: true, capture: true });
+
+      /* 2) KPI odometer ------------------------------------------------------------------------ */
+      var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      var ROWS = 30;                       // 3 full 0-9 cycles per spinning digit
+      var EASE = "cubic-bezier(0.22, 0.9, 0.3, 1)";
+      var state = new Map();               // key -> { text, played }
+      var waiting = new Map();             // key -> run() queued behind the intro curtain
+      var released = false;
+
+      function curtainUp() {
+        var o = document.getElementById("intro-video-overlay");
+        return !!o && o.style.display !== "none" && !o.classList.contains("hidden-overlay");
+      }
+      function esc(c) { return c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c; }
+      function pct(row) { return (-row * 100 / ROWS) + "%"; }
+      function tf(row) { return "translate3d(0," + pct(row) + ",0)"; }
+
+      // Builds the digit columns inside `el` and returns { run } (run starts the spin).
+      function prepare(el, text, oldText, intro, cardDelay) {
+        if (REDUCED) { el.textContent = text; return null; }
+
+        var lh = parseFloat(getComputedStyle(el).lineHeight);
+        el.style.setProperty("--odh", isFinite(lh) && lh > 0 ? lh + "px" : "1.2em");
+
+        var chars = Array.from(text);
+        var nd = 0;
+        chars.forEach(function (c) { if (c >= "0" && c <= "9") nd++; });
+        var oldDigits = oldText ? oldText.replace(/\D/g, "") : "";
+        var loops = intro ? 2 : 1;
+        var k = 0;
+        var html = "";
+        var spinning = 0;
+
+        chars.forEach(function (ch) {
+          if (ch < "0" || ch > "9") { html += '<span class="od-ch">' + esc(ch) + "</span>"; return; }
+          var t = +ch;
+          var s;
+          if (intro) {
+            s = Math.floor(Math.random() * 10);            // random start = "shuffled" look
+          } else {
+            var oi = k - (nd - oldDigits.length);          // align digits from the right
+            s = oi >= 0 ? +oldDigits.charAt(oi) : 0;
+          }
+          var r = nd - 1 - k;                              // 0 = units digit
+          k++;
+          if (!intro && s === t) {                         // unchanged digit stays still
+            html += '<span class="od-col"><span class="od-strip"><i>' + t + "</i></span></span>";
+            return;
+          }
+          var rows = "";
+          for (var i = 0; i < ROWS; i++) rows += "<i>" + (i % 10) + "</i>";
+          html += '<span class="od-col"><span class="od-strip" data-s="' + s + '" data-t="' + t +
+                  '" data-r="' + r + '" style="transform:' + tf(s) + '">' + rows + "</span></span>";
+          spinning++;
+        });
+
+        el.innerHTML = html;
+        el.setAttribute("aria-label", text);
+        if (!spinning) { el.textContent = text; el.style.removeProperty("--odh"); return null; }
+
+        var strips = el.querySelectorAll(".od-strip[data-t]");
+
+        function finish() {
+          if (!el.isConnected) return;
+          el.textContent = text;                           // back to plain, copyable text
+          el.removeAttribute("aria-label");
+          el.style.removeProperty("--odh");
+        }
+
+        return {
+          run: function () {
+            if (!el.isConnected) return;
+            var maxEnd = 0;
+            for (var j = 0; j < strips.length; j++) {
+              var st = strips[j];
+              var s0 = +st.getAttribute("data-s");
+              var t0 = +st.getAttribute("data-t");
+              var r0 = +st.getAttribute("data-r");
+              var endRow = t0 + 10 * loops;
+              var dur = (intro ? 1250 : 780) * (0.92 + Math.random() * 0.16);
+              var delay = cardDelay + r0 * 55;             // units digit first, leftmost digit last
+              if (delay + dur > maxEnd) maxEnd = delay + dur;
+              if (st.animate) {
+                st.animate([{ transform: tf(s0) }, { transform: tf(endRow) }],
+                           { duration: dur, delay: delay, easing: EASE, fill: "both" });
+              } else {
+                st.style.transform = tf(endRow);
+              }
+            }
+            setTimeout(finish, maxEnd + 90);
+          }
+        };
+      }
+
+      // Public: animate every number matched by `selector` inside `container`.
+      window.miOdoApply = function (container, selector, ns) {
+        if (!container) return;
+        var nodes = container.querySelectorAll(selector);
+        for (var idx = 0; idx < nodes.length; idx++) {
+          (function (el, idx) {
+            // an element that is mid-roll keeps its real value in aria-label
+            var text = (el.getAttribute("aria-label") || el.textContent || "").trim();
+            if (!/\d/.test(text)) return;
+            var key = ns + ":" + idx;
+            var st = state.get(key);
+
+            if (st && st.played) {                         // later renders: roll only if the value changed
+              if (st.text === text) return;
+              var upd = prepare(el, text, st.text, false, 0);
+              st.text = text;
+              if (upd) upd.run();
+              return;
+            }
+
+            // first appearance ("website loading") -> shuffle in, one card after another
+            if (!st) { st = { text: text, played: false }; state.set(key, st); }
+            st.text = text;
+            var job = prepare(el, text, null, true, (idx % 12) * 80);
+            if (!job) { st.played = true; return; }
+            var go = function () { job.run(); st.played = true; };
+            if (!released && curtainUp()) waiting.set(key, go);   // newest render replaces older one
+            else go();
+          })(nodes[idx], idx);
+        }
+      };
+
+      // Called when the intro curtain lifts (same moment the logo stack starts).
+      window.miOdoRelease = function () {
+        released = true;
+        waiting.forEach(function (go) { go(); });
+        waiting.clear();
+      };
+
+      // Safety net: if the curtain disappears by any other path, still release.
+      var poll = setInterval(function () {
+        if (!curtainUp()) {
+          clearInterval(poll);
+          setTimeout(window.miOdoRelease, 260);
+        }
+      }, 400);
+    })();
+  </script>
+
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
@@ -6347,7 +6634,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
               overlayEl.style.display = "none";
             }, 500);
           }
-          setTimeout(playMiAiStackEntrance, 260);
+          setTimeout(() => {
+            playMiAiStackEntrance();
+            if (window.miOdoRelease) window.miOdoRelease();
+          }, 260);
           setTimeout(preloadExportToolsInBackground, 400);
         });
       });
@@ -6596,7 +6886,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       };
 
       // Phase 2: Fly each logo chip into the Ask MI AI button & glow on arrival
-      const flyStartDelay = 800;
+      const flyStartDelay = 1300; // logos hover ~0.5 s longer so the KPI number roll and the logos are on screen together
       chips.forEach((chip, i) => {
         setTimeout(() => {
           const cRect = chip.getBoundingClientRect();
@@ -10062,7 +10352,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       document.getElementById("p1-kpi-grid").innerHTML = `
         <div class="kpi-card kpi-sky">
           <div class="kpi-label">Date (Today)</div>
-          <div class="kpi-val">${escapeHtml(STATE.todayStr)}</div>
+          <div class="kpi-val" data-no-odo="1">${escapeHtml(STATE.todayStr)}</div>
         </div>
         <div class="kpi-card kpi-lavender">
           <div class="kpi-label"> ${escapeHtml(viewChoice)}s (OD)</div>
@@ -10085,6 +10375,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           <div class="kpi-val">${totalEtsAll.toLocaleString()}</div>
         </div>
       `;
+      if (window.miOdoApply) window.miOdoApply(document.getElementById("p1-kpi-grid"), ".kpi-val:not([data-no-odo])", "kpi");
 
       const treeCounts = {
         "Under 6 Months": 0, "6 Months to 1 Year": 0, "1 - 2 Years": 0,
@@ -10118,9 +10409,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             <div class="p1-age-card" role="button" tabindex="0" data-age-bucket="${bKey}" title="Click to view ${lbl} overdue works">
               <div style="display:flex;align-items:center;gap:5px;min-width:0;">
                 <span style="font-size:0.68rem;color:#881337;font-weight:800;white-space:nowrap;">${lbl} :</span>
-                <span style="font-size:1.1rem;font-weight:800;color:#0F172A;">${val.toLocaleString()}</span>
+                <span data-odo="1" style="font-size:1.1rem;font-weight:800;color:#0F172A;">${val.toLocaleString()}</span>
               </div>
-              <span style="font-size:0.70rem;color:#9F1239;background:#FFE4E6;border:1px solid #FB7185;padding:2px 7px;border-radius:999px;font-weight:800;">${pct}%</span>
+              <span style="font-size:0.70rem;color:#9F1239;background:#FFE4E6;border:1px solid #FB7185;padding:2px 7px;border-radius:999px;font-weight:800;" data-odo="1">${pct}%</span>
             </div>
           </div>
         `;
@@ -10138,6 +10429,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           </div>
         </div>
       `;
+
+      if (window.miOdoApply) window.miOdoApply(document.getElementById("p1-ageing-tree"), "[data-odo]", "age");
 
       const scopeLabel = getFilterScopeLabel();
       document.getElementById("p1-chart-title").textContent =
@@ -12837,7 +13130,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       root.style.contain = "layout style";
 
       const TICK_PX = 90;
-      const SMOOTH_SPEED = 10;
+      const SMOOTH_SPEED = 28; // tracks the page almost 1:1 (was 10 = visibly trailing)
 
       let ticksWrap = document.getElementById("scroll-hud-ticks");
       if (!ticksWrap) {
@@ -12887,14 +13180,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       let isDragging = false;
 
       function getScrollPos() {
+        // One cheap read in the normal case; the extra element reads (which can force layout)
+        // only happen as a fallback when the window itself reports 0.
+        const y = window.pageYOffset || window.scrollY || 0;
+        if (y) return y;
         const doc = document.documentElement;
         const body = document.body;
-        return Math.max(
-          window.scrollY || 0,
-          window.pageYOffset || 0,
-          doc ? doc.scrollTop : 0,
-          body ? body.scrollTop : 0
-        );
+        return Math.max(doc ? doc.scrollTop : 0, body ? body.scrollTop : 0);
       }
 
       function refreshMetrics() {
@@ -12964,13 +13256,26 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         rafId = requestAnimationFrame(animateHud);
       }
 
+      let lastMetricsAt = 0;
       function kickHud() {
-        refreshMetrics();
+        // PERF: do NOT read scrollHeight on every scroll event (it forces a synchronous layout of the
+        // whole page, including the big tables). Metrics are cached and refreshed only when the page
+        // size really changes (ResizeObserver / resize) or at most once every 1.2 s as a safety net.
+        const nowTs = performance.now();
+        if (nowTs - lastMetricsAt > 1200) {
+          lastMetricsAt = nowTs;
+          refreshMetrics();
+        }
         targetPct = readPagePct();
         if (!rafId) {
           lastTime = 0;
           rafId = requestAnimationFrame(animateHud);
         }
+      }
+      function onHudLayoutChange() {
+        lastMetricsAt = performance.now();
+        refreshMetrics();
+        kickHud();
       }
 
       function scrollFromPointer(clientY) {
@@ -13019,10 +13324,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       window.addEventListener("scroll", kickHud, { passive: true });
       document.addEventListener("scroll", kickHud, { passive: true });
       document.body?.addEventListener("scroll", kickHud, { passive: true });
-      window.addEventListener("resize", kickHud, { passive: true });
+      window.addEventListener("resize", onHudLayoutChange, { passive: true });
 
       if (typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(kickHud);
+        const ro = new ResizeObserver(onHudLayoutChange);
         if (document.body) ro.observe(document.body);
         ro.observe(document.documentElement);
       }
