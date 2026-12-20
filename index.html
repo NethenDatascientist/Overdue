@@ -5386,6 +5386,49 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
  }
  /* Right-edge ruler: isolate its paint from the rest of the page */
  #scroll-hud-root { contain: layout paint style; }
+ /* --- D. Lite mode: only active when Chrome is drawing WITHOUT the graphics card (software rendering) --- */
+ html.mi-soft-gpu #scroll-hud-ticks,
+ html.mi-soft-gpu #scroll-hud-indicator { will-change: auto; }
+ html.mi-soft-gpu #scroll-hud-line { box-shadow: none; transition: none; }
+ html.mi-soft-gpu .ce-table-wrapper {
+   box-shadow: none !important;
+   border-radius: 0 !important;      /* rounded clip = extra mask pass on the CPU */
+ }
+ html.mi-soft-gpu #page-allworks *,
+ html.mi-soft-gpu #page-dashboard .kpi-card,
+ html.mi-soft-gpu #page-dashboard .p1-age-card {
+   transition: none !important;
+ }
+ html.mi-soft-gpu .kpi-card,
+ html.mi-soft-gpu .p1-age-card { box-shadow: none !important; }
+ html.mi-soft-gpu .kpi-card::before,
+ html.mi-soft-gpu .p1-age-card::before { display: none !important; }
+ html.mi-soft-gpu .kpi-card:hover,
+ html.mi-soft-gpu .p1-age-card:hover { transform: none !important; }
+ html.mi-soft-gpu .kpi-card:hover .kpi-val,
+ html.mi-soft-gpu .p1-age-card:hover > div > span:last-child { transform: none !important; }
+ /* looping decorative animations run once instead of forever (scoped, so the logo stack is untouched) */
+ html.mi-soft-gpu #mi-ai-launcher:not(.mi-ai-charging) *,
+ html.mi-soft-gpu #mi-sync-bot-dock *,
+ html.mi-soft-gpu #top-sync-btn::after { animation-iteration-count: 1 !important; }
+
+ /* instant press feedback on the Progress Report mode buttons */
+ .aw-mode-btn.is-busy { opacity: 0.65; }
+ html.mi-busy, html.mi-busy * { cursor: progress !important; }
+
+ /* one-time hint shown only when hardware acceleration is off */
+ #mi-gpu-hint {
+   position: fixed; left: 14px; bottom: 14px; z-index: 9990;
+   max-width: 360px; padding: 10px 34px 10px 12px;
+   background: #FFFBEB; color: #78350F; border: 1px solid #F59E0B; border-radius: 10px;
+   font: 600 12px/1.4 Inter, system-ui, sans-serif;
+ }
+ #mi-gpu-hint b { color: #92400E; }
+ #mi-gpu-hint button {
+   position: absolute; top: 4px; right: 6px; border: 0; background: transparent;
+   font-size: 16px; line-height: 1; cursor: pointer; color: #92400E;
+ }
+
 
  /* --- B. KPI number odometer --- */
  .kpi-val,
@@ -6238,6 +6281,63 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         clearTimeout(scrollTimer);
         scrollTimer = setTimeout(endScroll, 160);
       }, { passive: true, capture: true });
+
+
+      /* 3) Detect Chrome running WITHOUT the graphics card (software rendering) ---------------- */
+      (function detectSoftwareRendering() {
+        var soft = false;
+        try {
+          var cv = document.createElement("canvas");
+          var opts = { failIfMajorPerformanceCaveat: true };
+          var gl = cv.getContext("webgl", opts) || cv.getContext("experimental-webgl", opts);
+          if (!gl) {
+            soft = true;                      // browser refused hardware WebGL -> software path
+          } else {
+            var ext = gl.getExtension("WEBGL_debug_renderer_info");
+            var name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "") : "";
+            if (/swiftshader|llvmpipe|software|basic render/i.test(name)) soft = true;
+            var lose = gl.getExtension("WEBGL_lose_context");
+            if (lose) lose.loseContext();
+          }
+        } catch (e) { /* unknown -> assume hardware */ }
+        window.__MI_SOFT_GPU = soft;
+        if (!soft) return;
+        rootEl.classList.add("mi-soft-gpu");
+        try { if (sessionStorage.getItem("mi_gpu_hint_closed") === "1") return; } catch (e) {}
+        setTimeout(function () {
+          if (document.getElementById("mi-gpu-hint")) return;
+          var d = document.createElement("div");
+          d.id = "mi-gpu-hint";
+          d.innerHTML = "<b>Slow scrolling?</b> This browser is drawing the page without the graphics card. " +
+            "In Chrome open <b>Settings &rarr; System</b>, turn on <b>Use graphics acceleration when available</b>, " +
+            "then click <b>Relaunch</b>. (Lite mode is on meanwhile.)<button type=\"button\" aria-label=\"Close\">&times;</button>";
+          d.querySelector("button").addEventListener("click", function () {
+            d.remove();
+            try { sessionStorage.setItem("mi_gpu_hint_closed", "1"); } catch (e) {}
+          });
+          document.body.appendChild(d);
+        }, 3500);
+      })();
+
+      /* 4) Progress Report mode buttons: paint the pressed state first, then do the heavy re-render */
+      document.addEventListener("click", function (e) {
+        var b = e.target && e.target.closest ? e.target.closest(".aw-mode-btn") : null;
+        if (!b || b.__miGo) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        b.classList.add("is-busy");
+        rootEl.classList.add("mi-busy");
+        requestAnimationFrame(function () {
+          setTimeout(function () {
+            b.__miGo = true;
+            try { b.click(); } finally { b.__miGo = false; }
+            requestAnimationFrame(function () {
+              b.classList.remove("is-busy");
+              rootEl.classList.remove("mi-busy");
+            });
+          }, 0);
+        });
+      }, true);
 
       /* 2) KPI odometer ------------------------------------------------------------------------ */
       var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -13223,7 +13323,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         }
 
         const labelCenterY = blueY + 8;
-        for (let i = 0; i < majorNums.length; i++) {
+        for (let i = 0; i < (window.__MI_SOFT_GPU ? 0 : majorNums.length); i++) {
           const item = majorNums[i];
           const dist = Math.abs((tapeY + item.yPx) - labelCenterY);
           const alpha = Math.round(Math.min(1, Math.max(0, (dist - 10) / 14)) * 20) / 20;
@@ -13242,7 +13342,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         targetPct = readPagePct();
         const diff = targetPct - displayPct;
 
-        if (isDragging || Math.abs(diff) < 0.015) {
+        if (isDragging || window.__MI_SOFT_GPU || Math.abs(diff) < 0.015) {   // no easing loop without a GPU
           displayPct = targetPct;
           paintHud(displayPct);
           rafId = null;
