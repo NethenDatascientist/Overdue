@@ -4,7 +4,64 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:3000"
 ]);
 
-export default async function handler(req, res) {
+// Short-lived in-memory copy so many visitors do not each trigger a fresh Google export.
+// ?fresh=1 (scheduled sync / admin Force Sync) skips it, but is throttled to protect Google.
+const CACHE_TTL_MS = 3 * 60 * 1000;
+const FRESH_MIN_GAP_MS = 20 * 1000;
+const FETCH_TIMEOUT_MS = 20 * 1000;
+let cached = { buf: null, at: 0 };
+let inflight = null;
+
+async function fetchWithAbort(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function downloadWorkbook(exportUrls) {
+  let lastError = "Unknown download error";
+  for (let attempt = 0; attempt < exportUrls.length; attempt++) {
+    try {
+      const response = await fetchWithAbort(
+        exportUrls[attempt],
+        {
+          method: "GET",
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+            Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*"
+          },
+          redirect: "follow",
+          cache: "no-store"
+        },
+        FETCH_TIMEOUT_MS
+      );
+      if (!response.ok) {
+        lastError = `Google Sheets returned HTTP ${response.status}`;
+        continue;
+      }
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (buffer.length < 1000) {
+        lastError = "Downloaded file is too small or empty.";
+        continue;
+      }
+      return { buffer };
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        lastError = `Google Sheets timed out after ${Math.round(FETCH_TIMEOUT_MS / 1000)}s`;
+      } else {
+        lastError = (err && err.message) || String(err);
+      }
+    }
+  }
+  return { error: lastError };
+}
+
+async function handler(req, res) {
   const origin = String(req.headers.origin || "").trim().replace(/\/+$/, "");
   if (ALLOWED_ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
@@ -37,52 +94,38 @@ export default async function handler(req, res) {
     `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx&id=${sheetId}&t=${Date.now()}`
   ];
 
-  let lastError = "Unknown download error";
+  const wantsFresh = req.query && String(req.query.fresh || "") === "1";
+  const age = Date.now() - cached.at;
+  const useCache = cached.buf && (wantsFresh ? age < FRESH_MIN_GAP_MS : age < CACHE_TTL_MS);
 
-  for (let attempt = 0; attempt < exportUrls.length; attempt++) {
-    try {
-      const response = await fetch(exportUrls[attempt], {
-        method: "GET",
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-          Accept:
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*"
-        },
-        redirect: "follow",
-        cache: "no-store"
-      });
+  let buffer = useCache ? cached.buf : null;
+  let cacheStatus = useCache ? "HIT" : "MISS";
 
-      if (!response.ok) {
-        lastError = `Google Sheets returned HTTP ${response.status}`;
-        continue;
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      if (buffer.length < 1000) {
-        lastError = "Downloaded file is too small or empty.";
-        continue;
-      }
-
-      res.setHeader(
-        "Content-Type",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      );
-      res.setHeader(
-        "Cache-Control",
-        "no-store, no-cache, must-revalidate, proxy-revalidate"
-      );
-      res.setHeader("Content-Length", buffer.length);
-
-      return res.status(200).send(buffer);
-    } catch (err) {
-      lastError = err.message || String(err);
+  if (!buffer) {
+    // Concurrent requests share one Google download
+    if (!inflight) {
+      inflight = downloadWorkbook(exportUrls).finally(() => { inflight = null; });
+    }
+    const result = await inflight;
+    if (result.buffer) {
+      buffer = result.buffer;
+      cached = { buf: buffer, at: Date.now() };
+    } else if (cached.buf) {
+      buffer = cached.buf; // Google failed or timed out: serve last good copy rather than an error
+      cacheStatus = "STALE-FALLBACK";
+    } else {
+      return res.status(502).json({ error: `Failed to fetch workbook from Google Sheets: ${result.error}` });
     }
   }
 
-  return res.status(502).json({
-    error: `Failed to fetch workbook from Google Sheets: ${lastError}`
-  });
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("X-Sheet-Cache", cacheStatus);
+  res.setHeader(
+    "Cache-Control",
+    wantsFresh ? "no-store" : "public, s-maxage=180, stale-while-revalidate=60"
+  );
+  res.setHeader("Content-Length", buffer.length);
+  return res.status(200).send(buffer);
 }
+
+module.exports = handler;
