@@ -13455,6 +13455,17 @@ if (!skipRender && typeof window.getMiAdminPass === "function") {
           } else if (id === "how-it-works-btn") {
             bumpCount(actionCounts, "How It Works");
             urgentFlush = true;
+            } else if (id === "pbi-archive-btn") {
+            bumpCount(actionCounts, "Opened Power BI");
+            try {
+              sessionStorage.setItem("mi_visit_handoff_v1", JSON.stringify({
+                logKey: boundLogKey || "",
+                snap: buildEngagementSnapshot().data,
+                ts: Date.now()
+              }));
+            } catch (_) {}
+            flushEngagement(true, true);
+            urgentFlush = true;
           } else if (id === "aw-toggle-filters-btn") {
             bumpCount(actionCounts, "Hide/Show Filters");
             urgentFlush = true;
