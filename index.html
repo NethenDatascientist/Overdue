@@ -8512,9 +8512,42 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
      const sheetUrl = document.getElementById("sheet-url-input").value.trim() || CONFIG.DEFAULT_SHEET_URL;
      // Manual Force Sync & scheduled autosync request ?fresh=1 (throttled to 20s in api/sheet.js)
      const needFresh = !skipRender || isAutosync;
-     const resp = await fetchWithTimeout(needFresh ? "/api/sheet?fresh=1" : "/api/sheet", { cache: "no-store" }, 60000);
-        if (!resp.ok) throw new Error(`Server returned ${resp.status}`);
-        const arrayBuffer = await resp.arrayBuffer();
+     let arrayBuffer = null;
+     let lastFetchErr = null;
+     for (let attempt = 1; attempt <= 2; attempt++) {
+       try {
+         const qParts = [];
+         if (needFresh) qParts.push("fresh=1");
+         if (attempt > 1) qParts.push(`_r=${Date.now()}`);
+         const apiUrl = qParts.length ? `/api/sheet?${qParts.join("&")}` : "/api/sheet";
+         const resp = await fetchWithTimeout(apiUrl, { cache: "no-store" }, 60000);
+         if (!resp.ok) {
+           let errMsg = `Server returned ${resp.status}`;
+           try {
+             const errJson = await resp.json();
+             if (errJson && errJson.error) errMsg = errJson.error;
+           } catch (_) {}
+           throw new Error(errMsg);
+         }
+         const buf = await resp.arrayBuffer();
+         if (!buf || buf.byteLength < 1000) {
+           throw new Error("Received an incomplete or empty workbook.");
+         }
+         const sig = new Uint8Array(buf, 0, 2);
+         if (sig[0] !== 0x50 || sig[1] !== 0x4b) {
+           throw new Error("Received an invalid Excel (.xlsx) response.");
+         }
+         arrayBuffer = buf;
+         break;
+       } catch (e) {
+         lastFetchErr = e;
+         if (attempt < 2) {
+           console.warn(`Sheet download attempt ${attempt} failed, retrying...`, e);
+           await new Promise((r) => setTimeout(r, 1200));
+         }
+       }
+     }
+     if (!arrayBuffer) throw lastFetchErr || new Error("Could not download workbook.");
         const parsed = await parseWorkbookArrayBuffer(arrayBuffer);
         const parsedCount = Array.isArray(parsed?.masterRows) ? parsed.masterRows.length : 0;
         let prevCount = Array.isArray(STATE.masterRows) ? STATE.masterRows.length : 0;
