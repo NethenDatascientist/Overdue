@@ -33,6 +33,42 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 
+  <!-- Safety net: if the browser blocks site storage (strict incognito / private modes), fall back to in-memory
+       storage so no later localStorage/sessionStorage call can crash the page. Also a helper that runs
+       non-urgent work only after the dashboard is on screen (keeps first load fast). -->
+  <script>
+    (function () {
+      function mem() {
+        var d = {};
+        return {
+          getItem: function (k) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; },
+          setItem: function (k, v) { d[k] = String(v); },
+          removeItem: function (k) { delete d[k]; },
+          clear: function () { d = {}; },
+          key: function (i) { return Object.keys(d)[i] || null; },
+          get length() { return Object.keys(d).length; }
+        };
+      }
+      ["localStorage", "sessionStorage"].forEach(function (n) {
+        var ok = true;
+        try { var st = window[n]; st.setItem("__mi_t", "1"); st.removeItem("__mi_t"); } catch (e) { ok = false; }
+        if (!ok) { try { Object.defineProperty(window, n, { value: mem(), configurable: true }); } catch (e) {} }
+      });
+      window.__miWhenReady = function (fn, maxMs) {
+        var done = false, t0 = Date.now();
+        function go() { if (done) return; done = true; try { fn(); } catch (e) { console.warn(e); } }
+        (function poll() {
+          var o = document.getElementById("intro-video-overlay");
+          var gone = document.readyState !== "loading" &&
+            (!o || o.style.display === "none" || o.classList.contains("hidden-overlay"));
+          if (gone || Date.now() - t0 > (maxMs || 8000)) {
+            if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 2500 });
+            else setTimeout(go, 300);
+          } else setTimeout(poll, 250);
+        })();
+      };
+    })();
+  </script>
   <!-- Faster cold start (incognito / first visit): connect to the data + chart hosts at once and start the
        cloud snapshot download immediately, instead of after this whole 1.2 MB page has been parsed. -->
   <link rel="preconnect" href="https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
@@ -10482,28 +10518,32 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       const odRows = validRows.filter((r) => r.is_overdue);
       const chronicCount = odRows.filter((r) => r.age_bucket === "4. 2 – 5 Years" || r.age_bucket === "5. > 5 Years (Chronic)").length;
 
-      const KPI_ICO = {
-        cal:   '<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>',
-        users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18.5 14.5c1.6.8 2.5 2.6 2.5 4.5"/></svg>',
-        works: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></svg>',
-        alert: '<svg viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>',
-        clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
-        check: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6M8.5 13l2.6 2.6L16 10.5"/></svg>'
-      };
-      const kpiCard = (cls, icon, label, val, attrs = "", valAttr = "") => `
-        <div class="kpi-card ${cls}"${attrs}>
-          <span class="kpi-ico" aria-hidden="true">${KPI_ICO[icon]}</span>
-          <div class="kpi-label">${label}</div>
-          <div class="kpi-val"${valAttr}>${val}</div>
-        </div>`;
-      document.getElementById("p1-kpi-grid").innerHTML =
-        kpiCard("kpi-sky", "cal", "Date (Today)", escapeHtml(STATE.todayStr), "", ' data-no-odo="1"') +
-        kpiCard("kpi-lavender", "users", `${escapeHtml(viewChoice)}s (OD)`, namedOfficersCount.toLocaleString()) +
-        kpiCard("kpi-teal", "works", "Total Works (Inc.HOA:ODF)", totalAssignedAll.toLocaleString()) +
-        kpiCard("kpi-rose", "alert", "Overdue Works (Status: Progress)", `${totalOverdueAll.toLocaleString()} (${overallOdPct}%)`) +
-        kpiCard("kpi-amber kpi-clickable", "clock", "Chronic Overdue (&gt;2 Yrs)", chronicCount.toLocaleString(),
-                ' data-age-bucket="2plus" title="Click to view all Chronic Overdue (&gt;2 Years) works"') +
-        kpiCard("kpi-sage", "check", "Estimation To be Sanctioned Works", totalEtsAll.toLocaleString());
+      document.getElementById("p1-kpi-grid").innerHTML = `
+        <div class="kpi-card kpi-sky">
+          <div class="kpi-label">Date (Today)</div>
+          <div class="kpi-val">${escapeHtml(STATE.todayStr)}</div>
+        </div>
+        <div class="kpi-card kpi-lavender">
+          <div class="kpi-label"> ${escapeHtml(viewChoice)}s (OD)</div>
+          <div class="kpi-val">${namedOfficersCount.toLocaleString()}</div>
+        </div>
+          <div class="kpi-card kpi-teal">
+  <div class="kpi-label">Total Works (Inc.HOA:ODF)</div>
+  <div class="kpi-val">${totalAssignedAll.toLocaleString()}</div>
+</div>
+      <div class="kpi-card kpi-rose">
+          <div class="kpi-label">Overdue Works (Status: Progress)</div>
+          <div class="kpi-val">${totalOverdueAll.toLocaleString()} (${overallOdPct}%)</div>
+        </div>
+        <div class="kpi-card kpi-amber kpi-clickable" data-age-bucket="2plus" title="Click to view all Chronic Overdue (&gt;2 Years) works">
+          <div class="kpi-label">Chronic Overdue (&gt;2 Yrs)</div>
+          <div class="kpi-val">${chronicCount.toLocaleString()}</div>
+        </div>
+        <div class="kpi-card kpi-sage">
+          <div class="kpi-label">Estimation To be Sanctioned Works</div>
+          <div class="kpi-val">${totalEtsAll.toLocaleString()}</div>
+        </div>
+      `;
       if (window.miOdoApply) window.miOdoApply(document.getElementById("p1-kpi-grid"), ".kpi-val:not([data-no-odo])", "kpi");
 
       const treeCounts = {
@@ -14513,7 +14553,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         // Attach tracker immediately so 0ms clicks/filters/AI actions are never missed
         try { localStorage.removeItem("mi_ignore_my_visits"); } catch (_) {}
         createEarlySessionTracker();
-        setTimeout(() => logCurrentVisit(), 350);
+        window.__miWhenReady(() => logCurrentVisit());
       }
     })();
      // Keep "Controls" cleanly aligned beside the ☰ button
@@ -24026,7 +24066,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       function boot() {
         mountPresetButtons();
-        loadPresetFromCloud(true);
+        window.__miWhenReady(function () { loadPresetFromCloud(true); });
 
         // If user opens MMR Meeting Abstract before initial cloud fetch finishes, wait & apply
         document.getElementById("allworks-switch-btn")?.addEventListener("click", () => {
@@ -24757,7 +24797,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       function boot() {
         mountHistoryUi();
         bindLiveSafetyRestores();
-        fetchHistoryIndex(false);
+        window.__miWhenReady(function () { fetchHistoryIndex(false); });
         document.getElementById("allworks-switch-btn")?.addEventListener("click", () => {
           setTimeout(() => {
             if (typeof STATE !== "undefined" && STATE.activePage === "allworks") {
@@ -28295,75 +28335,54 @@ if (hamBtn) hamBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" 
   #mi-trans-loader.heavy .mi-tl-spin { width: 24px; height: 24px; }
   .mi-hold { visibility: hidden !important; }
 
-  /* ---------------- KPI cards: redesigned ---------------- */
-  .kpi-grid-6 { gap: 12px; }
-  .kpi-grid-6 .kpi-card {
-    position: relative;
-    padding: 0.8rem 0.95rem 0.78rem 1.2rem;
-    border-radius: 14px;
-    border: 1px solid rgba(var(--kpi-rgb), 0.18);
-    background-origin: border-box;
-    background:
-      linear-gradient(rgb(var(--kpi-rgb)), rgb(var(--kpi-rgb))) 0 0 / 5px 100% no-repeat,
-      radial-gradient(130% 100% at 100% 0%, rgba(var(--kpi-rgb), 0.14) 0%, rgba(var(--kpi-rgb), 0) 62%),
-      linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 18px -10px rgba(var(--kpi-rgb), 0.38);
-  }
-  .kpi-grid-6 .kpi-label {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    overflow: hidden;
-    text-overflow: clip;
-    min-height: 2.5em;
-    padding-right: 36px;
-    margin-bottom: 6px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: 0.01em;
-    color: #475569;
-  }
-  .kpi-grid-6 .kpi-val {
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    color: #0B1220;
-  }
-  .kpi-ico {
-    position: absolute;
-    top: 0.7rem;
-    right: 0.75rem;
-    width: 30px;
-    height: 30px;
-    border-radius: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: rgb(var(--kpi-rgb));
-    background: rgba(var(--kpi-rgb), 0.12);
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.25s ease;
-  }
-  .kpi-ico svg {
-    width: 17px;
-    height: 17px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.9;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .kpi-card:hover .kpi-ico {
-    background: rgb(var(--kpi-rgb));
-    color: #FFFFFF;
-    transform: rotate(-6deg) scale(1.06);
-  }
-  html.is-mobile-phone .kpi-grid-6 .kpi-card { padding: 0.6rem 0.65rem 0.6rem 0.95rem; }
-  html.is-mobile-phone .kpi-grid-6 .kpi-label { min-height: 0; padding-right: 28px; }
-  html.is-mobile-phone .kpi-ico { width: 24px; height: 24px; top: 0.5rem; right: 0.5rem; border-radius: 7px; }
-  html.is-mobile-phone .kpi-ico svg { width: 14px; height: 14px; }
 </style>
+
+<style id="mi-slow-start-css">
+  #mi-data-pill {
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 9996; display: flex; align-items: center; gap: 8px;
+    padding: 7px 16px 7px 12px; border-radius: 999px;
+    background: #FFFFFF; border: 1px solid #BFDBFE; color: #1E3A8A;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    font: 700 0.78rem/1 Inter, system-ui, sans-serif;
+  }
+  #mi-data-pill i {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2.5px solid #DBEAFE; border-top-color: #1D72F3;
+    animation: mi-tl-rot 0.7s linear infinite;
+  }
+</style>
+<script id="mi-slow-start-js">
+(function () {
+  // 1) after 4 s: tell the visitor what is happening instead of an unchanging "Initialising"
+  setTimeout(function () {
+    try {
+      if (STATE.overlayDismissed) return;
+      var st = document.getElementById("intro-status-text");
+      if (st) st.textContent = "Connection is slow - still loading data...";
+    } catch (e) {}
+  }, 4000);
+
+  // 2) after 7 s: stop holding the whole site behind the intro curtain. Open the dashboard now and
+  //    fill the numbers in the moment the data arrives (they roll in via the KPI odometer).
+  setTimeout(function () {
+    try {
+      if (STATE.overlayDismissed) return;
+      var waitingForData = !STATE.dataReady;
+      if (waitingForData) {
+        var pill = document.createElement("div");
+        pill.id = "mi-data-pill";
+        pill.innerHTML = "<i></i><span>Loading latest data…</span>";
+        document.body.appendChild(pill);
+        (function watch() {
+          if (STATE.dataReady && STATE.dashboardRendered) { pill.remove(); return; }
+          setTimeout(watch, 300);
+        })();
+      }
+      dismissOverlayAndRender(true);
+    } catch (e) { console.error(e); }
+  }, 7000);
+})();
+</script>
 </body>
 </html>
