@@ -15806,12 +15806,23 @@
           });
         });
 
+        let miProgressData = null;
+        if (window.miUploadProgressEngine && typeof window.miUploadProgressEngine.parseWorkbook === "function") {
+          try {
+            miProgressData = window.miUploadProgressEngine.parseWorkbook(wb, fileName);
+          } catch (e) {
+            console.warn("Uploaded MI Progress Report check skipped:", e);
+          }
+        }
         return {
           kind: "excel",
           fileName,
           sheets,
           totalRows: grandRows,
-          shortMeta: `${sheets.length} sheet${sheets.length === 1 ? "" : "s"}, ${grandRows.toLocaleString("en-IN")} rows`
+          miProgressData,
+          shortMeta: miProgressData
+            ? `${miProgressData.sheetsParsed.length} HOA sheets, ${miProgressData.collapsedRows.length.toLocaleString("en-IN")} works`
+            : `${sheets.length} sheet${sheets.length === 1 ? "" : "s"}, ${grandRows.toLocaleString("en-IN")} rows`
         };
       }
 
@@ -15940,6 +15951,13 @@
         if (docState.kind === "excel") {
           const MAX_CHAR_BUDGET = 42000;
           let usedChars = 0;
+          if (docState.miProgressData && window.miUploadProgressEngine?.buildSummaryContext) {
+            const miSum = window.miUploadProgressEngine.buildSummaryContext(docState.miProgressData);
+            if (miSum) {
+              sections.push(miSum);
+              usedChars += miSum.length;
+            }
+          }
 
           docState.sheets.forEach((sh) => {
             const statLines = sh.colStats.map((st) => {
@@ -16062,6 +16080,9 @@
 
         try {
           const buf = await file.arrayBuffer();
+          if (ext === "xls" || ext === "xlsx") {
+            await ensureXlsxLoaded();
+          }
           const parsed = (ext === "xls" || ext === "xlsx")
             ? parseUploadedExcel(buf, file.name)
             : await parseUploadedWord(buf, file.name, ext);
@@ -16071,15 +16092,30 @@
           loadingRow.remove();
 
           if (parsed.kind === "excel") {
-            const sheetBullets = parsed.sheets.slice(0, 6).map((sh) => {
-              const numCols = sh.colStats.filter((c) => c.type === "numeric").length;
-              return `• <b>${esc(sh.name)}</b>: ${sh.totalRows.toLocaleString("en-IN")} rows, ${sh.headers.length} columns (${numCols} numeric)`;
-            }).join("<br>");
-            appendMessage("bot", `
-              <div><b>Ready to analyze:</b> ${esc(parsed.fileName)}</div>
-              <div style="font-size:0.78rem;color:#334155;margin-top:5px;">${sheetBullets || "Empty workbook"}</div>
-              <div style="font-size:0.76rem;color:#475569;margin-top:6px;">Ask any question — totals, averages, comparisons, filtering, trends, or summaries. (Clears automatically when page reloads.)</div>
-            `);
+            if (parsed.miProgressData) {
+              const mp = parsed.miProgressData;
+              appendMessage("bot", `
+                <div><b>Ready to analyze MI Progress Dataset:</b> ${esc(parsed.fileName)}</div>
+                <div class="mi-ai-card info">
+                  <b>HOA Sheets Parsed:</b> ${mp.sheetsParsed.length} &nbsp;|&nbsp; <b>Total Works:</b> ${mp.collapsedRows.length.toLocaleString("en-IN")}<br>
+                  <b>Divisions:</b> ${mp.divisions.length} &nbsp;|&nbsp; <b>H.O.A.s:</b> ${mp.hoas.length}
+                </div>
+                <div style="font-size:0.76rem;color:#475569;margin-top:6px;">Ask any data question, or ask to <b>create an abstract similar to the 2026-27 Progress Report</b> from this uploaded dataset.</div>
+                <div class="mi-ai-action-row">
+                  <button type="button" class="mi-ai-action-btn" data-ask-query="Create an abstract similar to 2026-27 progress report from the uploaded dataset">Create Progress Report Abstract</button>
+                </div>
+              `);
+            } else {
+              const sheetBullets = parsed.sheets.slice(0, 6).map((sh) => {
+                const numCols = sh.colStats.filter((c) => c.type === "numeric").length;
+                return `• <b>${esc(sh.name)}</b>: ${sh.totalRows.toLocaleString("en-IN")} rows, ${sh.headers.length} columns (${numCols} numeric)`;
+              }).join("<br>");
+              appendMessage("bot", `
+                <div><b>Ready to analyze:</b> ${esc(parsed.fileName)}</div>
+                <div style="font-size:0.78rem;color:#334155;margin-top:5px;">${sheetBullets || "Empty workbook"}</div>
+                <div style="font-size:0.76rem;color:#475569;margin-top:6px;">Ask any question — totals, averages, comparisons, filtering, trends, or summaries. (Clears automatically when page reloads.)</div>
+              `);
+            }
           } else {
             const legacyWarn = parsed.isLegacyDoc && parsed.wordCount < 25
               ? `<div style="font-size:0.74rem;color:#B45309;margin-top:5px;">Note: Legacy binary <b>.doc</b> files can have limited browser text extraction. For 100% accuracy, save as <b>.docx</b> and re-upload.</div>`
@@ -16722,9 +16758,44 @@
         if (sugEl) sugEl.style.display = "none";
         appendMessage("user", q);
 
-        const isExplicitMmr = /\b(mmr|dabs|cabs|bescom|south\s*zone)\b/i.test(q);
-        const useUploadedDoc = Boolean(uploadedDocState) && !isExplicitMmr;
+        const mentionsUploadedFile = /\b(upload(?:ed)?|attached|this\s+(?:file|sheet|dataset|workbook|spreadsheet|excel|data)|from\s+(?:the\s+)?(?:file|dataset|excel|sheet|workbook))\b|ಅಪ್.?ಲೋಡ್/i.test(q);
+        const isExplicitMmr = !mentionsUploadedFile && /\b(mmr|dabs|cabs|bescom|south\s*zone)\b/i.test(q);
+        const useUploadedDoc = Boolean(uploadedDocState) && (mentionsUploadedFile || !isExplicitMmr);
         const isSimpleGreeting = /^(hi|hello|hey|namaste|namaskara|thanks|thank you|ok|okay|bye|good morning|good afternoon|good evening|ನಮಸ್ಕಾರ)[!.,?\s]*$/i.test(q);
+
+        // Uploaded 21/23-HOA Dataset -> Interactive Progress Report Abstract Popup (PDF-Only Export)
+        if (
+          useUploadedDoc &&
+          uploadedDocState?.miProgressData &&
+          window.miUploadProgressEngine &&
+          window.miUploadProgressEngine.isProgressReportAbstractPrompt(q)
+        ) {
+          const mp = uploadedDocState.miProgressData;
+          const opts = window.miUploadProgressEngine.parsePromptOptions(q, mp);
+          const grpLbl = opts.groupBy === "scptsp"
+            ? "SCP - TSP Abstract"
+            : (opts.groupBy === "cabs" ? "Complete Details (CABS)" : (opts.groupBy === "constituency" ? "Mathakshethra Wise" : "Division Wise"));
+          const modeLbl = opts.overdueOnly ? "Overdue Works Only" : "All Works";
+
+          window.__miLastUploadPrOpts = opts;
+          const replyHtml = `
+            <b>Progress Report Abstract</b> generated from <b>${esc(mp.fileName)}</b>.<br>
+            <div class="mi-ai-card info">
+              <b>Sheets Parsed:</b> ${mp.sheetsParsed.length} &nbsp;|&nbsp; <b>Total Works:</b> ${mp.collapsedRows.length.toLocaleString("en-IN")}<br>
+              <b>View:</b> ${esc(grpLbl)} (${esc(modeLbl)}) &nbsp;|&nbsp; <b>Divisions:</b> ${mp.divisions.length} &nbsp;|&nbsp; <b>Export:</b> PDF Only
+            </div>
+            <div class="mi-ai-action-row">
+              <button type="button" class="mi-ai-action-btn" data-open-upload-pr="1">Open Progress Report Popup</button>
+            </div>
+          `;
+          chatHistory.push({ role: "user", text: q }, { role: "assistant", text: `Opened Progress Report Abstract popup for ${mp.fileName} (${mp.collapsedRows.length} works).` });
+          appendMessage("bot", replyHtml);
+          setTimeout(() => {
+            togglePanel(false);
+            window.miUploadProgressEngine.openModal(mp, opts);
+          }, 180);
+          return;
+        }
         // Direct Keyword Handler: "SCP TSP Target export" (PDF-only 10-week target sheet)
         if (/\bscp[\s\-&]*tsp\s+target\s+export\b/i.test(q)) {
           const typingRow = document.createElement("div");
@@ -17226,6 +17297,12 @@
       });
 
       bodyEl?.addEventListener("click", (e) => {
+        const uploadPrBtn = e.target.closest("[data-open-upload-pr]");
+        if (uploadPrBtn && uploadedDocState?.miProgressData && window.miUploadProgressEngine) {
+          togglePanel(false);
+          window.miUploadProgressEngine.openModal(uploadedDocState.miProgressData, window.__miLastUploadPrOpts || {});
+          return;
+        }
         const aiModalBtn = e.target.closest("[data-open-ai-modal]");
         if (aiModalBtn) {
           const pack = aiResultModalPacks.get(aiModalBtn.getAttribute("data-open-ai-modal"));
