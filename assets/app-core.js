@@ -1,4 +1,5 @@
 
+    window.__miCoreLoaded = true;
     const CONFIG = {
       DEFAULT_SHEET_URL: "https://docs.google.com/spreadsheets/d/13W04z-fdU3RhuVJ5vQFRpK4BBSQRJWfscPqpr7Oj2Y8/edit?usp=sharing",
       FIREBASE_DB_URL: "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app"
@@ -716,6 +717,10 @@
         STATE.videoEnded = true;
         dismissOverlayAndRender(true);
       });
+    }
+    if (window.__miSkipRequested) {
+      STATE.videoEnded = true;
+      dismissOverlayAndRender(true);
     }
 
     // =========================================================================
@@ -1811,39 +1816,43 @@
       }
     }
 
+    // Timeout covers BOTH response headers AND JSON body streaming (prevents mid-stream hangs on office Wi-Fi)
+    async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 10000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, { ...options, signal: controller.signal });
+        if (!resp.ok) return null;
+        return await resp.json();
+      } catch (_) {
+        return null;
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
     async function loadFromFirebaseCache(forceFresh = false) {
       const fbUrl = getFirebaseBaseUrl();
       if (!fbUrl) return null;
-      const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
-      const isDefaultFb = fbUrl === CONFIG.FIREBASE_DB_URL.replace(/\/+$/, "");
-
-      async function fetchJsonSafe(url, timeoutMs) {
-        try {
-          const resp = await fetchWithTimeout(url, { cache: "no-store" }, timeoutMs);
-          if (!resp.ok) return null;
-          return await resp.json();
-        } catch (_) {
-          return null;
-        }
-      }
 
       try {
         // Automatically reads the new v11 snapshot cache containing the new table columns
         let wrapper = null;
+        let usedEarly = false;
         if (!forceFresh && window.__miFbEarly && window.__miFbEarlyUrl === fbUrl) {
-          // First load: reuse the download started in <head> (used once; later refreshes fetch fresh)
+          // First load: reuse the parallel staggered race started in <head>
+          usedEarly = true;
           const early = window.__miFbEarly;
           window.__miFbEarly = null;
           wrapper = await early;
         }
-        // Retry once via same-origin Edge cache, then direct Firebase before ever falling back to /api/sheet
-        if (!wrapper || !wrapper.data) {
-          if (isHttp && isDefaultFb) {
-            wrapper = await fetchJsonSafe(forceFresh ? "/api/cache?fresh=1" : "/api/cache", 10000);
+        // Only run a fresh race if early wasn't used (or forceFresh=true); avoids 47s sequential retry chains
+        if ((!wrapper || !wrapper.data) && !usedEarly) {
+          if (typeof window.__miFetchCloudSnapshotRace === "function") {
+            wrapper = await window.__miFetchCloudSnapshotRace(forceFresh, fbUrl);
+          } else {
+            wrapper = await fetchJsonWithTimeout(`${fbUrl}/mi_cloud_cache_v11.json`, { cache: "no-store" }, 12000);
           }
-        }
-        if (!wrapper || !wrapper.data) {
-          wrapper = await fetchJsonSafe(`${fbUrl}/mi_cloud_cache_v11.json`, 14000);
         }
         if (!wrapper || !wrapper.data) return null;
         const data = await unpackPayloadFromCloud(wrapper);
@@ -2450,16 +2459,23 @@
          if (needFresh) qParts.push("fresh=1");
          if (attempt > 1) qParts.push(`_r=${Date.now()}`);
          const apiUrl = qParts.length ? `/api/sheet?${qParts.join("&")}` : "/api/sheet";
-         const resp = await fetchWithTimeout(apiUrl, { cache: "no-store" }, 60000);
-         if (!resp.ok) {
-           let errMsg = `Server returned ${resp.status}`;
-           try {
-             const errJson = await resp.json();
-             if (errJson && errJson.error) errMsg = errJson.error;
-           } catch (_) {}
-           throw new Error(errMsg);
+         const sheetCtrl = new AbortController();
+         const sheetTimer = setTimeout(() => sheetCtrl.abort(), 58000);
+         let buf = null;
+         try {
+           const resp = await fetch(apiUrl, { cache: "no-store", signal: sheetCtrl.signal });
+           if (!resp.ok) {
+             let errMsg = `Server returned ${resp.status}`;
+             try {
+               const errJson = await resp.json();
+               if (errJson && errJson.error) errMsg = errJson.error;
+             } catch (_) {}
+             throw new Error(errMsg);
+           }
+           buf = await resp.arrayBuffer();
+         } finally {
+           clearTimeout(sheetTimer);
          }
-         const buf = await resp.arrayBuffer();
          if (!buf || buf.byteLength < 1000) {
            throw new Error("Received an incomplete or empty workbook.");
          }
@@ -2554,6 +2570,63 @@
    document.body?.classList.toggle("mi-tab-hidden", document.hidden);
  });
 
+ function hideCloudRetryBanner() {
+   const el = document.getElementById("mi-load-retry-banner");
+   if (el) el.remove();
+ }
+
+ function showCloudRetryBanner() {
+   if (document.getElementById("mi-load-retry-banner")) return;
+   const statusBar = document.querySelector(".mi-status-bar");
+   const banner = document.createElement("div");
+   banner.id = "mi-load-retry-banner";
+   banner.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin-bottom:10px;border-radius:10px;background:#FEF2F2;border:1.5px solid #FCA5A5;color:#991B1B;font-size:0.82rem;font-weight:700;";
+   banner.innerHTML = `
+     <span>⚠️ Cloud snapshot timed out on this network. Click Retry to load data quickly without reloading the page.</span>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;">
+       <button type="button" id="mi-retry-cloud-btn" class="btn-primary" style="width:auto;padding:6px 14px;font-size:0.78rem;">↻ Retry Cloud Snapshot</button>
+       <button type="button" id="mi-retry-sheets-btn" class="btn-primary" style="width:auto;padding:6px 14px;font-size:0.78rem;">Sync from Sheets</button>
+     </div>
+   `;
+   if (statusBar && statusBar.parentNode) {
+     statusBar.parentNode.insertBefore(banner, statusBar.nextSibling);
+   } else {
+     document.body.prepend(banner);
+   }
+   banner.querySelector("#mi-retry-cloud-btn")?.addEventListener("click", async (e) => {
+     const b = e.currentTarget;
+     b.disabled = true;
+     b.textContent = "Loading...";
+     const snap = await loadFromFirebaseCache(true).catch(() => null);
+     if (snap && Array.isArray(snap.masterRows) && snap.masterRows.length > 0) {
+       const todayDt = getTodayIST().dateObj;
+       STATE.masterRows = snap.masterRows.map((r) => ({
+         ...r,
+         od_period: r.od_period || deriveOverduePeriodFromRow(r, todayDt),
+         wo_fy: r.wo_fy || extractFinancialYear(r.start_date)
+       }));
+       STATE.diagRows = snap.diagRows || [];
+       STATE.grantMap = snap.grantMap || {};
+       STATE.todayStr = getSafeTodayIST();
+       STATE.lastSynced = snap.lastSynced || "-";
+       STATE.sourceLabel = "Firebase Live Cloud Snapshot";
+       STATE.dataReady = true;
+       STATE.dashboardRendered = true;
+       hideCloudRetryBanner();
+       populateFilterDropdowns(true);
+       renderActivePage();
+       saveLocalSnapshot({ ...snap, syncedAt: getSnapshotSyncTimeMs(snap) || Date.now(), localForceSync: false }).catch(() => {});
+     } else {
+       b.disabled = false;
+       b.textContent = "↻ Retry Cloud Snapshot";
+     }
+   });
+   banner.querySelector("#mi-retry-sheets-btn")?.addEventListener("click", async () => {
+     hideCloudRetryBanner();
+     await syncFromGoogleSheets(false);
+   });
+ }
+
  async function initAppLoad() {
    const applyCachedSnapshot = (snap, label) => {
      const todayDt = getTodayIST().dateObj;
@@ -2567,6 +2640,7 @@
      STATE.todayStr = getSafeTodayIST();
      STATE.lastSynced = snap.lastSynced || "-";
      STATE.sourceLabel = label;
+     hideCloudRetryBanner();
    };
 
    try {
@@ -2618,23 +2692,60 @@
     const isOlderDay = cached.todayStr && cached.todayStr !== currentTodayIST;
     applyCachedSnapshot(cached, isOlderDay ? `Last saved snapshot (${cached.todayStr}) - waiting for today's sync` : sourceText);
      } else {
-       await syncFromGoogleSheets(true);
-       // Safety net: if office Wi-Fi drops during morning sync, show latest saved snapshot instead of blank screen
-       if (!STATE.masterRows.length) {
-         const fallbackSnap = fbSnap || localSnap;
-         if (fallbackSnap && Array.isArray(fallbackSnap.masterRows) && fallbackSnap.masterRows.length > 0) {
-           applyCachedSnapshot(fallbackSnap, `Cached Snapshot (${fallbackSnap.todayStr || "Offline Fallback"})`);
-         }
+       // Cold start / Incognito network blip: retry cloud snapshot once quickly instead of trapping
+       // the visitor in a 2-minute 21-sheet Excel download over slow office Wi-Fi.
+       if (statusTextEl) statusTextEl.textContent = "Retrying cloud snapshot...";
+       await new Promise((r) => setTimeout(r, 1500));
+       const retrySnap = await loadFromFirebaseCache(true).catch(() => null);
+       if (retrySnap && Array.isArray(retrySnap.masterRows) && retrySnap.masterRows.length > 0) {
+         const isOlderRetry = retrySnap.todayStr && retrySnap.todayStr !== currentTodayIST;
+         applyCachedSnapshot(retrySnap, isOlderRetry ? `Last saved snapshot (${retrySnap.todayStr}) - waiting for today's sync` : "Firebase Live Cloud Snapshot");
+         saveLocalSnapshot({ ...retrySnap, syncedAt: getSnapshotSyncTimeMs(retrySnap) || Date.now(), localForceSync: false }).catch(() => {});
+       } else {
+         STATE.sourceLabel = "Cloud snapshot unavailable (network timeout)";
+         showCloudRetryBanner();
        }
      }
    } catch (err) {
      console.error("Init load error:", err);
    } finally {
      STATE.dataReady = true;
+     const isMobPhone = document.documentElement.classList.contains("is-mobile-phone");
+
+     // Wait behind the loading curtain for chart library (desktop) or mobile UI (phone) so nothing pops in after
+     if (isMobPhone && window.__miMobileReady) {
+       try { await window.__miMobileReady; } catch (_) {}
+     } else if (!isMobPhone && typeof Plotly === "undefined" && window.__miPlotlyReady) {
+       if (statusTextEl && !STATE.overlayDismissed) {
+         statusTextEl.textContent = "Drawing interactive chart...";
+       }
+       try { await window.__miPlotlyReady; } catch (_) {}
+     }
+     if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
+
+     window.__miLastPlotPromise = null;
      ensureDashboardRenderedBehindCurtain();
-     setTimeout(() => {
-       checkDismissOverlay();
-     }, 120);
+
+     // Wait for Plotly SVG bars + web fonts to finish painting behind the curtain (tight safety caps)
+     const paintWaits = [];
+     if (window.__miLastPlotPromise) {
+       paintWaits.push(Promise.race([
+         window.__miLastPlotPromise,
+         new Promise((r) => setTimeout(r, 2500))
+       ]));
+     }
+     if (document.fonts && document.fonts.ready) {
+       paintWaits.push(Promise.race([
+         document.fonts.ready.catch(() => {}),
+         new Promise((r) => setTimeout(r, 700))
+       ]));
+     }
+     if (paintWaits.length) {
+       await Promise.all(paintWaits);
+     }
+     // Let browser commit the fully-painted frame before lifting the curtain
+     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+     checkDismissOverlay();
    }
  }
 
@@ -3596,7 +3707,11 @@
    });
     }
 
-    window.addEventListener("DOMContentLoaded", hookOfficerBarChartClicks);
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", hookOfficerBarChartClicks);
+    } else {
+      hookOfficerBarChartClicks();
+    }
     // =========================================================================
     // PACKAGE GROUPING ENGINE (APPLIES EVERYWHERE EXCEPT "ALL WORKS REPORT")
     // =========================================================================
@@ -4203,7 +4318,7 @@
       chartEl.style.height = chartHeight + "px";
 
       if (typeof Plotly !== "undefined" && typeof Plotly.newPlot === "function") {
-     Plotly.newPlot(chartEl, traces, {
+     window.__miLastPlotPromise = Promise.resolve(Plotly.newPlot(chartEl, traces, {
        barmode: "overlay",
        dragmode: false,
        hovermode: document.documentElement.classList.contains("is-mobile-device") ? false : "closest",
@@ -4235,7 +4350,7 @@
        responsive: true,
        scrollZoom: false,
        displayModeBar: !document.documentElement.classList.contains("is-mobile-device")
-     });
+     })).catch(() => {});
    } else {
   chartEl.innerHTML = `<div style="padding:28px;text-align:center;font-weight:700;color:#475569;">Loading interactive chart...</div>`;
   if (!window.__miPlotlyRetryBound) {
@@ -17157,4 +17272,3 @@
         }
       });
     })();
-  
