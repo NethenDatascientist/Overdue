@@ -16104,7 +16104,7 @@
               if (window.__miUploadPrLoadPromise) return window.__miUploadPrLoadPromise;
               window.__miUploadPrLoadPromise = new Promise((resolve) => {
                 const s = document.createElement("script");
-                s.src = "assets/app-ai-upload-pr.js?v=20261221i";
+                s.src = "assets/app-ai-upload-pr.js?v=20261221j";
                 s.async = true;
                 s.onload = () => resolve(window.miUploadProgressEngine || null);
                 s.onerror = () => { window.__miUploadPrLoadPromise = null; resolve(null); };
@@ -17406,3 +17406,4 @@
         }
       });
     })();
+  
