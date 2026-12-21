@@ -2650,11 +2650,29 @@
      const currentTodayIST = getSafeTodayIST();
      if (statusTextEl) statusTextEl.textContent = "Synchronising cloud snapshot...";
 
-     // Fetch Firebase & local browser backup in parallel for faster startup + offline safety
-     const [fbSnap, localSnap] = await Promise.all([
-       loadFromFirebaseCache().catch(() => null),
-       loadLocalSnapshot().catch(() => null)
-     ]);
+     // Instant-first startup: load local IndexedDB backup (~15ms) and race cloud up to 1.4s.
+     // If local backup exists and cloud is slow, render immediately & refresh silently when cloud finishes.
+     const fbPromise = loadFromFirebaseCache().catch(() => null);
+     const localSnap = await loadLocalSnapshot().catch(() => null);
+     const hasLocalEarly = Boolean(localSnap && Array.isArray(localSnap.masterRows) && localSnap.masterRows.length > 0);
+     const fbSnap = hasLocalEarly
+       ? await Promise.race([fbPromise, new Promise((r) => setTimeout(() => r(null), 1400))])
+       : await fbPromise;
+
+     // If we opened fast from localSnap while cloud is still downloading, silently apply newer cloud data when it lands
+     if (hasLocalEarly && !fbSnap) {
+       fbPromise.then((lateFb) => {
+         if (!lateFb || !Array.isArray(lateFb.masterRows) || !lateFb.masterRows.length) return;
+         const lateMs = getSnapshotSyncTimeMs(lateFb);
+         const activeMs = parseISTSyncTimestamp(STATE.lastSynced);
+         saveLocalSnapshot({ ...lateFb, syncedAt: lateMs || Date.now(), localForceSync: false }).catch(() => {});
+         if (lateFb.lastSynced && lateFb.lastSynced !== STATE.lastSynced && (!activeMs || lateMs > activeMs + 1500)) {
+           applyCachedSnapshot(lateFb, "Firebase Live Cloud Snapshot");
+           populateFilterDropdowns(false);
+           renderActivePage();
+         }
+       }).catch(() => {});
+     }
 
      const hasFb = Boolean(fbSnap && Array.isArray(fbSnap.masterRows) && fbSnap.masterRows.length > 0);
      const hasLocal = Boolean(localSnap && Array.isArray(localSnap.masterRows) && localSnap.masterRows.length > 0);
@@ -16081,7 +16099,20 @@
         try {
           const buf = await file.arrayBuffer();
           if (ext === "xls" || ext === "xlsx") {
-            await ensureXlsxLoaded();
+            const ensureUploadPrEngineLoaded = () => {
+              if (window.miUploadProgressEngine) return Promise.resolve(window.miUploadProgressEngine);
+              if (window.__miUploadPrLoadPromise) return window.__miUploadPrLoadPromise;
+              window.__miUploadPrLoadPromise = new Promise((resolve) => {
+                const s = document.createElement("script");
+                s.src = "assets/app-ai-upload-pr.js?v=20261221i";
+                s.async = true;
+                s.onload = () => resolve(window.miUploadProgressEngine || null);
+                s.onerror = () => { window.__miUploadPrLoadPromise = null; resolve(null); };
+                document.head.appendChild(s);
+              });
+              return window.__miUploadPrLoadPromise;
+            };
+            await Promise.all([ensureXlsxLoaded(), ensureUploadPrEngineLoaded()]);
           }
           const parsed = (ext === "xls" || ext === "xlsx")
             ? parseUploadedExcel(buf, file.name)
