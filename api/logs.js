@@ -41,6 +41,7 @@ async function getFirebaseAuthQuery() {
     const sig = signer.sign(sa.private_key, "base64url");
 
     const tokenResp = await fetch(sa.token_uri || "https://oauth2.googleapis.com/token", {
+      signal: AbortSignal.timeout(5000),
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(`${header}.${claim}.${sig}`)}`
@@ -91,7 +92,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const authQuery = await getFirebaseAuthQuery();
-    const fbResp = await fetch(`${FIREBASE_DB_URL}/mi_visit_logs.json?${authQuery}`);
+    const fbResp = await fetch(`${FIREBASE_DB_URL}/mi_visit_logs.json?${authQuery}`, { signal: AbortSignal.timeout(8000) });
     const respText = await fbResp.text();
     if (!fbResp.ok) {
       return res.status(fbResp.status).json({ error: "Failed to read logs" });
