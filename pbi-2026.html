@@ -1245,9 +1245,13 @@
       async function boot() {
         try {
           buildSlicerCards();
-          const resp = await fetch("./pbi-2026-data.json");
-          if (!resp.ok) throw new Error(`HTTP ${resp.status} — make sure pbi-2026-data.json is in the same folder`);
-          const data = await resp.json();
+          // One automatic retry for weak connections (covers the whole download)
+          const loadData = async () => {
+            const r = await fetch("./pbi-2026-data.json", { signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
+            if (!r.ok) throw new Error(`HTTP ${r.status} — make sure pbi-2026-data.json is in the same folder`);
+            return r.json();
+          };
+          const data = await loadData().catch(() => new Promise((ok) => setTimeout(ok, 1500)).then(loadData));
 
           STATE.cols = data.cols || [];
           STATE.dicts = data.dicts || {};
