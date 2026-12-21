@@ -16094,11 +16094,14 @@
           if (parsed.kind === "excel") {
             if (parsed.miProgressData) {
               const mp = parsed.miProgressData;
+              const grantInfoLine = mp.hasGrantSheet && mp.grantSources?.length
+                ? `<br><b>Grants Loaded From:</b> ${esc(mp.grantSources.join(", "))}`
+                : "";
               appendMessage("bot", `
                 <div><b>Ready to analyze MI Progress Dataset:</b> ${esc(parsed.fileName)}</div>
                 <div class="mi-ai-card info">
                   <b>HOA Sheets Parsed:</b> ${mp.sheetsParsed.length} &nbsp;|&nbsp; <b>Total Works:</b> ${mp.collapsedRows.length.toLocaleString("en-IN")}<br>
-                  <b>Divisions:</b> ${mp.divisions.length} &nbsp;|&nbsp; <b>H.O.A.s:</b> ${mp.hoas.length}
+                  <b>Divisions:</b> ${mp.divisions.length} &nbsp;|&nbsp; <b>H.O.A.s:</b> ${mp.hoas.length}${grantInfoLine}
                 </div>
                 <div style="font-size:0.76rem;color:#475569;margin-top:6px;">Ask any data question, or ask to <b>create an abstract similar to the 2026-27 Progress Report</b> from this uploaded dataset.</div>
                 <div class="mi-ai-action-row">
@@ -17349,3 +17352,4 @@
         }
       });
     })();
+  
