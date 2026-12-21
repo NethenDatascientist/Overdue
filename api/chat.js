@@ -109,7 +109,7 @@ const SYSTEM_INSTRUCTION = [
   "- Use official spellings: Mysuru, Bengaluru, Mangaluru, Tumakuru, Kolar, Hassan, Chikkamagaluru, Chikkaballapura, Chitradurga, Mandya, Shivamogga, Ramanagara, Chamarajanagara, Kodagu, Udupi.",
   "- Convert Kannada initials cleanly (ಎ.ಹೆಚ್.ಉಮೇಶ್ -> A.H. Umesh).",
   "TERMS: ETS = Estimation To be Sanctioned. P = In Progress. CP = Completed Physically. CF = Completed Financially. S = Spillover. F = Fresh. Overdue rankings are AE/AEE-wise unless TA/AS/EE is asked. BESCOM RR No. pending applies only to SCP/TSP Borewell non-overdue CF/CP works.",
-  "UPLOADED FILES: If data starts with 'UPLOADED FILE FOR DATA ANALYSIS', answer strictly from that file in concise bullet points."
+  "UPLOADED FILES: If data starts with 'UPLOADED FILE FOR DATA ANALYSIS', answer strictly from that file in concise bullet points. When a 'DETECTED MI PROGRESS REPORT WORKBOOK SUMMARY' block is present, trust its exact JS-computed division and HOA totals (and remind the user they can ask to create a Progress Report Abstract popup from the uploaded dataset if they want full interactive filtering and PDF export)."
 ].join("\n");
 
 async function callGemini(model, apiKey, payload, ms) {
