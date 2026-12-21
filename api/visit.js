@@ -1,3 +1,7 @@
+// Repeat visits from one IP reuse the lookup, to stay under the provider's rate limit.
+const geoCache = new Map();
+const GEO_TTL_MS = 60 * 60 * 1000;
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
 
@@ -27,12 +31,18 @@ export default async function handler(req, res) {
     connClass: "Unknown"
   };
 
+  const hit = geoCache.get(ip);
+  if (hit && Date.now() - hit.at < GEO_TTL_MS) return res.status(200).json(hit.info);
+
   if (ip && ip !== "::1" && ip !== "127.0.0.1") {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2000);
     try {
+      // Set IPAPI_KEY in Vercel to use the paid HTTPS service; without it, behaviour is as before.
+      const key = (process.env.IPAPI_KEY || "").trim();
+      const base = key ? "https://pro.ip-api.com" : "http://ip-api.com";
       const geoResp = await fetch(
-        `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city,isp,org,mobile,proxy,hosting`,
+        `${base}/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city,isp,org,mobile,proxy,hosting${key ? `&key=${encodeURIComponent(key)}` : ""}`,
         { signal: controller.signal }
       );
       if (geoResp.ok) {
@@ -47,6 +57,9 @@ export default async function handler(req, res) {
           if (geo.proxy || geo.hosting) info.connClass = "VPN / Proxy / Cloud";
           else if (geo.mobile) info.connClass = "Mobile Data / Hotspot";
           else info.connClass = "Broadband / Office Wi-Fi";
+
+          if (geoCache.size > 500) geoCache.clear();
+          geoCache.set(ip, { at: Date.now(), info });
         }
       }
     } catch (_) {
