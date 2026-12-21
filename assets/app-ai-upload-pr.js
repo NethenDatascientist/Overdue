@@ -164,13 +164,17 @@
 
   function isGrantHeaderCell(rawCell) {
     const s = cleanKnHdr(rawCell);
-    if (!s) return false;
+    if (!s || s.length > 75) return false;
     const up = s.toUpperCase();
+    // Reject HOA / head-of-account codes (e.g., "8443-00-117-0-27-542 (... ಅನುದಾನ)") & non-allocation columns
+    if (/\b\d{4}\s*-\s*\d{2}\s*-\s*\d{2,3}\b/.test(s)) return false;
+    if (s.includes("ವೆಚ್ಚ") || s.includes("ಬಾಕಿ") || s.includes("ಅಂದಾಜು") || s.includes("ನಿಧಿ") || s.includes("ಶುಲ್ಕ")) {
+      return false;
+    }
+    // STRICT RULE: Never match bare "ಅನುದಾನ" — BOTH "ಹಂಚಿಕೆಯಾದ" AND "ಅನುದಾನ" must be present
     if (s.includes("ಹಂಚಿಕೆಯಾದ") && s.includes("ಅನುದಾನ")) return true;
-    if (s.includes("ಹಂಚಿಕೆ") && s.includes("ಅನುದಾನ")) return true;
-    if (/20\d{2}\s*[-–]\s*\d{2}/.test(s) && s.includes("ಅನುದಾನ")) return true;
-    if (s.includes("ಅನುದಾನ") && !s.includes("ವೆಚ್ಚ") && !s.includes("ಬಾಕಿ") && !s.includes("ಅಂದಾಜು")) return true;
-    if (up.includes("GRANT") && (up.includes("ALLOC") || /20\d{2}/.test(up) || up === "GRANT" || up === "GRANTS")) return true;
+    // English equivalent also strictly requires BOTH "ALLOCATED" and "GRANT"
+    if (up.includes("ALLOCATED") && up.includes("GRANT") && !up.includes("EXP") && !up.includes("EST")) return true;
     return false;
   }
 
@@ -188,16 +192,42 @@
     return /\b(abs|abstract|summary|report|grant|anudan)\b/.test(low) || low === "scp tsp" || low === "scptsp";
   }
 
+  function isWorkDetailHeaderRow(normCells) {
+    const joined = normCells.join(" | ");
+    const up = joined.toUpperCase();
+    const compactUp = up.replace(/\s+/g, "");
+    return (
+      joined.includes("ಕಾಮಗಾರಿ ಹೆಸರು") ||
+      joined.includes("ಕಾಮಗಾರಿಯ ಹೆಸರು") ||
+      joined.includes("ಕಾಮಗಾರಿಗಳ ಹೆಸರು") ||
+      up.includes("NAME OF WORK") ||
+      up.includes("WORK NAME") ||
+      joined.includes("ಶಾಖಾಧಿಕಾರಿ") ||
+      joined.includes("ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್") ||
+      compactUp.includes("CP/CF") ||
+      joined.includes("ಮೂಲ ಅಂದಾಜು")
+    );
+  }
+
   function isAnyAbstractSummarySheet(sheetName, rows) {
     const low = normalizeText(sheetName).toLowerCase();
     if (isDivisionAbstractSheetName(sheetName) || isScpTspAbstractSheetName(sheetName)) return true;
     if (low === "abstract" || low === "zone abstract" || low === "summary" || low === "grant" || low === "grants") return true;
     if (Array.isArray(rows) && rows.length) {
-      for (let i = 0; i < Math.min(18, rows.length); i++) {
+      const limit = Math.min(20, rows.length);
+      // First: if ANY top row is a work-detail table header, this is a WORKS sheet (never an abstract sheet!)
+      for (let i = 0; i < limit; i++) {
+        const normCells = (rows[i] || []).map(cleanKnHdr);
+        if (isWorkDetailHeaderRow(normCells)) return false;
+      }
+      // Second: confirm it has genuine abstract summary headers (strict "ಹಂಚಿಕೆಯಾದ ಅನುದಾನ" or abstract count columns)
+      for (let i = 0; i < Math.min(14, limit); i++) {
         const normCells = (rows[i] || []).map(cleanKnHdr);
         const joined = normCells.join(" | ");
-        const hasWorkNameCol = joined.includes("ಕಾಮಗಾರಿ ಹೆಸರು") || joined.includes("ಕಾಮಗಾರಿಯ ಹೆಸರು") || joined.toUpperCase().includes("NAME OF WORK");
-        if (!hasWorkNameCol && (normCells.some(isGrantHeaderCell) || joined.includes("ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ"))) {
+        const hasAbstractContext =
+          joined.includes("ವಲಯ") || joined.includes("ವಿಭಾಗ") || joined.includes("ಲೆಕ್ಕಶೀರ್ಷಿಕೆ") ||
+          joined.includes("ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ") || joined.includes("ಒಟ್ಟು ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ");
+        if (joined.includes("ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ") || (hasAbstractContext && normCells.some(isGrantHeaderCell))) {
           return true;
         }
       }
@@ -239,17 +269,26 @@
     let divCol = -1, hoaCol = -1, typeCol = -1;
     let grantCols = [];
 
-    for (let i = 0; i < Math.min(18, rows.length); i++) {
+    for (let i = 0; i < Math.min(15, rows.length); i++) {
       const rowCur = (rows[i] || []).map(cleanKnHdr);
       const rowPrev = i > 0 ? (rows[i - 1] || []).map(cleanKnHdr) : [];
       const rowNext = i + 1 < rows.length ? (rows[i + 1] || []).map(cleanKnHdr) : [];
+      const rowBandJoined = `${rowPrev.join(" | ")} | ${rowCur.join(" | ")} | ${rowNext.join(" | ")}`;
+      const hasHeaderContext =
+        rowBandJoined.includes("ವಲಯ") || rowBandJoined.includes("ವಿಭಾಗ") ||
+        rowBandJoined.includes("ಲೆಕ್ಕಶೀರ್ಷಿಕೆ") || rowBandJoined.includes("ಒಟ್ಟು ಅಂದಾಜು") ||
+        rowBandJoined.includes("ಕ್ರ.ಸಂ") || rowBandJoined.toUpperCase().includes("DIVISION");
+      if (!hasHeaderContext) continue;
 
       const matchedCols = [];
       rowCur.forEach((cell, idx) => {
-        if (isGrantHeaderCell(cell)) {
+        const stackedUp = `${rowPrev[idx] || ""} ${cell}`.trim();
+        const isDirect = isGrantHeaderCell(cell);
+        const isStacked = !isDirect && Boolean(rowPrev[idx]) && Boolean(cell) && isGrantHeaderCell(stackedUp);
+        if (isDirect || isStacked) {
           matchedCols.push({
             idx,
-            label: cell,
+            label: isDirect ? cell : stackedUp,
             superLabel: `${rowPrev[idx] || ""} ${cell} ${rowNext[idx] || ""}`.trim()
           });
         }
@@ -745,9 +784,24 @@
       ? collapsePackageRows(rawRows)
       : rawRows;
 
-    // Infer FY label from detected header or filename (e.g., "2026-27", "2025-26")
-    const fyMatch = `${expCurrHeader} ${grantHeaderLabel} ${fileName}`.match(/20\d{2}\s*[-–]\s*\d{2}/);
-    const detectedFy = fyMatch ? fyMatch[0].replace(/\s+/g, "") : "Progress";
+    // Strictly validate FY (e.g., "2026-27" where 27 === (2026+1)%100) so dates/HOA codes never match
+    function extractValidFy(txt) {
+      const matches = String(txt || "").matchAll(/(20\d{2})\s*[-–]\s*(\d{2})(?!\d)/g);
+      for (const m of matches) {
+        const y1 = parseInt(m[1], 10);
+        const y2 = parseInt(m[2], 10);
+        if (y2 === (y1 + 1) % 100) return { fy: `${y1}-${String(y2).padStart(2, "0")}`, startYr: y1 };
+      }
+      return null;
+    }
+
+    const fyInfo =
+      extractValidFy(expCurrHeader) ||
+      extractValidFy(grantHeaderLabel) ||
+      extractValidFy(fileName);
+    const detectedFy = fyInfo ? fyInfo.fy : "2026-27";
+    const marchYrMatch = String(expPrevHeader || "").match(/20\d{2}/);
+    const prevMarchYr = fyInfo ? String(fyInfo.startYr) : (marchYrMatch ? marchYrMatch[0] : "2026");
 
     const divisions = Array.from(new Set(collapsedRows.map((r) => r.division_name))).sort((a, b) => a.localeCompare(b));
     const hoas = Array.from(new Set(collapsedRows.map((r) => r.hoa))).sort(compareHoaOrder);
@@ -767,10 +821,11 @@
       sheetsParsed,
       divisions,
       hoas,
+      // Strictly follow 2026-27 Progress Report (AW_HEADERS) standardized abstract column headers
       colLabels: {
-        grant: grantHeaderLabel || (detectedFy !== "Progress" ? `${detectedFy}ನೇ ಸಾಲಿಗೆ ಹಂಚಿಕೆಯಾದ ಅನುದಾನ` : AW_HEADERS[11]),
-        expPrev: expPrevHeader || AW_HEADERS[12],
-        expCurr: expCurrHeader || (detectedFy !== "Progress" ? `${detectedFy}ನೇ ಸಾಲಿನ ವೆಚ್ಚ` : AW_HEADERS[13])
+        grant: `${detectedFy}ನೇ ಸಾಲಿಗೆ ಹಂಚಿಕೆಯಾದ ಅನುದಾನ`,
+        expPrev: `ಮಾರ್ಚ್ ${prevMarchYr} ವರೆಗಿನ ವೆಚ್ಚ`,
+        expCurr: `${detectedFy}ನೇ ಸಾಲಿನ ವೆಚ್ಚ`
       }
     };
   }
