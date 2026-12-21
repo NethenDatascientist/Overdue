@@ -1430,7 +1430,7 @@
       <div class="upr-dialog" role="dialog" aria-modal="true" aria-labelledby="upr-modal-title">
         <div class="upr-header">
           <div class="upr-header-left">
-            <h2 class="upr-title" id="upr-modal-title">Uploaded Dataset — Progress Report Abstract</h2>
+            <h2 class="upr-title" id="upr-modal-title">Uploaded Dataset Analysis</h2>
             <span class="upr-file-pill" id="upr-file-pill"></span>
           </div>
           <button type="button" id="upr-close-btn" class="odm-close-btn">✕ Close</button>
@@ -1554,7 +1554,7 @@
               <button type="button" id="upr-toggle-filters-btn" class="upr-secondary-btn">▲ Hide Filters</button>
               <button type="button" id="upr-reset-filters-btn" class="upr-secondary-btn">↺ Reset Filters</button>
               <label class="upr-ason-wrap" title="Date used to evaluate Overdue status for historical spreadsheets">
-                <span>Overdue As-On:</span>
+                <span>SET DATE</span>
                 <input type="date" id="upr-ason-date" class="upr-ason-input" />
               </label>
               <span id="upr-meta-info" style="font-size:0.77rem;font-weight:700;color:#1E293B;"></span>
@@ -2803,7 +2803,7 @@
       const renderedPages = [];
 
       for (let pIdx = 0; pIdx < totalPages; pIdx++) {
-        setBtnStatus(`Building Protected PDF (${pIdx + 1}/${totalPages})...`);
+        setBtnStatus(`Building PDF (${pIdx + 1}/${totalPages})...`);
         await new Promise((r) => setTimeout(r, 0));
 
         const sheetEl = document.createElement("div");
