@@ -8,25 +8,21 @@ const ALLOWED_ORIGINS = new Set([
 // ?fresh=1 (scheduled sync / admin Force Sync) skips it, but is throttled to protect Google.
 const CACHE_TTL_MS = 3 * 60 * 1000;
 const FRESH_MIN_GAP_MS = 20 * 1000;
-const FETCH_TIMEOUT_MS = 45 * 1000;
+const FETCH_TIMEOUT_MS = 40 * 1000;
+// Both attempts together must finish inside maxDuration (60s in vercel.json),
+// otherwise the function is killed before it can serve the stale copy.
+const TOTAL_BUDGET_MS = 52 * 1000;
 let cached = { buf: null, at: 0 };
 let inflight = null;
 
-async function fetchWithAbort(url, options, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function downloadWorkbook(exportUrls) {
   let lastError = "Unknown download error";
+  const startedAt = Date.now();
   for (let attempt = 0; attempt < exportUrls.length; attempt++) {
+    const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
+    if (remaining < 3000) break;
     try {
-      const response = await fetchWithAbort(
+      const response = await fetch(
         exportUrls[attempt],
         {
           method: "GET",
@@ -37,9 +33,10 @@ async function downloadWorkbook(exportUrls) {
             "Accept-Encoding": "identity"
           },
           redirect: "follow",
-          cache: "no-store"
-        },
-        FETCH_TIMEOUT_MS
+          cache: "no-store",
+          // Covers the file download too, not only the response headers
+          signal: AbortSignal.timeout(Math.min(FETCH_TIMEOUT_MS, remaining))
+        }
       );
       if (!response.ok) {
         lastError = `Google Sheets returned HTTP ${response.status}`;
@@ -62,8 +59,8 @@ async function downloadWorkbook(exportUrls) {
       }
       return { buffer };
     } catch (err) {
-      if (err && err.name === "AbortError") {
-        lastError = `Google Sheets timed out after ${Math.round(FETCH_TIMEOUT_MS / 1000)}s`;
+      if (err && (err.name === "AbortError" || err.name === "TimeoutError")) {
+        lastError = `Google Sheets timed out`;
       } else {
         lastError = (err && err.message) || String(err);
       }
