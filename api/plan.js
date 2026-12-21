@@ -229,18 +229,13 @@ function normalizePlan(parsed) {
 
 async function callGemini(model, apiKey, payload, ms) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  try {
-    return await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(payload),
-      signal: ctrl.signal
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+  // AbortSignal.timeout also bounds reading the response body
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(ms)
+  });
 }
 
 export default async function handler(req, res) {
@@ -304,7 +299,7 @@ export default async function handler(req, res) {
           }
         }
       } catch (e) {
-        errors.push(`${model}:${e && e.name === "AbortError" ? "timeout" : "net"}`);
+        errors.push(`${model}:${e && (e.name === "AbortError" || e.name === "TimeoutError") ? "timeout" : "net"}`);
         continue;
       }
 
