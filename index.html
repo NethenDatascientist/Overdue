@@ -3768,8 +3768,8 @@
       gap: 6px;
       padding: 6px 14px;
       border-radius: 9px;
-      border: 1.5px solid #FDBA74;
-      background: linear-gradient(135deg, #EA580C 0%, #D97706 100%);
+      border: 1.5px solid #1E40AF;
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
       color: #FFFFFF;
       font-family: 'Inter', sans-serif;
       font-size: 0.78rem;
@@ -3777,21 +3777,23 @@
       letter-spacing: 0.2px;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.34);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      box-shadow: 0 3px 10px rgba(30, 64, 175, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
     #aw-toggle-filters-btn:hover {
-      background: linear-gradient(135deg, #C2410C 0%, #B45309 100%);
+      background: linear-gradient(135deg, #172554 0%, #1D4ED8 100%);
       transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.44);
+      box-shadow: 0 5px 14px rgba(30, 64, 175, 0.35);
     }
     #aw-toggle-filters-btn.is-hidden-mode {
-      border-color: #6EE7B7;
-      background: linear-gradient(135deg, #059669 0%, #047857 100%);
-      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.34);
+      border-color: #94A3B8;
+      background: linear-gradient(135deg, #FFFFFF 0%, #EEF2F7 100%);
+      color: #1E3A8A;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
     }
     #aw-toggle-filters-btn.is-hidden-mode:hover {
-      background: linear-gradient(135deg, #047857 0%, #065F46 100%);
+      background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+      border-color: #2563EB;
     }
     #page-allworks.aw-filters-hidden > .filter-grid-5,
     #page-allworks.aw-filters-hidden > .filter-grid-aw-extra {
@@ -5775,9 +5777,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         <input type="file" id="xlsx-upload-input" accept=".xlsx" class="ctrl-input" />
       </div>
 
-      <button type="button" id="sync-btn" class="btn-primary">
-  Force Resync from Sheets
-</button>
 
       <div class="ctrl-group">
         <span>Total Works Assigned Count Basis:</span>
@@ -5801,7 +5800,29 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         <label><input type="checkbox" id="chk-hide-zero" checked /> Show only officers with Overdue &gt; 0</label>
         <label><input type="checkbox" id="chk-unassigned" checked /> Include Empty / Unassigned Officer bar</label>
         <label><input type="checkbox" id="chk-scroll-hud" checked /> Show Right-Edge Scroll HUD Ruler</label>
-      </div>   
+      </div>
+
+      <div class="sidebar-resources-box" id="sidebar-ai-tools">
+        <div class="sidebar-resources-title">AI &amp; Tools</div>
+        <div class="sidebar-resources-list">
+          <button type="button" class="sidebar-res-btn" id="sb-ai-analysis-btn">
+            <span class="sidebar-res-logo" style="background:#DBEAFE;border-radius:6px;font-size:0.9rem;">📊</span>
+            <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;">
+              <span>AI Bot Data Analysis</span>
+              <span style="font-size:0.66rem;font-weight:600;color:#64748B;">Upload .xls, .xlsx, .doc, .docx</span>
+            </span>
+            <span class="sidebar-res-arrow">→</span>
+          </button>
+          <button type="button" class="sidebar-res-btn" id="sb-nudi-btn">
+            <span class="sidebar-res-logo" style="background:#DCFCE7;border-radius:6px;font-size:0.9rem;">🔤</span>
+            <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;">
+              <span>Nudi Converter</span>
+              <span style="font-size:0.66rem;font-weight:600;color:#64748B;">Nudi to Unicode (opens site)</span>
+            </span>
+            <span class="sidebar-res-arrow">↗</span>
+          </button>
+        </div>
+      </div>
     </aside>
     <!-- =======================================================================
          MAIN CONTENT AREA
@@ -28683,5 +28704,73 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
 })();
 </script>
 
+
+<style id="mi-mobile-polish-css">
+  /* ===== Neat mobile header: 2x2 main buttons, then Google Sheet + Power BI chips ===== */
+  html.is-mobile-phone .top-header-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+  }
+  html.is-mobile-phone .top-header-row .header-left-actions,
+  html.is-mobile-phone .top-header-row .header-right-actions { display: contents !important; }
+  html.is-mobile-phone .top-header-row .main-title { grid-column: 1 / -1 !important; order: 1 !important; }
+  html.is-mobile-phone #abstract-switch-btn  { order: 2 !important; }
+  html.is-mobile-phone #allworks-switch-btn  { order: 3 !important; }
+  html.is-mobile-phone #scptsp-switch-btn    { order: 4 !important; }
+  html.is-mobile-phone #page-switch-btn      { order: 5 !important; }
+  html.is-mobile-phone #gsheet-btn           { order: 6 !important; }
+  html.is-mobile-phone #pbi-archive-btn      { order: 7 !important; }
+  html.is-mobile-phone .top-header-row .btn-primary {
+    width: 100% !important; min-width: 0 !important; min-height: 42px !important;
+    padding: 8px 6px !important; font-size: 0.78rem !important; line-height: 1.2 !important;
+    white-space: normal !important; text-overflow: clip !important; text-align: center !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+  }
+  html.is-mobile-phone .top-header-row #gsheet-btn,
+  html.is-mobile-phone .top-header-row #pbi-archive-btn {
+    width: 100% !important; min-height: 40px !important; height: 40px !important;
+    flex-direction: row !important; gap: 8px !important; padding: 4px 8px !important;
+    justify-content: center !important; align-items: center !important; justify-self: stretch !important;
+    background: #FFFFFF !important; border: 1.5px solid #CBD5E1 !important; border-radius: 10px !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+  }
+  html.is-mobile-phone .top-header-row #gsheet-btn span,
+  html.is-mobile-phone .top-header-row #pbi-archive-btn span { font-size: 0.76rem !important; }
+  html.is-mobile-phone .mi-status-bar { flex-wrap: wrap; }
+
+  /* ===== Progress Report toolbar buttons on phones ===== */
+  html.is-mobile-phone #aw-toggle-filters-btn {
+    min-height: 40px !important; border-radius: 10px !important; font-size: 0.78rem !important;
+  }
+  html.is-mobile-phone #p4-dl-xlsx-btn, html.is-mobile-phone #p4-dl-pdf-btn,
+  html.is-mobile-phone #page-allworks .mmr-ai-inline-strip { min-height: 40px !important; }
+
+  /* ===== Sidebar AI tools buttons ===== */
+  #sidebar-ai-tools .sidebar-res-btn { width: 100%; font-family: inherit; text-align: left; cursor: pointer; }
+</style>
+<script id="mi-sidebar-ai-tools-js">
+(function () {
+  function closeMobileSidebar() {
+    var sb = document.getElementById("app-sidebar");
+    if (sb && document.documentElement.classList.contains("is-mobile-phone") && !sb.classList.contains("collapsed")) {
+      document.getElementById("sidebar-toggle-btn")?.click();
+    }
+  }
+  document.getElementById("sb-ai-analysis-btn")?.addEventListener("click", function () {
+    closeMobileSidebar();
+    var panel = document.getElementById("mi-ai-panel");
+    var launcher = document.getElementById("mi-ai-launcher");
+    var isOpen = panel && panel.classList.contains("open");
+    if (!isOpen) launcher?.click();
+    setTimeout(function () { document.getElementById("mi-ai-opt-analysis")?.click(); }, isOpen ? 0 : 250);
+  });
+  document.getElementById("sb-nudi-btn")?.addEventListener("click", function () {
+    closeMobileSidebar();
+    window.open("https://nudi-to-unicode-converter.onrender.com", "_blank", "noopener,noreferrer");
+  });
+})();
+</script>
 </body>
 </html>
