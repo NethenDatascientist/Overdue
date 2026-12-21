@@ -114,18 +114,13 @@ const SYSTEM_INSTRUCTION = [
 
 async function callGemini(model, apiKey, payload, ms) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  try {
-    return await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(payload),
-      signal: ctrl.signal
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+  // AbortSignal.timeout also bounds reading the response body
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(ms)
+  });
 }
 
 export default async function handler(req, res) {
@@ -193,7 +188,7 @@ export default async function handler(req, res) {
         }
       } catch (e) {
         lastStatus = 504;
-        lastError = e && e.name === "AbortError" ? "AI timeout. Please try again." : "Network error reaching AI service.";
+        lastError = e && (e.name === "AbortError" || e.name === "TimeoutError") ? "AI timeout. Please try again." : "Network error reaching AI service.";
         continue;
       }
 
