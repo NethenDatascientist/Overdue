@@ -162,50 +162,337 @@
     return map;
   }
 
-  function parseUploadedGrants(wb) {
-    const grantMap = {};
+  function isGrantHeaderCell(rawCell) {
+    const s = cleanKnHdr(rawCell);
+    if (!s) return false;
+    const up = s.toUpperCase();
+    if (s.includes("ಹಂಚಿಕೆಯಾದ") && s.includes("ಅನುದಾನ")) return true;
+    if (s.includes("ಹಂಚಿಕೆ") && s.includes("ಅನುದಾನ")) return true;
+    if (/20\d{2}\s*[-–]\s*\d{2}/.test(s) && s.includes("ಅನುದಾನ")) return true;
+    if (s.includes("ಅನುದಾನ") && !s.includes("ವೆಚ್ಚ") && !s.includes("ಬಾಕಿ") && !s.includes("ಅಂದಾಜು")) return true;
+    if (up.includes("GRANT") && (up.includes("ALLOC") || /20\d{2}/.test(up) || up === "GRANT" || up === "GRANTS")) return true;
+    return false;
+  }
+
+  function isDivisionAbstractSheetName(name) {
+    const low = normalizeText(name).toLowerCase();
+    return low === "division_wise abstract" || low === "dabs" || (low.includes("division") && low.includes("abstract"));
+  }
+
+  function isScpTspAbstractSheetName(name) {
+    const low = normalizeText(name).toLowerCase().replace(/[\s_\-&/]+/g, " ").trim();
+    const hasBoth = /\bscp\b/.test(low) && /\btsp\b/.test(low);
+    const hasCompactBoth = low.includes("scptsp");
+    if (!hasBoth && !hasCompactBoth) return false;
+    // Never match single-scheme work sheets (those only have SCP or TSP, not both)
+    return /\b(abs|abstract|summary|report|grant|anudan)\b/.test(low) || low === "scp tsp" || low === "scptsp";
+  }
+
+  function isAnyAbstractSummarySheet(sheetName, rows) {
+    const low = normalizeText(sheetName).toLowerCase();
+    if (isDivisionAbstractSheetName(sheetName) || isScpTspAbstractSheetName(sheetName)) return true;
+    if (low === "abstract" || low === "zone abstract" || low === "summary" || low === "grant" || low === "grants") return true;
+    if (Array.isArray(rows) && rows.length) {
+      for (let i = 0; i < Math.min(18, rows.length); i++) {
+        const normCells = (rows[i] || []).map(cleanKnHdr);
+        const joined = normCells.join(" | ");
+        const hasWorkNameCol = joined.includes("ಕಾಮಗಾರಿ ಹೆಸರು") || joined.includes("ಕಾಮಗಾರಿಯ ಹೆಸರು") || joined.toUpperCase().includes("NAME OF WORK");
+        if (!hasWorkNameCol && (normCells.some(isGrantHeaderCell) || joined.includes("ಮುಂದುವರೆದ ಕಾಮಗಾರಿಗಳ ಸಂಖ್ಯೆ"))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function normalizeGrantZoneDiv(rawDiv) {
+    const s = cleanKnHdr(rawDiv).replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    if (s.includes("ದಕ್ಷಿಣ ವಲಯ") || (s.includes("ಸಣ್ಣ ನೀರಾವರಿ") && s.includes("ವಲಯ"))) return "ದಕ್ಷಿಣ ವಲಯ";
+    return s;
+  }
+
+  function mapUploadedGrantHoaKey(rawText) {
+    const s = cleanKnHdr(rawText);
+    if (!s) return "";
+    const up = s.toUpperCase();
+    if (s.includes("ವಿ.ಘ.ಯೋ") || s.includes("ವಿಶೇಷ ಘಟಕ") || up.includes("SCSP") || /\bSCP\b/.test(up) || up.startsWith("SCP")) return "SCP";
+    if (s.includes("ಗಿ.ಉ.ಯೋ") || s.includes("ಗಿರಿಜನ ಉಪ") || up.includes("TSP") || up.startsWith("TSP")) return "TSP";
+    return mapHoaToGrantKey(s);
+  }
+
+  function parseGrantsFromSingleSheet(ws, sheetName) {
+    const sheetGrants = {};
     let grantHeaderLabel = "";
-    const names = wb.SheetNames || [];
-    const sheetName = names.find((n) => {
-      const low = normalizeText(n).toLowerCase();
-      return low === "division_wise abstract" || (low.includes("division") && low.includes("abstract"));
-    });
-    if (!sheetName) return { grantMap, grantHeaderLabel };
+    if (!ws) return { sheetGrants, grantHeaderLabel };
 
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
-    if (!rows || !rows.length) return { grantMap, grantHeaderLabel };
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    if (!rows || !rows.length) return { sheetGrants, grantHeaderLabel };
 
-    let headerIdx = -1, divCol = 1, hoaCol = 2, grantCol = -1;
-    for (let i = 0; i < Math.min(12, rows.length); i++) {
-      const normRow = rows[i].map(cleanKnStr);
-      const gIdx = normRow.findIndex((c) => c.includes("ಹಂಚಿಕೆಯಾದ ಅನುದಾನ") || (/20\d{2}\s*[-–]\s*\d{2}/.test(c) && c.includes("ಅನುದಾನ")));
-      if (gIdx !== -1) {
+    // Build vertical-merge lookup so merged cells in grantCol / divCol are handled accurately
+    const merges = Array.isArray(ws["!merges"]) ? ws["!merges"] : [];
+    const isMergedContinuation = (r, c) =>
+      merges.some((m) => m && r > m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c);
+
+    // Find header row & all grant columns (checks up to 18 rows; supports single or side-by-side SCP/TSP grant cols)
+    let headerIdx = -1;
+    let divCol = -1, hoaCol = -1, typeCol = -1;
+    let grantCols = [];
+
+    for (let i = 0; i < Math.min(18, rows.length); i++) {
+      const rowCur = (rows[i] || []).map(cleanKnHdr);
+      const rowPrev = i > 0 ? (rows[i - 1] || []).map(cleanKnHdr) : [];
+      const rowNext = i + 1 < rows.length ? (rows[i + 1] || []).map(cleanKnHdr) : [];
+
+      const matchedCols = [];
+      rowCur.forEach((cell, idx) => {
+        if (isGrantHeaderCell(cell)) {
+          matchedCols.push({
+            idx,
+            label: cell,
+            superLabel: `${rowPrev[idx] || ""} ${cell} ${rowNext[idx] || ""}`.trim()
+          });
+        }
+      });
+
+      if (matchedCols.length > 0) {
         headerIdx = i;
-        grantCol = gIdx;
-        grantHeaderLabel = cleanKnStr(rows[i][gIdx]);
-        const dIdx = normRow.findIndex((c) => c.includes("ವಲಯ") || c.includes("ವಿಭಾಗ"));
-        const hIdx = normRow.findIndex((c) => c.includes("ಲೆಕ್ಕಶೀರ್ಷಿಕೆ"));
-        if (dIdx !== -1) divCol = dIdx;
-        if (hIdx !== -1) hoaCol = hIdx;
+        grantCols = matchedCols;
+        grantHeaderLabel = matchedCols[0].label;
+
+        const findCol = (pred) => {
+          let idx = rowCur.findIndex(pred);
+          if (idx === -1 && rowPrev.length) idx = rowPrev.findIndex(pred);
+          if (idx === -1 && rowNext.length) idx = rowNext.findIndex(pred);
+          return idx;
+        };
+
+        divCol = findCol((c) => c.includes("ವಲಯ") || c.includes("ವಿಭಾಗ") || c.toUpperCase().includes("DIVISION"));
+        hoaCol = findCol((c) => c.includes("ಲೆಕ್ಕಶೀರ್ಷಿಕೆ") || c.toUpperCase().includes("H.O.A") || c.toUpperCase() === "HOA" || c.toUpperCase().includes("SCHEME"));
+        typeCol = findCol((c) => c.includes("ಬೋರ್") || c.includes("ಚೆಕ್") || c.includes("ಏತ ನೀರಾವರಿ") || c.includes("ಯೋಜನೆ"));
+        if (divCol === -1) divCol = 1;
+        if (hoaCol === -1 && typeCol !== -1) hoaCol = typeCol;
+        else if (hoaCol === -1) hoaCol = 2;
         break;
       }
     }
-    if (headerIdx === -1 || grantCol === -1) return { grantMap, grantHeaderLabel };
+
+    if (headerIdx === -1 || !grantCols.length) return { sheetGrants, grantHeaderLabel };
+
+    // CASE 1: Multiple side-by-side grant columns (e.g., separate SCP grant col & TSP grant col per division row)
+    if (grantCols.length >= 2) {
+      const colKeys = grantCols.map((gc) => ({
+        ...gc,
+        hoaKey: mapUploadedGrantHoaKey(gc.superLabel)
+      })).filter((gc) => gc.hoaKey === "SCP" || gc.hoaKey === "TSP" || gc.hoaKey);
+
+      if (colKeys.some((c) => c.hoaKey === "SCP") && colKeys.some((c) => c.hoaKey === "TSP")) {
+        for (let rIdx = headerIdx + 1; rIdx < rows.length; rIdx++) {
+          const r = rows[rIdx] || [];
+          const divName = normalizeGrantZoneDiv(r[divCol]);
+          if (!divName || /^\d+$/.test(divName)) continue;
+          if (divName.includes("ಒಟ್ಟು") || divName.toUpperCase().includes("TOTAL")) {
+            // Keep South Zone total row only if it explicitly mentions South Zone
+            if (!divName.includes("ದಕ್ಷಿಣ ವಲಯ") && !divName.includes("ಸಣ್ಣ ನೀರಾವರಿ")) continue;
+          }
+          colKeys.forEach((gc) => {
+            if (isMergedContinuation(rIdx, gc.idx)) return;
+            const gVal = parseCostNumber(r[gc.idx]);
+            if (isNaN(gVal)) return;
+            if (!sheetGrants[divName]) sheetGrants[divName] = {};
+            sheetGrants[divName][gc.hoaKey] = gVal;
+          });
+        }
+        if (Object.keys(sheetGrants).length > 0) return { sheetGrants, grantHeaderLabel };
+      }
+    }
+
+    // CASE 2: Standard vertical format (Division_wise Abstract OR SCP TSP Abs with zone/division rows)
+    const grantCol = grantCols[0].idx;
+    const isScpTspSheet = isScpTspAbstractSheetName(sheetName);
+    let currentDiv = "";
+    let activeGroupHoa = "";
+
+    // Track per (divName, hoaKey) buckets so SCP/TSP combined values or subtotal rows never double/triple count
+    const buckets = {};
+    const ensureBucket = (divName, hoaKey) => {
+      if (!buckets[divName]) buckets[divName] = {};
+      if (!buckets[divName][hoaKey]) {
+        buckets[divName][hoaKey] = { subtotal: null, combinedVal: null, detailVals: [], sumVal: 0 };
+      }
+      return buckets[divName][hoaKey];
+    };
 
     for (let rIdx = headerIdx + 1; rIdx < rows.length; rIdx++) {
-      const r = rows[rIdx];
-      const divName = cleanKnStr(r[divCol]);
-      const hoaRaw = cleanKnStr(r[hoaCol]);
-      if (!divName || !hoaRaw) continue;
-      if (divName.includes("ಒಟ್ಟು") || hoaRaw.includes("ಒಟ್ಟು") || /^\d+$/.test(divName)) continue;
-      const grantVal = parseCostNumber(r[grantCol]);
+      const r = rows[rIdx] || [];
+      const col0 = cleanKnHdr(r[0]);
+      const rawDivCell = cleanKnHdr(r[divCol]);
+      const rawHoaCell = cleanKnHdr(r[hoaCol]);
+      const rawTypeCell = typeCol !== -1 ? cleanKnHdr(r[typeCol]) : "";
+      const rowJoined = `${col0} ${rawDivCell} ${rawHoaCell} ${rawTypeCell}`.trim();
+
+      // Skip column-numbering row (1, 2, 3, 4...)
+      if (col0 === "1" && (rawDivCell === "2" || rawHoaCell === "3")) continue;
+      if (!rowJoined) continue;
+
+      // Detect section divider rows (e.g. "ಸಣ್ಣ ನೀರಾವರಿ (ದ) ವಲಯ", "ವಿಭಾಗವಾರು")
+      if (rowJoined.includes("ಸಣ್ಣ ನೀರಾವರಿ") && rowJoined.includes("ವಲಯ") && !rowJoined.includes("ಒಟ್ಟು")) {
+        currentDiv = "ದಕ್ಷಿಣ ವಲಯ";
+        activeGroupHoa = "";
+        continue;
+      }
+      if (col0 === "ವಿಭಾಗವಾರು" || rawDivCell === "ವಿಭಾಗವಾರು") {
+        currentDiv = "";
+        activeGroupHoa = "";
+        continue;
+      }
+
+      // Detect SCP / TSP group header rows (e.g. "1 | | | 4702-ವಿಶೇಷ ಘಟಕ ಯೋಜನೆ" or "2 | | | 4702-ಗಿರಿಜನ ಉಪಯೋಜನೆ")
+      const maybeGrpText = rawTypeCell || rawHoaCell;
+      if (
+        (maybeGrpText.includes("4702-ವಿಶೇಷ ಘಟಕ") || maybeGrpText === "ವಿಶೇಷ ಘಟಕ ಯೋಜನೆ" ||
+         maybeGrpText.includes("4702-ಗಿರಿಜನ") || maybeGrpText === "ಗಿರಿಜನ ಉಪಯೋಜನೆ") &&
+        isNaN(parseCostNumber(r[grantCol]))
+      ) {
+        activeGroupHoa = mapUploadedGrantHoaKey(maybeGrpText);
+        if (rawDivCell && !rawDivCell.includes("ಒಟ್ಟು") && !/^\d+$/.test(rawDivCell)) {
+          currentDiv = normalizeGrantZoneDiv(rawDivCell);
+        }
+        continue;
+      }
+
+      // Update carry-forward division whenever divCol has a valid non-total division/zone label
+      let rowDiv = "";
+      if (rawDivCell && !/^\d+$/.test(rawDivCell)) {
+        if (!rawDivCell.includes("ಒಟ್ಟು") && !rawDivCell.toUpperCase().includes("TOTAL")) {
+          rowDiv = normalizeGrantZoneDiv(rawDivCell);
+          currentDiv = rowDiv;
+        }
+      }
+      const effectiveDiv = rowDiv || currentDiv;
+      if (!effectiveDiv) continue;
+
+      // Detect SCP/TSP dedicated subtotal rows ("ಒಟ್ಟಾರೆ (ವಿ.ಘ.ಯೋ)", "ಒಟ್ಟಾರೆ (ಗಿ.ಉ.ಯೋ)", "SCP Total", "TSP Total")
+      const isScpSubtotal =
+        (rawTypeCell.includes("ಒಟ್ಟಾರೆ") || rawHoaCell.includes("ಒಟ್ಟಾರೆ") || rowJoined.toUpperCase().includes("TOTAL")) &&
+        (rowJoined.includes("ವಿ.ಘ.ಯೋ") || rowJoined.includes("ವಿಶೇಷ ಘಟಕ") || /\bSCP\b/i.test(rowJoined));
+      const isTspSubtotal =
+        (rawTypeCell.includes("ಒಟ್ಟಾರೆ") || rawHoaCell.includes("ಒಟ್ಟಾರೆ") || rowJoined.toUpperCase().includes("TOTAL")) &&
+        (rowJoined.includes("ಗಿ.ಉ.ಯೋ") || rowJoined.includes("ಗಿರಿಜನ") || /\bTSP\b/i.test(rowJoined));
+
+      const rawGrantStr = cleanKnHdr(r[grantCol]);
+      const grantVal = isMergedContinuation(rIdx, grantCol) ? NaN : parseCostNumber(r[grantCol]);
+
+      if (isScpSubtotal || isTspSubtotal) {
+        if (!isNaN(grantVal)) {
+          const k = isScpSubtotal ? "SCP" : "TSP";
+          ensureBucket(effectiveDiv, k).subtotal = grantVal;
+        }
+        continue;
+      }
+
+      // Skip overall division/zone total rows (e.g., "ಬೆಂಗಳೂರು ಒಟ್ಟು", "ಸಣ್ಣ ನೀರಾವರಿ (ದ) ಒಟ್ಟು", "Grand Total")
+      if (
+        rawDivCell.includes("ಒಟ್ಟು") || rawHoaCell.includes("ಒಟ್ಟು") || rawTypeCell.includes("ಒಟ್ಟು") ||
+        rawDivCell.toUpperCase().includes("TOTAL") || rawHoaCell.toUpperCase().includes("TOTAL")
+      ) {
+        activeGroupHoa = "";
+        continue;
+      }
+
       if (isNaN(grantVal)) continue;
-      const hoaKey = mapHoaToGrantKey(hoaRaw);
-      if (!hoaKey) continue;
-      if (!grantMap[divName]) grantMap[divName] = {};
-      grantMap[divName][hoaKey] = (grantMap[divName][hoaKey] || 0) + grantVal;
+
+      // Determine HOA key from hoaCol, typeCol, or active SCP/TSP group header
+      let hoaKey = mapUploadedGrantHoaKey(rawHoaCell);
+      if ((!hoaKey || hoaKey === "-") && rawTypeCell) {
+        hoaKey = mapUploadedGrantHoaKey(rawTypeCell);
+      }
+      if ((!hoaKey || hoaKey === "-" || (isScpTspSheet && hoaKey !== "SCP" && hoaKey !== "TSP")) && activeGroupHoa) {
+        hoaKey = activeGroupHoa;
+      }
+      if (!hoaKey || hoaKey === "-") continue;
+
+      const b = ensureBucket(effectiveDiv, hoaKey);
+      const isCombinedCell = /combined/i.test(rawGrantStr);
+      if (hoaKey === "SCP" || hoaKey === "TSP") {
+        if (isCombinedCell) {
+          b.combinedVal = grantVal;
+        } else {
+          b.detailVals.push(grantVal);
+        }
+      } else {
+        b.sumVal += grantVal;
+      }
     }
-    return { grantMap, grantHeaderLabel };
+
+    // Finalize sheetGrants from buckets without double/triple-counting
+    Object.keys(buckets).forEach((divName) => {
+      Object.keys(buckets[divName]).forEach((hoaKey) => {
+        const b = buckets[divName][hoaKey];
+        let finalVal = null;
+        if (hoaKey === "SCP" || hoaKey === "TSP") {
+          if (b.subtotal !== null) {
+            finalVal = b.subtotal;
+          } else if (b.combinedVal !== null) {
+            finalVal = b.combinedVal;
+          } else if (b.detailVals.length > 0) {
+            // If 3 sub-rows (a,b,c) carry the exact same combined grant copied unmerged, take it once;
+            // otherwise sum distinct per-subtype allocations (or single top-of-merge value).
+            const allSame = b.detailVals.length >= 2 && b.detailVals.every((v) => Math.abs(v - b.detailVals[0]) < 1e-6);
+            finalVal = (allSame && isScpTspSheet)
+              ? b.detailVals[0]
+              : b.detailVals.reduce((acc, v) => acc + v, 0);
+          }
+        } else {
+          finalVal = b.sumVal;
+        }
+
+        if (finalVal !== null && !isNaN(finalVal)) {
+          if (!sheetGrants[divName]) sheetGrants[divName] = {};
+          sheetGrants[divName][hoaKey] = Number(finalVal.toFixed(6));
+        }
+      });
+    });
+
+    return { sheetGrants, grantHeaderLabel };
+  }
+
+  function parseUploadedGrants(wb) {
+    const grantMap = {};
+    let grantHeaderLabel = "";
+    const grantSources = [];
+    const names = wb.SheetNames || [];
+
+    // Order: 1) Division_wise Abstract, 2) SCP TSP Abs (overrides/fills SCP & TSP or all HOAs), 3) Other abstract sheets with grant column
+    const divAbsSheets = names.filter(isDivisionAbstractSheetName);
+    const scpTspAbsSheets = names.filter((n) => !divAbsSheets.includes(n) && isScpTspAbstractSheetName(n));
+    const otherAbsSheets = names.filter((n) => {
+      if (divAbsSheets.includes(n) || scpTspAbsSheets.includes(n)) return false;
+      const ws = wb.Sheets[n];
+      if (!ws) return false;
+      const preview = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", range: 0 });
+      return isAnyAbstractSummarySheet(n, preview.slice(0, 18));
+    });
+
+    const orderedCandidates = [...divAbsSheets, ...otherAbsSheets, ...scpTspAbsSheets];
+
+    orderedCandidates.forEach((sName) => {
+      const { sheetGrants, grantHeaderLabel: lbl } = parseGrantsFromSingleSheet(wb.Sheets[sName], sName);
+      const divKeys = Object.keys(sheetGrants);
+      if (!divKeys.length) return;
+      grantSources.push(sName);
+      if (lbl && (!grantHeaderLabel || isScpTspAbstractSheetName(sName))) {
+        grantHeaderLabel = lbl;
+      }
+      divKeys.forEach((divName) => {
+        if (!grantMap[divName]) grantMap[divName] = {};
+        Object.keys(sheetGrants[divName]).forEach((hoaKey) => {
+          grantMap[divName][hoaKey] = sheetGrants[divName][hoaKey];
+        });
+      });
+    });
+
+    return { grantMap, grantHeaderLabel, grantSources };
   }
 
   function recomputeOverdueForDate(dataset, isoDateStr) {
@@ -259,8 +546,7 @@
     const fmtDateOrText = (cell) => formatDateObj(parseIndianDate(cell)) || normalizeText(cell);
 
     (wb.SheetNames || []).forEach((sheetName) => {
-      const lowName = normalizeText(sheetName).toLowerCase();
-      if (lowName === "division_wise abstract" || (lowName.includes("division") && lowName.includes("abstract"))) {
+      if (isDivisionAbstractSheetName(sheetName) || isScpTspAbstractSheetName(sheetName)) {
         return;
       }
 
@@ -268,6 +554,7 @@
       if (!ws) return;
       const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
       if (!rows || !rows.length) return;
+      if (isAnyAbstractSummarySheet(sheetName, rows)) return;
 
       // Detect header row by Kannada/English MI columns (does NOT require AE/AEE columns!)
       let headerIdx = null;
@@ -453,7 +740,7 @@
     // Only recognize as an MI Progress Report workbook if at least 1 valid MI sheet & rows parsed
     if (!rawRows.length || !sheetsParsed.length) return null;
 
-    const { grantMap, grantHeaderLabel } = parseUploadedGrants(wb);
+    const { grantMap, grantHeaderLabel, grantSources } = parseUploadedGrants(wb);
     const collapsedRows = typeof collapsePackageRows === "function"
       ? collapsePackageRows(rawRows)
       : rawRows;
@@ -474,6 +761,7 @@
       rawRows,
       collapsedRows,
       grantMap,
+      grantSources: grantSources || [],
       hasGrantSheet: Object.keys(grantMap).length > 0,
       hasOfficerCols,
       sheetsParsed,
@@ -625,10 +913,10 @@
     const isCombinedTsp = key === "TSP";
 
     const normKey = (val) =>
-      cleanKnStr(val).replace(/ವಿಭಾಗ/g, "").replace(/ಜಿಲ್ಲೆ/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+      cleanKnHdr(val).replace(/ವಿಭಾಗ/g, "").replace(/ಜಿಲ್ಲೆ/g, "").replace(/[()\-_.,]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 
     function lookupDivGrant(divStr) {
-      const rawClean = cleanKnStr(divStr);
+      const rawClean = cleanKnHdr(divStr);
       if (gMap[rawClean]?.[key] !== undefined) return gMap[rawClean][key];
       const nk = normKey(divStr);
       if (gMap[nk]?.[key] !== undefined) return gMap[nk][key];
@@ -1219,7 +1507,7 @@
               <button type="button" id="upr-toggle-filters-btn" class="upr-secondary-btn">▲ Hide Filters</button>
               <button type="button" id="upr-reset-filters-btn" class="upr-secondary-btn">↺ Reset Filters</button>
               <label class="upr-ason-wrap" title="Date used to evaluate Overdue status for historical spreadsheets">
-                <span>DATASET DATE:</span>
+                <span>Overdue As-On:</span>
                 <input type="date" id="upr-ason-date" class="upr-ason-input" />
               </label>
               <span id="upr-meta-info" style="font-size:0.77rem;font-weight:700;color:#1E293B;"></span>
@@ -1497,9 +1785,11 @@
         });
         const sortedHoas = Array.from(zoneHoaMap.keys()).sort(compareHoaOrder);
         let zoneGrantSum = 0;
+        let hasZoneGrant = false;
         const seenCombined = new Set();
         sortedHoas.forEach((h, idx) => {
           const gInfo = getUploadGrantInfo("ದಕ್ಷಿಣ ವಲಯ", h, activeDivs);
+          if (gInfo.html !== "-") hasZoneGrant = true;
           if (gInfo.combinedKey) {
             if (!seenCombined.has(gInfo.combinedKey)) { seenCombined.add(gInfo.combinedKey); zoneGrantSum += gInfo.num; }
           } else {
@@ -1507,10 +1797,10 @@
           }
           tableRows.push(buildAggRowObject(idx + 1, "ದಕ್ಷಿಣ ವಲಯ", h, zoneHoaMap.get(h), gInfo, "data", "ಎಲ್ಲಾ"));
         });
-        const zGrantFmt = ds.hasGrantSheet ? zoneGrantSum.toFixed(2) : "-";
+        const zGrantFmt = hasZoneGrant ? zoneGrantSum.toFixed(2) : "-";
         tableRows.push(buildAggRowObject(
           "", "ದಕ್ಷಿಣ ವಲಯ", "👉 ಸಣ್ಣ ನೀರಾವರಿ (ದ) ಒಟ್ಟು", zoneTotalAgg,
-          { num: zoneGrantSum, html: zGrantFmt, excel: ds.hasGrantSheet ? Number(zGrantFmt) : "-" },
+          { num: zoneGrantSum, html: zGrantFmt, excel: hasZoneGrant ? Number(zGrantFmt) : "-" },
           "zone-total", "-"
         ));
         tableRows.push({ rowType: "divider", label: isConst ? "ವಿಭಾಗ ಮತ್ತು ಮತಕ್ಷೇತ್ರವಾರು" : "ವಿಭಾಗವಾರು" });
@@ -1524,10 +1814,12 @@
         divRows.forEach((r) => { divHoaSet.add(r.hoa || "-"); addRowToAgg(divTotalAgg, r); });
 
         let divGrantSum = 0;
+        let hasDivGrant = false;
         const seenCombinedDiv = new Set();
         const grantByHoa = new Map();
         Array.from(divHoaSet).sort(compareHoaOrder).forEach((h) => {
           const gInfo = getUploadGrantInfo(divName, h, [divName]);
+          if (gInfo.html !== "-") hasDivGrant = true;
           grantByHoa.set(h, gInfo);
           if (gInfo.combinedKey) {
             if (!seenCombinedDiv.has(gInfo.combinedKey)) { seenCombinedDiv.add(gInfo.combinedKey); divGrantSum += gInfo.num; }
@@ -1565,10 +1857,10 @@
           });
         }
 
-        const dGrantFmt = ds.hasGrantSheet ? divGrantSum.toFixed(2) : "-";
+        const dGrantFmt = hasDivGrant ? divGrantSum.toFixed(2) : "-";
         tableRows.push(buildAggRowObject(
           "", divName, `${divName} ಒಟ್ಟು`, divTotalAgg,
-          { num: divGrantSum, html: dGrantFmt, excel: ds.hasGrantSheet ? Number(dGrantFmt) : "-" },
+          { num: divGrantSum, html: dGrantFmt, excel: hasDivGrant ? Number(dGrantFmt) : "-" },
           "div-total", "-"
         ));
       });
