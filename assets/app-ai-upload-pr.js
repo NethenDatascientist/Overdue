@@ -1219,7 +1219,7 @@
               <button type="button" id="upr-toggle-filters-btn" class="upr-secondary-btn">▲ Hide Filters</button>
               <button type="button" id="upr-reset-filters-btn" class="upr-secondary-btn">↺ Reset Filters</button>
               <label class="upr-ason-wrap" title="Date used to evaluate Overdue status for historical spreadsheets">
-                <span>Overdue As-On:</span>
+                <span>DATASET DATE:</span>
                 <input type="date" id="upr-ason-date" class="upr-ason-input" />
               </label>
               <span id="upr-meta-info" style="font-size:0.77rem;font-weight:700;color:#1E293B;"></span>
