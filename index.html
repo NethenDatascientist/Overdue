@@ -5812,6 +5812,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         <div class="header-left-actions">
           <button type="button" id="abstract-switch-btn" class="btn-primary" style="width:auto;white-space:nowrap;padding:0.48rem 0.85rem;">Extd. Overdue List</button>
           <button type="button" id="allworks-switch-btn" class="btn-primary" style="width:auto;white-space:nowrap;padding:0.48rem 0.85rem;">2026-27 Progress Report</button>
+          <button type="button" id="gsheet-btn" onclick="window.open('https://docs.google.com/spreadsheets/d/13W04z-fdU3RhuVJ5vQFRpK4BBSQRJWfscPqpr7Oj2Y8/edit?usp=sharing','_blank','noopener')" title="Open Google Sheet" aria-label="Google Sheet" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;border:none;padding:2px 6px;height:38px;cursor:pointer;font-family:inherit;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="filter:drop-shadow(0 1px 1.5px rgba(15,23,42,0.28));"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#0F9D58"/><path d="M14 2l5 5h-3a2 2 0 0 1-2-2z" fill="#87CEAC"/><rect x="7.5" y="11" width="9" height="7.5" rx=".6" fill="#fff"/><path d="M7.5 13.5h9M7.5 16h9M11.8 11v7.5" stroke="#0F9D58" stroke-width="1"/></svg><span style="font-size:9.5px;font-weight:800;line-height:1;color:#1E293B;letter-spacing:0.01em;white-space:nowrap;">Google Sheet</span></button>
         </div>
         <h1 class="main-title" id="page-main-title">Overdue Works Dashboard</h1>
         <div class="header-right-actions">
@@ -14132,6 +14133,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           } else if (id === "how-it-works-btn") {
             bumpCount(actionCounts, "How It Works");
             urgentFlush = true;
+            } else if (id === "gsheet-btn") {
+            bumpCount(actionCounts, "Opened Google Sheet");
             } else if (id === "pbi-archive-btn") {
             bumpCount(actionCounts, "Opened Power BI");
             try {
@@ -14444,7 +14447,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button id="vlog-refresh-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#2563EB;color:#fff;">↻ Refresh</button>
-            <button id="vlog-xlsx-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#0D9488;color:#fff;">Download Excel</button>
+            <button id="vlog-xlsx-btn" class="btn-primary" style="width:auto;padding:7px 12px;">Download Excel</button>
             <button id="vlog-clear-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#DC2626;color:#fff;">Clear Logs</button>
             <button id="vlog-close-btn" style="padding:7px 12px;border-radius:8px;border:1px solid #64748B;font-weight:700;cursor:pointer;background:transparent;color:#fff;">✕ Back to Dashboard</button>
           </div>
@@ -28433,5 +28436,252 @@ if (hamBtn) hamBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" 
   }, 7000);
 })();
 </script>
+<style id="mi-fx-buttons">
+/* ============================================================
+   MI FX — "Soft-3D" blue buttons
+   Rounded, curved-shading face + layered elevation shadows.
+   Hover: lift + blue glow + smooth brighten (opacity cross-fade, NOT a shine).
+   Press: sinks and settles. Animates only transform/opacity/box-shadow,
+   no loops, no blur filters, no JS -> safe for low-end PCs and phones.
+   ============================================================ */
+.btn-primary,
+.scp-tsp-btn:not(.secondary):not(.warn),
+#top-sync-btn, #how-it-works-btn,
+#scp-tsp-dl-xlsx-btn, #scp-tsp-dl-pdf-btn {
+  --f1:#2A56C6; --f2:#1E429F; --f3:#1A357F;       /* face gradient (deep blue) */
+  --h1:#3F70E0; --h2:#2B5BC8; --h3:#1F46A6;       /* hover face     */
+  --bd:#152A66;                                   /* outline        */
+  --g:59,130,246;                                 /* glow rgb       */
+  --s:23,45,120;                                  /* shadow tint    */
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, var(--f1) 0%, var(--f2) 55%, var(--f3) 100%) !important;
+  border: 1px solid var(--bd) !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  letter-spacing: .015em;
+  text-shadow: 0 1px 1px rgba(15,23,42,.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),          /* top highlight            */
+    inset 0 -4px 7px rgba(15,23,42,.24),          /* curved underside shading */
+    0 1px 2px rgba(15,23,42,.30),                 /* contact shadow           */
+    0 7px 14px -5px rgba(var(--s),.55) !important;/* soft elevation           */
+  transform: translateY(0);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease !important;
+}
+/* brighter face that cross-fades in on hover (opacity only) */
+.btn-primary::before,
+.scp-tsp-btn:not(.secondary):not(.warn)::before,
+#top-sync-btn::before, #how-it-works-btn::before,
+#scp-tsp-dl-xlsx-btn::before, #scp-tsp-dl-pdf-btn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, var(--h1) 0%, var(--h2) 55%, var(--h3) 100%);
+  opacity: 0; transition: opacity .2s ease;
+}
+#top-sync-btn, #how-it-works-btn { border-radius: 8px !important; }
+#top-sync-btn { overflow: visible !important; }
+
+/* green variant */
+#scp-tsp-dl-xlsx-btn {
+  --f1:#10B981; --f2:#059669; --f3:#047857; --h1:#34D399; --h2:#10B981; --h3:#059669;
+  --bd:#065F46; --g:16,185,129; --s:4,120,87;
+}
+
+/* white variants */
+.scp-tsp-btn.secondary, .scp-tsp-btn.warn {
+  border-radius: 12px !important;
+  background: linear-gradient(180deg,#FFFFFF 0%,#F1F5F9 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 5px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.14), 0 5px 10px -5px rgba(15,23,42,.22) !important;
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease !important;
+}
+.scp-tsp-btn.warn { background: linear-gradient(180deg,#FFFFFF 0%,#FFF1F2 100%) !important; }
+
+/* HOVER: lift + glow + brighten */
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled),
+  .scp-tsp-btn:not(.secondary):not(.warn):hover:not(:disabled),
+  #top-sync-btn:hover:not(:disabled), #how-it-works-btn:hover:not(:disabled),
+  #scp-tsp-dl-xlsx-btn:hover:not(:disabled), #scp-tsp-dl-pdf-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.45),
+      inset 0 -4px 7px rgba(15,23,42,.18),
+      0 0 0 4px rgba(var(--g),.18),                 /* halo ring */
+      0 10px 22px -4px rgba(var(--g),.70) !important;/* glow     */
+  }
+  .btn-primary:hover:not(:disabled)::before,
+  .scp-tsp-btn:not(.secondary):not(.warn):hover:not(:disabled)::before,
+  #top-sync-btn:hover:not(:disabled)::before, #how-it-works-btn:hover:not(:disabled)::before,
+  #scp-tsp-dl-xlsx-btn:hover:not(:disabled)::before, #scp-tsp-dl-pdf-btn:hover:not(:disabled)::before { opacity: 1; }
+
+  .scp-tsp-btn.secondary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff, 0 0 0 4px rgba(100,116,139,.14), 0 9px 18px -5px rgba(51,65,85,.35) !important; }
+  .scp-tsp-btn.warn:hover:not(:disabled)      { transform: translateY(-2px); box-shadow: inset 0 1px 0 #fff, 0 0 0 4px rgba(244,63,94,.14), 0 9px 18px -5px rgba(244,63,94,.45) !important; }
+}
+
+/* PRESS: sinks in and settles */
+.btn-primary:active:not(:disabled),
+.scp-tsp-btn:not(.secondary):not(.warn):active:not(:disabled),
+#top-sync-btn:active:not(:disabled), #how-it-works-btn:active:not(:disabled),
+#scp-tsp-dl-xlsx-btn:active:not(:disabled), #scp-tsp-dl-pdf-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(.97);
+  box-shadow:
+    inset 0 3px 7px rgba(15,23,42,.42),
+    0 0 0 3px rgba(var(--g),.16),
+    0 2px 6px -2px rgba(var(--g),.5) !important;
+  transition-duration: .06s !important;
+}
+.scp-tsp-btn.secondary:active:not(:disabled), .scp-tsp-btn.warn:active:not(:disabled) {
+  transform: translateY(1px) scale(.97);
+  box-shadow: inset 0 3px 6px rgba(15,23,42,.16), 0 1px 2px rgba(15,23,42,.1) !important;
+  transition-duration: .06s !important;
+}
+
+.btn-primary:disabled, .scp-tsp-btn:disabled { opacity: .55; transform: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.25) !important; }
+
+.btn-primary:focus-visible, .scp-tsp-btn:focus-visible,
+#top-sync-btn:focus-visible, #how-it-works-btn:focus-visible {
+  outline: 3px solid rgba(147,197,253,.9); outline-offset: 2px;
+}
+
+
+/* ============ ALL EXCEL DOWNLOAD BUTTONS = GREEN (same as SCP TSP page) ============ */
+[id$="-dl-xlsx-btn"], #vlog-xlsx-btn {
+  --f1:#10B981; --f2:#059669; --f3:#047857; --h1:#34D399; --h2:#10B981; --h3:#059669;
+  --bd:#065F46; --g:16,185,129; --s:4,120,87;
+}
+
+/* ============ POWER BI / GOOGLE SHEET LOGO BUTTONS: grow on hover + click ============ */
+#pbi-archive-btn, #gsheet-btn {
+  transition: transform .22s cubic-bezier(.3,1.6,.5,1);
+  transform-origin: center;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  #pbi-archive-btn:hover, #gsheet-btn:hover { transform: scale(1.18); }
+}
+#pbi-archive-btn:active, #gsheet-btn:active { transform: scale(1.32); transition-duration: .08s; }
+#pbi-archive-btn:focus-visible, #gsheet-btn:focus-visible { outline: 2px solid #93C5FD; outline-offset: 2px; border-radius: 8px; }
+html.is-mobile-phone .header-left-actions #gsheet-btn { width: auto !important; padding: 2px 6px !important; min-height: 38px !important; justify-self: center; }
+
+/* ============ 3-D MODE BUTTONS (Abstract Grouping / Report Work Filter Mode) ============ */
+.aw-mode-toggle { gap: 9px; }
+.aw-mode-btn {
+  border-radius: 10px !important;
+  border: 1px solid #94A3B8 !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E6EDF6 100%) !important;
+  color: #0F172A;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -3px 5px rgba(15,23,42,.09), 0 1px 2px rgba(15,23,42,.2), 0 5px 9px -5px rgba(15,23,42,.35) !important;
+  transform: translateY(0);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, color .15s ease !important;
+}
+.aw-mode-btn.active-all {
+  background: linear-gradient(180deg, #2A56C6 0%, #1E429F 55%, #1A357F 100%) !important;
+  border-color: #152A66 !important; color: #fff; text-shadow: 0 1px 1px rgba(15,23,42,.38);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -4px 7px rgba(15,23,42,.24), 0 1px 2px rgba(15,23,42,.3), 0 7px 14px -5px rgba(23,45,120,.55) !important;
+}
+.aw-mode-btn.active-od {
+  background: linear-gradient(180deg, #E23B3B 0%, #C42626 55%, #991B1B 100%) !important;
+  border-color: #7F1D1D !important; color: #fff; text-shadow: 0 1px 1px rgba(15,23,42,.38);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -4px 7px rgba(60,10,10,.28), 0 1px 2px rgba(15,23,42,.3), 0 7px 14px -5px rgba(185,28,28,.55) !important;
+}
+@media (hover: hover) {
+  .aw-mode-btn:hover { transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 3px rgba(59,130,246,.18), 0 9px 18px -5px rgba(59,130,246,.55) !important; color: #1E3A8A; }
+  .aw-mode-btn.active-all:hover { color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -4px 7px rgba(15,23,42,.18), 0 0 0 4px rgba(59,130,246,.2), 0 10px 22px -4px rgba(59,130,246,.7) !important; }
+  .aw-mode-btn.active-od:hover { color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -4px 7px rgba(60,10,10,.2), 0 0 0 4px rgba(239,68,68,.2), 0 10px 22px -4px rgba(239,68,68,.7) !important; }
+}
+.aw-mode-btn:active { transform: translateY(1px) scale(.97);
+  box-shadow: inset 0 3px 7px rgba(15,23,42,.38), 0 1px 3px rgba(15,23,42,.2) !important; transition-duration: .06s !important; }
+
+/* Force Sync: endless sheen removed (saves CPU); icon turns half a revolution on press */
+#top-sync-btn::after { display: none !important; animation: none !important; }
+#top-sync-btn svg { transition: transform .4s cubic-bezier(.3,.7,.2,1); }
+#top-sync-btn:active:not(.is-syncing) svg { transform: rotate(180deg); }
+
+/* ---------- other light UI motion ---------- */
+#page-dashboard, #page-analytics, #page-abstract, #page-allworks, #page-scptsp-weekly {
+  animation: fxPageIn .26s ease-out;                 /* opacity only */
+}
+@keyframes fxPageIn { from { opacity: 0; } to { opacity: 1; } }
+
+.scp-tsp-save-pill.fx-pop { animation: fxPop .35s cubic-bezier(.3,1.5,.5,1); }
+@keyframes fxPop { 0% { transform: scale(.88); } 100% { transform: scale(1); } }
+
+.kpi-card:active, .p1-age-card:active { transform: scale(.985); transition: transform .08s ease; }
+
+.scp-tsp-input, .custom-select-trigger, select, input[type="date"] {
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+/* ---------- accessibility + low-end safety ---------- */
+
+/* ============ PAGE HEADINGS ============ */
+/* Main page title: deep-navy gradient text + blue→amber accent bar under it */
+.top-header-row .main-title {
+  position: relative;
+  padding: 2px 0 11px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  background: linear-gradient(90deg, #0B1B3F 0%, #1E3A8A 55%, #2B5BC8 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+.top-header-row .main-title::after {
+  content: ""; position: absolute; left: 50%; bottom: 2px;
+  width: 64px; height: 4px; margin-left: -32px; border-radius: 4px;
+  background: linear-gradient(90deg, #2B5BC8 0%, #3B82F6 60%, #F59E0B 100%);
+  box-shadow: 0 2px 6px rgba(59,130,246,.35);
+}
+.main-title.fx-title-in { animation: fxTitleIn .38s cubic-bezier(.2,.8,.2,1); }
+@keyframes fxTitleIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Section headings: slim gradient marker bar before the text */
+.exec-section-title, .exec-lb-title {
+  position: relative;
+  padding-left: 13px;
+  color: #0B1B3F;
+  letter-spacing: -0.15px;
+}
+.exec-section-title::before, .exec-lb-title::before {
+  content: ""; position: absolute; left: 0; top: 50%;
+  width: 5px; height: 1.05em; margin-top: -.525em; border-radius: 3px;
+  background: linear-gradient(180deg, #3B82F6 0%, #1E3A8A 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-title.fx-title-in { animation: none; }
+  #pbi-archive-btn, #gsheet-btn, .aw-mode-btn { transition: none !important; }
+  #page-dashboard, #page-analytics, #page-abstract, #page-allworks, #page-scptsp-weekly,
+  .scp-tsp-save-pill.fx-pop { animation: none; }
+  .btn-primary, .scp-tsp-btn, #top-sync-btn, #how-it-works-btn { transition: none !important; }
+}
+html.mi-soft-gpu #page-dashboard, html.mi-soft-gpu #page-analytics, html.mi-soft-gpu #page-abstract,
+html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animation: none; }
+</style>
+<script id="mi-fx-buttons-js">
+(function () {
+  var pill = document.getElementById("scp-tsp-save-status");
+  if (pill && window.MutationObserver) {
+    new MutationObserver(function () {
+      pill.classList.remove("fx-pop"); void pill.offsetWidth; pill.classList.add("fx-pop");
+    }).observe(pill, { childList: true, characterData: true, subtree: true });
+  }
+
+  var t = document.getElementById("page-main-title");
+  if (t && window.MutationObserver) {
+    new MutationObserver(function () {
+      t.classList.remove("fx-title-in"); void t.offsetWidth; t.classList.add("fx-title-in");
+    }).observe(t, { childList: true, characterData: true, subtree: true });
+  }
+})();
+</script>
+
 </body>
 </html>
