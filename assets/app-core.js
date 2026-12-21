@@ -16094,18 +16094,24 @@
           if (parsed.kind === "excel") {
             if (parsed.miProgressData) {
               const mp = parsed.miProgressData;
+              const fyLabel = mp.detectedFy && mp.detectedFy !== "Progress" ? `${mp.detectedFy} Progress Report` : "2026-27 Progress Report";
+              const grantNote = mp.hasGrantSheet && mp.grantSources?.length
+                ? ` I also picked up the allocated grants from <b>${esc(mp.grantSources.join(", "))}</b>.`
+                : "";
               const grantInfoLine = mp.hasGrantSheet && mp.grantSources?.length
                 ? `<br><b>Grants Loaded From:</b> ${esc(mp.grantSources.join(", "))}`
                 : "";
               appendMessage("bot", `
-                <div><b>Ready to analyze MI Progress Dataset:</b> ${esc(parsed.fileName)}</div>
+                <div>This file looks similar to the <b>${esc(fyLabel)}</b> format — I detected <b>${mp.sheetsParsed.length}</b> scheme sheets covering <b>${mp.collapsedRows.length.toLocaleString("en-IN")}</b> works across <b>${mp.divisions.length}</b> divisions.${grantNote}</div>
                 <div class="mi-ai-card info">
+                  <b>File:</b> ${esc(parsed.fileName)}<br>
                   <b>HOA Sheets Parsed:</b> ${mp.sheetsParsed.length} &nbsp;|&nbsp; <b>Total Works:</b> ${mp.collapsedRows.length.toLocaleString("en-IN")}<br>
                   <b>Divisions:</b> ${mp.divisions.length} &nbsp;|&nbsp; <b>H.O.A.s:</b> ${mp.hoas.length}${grantInfoLine}
                 </div>
-                <div style="font-size:0.76rem;color:#475569;margin-top:6px;">Ask any data question, or ask to <b>create an abstract similar to the 2026-27 Progress Report</b> from this uploaded dataset.</div>
+                <div style="font-size:0.76rem;color:#475569;margin-top:6px;">What would you like to do with this dataset?</div>
                 <div class="mi-ai-action-row">
                   <button type="button" class="mi-ai-action-btn" data-ask-query="Create an abstract similar to 2026-27 progress report from the uploaded dataset">Create Progress Report Abstract</button>
+                  <button type="button" class="mi-ai-action-btn xlsx-btn" data-focus-upload-qa="1">Ask Questions from Uploaded File</button>
                 </div>
               `);
             } else {
@@ -16782,13 +16788,14 @@
 
           window.__miLastUploadPrOpts = opts;
           const replyHtml = `
-            <b>Progress Report Abstract</b> generated from <b>${esc(mp.fileName)}</b>.<br>
+            This file matches the <b>Progress Report</b> structure, so I've prepared the interactive <b>${esc(grpLbl)}</b> abstract from <b>${esc(mp.fileName)}</b>.<br>
             <div class="mi-ai-card info">
               <b>Sheets Parsed:</b> ${mp.sheetsParsed.length} &nbsp;|&nbsp; <b>Total Works:</b> ${mp.collapsedRows.length.toLocaleString("en-IN")}<br>
               <b>View:</b> ${esc(grpLbl)} (${esc(modeLbl)}) &nbsp;|&nbsp; <b>Divisions:</b> ${mp.divisions.length} &nbsp;|&nbsp; <b>Export:</b> PDF Only
             </div>
             <div class="mi-ai-action-row">
               <button type="button" class="mi-ai-action-btn" data-open-upload-pr="1">Open Progress Report Popup</button>
+              <button type="button" class="mi-ai-action-btn xlsx-btn" data-focus-upload-qa="1">Ask Questions from Uploaded File</button>
             </div>
           `;
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: `Opened Progress Report Abstract popup for ${mp.fileName} (${mp.collapsedRows.length} works).` });
@@ -17306,6 +17313,22 @@
           window.miUploadProgressEngine.openModal(uploadedDocState.miProgressData, window.__miLastUploadPrOpts || {});
           return;
         }
+        const uploadQaBtn = e.target.closest("[data-focus-upload-qa]");
+        if (uploadQaBtn && uploadedDocState) {
+          appendMessage("bot", `
+            <div>Sure — I'm locked onto <b>${esc(uploadedDocState.fileName)}</b>. Type any question below (totals, division comparison, expenditure, balance, or H.O.A. breakdown), or pick a quick starter:</div>
+            <div class="mi-ai-action-row">
+              <button type="button" class="mi-ai-action-btn" data-ask-query="Give division-wise work count and total expenditure from the uploaded file">Division-wise Summary</button>
+              <button type="button" class="mi-ai-action-btn" data-ask-query="Which division has the highest balance to complete in the uploaded dataset?">Highest Balance Division</button>
+              <button type="button" class="mi-ai-action-btn" data-ask-query="Summarize SCP and TSP works from the uploaded file">SCP &amp; TSP Summary</button>
+            </div>
+          `);
+          if (inputEl) {
+            inputEl.placeholder = `Ask a question from ${uploadedDocState.fileName}...`;
+            inputEl.focus();
+          }
+          return;
+        }
         const aiModalBtn = e.target.closest("[data-open-ai-modal]");
         if (aiModalBtn) {
           const pack = aiResultModalPacks.get(aiModalBtn.getAttribute("data-open-ai-modal"));
@@ -17352,4 +17375,3 @@
         }
       });
     })();
-  
