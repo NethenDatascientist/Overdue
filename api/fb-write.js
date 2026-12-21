@@ -54,6 +54,7 @@ async function getFirebaseAuthQuery() {
     const sig = signer.sign(sa.private_key, "base64url");
 
     const tokenResp = await fetch(sa.token_uri || "https://oauth2.googleapis.com/token", {
+      signal: AbortSignal.timeout(5000),
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(`${header}.${claim}.${sig}`)}`
@@ -246,6 +247,7 @@ async function handler(req, res) {
 
     const authQuery = await getFirebaseAuthQuery();
     const fbOpts = {
+      signal: AbortSignal.timeout(25000),
       method: String(method).toUpperCase(),
       headers: { "Content-Type": "application/json" }
     };
