@@ -1499,7 +1499,7 @@
 
       for (let i = 0; i < Math.min(12, rows.length); i++) {
         const normRow = rows[i].map(cleanKnStr);
-        const gIdx = normRow.findIndex((c) => c.includes("ಹಂಚಿಕೆಯಾದ ಅನುದಾನ") || (c.includes("2026-27") && c.includes("ಅನುದಾನ")));
+        const gIdx = normRow.findIndex((c) => c.includes("ಹಂಚಿಕೆಯಾದ") && c.includes("ಅನುದಾನ") && !/\b\d{4}\s*-\s*\d{2}\s*-\s*\d{2,3}\b/.test(c) && !c.includes("ವೆಚ್ಚ") && !c.includes("ಬಾಕಿ") && !c.includes("ಅಂದಾಜು"));
         if (gIdx !== -1) {
           headerIdx = i;
           grantCol = gIdx;
