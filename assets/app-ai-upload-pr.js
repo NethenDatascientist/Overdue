@@ -184,12 +184,13 @@
   }
 
   function isScpTspAbstractSheetName(name) {
-    const low = normalizeText(name).toLowerCase().replace(/[\s_\-&/]+/g, " ").trim();
+    const low = normalizeText(name).toLowerCase().replace(/[\s_\-&/+]+/g, " ").trim();
     const hasBoth = /\bscp\b/.test(low) && /\btsp\b/.test(low);
     const hasCompactBoth = low.includes("scptsp");
     if (!hasBoth && !hasCompactBoth) return false;
-    // Never match single-scheme work sheets (those only have SCP or TSP, not both)
-    return /\b(abs|abstract|summary|report|grant|anudan)\b/.test(low) || low === "scp tsp" || low === "scptsp";
+    // Never match single-scheme work sheets (those have borewell/checkdam/lis)
+    if (/\b(borewell|checkdam|lis)\b/.test(low)) return false;
+    return true;
   }
 
   function isWorkDetailHeaderRow(normCells) {
@@ -502,27 +503,26 @@
     const grantSources = [];
     const names = wb.SheetNames || [];
 
-    // Order: 1) Division_wise Abstract, 2) SCP TSP Abs (overrides/fills SCP & TSP or all HOAs), 3) Other abstract sheets with grant column
-    const divAbsSheets = names.filter(isDivisionAbstractSheetName);
-    const scpTspAbsSheets = names.filter((n) => !divAbsSheets.includes(n) && isScpTspAbstractSheetName(n));
-    const otherAbsSheets = names.filter((n) => {
-      if (divAbsSheets.includes(n) || scpTspAbsSheets.includes(n)) return false;
+    // STRICT RULE: Take grant values ONLY from the SCP TSP Abstract sheet(s) present in the uploaded file.
+    // If there is no SCP TSP Abstract sheet, return empty grantMap so Column 12 values remain "-".
+    const scpTspAbsSheets = names.filter((n) => {
+      if (!isScpTspAbstractSheetName(n)) return false;
       const ws = wb.Sheets[n];
       if (!ws) return false;
-      const preview = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", range: 0 });
-      return isAnyAbstractSummarySheet(n, preview.slice(0, 18));
+      const preview = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", range: 0 }).slice(0, 20);
+      for (let i = 0; i < preview.length; i++) {
+        const normCells = (preview[i] || []).map(cleanKnHdr);
+        if (isWorkDetailHeaderRow(normCells)) return false;
+      }
+      return true;
     });
 
-    const orderedCandidates = [...divAbsSheets, ...otherAbsSheets, ...scpTspAbsSheets];
-
-    orderedCandidates.forEach((sName) => {
+    scpTspAbsSheets.forEach((sName) => {
       const { sheetGrants, grantHeaderLabel: lbl } = parseGrantsFromSingleSheet(wb.Sheets[sName], sName);
       const divKeys = Object.keys(sheetGrants);
       if (!divKeys.length) return;
       grantSources.push(sName);
-      if (lbl && (!grantHeaderLabel || isScpTspAbstractSheetName(sName))) {
-        grantHeaderLabel = lbl;
-      }
+      if (lbl) grantHeaderLabel = lbl;
       divKeys.forEach((divName) => {
         if (!grantMap[divName]) grantMap[divName] = {};
         Object.keys(sheetGrants[divName]).forEach((hoaKey) => {
@@ -821,11 +821,11 @@
       sheetsParsed,
       divisions,
       hoas,
-      // Strictly follow 2026-27 Progress Report (AW_HEADERS) standardized abstract column headers
+      // Strictly lock to the exact 2026-27 Progress Report (AW_HEADERS) column names
       colLabels: {
-        grant: `${detectedFy}ನೇ ಸಾಲಿಗೆ ಹಂಚಿಕೆಯಾದ ಅನುದಾನ`,
-        expPrev: `ಮಾರ್ಚ್ ${prevMarchYr} ವರೆಗಿನ ವೆಚ್ಚ`,
-        expCurr: `${detectedFy}ನೇ ಸಾಲಿನ ವೆಚ್ಚ`
+        grant: AW_HEADERS[11],
+        expPrev: AW_HEADERS[12],
+        expCurr: AW_HEADERS[13]
       }
     };
   }
@@ -1016,18 +1016,10 @@
   function getUploadHeaderLabel(cIdx) {
     if (cIdx === AW_CONST_COL_IDX) return "ಮತಕ್ಷೇತ್ರ";
     if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return "ಬೋರ್‌ವೆಲ್/ ಚೆಕ್‌ಡ್ಯಾಂ/ಏತ ನೀರಾವರಿ";
-    const lbls = U_STATE.dataset?.colLabels;
-    if (lbls) {
-      if (cIdx === 11 && lbls.grant) return lbls.grant;
-      if (cIdx === 12 && lbls.expPrev) return lbls.expPrev;
-      if (cIdx === 13 && lbls.expCurr) return lbls.expCurr;
-    }
     return AW_HEADERS[cIdx];
   }
 
   function getUploadCabsHeaderLabel(cIdx) {
-    const lbls = U_STATE.dataset?.colLabels;
-    if (cIdx === 22 && lbls?.expPrev) return `${lbls.expPrev} (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)`;
     return AW_CABS_HEADERS[cIdx];
   }
 
@@ -2050,11 +2042,271 @@
   }
 
   // -------------------------------------------------------------------------
-  // G. PDF-ONLY EXPORT WITH SUBTLE, NATIVE MI AI BOT + WEBSITE PROVENANCE
+  // G. PROTECTED FLATTENED PDF EXPORT (ANTI-TAMPER & ANTI-EXCEL CONVERSION)
+  //    Renders every page as a high-DPI raster image with pixel-baked diagonal
+  //    portal watermark + locked PDF permissions (view & print only; blocks
+  //    copy, editing, and automated PDF-to-Excel table extraction).
   // -------------------------------------------------------------------------
-  function exportUploadedAbstractPdf() {
+  let __uprH2cPromise = null;
+  let __uprJsPdfPromise = null;
+  let __uprPdfExportBusy = false;
+
+  function loadExternalScriptWithFallback(urls, checkFn) {
+    if (checkFn()) return Promise.resolve(true);
+    const tryIdx = (idx) => new Promise((resolve, reject) => {
+      if (idx >= urls.length) {
+        reject(new Error("Could not load required PDF engine library."));
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = urls[idx];
+      s.async = true;
+      s.onload = () => {
+        if (checkFn()) resolve(true);
+        else tryIdx(idx + 1).then(resolve, reject);
+      };
+      s.onerror = () => {
+        s.remove();
+        tryIdx(idx + 1).then(resolve, reject);
+      };
+      document.head.appendChild(s);
+    });
+    return tryIdx(0);
+  }
+
+  function ensureUprHtml2Canvas() {
+    if (typeof window.html2canvas === "function") return Promise.resolve(window.html2canvas);
+    if (!__uprH2cPromise) {
+      __uprH2cPromise = loadExternalScriptWithFallback(
+        [
+          "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+          "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+        ],
+        () => typeof window.html2canvas === "function"
+      ).then(() => window.html2canvas).catch((e) => { __uprH2cPromise = null; throw e; });
+    }
+    return __uprH2cPromise;
+  }
+
+  function ensureUprJsPdf() {
+    const getCtor = () => (window.jspdf && typeof window.jspdf.jsPDF === "function")
+      ? window.jspdf.jsPDF
+      : (typeof window.jsPDF === "function" ? window.jsPDF : null);
+    const existing = getCtor();
+    if (existing) return Promise.resolve(existing);
+    if (!__uprJsPdfPromise) {
+      __uprJsPdfPromise = loadExternalScriptWithFallback(
+        [
+          "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",
+          "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+        ],
+        () => Boolean(getCtor())
+      ).then(() => getCtor()).catch((e) => { __uprJsPdfPromise = null; throw e; });
+    }
+    return __uprJsPdfPromise;
+  }
+
+  function buildUprPdfStyleCss(fontSizePx, cellPadPx, isCabs) {
+    return `
+      .upr-pdf-sheet {
+        position: relative;
+        width: 1460px;
+        background: #FFFFFF;
+        color: #0F172A;
+        font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif;
+        padding: 16px 18px 14px 18px;
+        box-sizing: border-box;
+      }
+      .upr-pdf-sheet * {
+        box-sizing: border-box;
+      }
+      .upr-pdf-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: linear-gradient(90deg, #1E3A8A 0%, #1D4ED8 100%);
+        color: #FFFFFF;
+        padding: 10px 16px;
+        border-radius: 6px 6px 0 0;
+      }
+      .upr-pdf-banner.compact {
+        padding: 7px 14px;
+        border-radius: 5px;
+        margin-bottom: 8px;
+      }
+      .upr-pdf-banner-title {
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .upr-pdf-banner.compact .upr-pdf-banner-title {
+        font-size: 13.5px;
+      }
+      .upr-pdf-banner-meta {
+        text-align: right;
+        font-size: 11px;
+        line-height: 1.35;
+        white-space: nowrap;
+      }
+      .upr-pdf-tab-badge {
+        display: inline-block;
+        background: #DC2626;
+        color: #FFFFFF;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        margin-bottom: 3px;
+      }
+      .upr-pdf-summary {
+        background: #F8FAFC;
+        border: 1px solid #94A3B8;
+        border-top: none;
+        padding: 7px 14px;
+        margin-bottom: 9px;
+        font-size: 11px;
+        line-height: 1.45;
+        color: #1E293B;
+      }
+      .upr-pdf-sys-meta {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid #CBD5E1;
+        color: #475569;
+        font-size: 10.2px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      table.upr-pdf-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: ${fontSizePx};
+        color: #000000;
+        background: #FFFFFF;
+      }
+      table.upr-pdf-table thead th {
+        background: #CFE2F3;
+        color: #000000;
+        text-align: center;
+        vertical-align: middle;
+        padding: ${cellPadPx};
+        border: 1px solid #475569;
+        line-height: 1.24;
+        white-space: normal;
+        font-weight: 700;
+      }
+      table.upr-pdf-table thead tr.aw-unit-row th {
+        background: #F8FAFC;
+        color: #DC2626;
+        text-align: right;
+        font-size: 11.5px;
+        padding: 4px 8px;
+      }
+      table.upr-pdf-table thead tr.aw-colnum-row th {
+        background: #EAD1DC;
+        color: #000000;
+        padding: 4px 3px;
+        font-weight: 700;
+      }
+      table.upr-pdf-table tbody td {
+        padding: ${cellPadPx};
+        border: 1px solid #64748B;
+        text-align: center;
+        vertical-align: middle;
+        line-height: 1.28;
+        white-space: nowrap;
+        font-weight: 500;
+      }
+      table.upr-pdf-table tbody td.aw-wrap-td {
+        white-space: normal;
+      }
+      table.upr-pdf-table tbody td.aw-work-td {
+        text-align: left;
+        white-space: normal;
+        min-width: 160px;
+      }
+      ${isCabs ? "table.upr-pdf-table tbody tr:nth-child(even) td { background: #F8FAFC; }" : ""}
+      table.upr-pdf-table tr.aw-zone-total-row td {
+        background: #FCE4D6 !important;
+        font-weight: 700;
+      }
+      table.upr-pdf-table tr.aw-div-total-row td {
+        background: #FFF2CC !important;
+        font-weight: 700;
+      }
+      table.upr-pdf-table tr.aw-scptsp-head-row td {
+        background: #FFFFFF !important;
+        font-weight: 700;
+      }
+      table.upr-pdf-table tr.aw-scptsp-sub-row td {
+        background: #F1F5F9 !important;
+        font-weight: 700;
+        border-top: 1.5px solid #475569;
+        border-bottom: 1.5px solid #475569;
+      }
+      table.upr-pdf-table tr.aw-section-divider td {
+        background: #E2E8F0 !important;
+        text-align: left;
+        padding-left: 10px;
+        font-weight: 700;
+      }
+      .upr-pdf-footer {
+        margin-top: 8px;
+        padding-top: 6px;
+        border-top: 1.2px solid #94A3B8;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #334155;
+      }
+    `;
+  }
+
+  // Bake subtle repeating diagonal portal watermark directly onto the rasterized canvas pixels
+  function bakeAntiTamperWatermarkOnCanvas(canvas, pageNum, totalPages, timestamp) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.save();
+    // 1. Tiled diagonal watermark fused across the table layer (breaks PDF-to-Excel/OCR & prevents cropping)
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-25 * Math.PI / 180);
+    ctx.font = `700 ${Math.max(22, Math.round(w * 0.0145))}px Inter, Segoe UI, sans-serif`;
+    ctx.fillStyle = "rgba(30, 58, 138, 0.068)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const wmText = "MI AI BOT  •  ae-aee-overdue.vercel.app";
+    const stepX = Math.round(w * 0.34);
+    const stepY = Math.round(h * 0.24);
+    for (let y = -h; y <= h; y += stepY) {
+      for (let x = -w; x <= w; x += stepX) {
+        ctx.fillText(wmText, x, y);
+      }
+    }
+    ctx.restore();
+
+    // 2. Crisp micro-seal on bottom-right corner baked into the raster image
+    ctx.save();
+    ctx.font = `700 ${Math.max(15, Math.round(w * 0.0085))}px Inter, Segoe UI, sans-serif`;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(`Protected Output • ${PORTAL_URL} • ${timestamp} IST • Page ${pageNum}/${totalPages}`, w - 24, h - 8);
+    ctx.restore();
+  }
+
+  async function exportUploadedAbstractPdf() {
     const ds = U_STATE.dataset;
-    if (!ds) return;
+    if (!ds || __uprPdfExportBusy) return;
 
     const isCabs = U_STATE.abstractBy === "cabs";
     const isConst = U_STATE.abstractBy === "constituency";
@@ -2065,6 +2317,18 @@
     } else {
       if (!U_STATE.tableRows.length) { alert("No rows available to export to PDF."); return; }
     }
+
+    const dlBtn = document.getElementById("upr-dl-pdf-btn");
+    const origBtnText = dlBtn ? dlBtn.textContent : "Download PDF (.pdf)";
+    const setBtnStatus = (txt) => {
+      if (dlBtn) {
+        dlBtn.disabled = true;
+        dlBtn.textContent = txt;
+      }
+    };
+
+    __uprPdfExportBusy = true;
+    setBtnStatus("Preparing Protected PDF...");
 
     const visCols = isCabs ? getUploadCabsVisibleColIndices() : getUploadVisibleColIndices();
     const titleText = document.getElementById("upr-section-title")?.textContent?.trim() || "Progress Report Abstract";
@@ -2080,122 +2344,303 @@
     const basePrefix = isScpTsp
       ? "SCP_TSP_Abstract"
       : (isCabs ? "Complete_Details_CABS" : (isConst ? "Mathakshethra_Wise_Abstract" : "Division_Wise_Abstract"));
-    const safeFileName = `${basePrefix}_MI_AI_Analysis_${ds.asOnStr || "Report"}`;
+    const safeFileName = `${basePrefix}_MI_AI_Protected_${ds.asOnStr || "Report"}`;
 
-    const fontSize = isCabs
-      ? (visCols.length > 22 ? "5.0pt" : (visCols.length > 16 ? "6.2pt" : "7.4pt"))
-      : (visCols.length > 22 ? "5.4pt" : (visCols.length > 16 ? "6.6pt" : "7.6pt"));
-    const cellPad = isCabs
-      ? (visCols.length > 22 ? "2.0px 1.6px" : (visCols.length > 16 ? "3.2px 2.8px" : "4.2px 3.8px"))
-      : (visCols.length > 22 ? "2.3px 1.8px" : (visCols.length > 16 ? "3.5px 3px" : "4.5px 4px"));
+    const fontSizePx = isCabs
+      ? (visCols.length > 22 ? "8.8px" : (visCols.length > 16 ? "10.2px" : "11.5px"))
+      : (visCols.length > 22 ? "9.2px" : (visCols.length > 16 ? "10.8px" : "12px"));
+    const cellPadPx = isCabs
+      ? (visCols.length > 22 ? "3.5px 2.5px" : (visCols.length > 16 ? "4.5px 4px" : "5.5px 5px"))
+      : (visCols.length > 22 ? "4px 3px" : (visCols.length > 16 ? "5px 4.5px" : "6px 5.5px"));
 
     const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${visCols.length}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
     const headerRowHtml = isCabs
       ? `<tr>${visCols.map((cIdx) => `<th>${escapeHtml(getUploadCabsHeaderLabel(cIdx))}</th>`).join("")}</tr>`
       : `<tr>${visCols.map((cIdx) => `<th>${escapeHtml(getUploadHeaderLabel(cIdx))}</th>`).join("")}</tr>`;
     const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
-
-    let tbodyHtml = "";
-    if (isCabs) {
-      tbodyHtml = U_STATE.filteredRows.map((r, idx) => `<tr>${visCols.map((cIdx) => {
-        const val = getAwCabsCellVal(r, idx, cIdx);
-        const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
-        if (cIdx === 6) return `<td class="aw-work-td">${escapeHtml(disp)}</td>`;
-        return `<td class="${[1, 2, 3, 4, 5, 15, 28, 29].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
-      }).join("")}</tr>`).join("");
-    } else {
-      const grantSpans = computeGrantMergeMap(U_STATE.tableRows);
-      tbodyHtml = U_STATE.tableRows.map((row, rowIdx) => {
-        if (row.rowType === "divider") {
-          return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
-        }
-        const trCls = getAwRowCssClass(row.rowType);
-        const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("");
-        return `<tr class="${trCls}">${cellsHtml}</tr>`;
-      }).join("");
-    }
-
+    const theadInnerHtml = `${unitRowHtml}${headerRowHtml}${colNumRowHtml}`;
     const statsLine = `Total Matching Works: ${U_STATE.filteredRows.length.toLocaleString("en-IN")}  |  Divisions Shown: ${U_STATE.activeDivs.length}${isConst ? `  |  Mathakshethras: ${U_STATE.activeConstsCount}` : ""}  |  As-On Date: ${ds.asOnStr}`;
 
-    // Native MIS-style repeating footer (subtle hairline, muted slate, repeats cleanly at bottom of every page)
-    const tfootHtml = `
-      <tfoot>
-        <tr class="sys-foot-row">
-          <td colspan="${visCols.length}">
-            <div class="sys-foot-flex">
-              <span>MI AI Bot &mdash; Data Analysis Output &bull; Minor Irrigation &amp; Ground Water Development Dept. (South Zone)</span>
-              <span>${escapeHtml(PORTAL_URL)} &bull; ${escapeHtml(timestamp)} IST</span>
-            </div>
-          </td>
-        </tr>
-      </tfoot>
-    `;
+    // Build atomic row groups (keeps merged Combined SCP / TSP rowspan blocks together on the same page)
+    const rowGroups = [];
+    if (isCabs) {
+      U_STATE.filteredRows.forEach((r, idx) => {
+        const html = `<tr>${visCols.map((cIdx) => {
+          const val = getAwCabsCellVal(r, idx, cIdx);
+          const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
+          if (cIdx === 6) return `<td class="aw-work-td">${escapeHtml(disp)}</td>`;
+          return `<td class="${[1, 2, 3, 4, 5, 15, 28, 29].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
+        }).join("")}</tr>`;
+        rowGroups.push({ html, count: 1 });
+      });
+    } else {
+      const tableRows = U_STATE.tableRows;
+      const grantSpans = computeGrantMergeMap(tableRows);
+      let idx = 0;
+      while (idx < tableRows.length) {
+        const span = Math.max(1, grantSpans[idx] || 1);
+        let groupHtml = "";
+        for (let k = 0; k < span && (idx + k) < tableRows.length; k++) {
+          const rIdx = idx + k;
+          const row = tableRows[rIdx];
+          if (row.rowType === "divider") {
+            groupHtml += `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
+          } else {
+            const trCls = getAwRowCssClass(row.rowType);
+            const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rIdx])).join("");
+            groupHtml += `<tr class="${trCls}">${cellsHtml}</tr>`;
+          }
+        }
+        rowGroups.push({ html: groupHtml, count: span });
+        idx += span;
+      }
+    }
 
-    const printDocHtml = `<!DOCTYPE html>
+    let stageHost = null;
+    try {
+      const [h2c, JsPdfCtor] = await Promise.all([ensureUprHtml2Canvas(), ensureUprJsPdf()]);
+      if (document.fonts && document.fonts.ready) {
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+      }
+
+      // Mount an off-screen measurement + rendering stage (1460px wide = exact A4 landscape proportion)
+      stageHost = document.createElement("div");
+      stageHost.id = "upr-pdf-render-stage";
+      stageHost.style.cssText = "position:fixed;left:-25000px;top:0;width:1460px;background:#FFFFFF;z-index:-1;pointer-events:none;";
+      const styleEl = document.createElement("style");
+      styleEl.textContent = buildUprPdfStyleCss(fontSizePx, cellPadPx, isCabs);
+      stageHost.appendChild(styleEl);
+      document.body.appendChild(stageHost);
+
+      const page1HeaderHtml = `
+        <div class="upr-pdf-banner">
+          <div class="upr-pdf-banner-title">${escapeHtml(titleText)}</div>
+          <div class="upr-pdf-banner-meta">
+            <div class="upr-pdf-tab-badge">${escapeHtml(modeBadge)}</div>
+            <div>Generated: ${escapeHtml(timestamp)}</div>
+          </div>
+        </div>
+        <div class="upr-pdf-summary">
+          <div><b>${escapeHtml(statsLine)}</b></div>
+          <div>${escapeHtml(scopeText)}</div>
+          <div class="upr-pdf-sys-meta">
+            <span>Source Dataset: ${escapeHtml(ds.fileName)} &nbsp;&bull;&nbsp; Module: MI AI Bot (Data Analysis — Read-Only Protected PDF)</span>
+            <span>Portal: ${escapeHtml(PORTAL_URL)}</span>
+          </div>
+        </div>
+      `;
+      const contHeaderHtml = `
+        <div class="upr-pdf-banner compact">
+          <div class="upr-pdf-banner-title">${escapeHtml(titleText)} (Continued)</div>
+          <div class="upr-pdf-banner-meta">MI AI Bot &bull; ${escapeHtml(PORTAL_URL)} &bull; ${escapeHtml(timestamp)}</div>
+        </div>
+      `;
+
+      // Measure real rendered heights of header chrome & every atomic row group
+      const measureSheet = document.createElement("div");
+      measureSheet.className = "upr-pdf-sheet";
+      measureSheet.innerHTML = `
+        <div id="upr-m-hdr1">${page1HeaderHtml}</div>
+        <div id="upr-m-hdr2">${contHeaderHtml}</div>
+        <table class="upr-pdf-table">
+          <thead id="upr-m-thead">${theadInnerHtml}</thead>
+          <tbody id="upr-m-tbody">${rowGroups.map((g) => g.html).join("")}</tbody>
+        </table>
+      `;
+      stageHost.appendChild(measureSheet);
+
+      const hdr1H = measureSheet.querySelector("#upr-m-hdr1")?.offsetHeight || 110;
+      const hdr2H = measureSheet.querySelector("#upr-m-hdr2")?.offsetHeight || 42;
+      const theadH = measureSheet.querySelector("#upr-m-thead")?.offsetHeight || 95;
+      const trNodes = Array.from(measureSheet.querySelectorAll("#upr-m-tbody > tr"));
+
+      // Group measured heights back onto atomic rowGroups
+      const groupHeights = [];
+      let trCursor = 0;
+      rowGroups.forEach((g) => {
+        let gh = 0;
+        for (let k = 0; k < g.count && trCursor < trNodes.length; k++) {
+          gh += trNodes[trCursor++].offsetHeight || 24;
+        }
+        groupHeights.push(gh);
+      });
+      measureSheet.remove();
+
+      // Target A4 landscape inner content height at 1460px width:
+      // 297x210mm with 5mm margin -> usable ratio 287:200 -> 1460 * (200/287) ≈ 1017px total sheet height
+      const MAX_SHEET_H = 1005;
+      const FOOTER_H = 44;
+      const PAD_H = 34;
+      const firstPageRowBudget = Math.max(220, MAX_SHEET_H - PAD_H - hdr1H - theadH - FOOTER_H);
+      const nextPageRowBudget = Math.max(260, MAX_SHEET_H - PAD_H - hdr2H - theadH - FOOTER_H);
+
+      const pages = [];
+      let curPageGroups = [];
+      let curH = 0;
+      let budget = firstPageRowBudget;
+
+      for (let i = 0; i < rowGroups.length; i++) {
+        const gh = groupHeights[i] || 26;
+        if (curPageGroups.length > 0 && (curH + gh) > budget) {
+          pages.push(curPageGroups);
+          curPageGroups = [rowGroups[i]];
+          curH = gh;
+          budget = nextPageRowBudget;
+        } else {
+          curPageGroups.push(rowGroups[i]);
+          curH += gh;
+        }
+      }
+      if (curPageGroups.length > 0) pages.push(curPageGroups);
+
+      // Create locked jsPDF document (empty userPassword -> opens directly; random ownerPassword -> blocks Copy/Edit/Extract)
+      const ownerKey = `MI-SZ-LOCK-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+      let pdf = null;
+      try {
+        pdf = new JsPdfCtor({
+          orientation: "landscape",
+          unit: "mm",
+          format: "a4",
+          compress: true,
+          encryption: {
+            userPassword: "",
+            ownerPassword: ownerKey,
+            userPermissions: ["print"]
+          }
+        });
+      } catch (_) {
+        pdf = new JsPdfCtor({
+          orientation: "landscape",
+          unit: "mm",
+          format: "a4",
+          compress: true
+        });
+      }
+
+      if (typeof pdf.setProperties === "function") {
+        pdf.setProperties({
+          title: safeFileName,
+          subject: `${titleText} — Protected Portal Export`,
+          author: `MI AI Bot (${PORTAL_URL})`,
+          creator: `Minor Irrigation & Ground Water Development Dept. — South Zone (${PORTAL_URL})`
+        });
+      }
+
+      const pageW = pdf.internal.pageSize.getWidth();   // 297 mm
+      const pageH = pdf.internal.pageSize.getHeight();  // 210 mm
+      const marginMm = 4.5;
+      const maxImgW = pageW - marginMm * 2;
+      const maxImgH = pageH - marginMm * 2;
+      const totalPages = pages.length;
+      const renderScale = totalPages > 18 ? 1.65 : 2.0;
+
+      for (let pIdx = 0; pIdx < totalPages; pIdx++) {
+        setBtnStatus(`Building Protected PDF (${pIdx + 1}/${totalPages})...`);
+        await new Promise((r) => setTimeout(r, 0));
+
+        const sheetEl = document.createElement("div");
+        sheetEl.className = "upr-pdf-sheet";
+        sheetEl.innerHTML = `
+          ${pIdx === 0 ? page1HeaderHtml : contHeaderHtml}
+          <table class="upr-pdf-table">
+            <thead>${theadInnerHtml}</thead>
+            <tbody>${pages[pIdx].map((g) => g.html).join("")}</tbody>
+          </table>
+          <div class="upr-pdf-footer">
+            <span>MI AI Bot &mdash; Protected Data Analysis Output &bull; Minor Irrigation &amp; Ground Water Development Dept. (South Zone)</span>
+            <span>${escapeHtml(PORTAL_URL)} &bull; ${escapeHtml(timestamp)} IST &bull; Page ${pIdx + 1} of ${totalPages}</span>
+          </div>
+        `;
+        stageHost.appendChild(sheetEl);
+
+        const canvas = await h2c(sheetEl, {
+          scale: renderScale,
+          useCORS: true,
+          backgroundColor: "#FFFFFF",
+          logging: false,
+          windowWidth: 1460
+        });
+        sheetEl.remove();
+
+        bakeAntiTamperWatermarkOnCanvas(canvas, pIdx + 1, totalPages, timestamp);
+
+        const imgData = canvas.toDataURL("image/jpeg", 0.92);
+        let drawW = maxImgW;
+        let drawH = (canvas.height * drawW) / canvas.width;
+        if (drawH > maxImgH) {
+          drawH = maxImgH;
+          drawW = (canvas.width * drawH) / canvas.height;
+        }
+        const offsetX = marginMm + (maxImgW - drawW) / 2;
+
+        if (pIdx > 0) pdf.addPage("a4", "landscape");
+        pdf.addImage(imgData, "JPEG", offsetX, marginMm, drawW, drawH, undefined, "FAST");
+      }
+
+      const pdfBlob = pdf.output("blob");
+      if (typeof miDownloadBlob === "function") {
+        miDownloadBlob(pdfBlob, `${safeFileName}.pdf`);
+      } else {
+        pdf.save(`${safeFileName}.pdf`);
+      }
+    } catch (err) {
+      console.error("Protected PDF export failed, falling back to print:", err);
+      // Graceful watermarked fallback if offline / CDN blocked
+      const fallbackHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>${escapeHtml(safeFileName)}</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
   <style>
     @page { size: A4 landscape; margin: 5.5mm; }
-    * { box-sizing: border-box; font-weight: 400 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { margin: 0; padding: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; background: #FFFFFF; }
-    .pdf-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(90deg, #1E3A8A 0%, #1D4ED8 100%); color: #FFFFFF; padding: 7.5px 12px; border-radius: 5px 5px 0 0; }
-    .pdf-banner-title { font-size: 11pt; line-height: 1.25; }
-    .pdf-banner-meta { text-align: right; font-size: 7.4pt; line-height: 1.35; white-space: nowrap; }
-    .pdf-tab-badge { display: inline-block; background: #DC2626; color: #FFFFFF; padding: 1.5px 8px; border-radius: 999px; font-size: 7pt; margin-bottom: 2px; }
-    .pdf-summary { background: #F8FAFC; border: 1px solid #94A3B8; border-top: none; padding: 5px 10px; margin-bottom: 6px; font-size: 7.1pt; line-height: 1.45; color: #1E293B; }
-    .pdf-sys-meta { margin-top: 2px; padding-top: 3px; border-top: 0.6px solid #CBD5E1; color: #475569; font-size: 6.6pt; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    table.aw-pdf-table { width: 100%; border-collapse: collapse; font-size: ${fontSize}; color: #000000; }
-    table.aw-pdf-table thead { display: table-header-group; }
-    table.aw-pdf-table tfoot { display: table-footer-group; }
-    table.aw-pdf-table tr { break-inside: avoid; page-break-inside: avoid; }
-    table.aw-pdf-table thead th { background: #CFE2F3; color: #000000; text-align: center; vertical-align: middle; padding: ${cellPad}; border: 0.8px solid #475569; line-height: 1.2; white-space: normal; }
-    table.aw-pdf-table thead tr.aw-unit-row th { background: #F8FAFC; color: #DC2626; text-align: right; font-size: 7.4pt; padding: 3px 6px; }
-    table.aw-pdf-table thead tr.aw-colnum-row th { background: #EAD1DC; color: #000000; padding: 2.5px 2px; }
-    table.aw-pdf-table tbody td { padding: ${cellPad}; border: 0.8px solid #64748B; text-align: center; vertical-align: middle; line-height: 1.25; white-space: nowrap; }
-    table.aw-pdf-table tbody td.aw-wrap-td { white-space: normal; }
-    table.aw-pdf-table tbody td.aw-work-td { text-align: left; white-space: normal; min-width: 110px; }
-    ${isCabs ? "table.aw-pdf-table tbody tr:nth-child(even) td { background: #F8FAFC; }" : ""}
-    table.aw-pdf-table tr.aw-zone-total-row td { background: #FCE4D6; }
-    table.aw-pdf-table tr.aw-div-total-row td { background: #FFF2CC; }
-    table.aw-pdf-table tr.aw-scptsp-head-row td { background: #FFFFFF; font-weight: 700 !important; }
-    table.aw-pdf-table tr.aw-scptsp-sub-row td { background: #F1F5F9; font-weight: 700 !important; border-top: 1px solid #475569; border-bottom: 1px solid #475569; }
-    table.aw-pdf-table tr.aw-section-divider td { background: #E2E8F0; text-align: left; padding-left: 8px; }
-    table.aw-pdf-table tfoot tr.sys-foot-row td { border: none !important; border-top: 0.6px solid #CBD5E1 !important; padding: 4px 2px 0 2px !important; background: #FFFFFF !important; }
-    .sys-foot-flex { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 6.3pt; color: #64748B; letter-spacing: 0.01em; }
+    ${buildUprPdfStyleCss(fontSizePx, cellPadPx, isCabs)}
+    .upr-pdf-sheet { width: 100%; padding: 0; }
+    table.upr-pdf-table thead { display: table-header-group; }
+    table.upr-pdf-table tr { break-inside: avoid; page-break-inside: avoid; }
+    .wm-fixed { position: fixed; inset: 0; pointer-events: none; z-index: 99; opacity: 0.08; display: flex; align-items: center; justify-content: center; font-size: 34pt; font-weight: 800; color: #1E3A8A; transform: rotate(-25deg); white-space: nowrap; }
   </style>
 </head>
 <body>
-  <div class="pdf-banner">
-    <div class="pdf-banner-title">${escapeHtml(titleText)}</div>
-    <div class="pdf-banner-meta">
-      <div class="pdf-tab-badge">${escapeHtml(modeBadge)}</div>
-      <div>Generated: ${escapeHtml(timestamp)}</div>
+  <div class="wm-fixed">MI AI BOT • ae-aee-overdue.vercel.app</div>
+  <div class="upr-pdf-sheet">
+    <div class="upr-pdf-banner">
+      <div class="upr-pdf-banner-title">${escapeHtml(titleText)}</div>
+      <div class="upr-pdf-banner-meta">
+        <div class="upr-pdf-tab-badge">${escapeHtml(modeBadge)}</div>
+        <div>Generated: ${escapeHtml(timestamp)}</div>
+      </div>
+    </div>
+    <div class="upr-pdf-summary">
+      <div><b>${escapeHtml(statsLine)}</b></div>
+      <div>${escapeHtml(scopeText)}</div>
+      <div class="upr-pdf-sys-meta">
+        <span>Source Dataset: ${escapeHtml(ds.fileName)} &nbsp;&bull;&nbsp; Module: MI AI Bot (Data Analysis)</span>
+        <span>Portal: ${escapeHtml(PORTAL_URL)}</span>
+      </div>
+    </div>
+    <table class="upr-pdf-table">
+      <thead>${theadInnerHtml}</thead>
+      <tbody>${rowGroups.map((g) => g.html).join("")}</tbody>
+    </table>
+    <div class="upr-pdf-footer">
+      <span>MI AI Bot &mdash; Protected Data Analysis Output &bull; Minor Irrigation &amp; Ground Water Development Dept. (South Zone)</span>
+      <span>${escapeHtml(PORTAL_URL)} &bull; ${escapeHtml(timestamp)} IST</span>
     </div>
   </div>
-  <div class="pdf-summary">
-    <div>${escapeHtml(statsLine)}</div>
-    <div>${escapeHtml(scopeText)}</div>
-    <div class="pdf-sys-meta">
-      <span>Source Dataset: ${escapeHtml(ds.fileName)} &nbsp;&bull;&nbsp; Module: MI AI Bot (Data Analysis)</span>
-      <span>Portal: ${escapeHtml(PORTAL_URL)}</span>
-    </div>
-  </div>
-  <table class="aw-pdf-table">
-    <thead>
-      ${unitRowHtml}
-      ${headerRowHtml}
-      ${colNumRowHtml}
-    </thead>
-    <tbody>${tbodyHtml}</tbody>
-    ${tfootHtml}
-  </table>
 </body>
 </html>`;
-
-    miPrintHtmlAsPdf(printDocHtml, safeFileName, "upr-pdf-print-frame");
+      miPrintHtmlAsPdf(fallbackHtml, safeFileName, "upr-pdf-print-frame");
+    } finally {
+      if (stageHost && stageHost.parentNode) stageHost.remove();
+      __uprPdfExportBusy = false;
+      if (dlBtn) {
+        dlBtn.disabled = false;
+        dlBtn.textContent = origBtnText;
+      }
+    }
   }
 
   function openModal(dataset, opts = {}) {
