@@ -23,7 +23,7 @@
           var mp = document.createElement("link");
           mp.rel = "preload";
           mp.as = "script";
-          mp.href = "assets/app-mobile.js?v=20261221h";
+          mp.href = "assets/app-mobile.js?v=20261221c";
           document.head.appendChild(mp);
         }
       } catch (_) {}
@@ -31,10 +31,10 @@
   </script>
   <title>MI South - Chief Engineer Dashboard</title>
   <link rel="icon" type="image/png" href="The-Karnataka-Government-Kannada-Logo-Vector.svg-.png" />
-  <link rel="preload" href="assets/app-core.js?v=20261221h" as="script" fetchpriority="high" />
-  <link rel="preload" href="assets/app-part2.js?v=20261221h" as="script" />
-  <link rel="preload" href="assets/app-part3.js?v=20261221h" as="script" />
-  <link rel="preload" href="assets/app-part4.js?v=20261221h" as="script" />
+  <link rel="preload" href="assets/app-core.js?v=20261221i" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
+  <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
+  <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
 
   <!-- Google Fonts (loaded at normal priority during the splash screen so zero font swap occurs after) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -145,7 +145,7 @@
           }
 
           // If /api/cache hasn't returned within 2s, race direct Firebase in parallel
-          staggerTimer = setTimeout(startDirectFb, 2000);
+          staggerTimer = setTimeout(startDirectFb, 800);
 
           cacheReq.promise.then(function (w) {
             if (w && w.data) { finish(w); return; }
@@ -6721,23 +6721,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261221h"></script>
+  <script defer src="assets/app-core.js?v=20261221i"></script>
   <!-- =========================================================================
        MMR MEETING ABSTRACT — CLOUD PRESET & RESET (SYNCED ACROSS DEVICES)
        ========================================================================= -->
-  <script defer src="assets/app-part2.js?v=20261221h"></script>
+  <script defer src="assets/app-part2.js?v=20261221c"></script>
   <!-- =========================================================================
        MMR MEETING ABSTRACT — 1-YEAR DAILY ARCHIVE (9 PM IST + DEDUPLICATED)
        ========================================================================= -->
-  <script defer src="assets/app-part3.js?v=20261221h"></script>
+  <script defer src="assets/app-part3.js?v=20261221c"></script>
   <!-- =========================================================================
        SCP & TSP WEEKLY — LIVE OFFICER WISE RANKS MODAL (TOP 5 / TOP 10 + JPG)
        ========================================================================= -->
-  <script defer src="assets/app-part4.js?v=20261221h"></script>
-  <!-- =========================================================================
-       MI AI BOT — UPLOADED DATASET PROGRESS REPORT ABSTRACT (PDF-ONLY)
-       ========================================================================= -->
-  <script defer src="assets/app-ai-upload-pr.js?v=20261221h"></script>
+  <script defer src="assets/app-part4.js?v=20261221c"></script>
   <!-- =========================================================================
        MOBILE APP UX OVERHAUL v2 (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
        ========================================================================= -->
@@ -7576,7 +7572,7 @@ html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !importa
           if (document.getElementById("mi-mobile-pro-js")) { clearTimeout(cap); finish(); return; }
           var s = document.createElement("script");
           s.id = "mi-mobile-pro-js";
-          s.src = "assets/app-mobile.js?v=20261221h";
+          s.src = "assets/app-mobile.js?v=20261221c";
           s.onload = function () { clearTimeout(cap); finish(); };
           s.onerror = function () { clearTimeout(cap); finish(); };
           document.body.appendChild(s);
