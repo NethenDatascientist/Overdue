@@ -2338,7 +2338,7 @@
       : (isCabs ? "Complete_Details_CABS" : (isConst ? "Mathakshethra_Wise_Abstract" : "Division_Wise_Abstract"));
     const safeFileName = `${basePrefix}_MI_AI_Protected_${ds.asOnStr || "Report"}`;
 
-    const SHEET_W = 1520;
+    const SHEET_W = 1560;
     const fontSizePx = isCabs
       ? (visCols.length > 22 ? "8.8px" : (visCols.length > 16 ? "10.2px" : "11.5px"))
       : (visCols.length > 22 ? "9.5px" : (visCols.length > 16 ? "11px" : "12px"));
@@ -2450,10 +2450,24 @@
         </div>
       `;
 
-      // Exact A4 landscape aspect ratio at 2.5mm margin (292mm x 205mm -> full edge-to-edge width like 2nd pic):
-      // 1520 * (205 / 292) = 1067.1px -> keep real DOM height <= 1038px so drawW is ALWAYS 100% full width!
+      // Measure true natural width of the full table once so EVERY page uses the exact same outer width
+      let uniformSheetW = SHEET_W;
+      const widthProbe = document.createElement("div");
+      widthProbe.className = "upr-pdf-sheet";
+      widthProbe.innerHTML = `<table class="upr-pdf-table"><thead>${theadInnerHtml}</thead><tbody>${sections.slice(0, 3).map((s) => s.groups.map((g) => g.html).join("")).join("")}</tbody></table>`;
+      stageHost.appendChild(widthProbe);
+      const tblScrollW = widthProbe.querySelector("table")?.scrollWidth || SHEET_W;
+      widthProbe.remove();
+      if (tblScrollW + 20 > uniformSheetW) {
+        uniformSheetW = tblScrollW + 20;
+        stageHost.style.width = `${uniformSheetW}px`;
+        styleEl.textContent = buildUprPdfStyleCss(uniformSheetW, fontSizePx, cellPadPx, isCabs);
+      }
+
+      // Exact A4 landscape aspect ratio at 2.5mm margin (292mm x 205mm -> full edge-to-edge width on EVERY page):
+      // Leave a generous 75px buffer below (uniformSheetW * 205 / 292) so html2canvas never triggers vertical shrink
       const MARGIN_MM = 2.5;
-      const SAFE_MAX_H = 1038;
+      const SAFE_MAX_H = Math.floor((uniformSheetW * 205) / 292) - 75;
 
       const makePackSheet = (isFirstPage) => {
         const el = document.createElement("div");
@@ -2588,6 +2602,7 @@
       const maxImgH = pageH - MARGIN_MM * 2;            // 205 mm
       const totalPages = pages.length;
       const renderScale = totalPages > 18 ? 1.65 : 2.0;
+      const renderedPages = [];
 
       for (let pIdx = 0; pIdx < totalPages; pIdx++) {
         setBtnStatus(`Building Protected PDF (${pIdx + 1}/${totalPages})...`);
@@ -2595,6 +2610,7 @@
 
         const sheetEl = document.createElement("div");
         sheetEl.className = "upr-pdf-sheet";
+        sheetEl.style.width = `${uniformSheetW}px`;
         sheetEl.innerHTML = `
           ${pIdx === 0 ? page1HeaderHtml : contHeaderHtml}
           <table class="upr-pdf-table">
@@ -2608,8 +2624,8 @@
         `;
         stageHost.appendChild(sheetEl);
 
-        const capW = sheetEl.offsetWidth || SHEET_W;
-        const capH = sheetEl.offsetHeight || SAFE_MAX_H;
+        const capW = uniformSheetW;
+        const capH = Math.ceil(sheetEl.getBoundingClientRect().height || sheetEl.offsetHeight || SAFE_MAX_H);
         const canvas = await h2c(sheetEl, {
           scale: renderScale,
           useCORS: true,
@@ -2627,19 +2643,25 @@
         sheetEl.remove();
 
         bakeAntiTamperWatermarkOnCanvas(canvas, pIdx + 1, totalPages, timestamp);
-
-        const imgData = canvas.toDataURL("image/jpeg", 0.92);
-        let drawW = maxImgW;
-        let drawH = (canvas.height * drawW) / canvas.width;
-        if (drawH > maxImgH) {
-          drawH = maxImgH;
-          drawW = (canvas.width * drawH) / canvas.height;
-        }
-        const offsetX = MARGIN_MM + (maxImgW - drawW) / 2;
-
-        if (pIdx > 0) pdf.addPage("a4", "landscape");
-        pdf.addImage(imgData, "JPEG", offsetX, MARGIN_MM, drawW, drawH, undefined, "FAST");
+        renderedPages.push({
+          imgData: canvas.toDataURL("image/jpeg", 0.92),
+          w: canvas.width,
+          h: canvas.height
+        });
       }
+
+      // Enforce ONE identical width & left/right margin across ALL pages (Page 1 === Page 2 === ... === Page N)
+      const uniformDrawW = Math.min(
+        maxImgW,
+        ...renderedPages.map((p) => (p.w * maxImgH) / Math.max(1, p.h))
+      );
+      const uniformOffsetX = MARGIN_MM + (maxImgW - uniformDrawW) / 2;
+
+      renderedPages.forEach((p, pIdx) => {
+        const drawH = (p.h * uniformDrawW) / Math.max(1, p.w);
+        if (pIdx > 0) pdf.addPage("a4", "landscape");
+        pdf.addImage(p.imgData, "JPEG", uniformOffsetX, MARGIN_MM, uniformDrawW, drawH, undefined, "FAST");
+      });
 
       const pdfBlob = pdf.output("blob");
       if (typeof miDownloadBlob === "function") {
