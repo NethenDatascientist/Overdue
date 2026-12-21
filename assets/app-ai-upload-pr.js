@@ -1,0 +1,1883 @@
+
+/* ============================================================================
+ * MI AI BOT — UPLOADED DATASET PROGRESS REPORT ABSTRACT ENGINE (ISOLATED)
+ * Parses any 21/23-HOA MI progress workbook (old or current financial years),
+ * opens an interactive Progress Report popup with full filters/grouping/column
+ * controls, and exports PDF-only reports with native MI AI Bot provenance.
+ * Zero mutation of live dashboard STATE.
+ * ============================================================================ */
+(function initMiUploadProgressReportEngine() {
+  if (window.miUploadProgressEngine) return;
+
+  const PORTAL_URL = "https://ae-aee-overdue.vercel.app";
+
+  const DIV_EN_TO_KN = [
+    { rx: /\b(bengaluru|bangalore|blr)\b|ಬೆಂಗಳೂರು/i, kn: "ಬೆಂಗಳೂರು" },
+    { rx: /\b(mysuru|mysore|mys)\b|ಮೈಸೂರು/i, kn: "ಮೈಸೂರು" },
+    { rx: /\b(mangaluru|mangalore|mlr)\b|ಮಂಗಳೂರು/i, kn: "ಮಂಗಳೂರು" },
+    { rx: /\b(tumakuru|tumkur)\b|ತುಮಕೂರು/i, kn: "ತುಮಕೂರು" },
+    { rx: /\b(kolar)\b|ಕೋಲಾರ/i, kn: "ಕೋಲಾರ" },
+    { rx: /\b(hassan)\b|ಹಾಸನ/i, kn: "ಹಾಸನ" },
+    { rx: /\b(chikkaballapura|chikballapur|chikkaballapur)\b|ಚಿಕ್ಕಬಳ್ಳಾಪುರ/i, kn: "ಚಿಕ್ಕಬಳ್ಳಾಪುರ" },
+    { rx: /\b(chitradurga)\b|ಚಿತ್ರದುರ್ಗ/i, kn: "ಚಿತ್ರದುರ್ಗ" },
+    { rx: /\b(mandya)\b|ಮಂಡ್ಯ/i, kn: "ಮಂಡ್ಯ" },
+    { rx: /\b(shivamogga|shimoga)\b|ಶಿವಮೊಗ್ಗ/i, kn: "ಶಿವಮೊಗ್ಗ" },
+    { rx: /\b(chikkamagaluru|chikmagalur)\b|ಚಿಕ್ಕಮಗಳೂರು/i, kn: "ಚಿಕ್ಕಮಗಳೂರು" },
+    { rx: /\b(ramanagara|ramnagar)\b|ರಾಮನಗರ/i, kn: "ರಾಮನಗರ" },
+    { rx: /\b(chamarajanagara|chamrajnagar)\b|ಚಾಮರಾಜನಗರ/i, kn: "ಚಾಮರಾಜನಗರ" },
+    { rx: /\b(kodagu|coorg)\b|ಕೊಡಗು/i, kn: "ಕೊಡಗು" },
+    { rx: /\b(udupi)\b|ಉಡುಪಿ/i, kn: "ಉಡುಪಿ" }
+  ];
+
+  // -------------------------------------------------------------------------
+  // A. HELPERS & CANONICAL NORMALIZATION
+  // -------------------------------------------------------------------------
+  function cleanKnHdr(s) {
+    return normalizeText(s)
+      .normalize("NFC")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\u0CC6\u0CD5/g, "\u0CC7")
+      .replace(/\u0CBF\u0CD5/g, "\u0CC0")
+      .replace(/\u0CCA\u0CD5/g, "\u0CCB");
+  }
+
+  function isValidUploadedDivision(val) {
+    if (!isValidDivisionText(val)) return false;
+    const s = normalizeText(val);
+    // Reject stray 1-2 char flag values like "S", "F", "P", "CP", "CF" found in sheet summary footers
+    if (s.length <= 2 && /^[A-Za-z0-9]+$/.test(s)) return false;
+    const up = s.toUpperCase();
+    if (["CP", "CF", "P", "TBS", "TP", "ETS", "OTH", "CBW", "CEF", "PBW", "CBWPM", "RRR", "BWF", "S", "F", "YES", "NO", "SL.NO", "SL NO"].includes(up)) {
+      return false;
+    }
+    return true;
+  }
+
+  function canonicalizeUploadedHoa(rawHoa, sheetName) {
+    const cleaned = normalizeText(rawHoa).replace(/[\u200B-\u200D\uFEFF]/g, "");
+    const fallback = normalizeText(sheetName);
+    const val = cleaned || fallback;
+    const up = val.toUpperCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+
+    if (up === "SCP BOREWELL" || up === "SCP BORE WELL") return "SCP BOREWELL";
+    if (up === "SCP CHECKDAM" || up === "SCP CHECK DAM") return "SCP CHECKDAM";
+    if (up === "SCP LIS") return "SCP LIS";
+    if (up === "TSP BOREWELL" || up === "TSP BORE WELL") return "TSP BOREWELL";
+    if (up === "TSP CHECKDAM" || up === "TSP CHECK DAM") return "TSP CHECKDAM";
+    if (up === "TSP LIS") return "TSP LIS";
+    if (up === "PMKSY SMI") return "PMKSY-SMI";
+    if (up === "PMKSY SMI RRR") return "PMKSY-SMI-RRR";
+    return val;
+  }
+
+  function isDefaultUploadedHoa(hoaVal) {
+    const norm = String(hoaVal || "").toUpperCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+    if (typeof isDefaultAwHoa === "function" && isDefaultAwHoa(hoaVal)) return true;
+    return typeof DEFAULT_AW_HOAS_NORM !== "undefined" && DEFAULT_AW_HOAS_NORM.has(norm);
+  }
+
+  function detectDateFromFileName(fileName) {
+    const s = String(fileName || "");
+    // YYYY-MM-DD or YYYY_MM_DD or YYYY.MM.DD
+    let m = s.match(/(20\d{2})[-_./](\d{1,2})[-_./](\d{1,2})/);
+    if (m) {
+      const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        return {
+          iso: `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+          ddmmyyyy: `${String(d).padStart(2, "0")}-${String(mo).padStart(2, "0")}-${y}`,
+          dateObj: new Date(Date.UTC(y, mo - 1, d)),
+          fromFile: true
+        };
+      }
+    }
+    // DD-MM-YYYY or DD_MM_YYYY or DD.MM.YYYY
+    m = s.match(/(?:^|[^\d])(\d{1,2})[-_./](\d{1,2})[-_./](20\d{2})(?:$|[^\d])/);
+    if (m) {
+      const d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+        return {
+          iso: `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+          ddmmyyyy: `${String(d).padStart(2, "0")}-${String(mo).padStart(2, "0")}-${y}`,
+          dateObj: new Date(Date.UTC(y, mo - 1, d)),
+          fromFile: true
+        };
+      }
+    }
+    const today = getTodayIST();
+    return {
+      iso: `${today.y}-${String(today.m).padStart(2, "0")}-${String(today.d).padStart(2, "0")}`,
+      ddmmyyyy: today.formatted,
+      dateObj: today.dateObj,
+      fromFile: false
+    };
+  }
+
+  function isoToDateInfo(isoStr) {
+    const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return detectDateFromFileName("");
+    const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    return {
+      iso: `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+      ddmmyyyy: `${String(d).padStart(2, "0")}-${String(mo).padStart(2, "0")}-${y}`,
+      dateObj: new Date(Date.UTC(y, mo - 1, d))
+    };
+  }
+
+  function findUploadColumnIndices(headers) {
+    const map = typeof findMatchingColumnIndices === "function"
+      ? { ...findMatchingColumnIndices(headers) }
+      : {};
+
+    // Dynamic FY expenditure columns (works for 2024-25, 2025-26, 2026-27, with or without spaces)
+    headers.forEach((col, idx) => {
+      const norm = cleanKnHdr(col);
+      const upper = norm.toUpperCase();
+
+      if (map.exp_mar26 === undefined) {
+        if ((norm.includes("ಮಾರ್ಚ್") && (norm.includes("ವೆಚ್ಚ") || /20\d{2}/.test(norm))) ||
+            (upper.includes("MARCH") && (upper.includes("EXP") || /20\d{2}/.test(upper)))) {
+          map.exp_mar26 = idx;
+        }
+      }
+
+      if (map.exp_2627 === undefined) {
+        const hasFy = /20\d{2}\s*[-–]\s*\d{2}/.test(norm);
+        if (hasFy && (norm.includes("ವೆಚ್ಚ") || upper.includes("EXP")) &&
+            !norm.includes("ಮಾರ್ಚ್") && !norm.includes("ಒಟ್ಟಾರೆ") && !norm.includes("ಒಟ್ಟು") &&
+            !upper.includes("TOTAL") && !upper.includes("MARCH")) {
+          map.exp_2627 = idx;
+        }
+      }
+
+      if (map.status === undefined) {
+        const compactUp = upper.replace(/\s+/g, "");
+        if (compactUp.includes("CP/CF") || compactUp.includes("PROGRESSSTATUS") ||
+            (norm.includes("ಪ್ರಗತಿ") && norm.includes("ಹಂತ") && !norm.includes("ಕಾಮಗಾರಿಯ ಪ್ರಸ್ತುತ"))) {
+          map.status = idx;
+        }
+      }
+    });
+
+    return map;
+  }
+
+  function parseUploadedGrants(wb) {
+    const grantMap = {};
+    let grantHeaderLabel = "";
+    const names = wb.SheetNames || [];
+    const sheetName = names.find((n) => {
+      const low = normalizeText(n).toLowerCase();
+      return low === "division_wise abstract" || (low.includes("division") && low.includes("abstract"));
+    });
+    if (!sheetName) return { grantMap, grantHeaderLabel };
+
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
+    if (!rows || !rows.length) return { grantMap, grantHeaderLabel };
+
+    let headerIdx = -1, divCol = 1, hoaCol = 2, grantCol = -1;
+    for (let i = 0; i < Math.min(12, rows.length); i++) {
+      const normRow = rows[i].map(cleanKnStr);
+      const gIdx = normRow.findIndex((c) => c.includes("ಹಂಚಿಕೆಯಾದ ಅನುದಾನ") || (/20\d{2}\s*[-–]\s*\d{2}/.test(c) && c.includes("ಅನುದಾನ")));
+      if (gIdx !== -1) {
+        headerIdx = i;
+        grantCol = gIdx;
+        grantHeaderLabel = cleanKnStr(rows[i][gIdx]);
+        const dIdx = normRow.findIndex((c) => c.includes("ವಲಯ") || c.includes("ವಿಭಾಗ"));
+        const hIdx = normRow.findIndex((c) => c.includes("ಲೆಕ್ಕಶೀರ್ಷಿಕೆ"));
+        if (dIdx !== -1) divCol = dIdx;
+        if (hIdx !== -1) hoaCol = hIdx;
+        break;
+      }
+    }
+    if (headerIdx === -1 || grantCol === -1) return { grantMap, grantHeaderLabel };
+
+    for (let rIdx = headerIdx + 1; rIdx < rows.length; rIdx++) {
+      const r = rows[rIdx];
+      const divName = cleanKnStr(r[divCol]);
+      const hoaRaw = cleanKnStr(r[hoaCol]);
+      if (!divName || !hoaRaw) continue;
+      if (divName.includes("ಒಟ್ಟು") || hoaRaw.includes("ಒಟ್ಟು") || /^\d+$/.test(divName)) continue;
+      const grantVal = parseCostNumber(r[grantCol]);
+      if (isNaN(grantVal)) continue;
+      const hoaKey = mapHoaToGrantKey(hoaRaw);
+      if (!hoaKey) continue;
+      if (!grantMap[divName]) grantMap[divName] = {};
+      grantMap[divName][hoaKey] = (grantMap[divName][hoaKey] || 0) + grantVal;
+    }
+    return { grantMap, grantHeaderLabel };
+  }
+
+  function recomputeOverdueForDate(dataset, isoDateStr) {
+    if (!dataset || !Array.isArray(dataset.rawRows)) return;
+    const dInfo = isoToDateInfo(isoDateStr);
+    const asOnDt = dInfo.dateObj;
+    dataset.asOnIso = dInfo.iso;
+    dataset.asOnStr = dInfo.ddmmyyyy;
+
+    dataset.rawRows.forEach((r) => {
+      const targetDt = parseIndianDate(r.target_date);
+      const actualEmpty = isEmptyDate(r.actual_date);
+      const isOd = Boolean(r.is_status_p) && targetDt !== null && targetDt < asOnDt && actualEmpty;
+      r.is_overdue = isOd ? 1 : 0;
+      r.overdue_by = isOd ? calcOverdueDuration(targetDt, asOnDt) : "-";
+      const buckets = isOd ? getAgeBuckets(targetDt, asOnDt) : { age_bucket: "Unknown", tree_bucket: "Unknown" };
+      r.age_bucket = buckets.age_bucket;
+      r.tree_bucket = buckets.tree_bucket;
+      r.od_period = isOd ? getOverduePeriodCategory(targetDt, asOnDt) : "";
+    });
+
+    dataset.collapsedRows = typeof collapsePackageRows === "function"
+      ? collapsePackageRows(dataset.rawRows)
+      : dataset.rawRows;
+  }
+
+  // -------------------------------------------------------------------------
+  // B. PARSE UPLOADED 21/23-HOA WORKBOOK (ISOLATED FROM LIVE STATE)
+  // -------------------------------------------------------------------------
+  function parseWorkbook(wbOrBuf, fileName) {
+    if (typeof XLSX === "undefined") return null;
+    const wb = (wbOrBuf && Array.isArray(wbOrBuf.SheetNames) && wbOrBuf.Sheets)
+      ? wbOrBuf
+      : XLSX.read(new Uint8Array(wbOrBuf), {
+          type: "array",
+          cellDates: true,
+          cellFormula: false,
+          cellHTML: false,
+          cellStyles: false
+        });
+
+    const asOnInfo = detectDateFromFileName(fileName);
+    const asOnDt = asOnInfo.dateObj;
+
+    const rawRows = [];
+    const sheetsParsed = [];
+    let expPrevHeader = "";
+    let expCurrHeader = "";
+    let hasOfficerCols = false;
+
+    const fmtDateOrText = (cell) => formatDateObj(parseIndianDate(cell)) || normalizeText(cell);
+
+    (wb.SheetNames || []).forEach((sheetName) => {
+      const lowName = normalizeText(sheetName).toLowerCase();
+      if (lowName === "division_wise abstract" || (lowName.includes("division") && lowName.includes("abstract"))) {
+        return;
+      }
+
+      const ws = wb.Sheets[sheetName];
+      if (!ws) return;
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!rows || !rows.length) return;
+
+      // Detect header row by Kannada/English MI columns (does NOT require AE/AEE columns!)
+      let headerIdx = null;
+      for (let i = 0; i < Math.min(25, rows.length); i++) {
+        const normCells = rows[i].map(cleanKnHdr);
+        const joined = normCells.join(" | ");
+        const upJoined = joined.toUpperCase();
+        const hasDiv = joined.includes("ವಿಭಾಗ") || upJoined.includes("DIVISION");
+        const hasWorkOrHoa =
+          joined.includes("ಲೆಕ್ಕಶೀರ್ಷಿಕೆ") ||
+          joined.includes("ಕಾಮಗಾರಿ ಹೆಸರು") ||
+          joined.includes("ಕಾಮಗಾರಿಯ ಹೆಸರು") ||
+          joined.includes("ಮೂಲ ಅಂದಾಜು") ||
+          upJoined.replace(/\s+/g, "").includes("CP/CF") ||
+          joined.includes("ಶಾಖಾಧಿಕಾರಿ");
+        if (hasDiv && hasWorkOrHoa) {
+          headerIdx = i;
+          break;
+        }
+      }
+      if (headerIdx === null) return;
+
+      const rawHeaders = rows[headerIdx].map(normalizeText);
+      const colMap = findUploadColumnIndices(rawHeaders);
+
+      if (headerIdx + 1 < rows.length) {
+        const nextRow = rows[headerIdx + 1].map(normalizeText);
+        const combined = rawHeaders.map((h, i) => `${h} ${nextRow[i] || ""}`.trim());
+        const altMap = findUploadColumnIndices(combined);
+        Object.keys(altMap).forEach((k) => { if (colMap[k] === undefined) colMap[k] = altMap[k]; });
+      }
+      if (headerIdx > 0) {
+        const prevRow = rows[headerIdx - 1].map(normalizeText);
+        const combinedPrev = rawHeaders.map((h, i) => `${prevRow[i] || ""} ${h}`.trim());
+        const altPrev = findUploadColumnIndices(combinedPrev);
+        Object.keys(altPrev).forEach((k) => { if (colMap[k] === undefined) colMap[k] = altPrev[k]; });
+      }
+
+      // Must at least have division + one core work metric column
+      if (colMap.division === undefined) return;
+      if (colMap.work_name === undefined && colMap.hoa === undefined && colMap.est_cost === undefined && colMap.status === undefined) {
+        return;
+      }
+
+      if (colMap.so !== undefined || colMap.aee !== undefined) hasOfficerCols = true;
+      if (!expPrevHeader && colMap.exp_mar26 !== undefined && rawHeaders[colMap.exp_mar26]) {
+        expPrevHeader = cleanKnHdr(rawHeaders[colMap.exp_mar26]);
+      }
+      if (!expCurrHeader && colMap.exp_2627 !== undefined && rawHeaders[colMap.exp_2627]) {
+        expCurrHeader = cleanKnHdr(rawHeaders[colMap.exp_2627]);
+      }
+
+      let sheetRowCount = 0;
+
+      for (let rIdx = headerIdx + 1; rIdx < rows.length; rIdx++) {
+        const r = rows[rIdx];
+        if (!Array.isArray(r)) continue;
+        const divRaw = normalizeText(r[colMap.division]);
+        if (!isValidUploadedDivision(divRaw)) continue;
+
+        const subdivMapped = mapOptionalField(colMap.subdivision !== undefined ? normalizeText(r[colMap.subdivision]) : "");
+        const districtMapped = mapOptionalField(colMap.district !== undefined ? normalizeText(r[colMap.district]) : "");
+        const talukMapped = mapOptionalField(colMap.taluk !== undefined ? normalizeText(r[colMap.taluk]) : "");
+        const constituencyMapped = mapOptionalField(colMap.constituency !== undefined ? normalizeText(r[colMap.constituency]) : "");
+        const soMapped = mapOfficerOrUnassigned(colMap.so !== undefined ? normalizeText(r[colMap.so]) : "");
+        const aeeMapped = mapOfficerOrUnassigned(colMap.aee !== undefined ? normalizeText(r[colMap.aee]) : "");
+        const eeMapped = mapOptionalField(colMap.ee !== undefined ? normalizeText(r[colMap.ee]) : "");
+        const taMapped = mapOptionalField(colMap.ta !== undefined ? normalizeText(r[colMap.ta]) : "");
+        const asMapped = mapOptionalField(colMap.as_off !== undefined ? normalizeText(r[colMap.as_off]) : "");
+        const workName = colMap.work_name !== undefined ? normalizeText(r[colMap.work_name]) : "";
+        const startDateStr = colMap.start_date !== undefined ? fmtDateOrText(r[colMap.start_date]) : "";
+        const hoa = canonicalizeUploadedHoa(colMap.hoa !== undefined ? r[colMap.hoa] : "", sheetName);
+        const bescomReg = colMap.bescom_reg !== undefined ? normalizeText(r[colMap.bescom_reg]) : "";
+
+        const achukattu = colMap.achukattu !== undefined ? normalizeText(r[colMap.achukattu]) : "";
+        const goNo = colMap.go_no !== undefined ? normalizeText(r[colMap.go_no]) : "";
+        const goDateStr = colMap.go_date !== undefined ? fmtDateOrText(r[colMap.go_date]) : "";
+        const tsNo = colMap.ts_no !== undefined ? normalizeText(r[colMap.ts_no]) : "";
+        const tsDateStr = colMap.ts_date !== undefined ? fmtDateOrText(r[colMap.ts_date]) : "";
+        const contractorName = colMap.contractor_name !== undefined ? normalizeText(r[colMap.contractor_name]) : "";
+        const projectDuration = colMap.project_duration !== undefined ? normalizeText(r[colMap.project_duration]) : "";
+        const woDateStr = colMap.wo_date !== undefined ? fmtDateOrText(r[colMap.wo_date]) : "";
+        const goFy = colMap.go_date !== undefined ? extractFinancialYear(r[colMap.go_date]) : "";
+        const woSourceCell = colMap.wo_date !== undefined ? r[colMap.wo_date] : (colMap.start_date !== undefined ? r[colMap.start_date] : "");
+        const woFy = extractFinancialYear(woSourceCell);
+        const approvedYear = colMap.approved_year !== undefined ? normalizeText(r[colMap.approved_year]) : goFy;
+
+        const estCostVal = colMap.est_cost !== undefined ? parseCostNumber(r[colMap.est_cost]) : NaN;
+        const contractAmtVal = colMap.contract_amt !== undefined ? parseCostNumber(r[colMap.contract_amt]) : NaN;
+        const revisedEstVal = colMap.revised_est !== undefined ? parseCostNumber(r[colMap.revised_est]) : NaN;
+        const expMar26Val = colMap.exp_mar26 !== undefined ? parseCostNumber(r[colMap.exp_mar26]) : NaN;
+        const exp2627Val = colMap.exp_2627 !== undefined ? parseCostNumber(r[colMap.exp_2627]) : NaN;
+        const rawTotExp = colMap.total_exp !== undefined ? parseCostNumber(r[colMap.total_exp]) : NaN;
+        const totalExpVal = !isNaN(rawTotExp) ? rawTotExp : 0;
+        const pendingBillVal = colMap.pending_bill !== undefined ? parseCostNumber(r[colMap.pending_bill]) : NaN;
+        const rawBalVal = colMap.bal_to_complete !== undefined ? parseCostNumber(r[colMap.bal_to_complete]) : NaN;
+        const balCompleteVal = !isNaN(rawBalVal) ? rawBalVal : 0;
+
+        const sfRaw = colMap.work_type !== undefined ? normalizeText(r[colMap.work_type]).toUpperCase().trim() : "";
+        let isNewWork = 0;
+        if (
+          sfRaw === "F" || sfRaw.startsWith("F ") || sfRaw.startsWith("F-") || sfRaw.startsWith("F/") ||
+          sfRaw.includes("FRESH") || sfRaw.includes("ಹೊಸ") || sfRaw.includes("NEW")
+        ) {
+          isNewWork = 1;
+        }
+
+        const statusRaw = colMap.status !== undefined ? normalizeText(r[colMap.status]) : "";
+        const statusUpper = statusRaw.toUpperCase().trim();
+        const targetCell = colMap.target_date !== undefined ? r[colMap.target_date] : "";
+        const actualCell = colMap.actual_date !== undefined ? r[colMap.actual_date] : "";
+
+        const targetDt = parseIndianDate(targetCell);
+        const targetFormatted = targetDt ? formatDateObj(targetDt) : normalizeText(targetCell);
+        const actualEmpty = isEmptyDate(actualCell);
+        const actualDt = parseIndianDate(actualCell);
+        const actualFormatted = actualDt ? formatDateObj(actualDt) : normalizeText(actualCell);
+
+        const isStatusP = statusUpper === "P";
+        const isStatusEts = statusUpper === "ETS";
+        const isOverdue = isStatusP && targetDt !== null && targetDt < asOnDt && actualEmpty;
+
+        const overdueBy = isOverdue ? calcOverdueDuration(targetDt, asOnDt) : "-";
+        const { age_bucket, tree_bucket } = isOverdue ? getAgeBuckets(targetDt, asOnDt) : { age_bucket: "Unknown", tree_bucket: "Unknown" };
+        const odPeriodCat = isOverdue ? getOverduePeriodCategory(targetDt, asOnDt) : "";
+
+        sheetRowCount++;
+        rawRows.push({
+          sheet_name: sheetName,
+          work_name: workName,
+          division_name: divRaw,
+          subdivision_name: subdivMapped,
+          district_name: districtMapped,
+          taluk_name: talukMapped,
+          constituency_name: constituencyMapped,
+          ee_name: eeMapped,
+          ta_name: taMapped,
+          as_name: asMapped,
+          so_name: soMapped,
+          aee_name: aeeMapped,
+          status_raw: statusRaw,
+          start_date: startDateStr,
+          target_date: targetFormatted,
+          actual_date: actualFormatted,
+          overdue_by: overdueBy,
+          hoa,
+          age_bucket,
+          tree_bucket,
+          od_period: odPeriodCat,
+          go_fy: goFy,
+          wo_fy: woFy,
+          est_cost: isNaN(estCostVal) ? "" : String(estCostVal),
+          contract_amt: isNaN(contractAmtVal) ? 0 : contractAmtVal,
+          revised_est: isNaN(revisedEstVal) ? 0 : revisedEstVal,
+          exp_mar26: isNaN(expMar26Val) ? 0 : expMar26Val,
+          exp_2627: isNaN(exp2627Val) ? 0 : exp2627Val,
+          total_exp: isNaN(totalExpVal) ? 0 : totalExpVal,
+          pending_bill: isNaN(pendingBillVal) ? 0 : pendingBillVal,
+          bal_to_complete: isNaN(balCompleteVal) ? 0 : balCompleteVal,
+          is_new_work: isNewWork,
+          is_status_p: isStatusP ? 1 : 0,
+          is_status_ets: isStatusEts ? 1 : 0,
+          is_overdue: isOverdue ? 1 : 0,
+          bescom_reg: bescomReg,
+          achukattu,
+          go_no: goNo,
+          go_date_str: goDateStr,
+          ts_no: tsNo,
+          ts_date: tsDateStr,
+          contractor_name: contractorName,
+          project_duration: projectDuration,
+          wo_date_str: woDateStr,
+          approved_year: approvedYear,
+          is_rrr: 0
+        });
+      }
+
+      if (sheetRowCount > 0) {
+        sheetsParsed.push({ name: sheetName, count: sheetRowCount });
+      }
+    });
+
+    // Only recognize as an MI Progress Report workbook if at least 1 valid MI sheet & rows parsed
+    if (!rawRows.length || !sheetsParsed.length) return null;
+
+    const { grantMap, grantHeaderLabel } = parseUploadedGrants(wb);
+    const collapsedRows = typeof collapsePackageRows === "function"
+      ? collapsePackageRows(rawRows)
+      : rawRows;
+
+    // Infer FY label from detected header or filename (e.g., "2026-27", "2025-26")
+    const fyMatch = `${expCurrHeader} ${grantHeaderLabel} ${fileName}`.match(/20\d{2}\s*[-–]\s*\d{2}/);
+    const detectedFy = fyMatch ? fyMatch[0].replace(/\s+/g, "") : "Progress";
+
+    const divisions = Array.from(new Set(collapsedRows.map((r) => r.division_name))).sort((a, b) => a.localeCompare(b));
+    const hoas = Array.from(new Set(collapsedRows.map((r) => r.hoa))).sort(compareHoaOrder);
+
+    return {
+      fileName: String(fileName || "Uploaded_Workbook.xlsx"),
+      detectedFy,
+      asOnIso: asOnInfo.iso,
+      asOnStr: asOnInfo.ddmmyyyy,
+      asOnFromFile: asOnInfo.fromFile,
+      rawRows,
+      collapsedRows,
+      grantMap,
+      hasGrantSheet: Object.keys(grantMap).length > 0,
+      hasOfficerCols,
+      sheetsParsed,
+      divisions,
+      hoas,
+      colLabels: {
+        grant: grantHeaderLabel || (detectedFy !== "Progress" ? `${detectedFy}ನೇ ಸಾಲಿಗೆ ಹಂಚಿಕೆಯಾದ ಅನುದಾನ` : AW_HEADERS[11]),
+        expPrev: expPrevHeader || AW_HEADERS[12],
+        expCurr: expCurrHeader || (detectedFy !== "Progress" ? `${detectedFy}ನೇ ಸಾಲಿನ ವೆಚ್ಚ` : AW_HEADERS[13])
+      }
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // C. PROMPT RECOGNITION & GEMINI Q&A CONTEXT ENRICHMENT
+  // -------------------------------------------------------------------------
+  function isProgressReportAbstractPrompt(query) {
+    const q = String(query || "").trim();
+    if (!q) return false;
+    const hasAbstractOrPr =
+      /\b(abstract|progress\s*report|dabs|cabs|division[\s\-]*wise\s*abstract|mathakshethra[\s\-]*wise|constituency[\s\-]*wise|scp[\s\-&]*tsp\s*abs(?:tract)?|mmr\s*(?:meeting\s*)?abstract|complete\s*details)\b/i.test(q) ||
+      /ಪ್ರಗತಿ\s*ವರದಿ|ವಿಭಾಗವಾರು\s*ಸಾರಾಂಶ|ಮತಕ್ಷೇತ್ರವಾರು|ಅಬ್ಸ್ಟ್ರಾಕ್ಟ್|ಸಾರಾಂಶ\s*ಪಟ್ಟಿ/.test(q);
+    if (!hasAbstractOrPr) return false;
+
+    const asksToBuild =
+      /\b(create|generate|make|build|show|open|give|prepare|similar|like|from|for|export|pdf|table|view|report|abstract|dabs|cabs)\b/i.test(q) ||
+      /ತಯಾರಿಸಿ|ತೋರಿಸಿ|ಕೊಡಿ|ಮಾಡಿ|ವರದಿ|ಸಾರಾಂಶ/.test(q);
+    return asksToBuild;
+  }
+
+  function parsePromptOptions(query, dataset) {
+    const q = String(query || "");
+    let groupBy = "division";
+    if (/\bscp[\s\-&]*tsp\b/i.test(q) && /\b(abs|abstract|report|table)\b/i.test(q)) {
+      groupBy = "scptsp";
+    } else if (/\b(cabs|complete\s*details|work[\s\-]*wise\s*list|detailed\s*list)\b/i.test(q)) {
+      groupBy = "cabs";
+    } else if (/\b(mathakshethra|constituency|assembly)\b|ಮತಕ್ಷೇತ್ರ/i.test(q)) {
+      groupBy = "constituency";
+    }
+
+    const overdueOnly = /\b(overdue\s*only|only\s*overdue|overdue\s*works)\b|ಬಾಕಿ\s*ಕಾಮಗಾರಿ/i.test(q);
+
+    // Optional Division pre-selection if prompt mentions specific division(s)
+    const divs = [];
+    const availDivs = dataset?.divisions || [];
+    DIV_EN_TO_KN.forEach((d) => {
+      if (d.rx.test(q)) {
+        const hit = availDivs.find((ad) => ad.includes(d.kn));
+        if (hit && !divs.includes(hit)) divs.push(hit);
+      }
+    });
+
+    const includeAllHoas = /\b(all\s*hoa|all\s*schemes?|all\s*sheets?|including\s*(?:sdmf|atal|abhy|odf|other\s*dept))\b/i.test(q);
+
+    return { groupBy, overdueOnly, divs, includeAllHoas };
+  }
+
+  function buildSummaryContext(dataset) {
+    if (!dataset || !Array.isArray(dataset.collapsedRows)) return "";
+    const rows = dataset.collapsedRows;
+    const divMap = new Map();
+    const hoaMap = new Map();
+    let totEst = 0, totExp = 0, totBal = 0, totOd = 0, totNew = 0;
+
+    rows.forEach((r) => {
+      const est = parseFloat(r.est_cost) || 0;
+      const exp = Number(r.total_exp) || 0;
+      const bal = Number(r.bal_to_complete) || 0;
+      totEst += est; totExp += exp; totBal += bal;
+      if (r.is_overdue) totOd++;
+      if (r.is_new_work) totNew++;
+
+      const d = r.division_name || "-";
+      if (!divMap.has(d)) divMap.set(d, { cnt: 0, est: 0, exp: 0, bal: 0, od: 0 });
+      const dg = divMap.get(d);
+      dg.cnt++; dg.est += est; dg.exp += exp; dg.bal += bal; if (r.is_overdue) dg.od++;
+
+      const h = r.hoa || "-";
+      if (!hoaMap.has(h)) hoaMap.set(h, { cnt: 0, est: 0, exp: 0 });
+      const hg = hoaMap.get(h);
+      hg.cnt++; hg.est += est; hg.exp += exp;
+    });
+
+    const divLines = Array.from(divMap.entries())
+      .sort((a, b) => b[1].cnt - a[1].cnt)
+      .map(([d, g]) => `  - ${d}: Works=${g.cnt}, Est=${g.est.toFixed(2)}L, TotalExp=${g.exp.toFixed(2)}L, Balance=${g.bal.toFixed(2)}L, Overdue=${g.od}`)
+      .join("\n");
+
+    const hoaLines = Array.from(hoaMap.entries())
+      .sort((a, b) => compareHoaOrder(a[0], b[0]))
+      .map(([h, g]) => `  - ${h}: Works=${g.cnt}, Est=${g.est.toFixed(2)}L, TotalExp=${g.exp.toFixed(2)}L`)
+      .join("\n");
+
+    return [
+      `\nDETECTED MI PROGRESS REPORT WORKBOOK SUMMARY (EXACT JS-COMPUTED ACROSS ${dataset.sheetsParsed.length} SHEETS):`,
+      `TOTAL WORKS (PACKAGE-COLLAPSED): ${rows.length} (Spillover S=${rows.length - totNew}, Fresh F=${totNew}, Overdue as of ${dataset.asOnStr}=${totOd})`,
+      `TOTAL EST COST: ${totEst.toFixed(2)} Lakhs | TOTAL EXP: ${totExp.toFixed(2)} Lakhs | BALANCE TO COMPLETE: ${totBal.toFixed(2)} Lakhs`,
+      `DIVISION-WISE TOTALS:\n${divLines}`,
+      `H.O.A.-WISE TOTALS:\n${hoaLines}`
+    ].join("\n");
+  }
+
+  // -------------------------------------------------------------------------
+  // D. ISOLATED POPUP MODAL STATE & TABLE COMPUTATION
+  // -------------------------------------------------------------------------
+  const U_STATE = {
+    dataset: null,
+    overdueOnly: false,
+    abstractBy: "division", // division | constituency | cabs | scptsp
+    filtersHidden: false,
+    hiddenCols: [],
+    cabsHiddenCols: [],
+    cabsShowAll: false,
+    filters: {},
+    costRange: { min: "", max: "" },
+    tableRows: [],
+    filteredRows: [],
+    activeDivs: [],
+    activeConstsCount: 0
+  };
+
+  function resetUploadFilters(dataset, opts = {}) {
+    U_STATE.filters = {
+      div: Array.isArray(opts.divs) ? [...opts.divs] : [],
+      subdiv: [], ee: [], ta: [], as: [],
+      period: [], go: [], wo: [],
+      hoa: [],
+      sf: [], district: [], taluk: [], constituency: [], status: [],
+      ae: [], aee: []
+    };
+    U_STATE.costRange = { min: "", max: "" };
+    U_STATE.overdueOnly = Boolean(opts.overdueOnly);
+    U_STATE.abstractBy = opts.groupBy || "division";
+    U_STATE.hiddenCols = [];
+    U_STATE.cabsHiddenCols = [];
+    U_STATE.cabsShowAll = false;
+
+    if (dataset && !opts.includeAllHoas) {
+      const defHoas = (dataset.hoas || []).filter((h) => isDefaultUploadedHoa(h));
+      if (defHoas.length > 0) U_STATE.filters.hoa = defHoas;
+    }
+  }
+
+  function getUploadGrantInfo(zoneOrDiv, hoaLabel, activeDivisions) {
+    const gMap = U_STATE.dataset?.grantMap || {};
+    const key = mapHoaToGrantKey(hoaLabel);
+    const isCombinedScp = key === "SCP";
+    const isCombinedTsp = key === "TSP";
+
+    const normKey = (val) =>
+      cleanKnStr(val).replace(/ವಿಭಾಗ/g, "").replace(/ಜಿಲ್ಲೆ/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+    function lookupDivGrant(divStr) {
+      const rawClean = cleanKnStr(divStr);
+      if (gMap[rawClean]?.[key] !== undefined) return gMap[rawClean][key];
+      const nk = normKey(divStr);
+      if (gMap[nk]?.[key] !== undefined) return gMap[nk][key];
+      const matchKey = Object.keys(gMap).find((k) => {
+        const kn = normKey(k);
+        return kn && nk && (kn === nk || kn.includes(nk) || nk.includes(kn));
+      });
+      if (matchKey && gMap[matchKey]?.[key] !== undefined) return gMap[matchKey][key];
+      return undefined;
+    }
+
+    let val = null;
+    if (zoneOrDiv === "ದಕ್ಷಿಣ ವಲಯ") {
+      const zoneKey = Object.keys(gMap).find((k) => k.includes("ದಕ್ಷಿಣ ವಲಯ") || k.includes("ವಲಯ"));
+      const allDivSelected = (U_STATE.filters?.div || []).length === 0;
+      if (zoneKey && gMap[zoneKey]?.[key] !== undefined && allDivSelected) {
+        val = gMap[zoneKey][key];
+      } else {
+        let sum = 0, found = false;
+        activeDivisions.forEach((d) => {
+          const v = lookupDivGrant(d);
+          if (v !== undefined) { sum += v; found = true; }
+        });
+        if (found) val = sum;
+      }
+    } else {
+      const v = lookupDivGrant(zoneOrDiv);
+      if (v !== undefined) val = v;
+    }
+
+    if (val === null || isNaN(val)) return { num: 0, html: "-", excel: "-", combinedKey: null };
+    const fmtNum = val.toFixed(2);
+    if (isCombinedScp) {
+      return { num: val, html: `${fmtNum}<br><span style="font-size:0.70rem;color:#334155;">(Combined SCP)</span>`, excel: `${fmtNum}\n(Combined SCP)`, combinedKey: "SCP" };
+    }
+    if (isCombinedTsp) {
+      return { num: val, html: `${fmtNum}<br><span style="font-size:0.70rem;color:#334155;">(Combined TSP)</span>`, excel: `${fmtNum}\n(Combined TSP)`, combinedKey: "TSP" };
+    }
+    return { num: val, html: fmtNum, excel: Number(fmtNum), combinedKey: null };
+  }
+
+  function getUploadHeaderLabel(cIdx) {
+    if (cIdx === AW_CONST_COL_IDX) return "ಮತಕ್ಷೇತ್ರ";
+    if (cIdx === AW_SCPTSP_TYPE_COL_IDX) return "ಬೋರ್‌ವೆಲ್/ ಚೆಕ್‌ಡ್ಯಾಂ/ಏತ ನೀರಾವರಿ";
+    const lbls = U_STATE.dataset?.colLabels;
+    if (lbls) {
+      if (cIdx === 11 && lbls.grant) return lbls.grant;
+      if (cIdx === 12 && lbls.expPrev) return lbls.expPrev;
+      if (cIdx === 13 && lbls.expCurr) return lbls.expCurr;
+    }
+    return AW_HEADERS[cIdx];
+  }
+
+  function getUploadCabsHeaderLabel(cIdx) {
+    const lbls = U_STATE.dataset?.colLabels;
+    if (cIdx === 22 && lbls?.expPrev) return `${lbls.expPrev} (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)`;
+    return AW_CABS_HEADERS[cIdx];
+  }
+
+  function getUploadVisibleColIndices() {
+    const hiddenSet = new Set(U_STATE.hiddenCols || []);
+    const allCols = getAwAllColIndices(
+      U_STATE.abstractBy === "constituency",
+      U_STATE.abstractBy === "scptsp"
+    );
+    const vis = allCols.filter((cIdx) => !hiddenSet.has(cIdx));
+    return vis.length ? vis : [0];
+  }
+
+  function getUploadCabsVisibleColIndices() {
+    const hiddenSet = new Set(U_STATE.cabsHiddenCols || []);
+    const vis = AW_CABS_HEADERS.map((_, i) => i).filter((i) => !hiddenSet.has(i));
+    return vis.length ? vis : [0];
+  }
+
+  function buildUploadScpTspRows(filteredRows, f) {
+    const SCP_SLOTS = [
+      { key: "SCP_BOREWELL", letter: "a", knLabel: "ಬೋರ್‌ವೆಲ್" },
+      { key: "SCP_CHECKDAM", letter: "b", knLabel: "ಚೆಕ್‌ಡ್ಯಾಂ" },
+      { key: "SCP_LIS",      letter: "c", knLabel: "ಏತ ನೀರಾವರಿ" }
+    ];
+    const TSP_SLOTS = [
+      { key: "TSP_BOREWELL", letter: "a", knLabel: "ಬೋರ್‌ವೆಲ್" },
+      { key: "TSP_CHECKDAM", letter: "b", knLabel: "ಚೆಕ್‌ಡ್ಯಾಂ" },
+      { key: "TSP_LIS",      letter: "c", knLabel: "ಏತ ನೀರಾವರಿ" }
+    ];
+
+    const allowedSlotKeys = new Set();
+    if (!f.hoa || f.hoa.length === 0) {
+      [...SCP_SLOTS, ...TSP_SLOTS].forEach((s) => allowedSlotKeys.add(s.key));
+    } else {
+      f.hoa.forEach((hName) => {
+        const k = classifyScpTspSixHoa({ hoa: hName, sheet_name: "" });
+        if (k) allowedSlotKeys.add(k);
+      });
+    }
+
+    const scpSlotsActive = SCP_SLOTS.filter((s) => allowedSlotKeys.has(s.key));
+    const tspSlotsActive = TSP_SLOTS.filter((s) => allowedSlotKeys.has(s.key));
+    const scpTspRows = filteredRows.filter((r) => {
+      const k = classifyScpTspSixHoa(r);
+      return k && allowedSlotKeys.has(k);
+    });
+    const activeDivs = Array.from(new Set(scpTspRows.map((r) => r.division_name))).sort((a, b) => a.localeCompare(b));
+    const tableRows = [];
+
+    const appendSection = (rowsPool, divLabel, divsForGrant, isZone) => {
+      const slotAggs = new Map();
+      [...scpSlotsActive, ...tspSlotsActive].forEach((s) => slotAggs.set(s.key, createEmptyAgg()));
+      const scpSubAgg = createEmptyAgg();
+      const tspSubAgg = createEmptyAgg();
+      const secTotalAgg = createEmptyAgg();
+
+      rowsPool.forEach((r) => {
+        const k = classifyScpTspSixHoa(r);
+        if (!slotAggs.has(k)) return;
+        addRowToAgg(slotAggs.get(k), r);
+        if (k.startsWith("SCP_")) addRowToAgg(scpSubAgg, r);
+        else addRowToAgg(tspSubAgg, r);
+        addRowToAgg(secTotalAgg, r);
+      });
+
+      let grpSl = 1, secGrantNum = 0, hasAnyGrant = false;
+
+      if (scpSlotsActive.length > 0) {
+        tableRows.push({ rowType: "scptsp-head", slNo: grpSl++, divLabel: "", constLabel: "", hoaLabel: "", typeLabel: "4702-ವಿಶೇಷ ಘಟಕ ಯೋಜನೆ" });
+        const scpGrant = getUploadGrantInfo(divLabel, "SCP BOREWELL", divsForGrant);
+        const hasScpGrant = scpGrant.html !== "-";
+        if (hasScpGrant) { secGrantNum += scpGrant.num; hasAnyGrant = true; }
+        scpSlotsActive.forEach((slot) => {
+          tableRows.push(buildAggRowObject(slot.letter, divLabel, "ವಿಶೇಷ ಘಟಕ ಯೋಜನೆ", slotAggs.get(slot.key), scpGrant, "data", "-", slot.knLabel));
+        });
+        const scpGrantSingle = hasScpGrant
+          ? { num: scpGrant.num, html: scpGrant.num.toFixed(2), excel: Number(scpGrant.num.toFixed(2)) }
+          : { num: 0, html: "-", excel: "-" };
+        tableRows.push(buildAggRowObject("", "", "", scpSubAgg, scpGrantSingle, "scptsp-sub", "-", "ಒಟ್ಟಾರೆ (ವಿ.ಘ.ಯೋ)"));
+      }
+
+      if (tspSlotsActive.length > 0) {
+        tableRows.push({ rowType: "scptsp-head", slNo: grpSl++, divLabel: "", constLabel: "", hoaLabel: "", typeLabel: "4702-ಗಿರಿಜನ ಉಪಯೋಜನೆ" });
+        const tspGrant = getUploadGrantInfo(divLabel, "TSP BOREWELL", divsForGrant);
+        const hasTspGrant = tspGrant.html !== "-";
+        if (hasTspGrant) { secGrantNum += tspGrant.num; hasAnyGrant = true; }
+        tspSlotsActive.forEach((slot) => {
+          tableRows.push(buildAggRowObject(slot.letter, divLabel, "ಗಿರಿಜನ ಉಪಯೋಜನೆ", slotAggs.get(slot.key), tspGrant, "data", "-", slot.knLabel));
+        });
+        const tspGrantSingle = hasTspGrant
+          ? { num: tspGrant.num, html: tspGrant.num.toFixed(2), excel: Number(tspGrant.num.toFixed(2)) }
+          : { num: 0, html: "-", excel: "-" };
+        tableRows.push(buildAggRowObject("", "", "", tspSubAgg, tspGrantSingle, "scptsp-sub", "-", "ಒಟ್ಟಾರೆ (ಗಿ.ಉ.ಯೋ)"));
+      }
+
+      const totGrantObj = hasAnyGrant
+        ? { num: secGrantNum, html: secGrantNum.toFixed(2), excel: Number(secGrantNum.toFixed(2)) }
+        : { num: 0, html: "-", excel: "-" };
+      tableRows.push(buildAggRowObject(
+        "", isZone ? "" : divLabel, "", secTotalAgg, totGrantObj,
+        isZone ? "zone-total" : "div-total", "-",
+        isZone ? "ಸಣ್ಣ ನೀರಾವರಿ (ದ) ಒಟ್ಟು" : `${divLabel} ಒಟ್ಟು`
+      ));
+    };
+
+    if (f.div.length !== 1 && scpTspRows.length > 0) {
+      tableRows.push({ rowType: "divider", label: "ಸಣ್ಣ ನೀರಾವರಿ (ದ) ವಲಯ" });
+      appendSection(scpTspRows, "ದಕ್ಷಿಣ ವಲಯ", activeDivs, true);
+      tableRows.push({ rowType: "divider", label: "ವಿಭಾಗವಾರು" });
+    }
+
+    activeDivs.forEach((divName) => {
+      appendSection(scpTspRows.filter((r) => r.division_name === divName), divName, [divName], false);
+    });
+
+    return { tableRows, scpTspRows, activeDivs };
+  }
+
+  // Isolated multiselect widget bound to U_STATE.filters (never touches global STATE)
+  function syncUploadMultiSelect(nativeSelect, rawOptions, stateKey, onSelectionChange, extraConfig = {}) {
+    if (!nativeSelect) return;
+    let wrapper = nativeSelect.parentElement;
+    if (!wrapper) return;
+
+    const normalizedOpts = rawOptions
+      .filter((o) => (typeof o === "string" ? o !== ALL_OPTION : o && o.value !== ALL_OPTION))
+      .map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+
+    const validValueSet = new Set(normalizedOpts.map((o) => o.value));
+    if (!Array.isArray(U_STATE.filters[stateKey])) U_STATE.filters[stateKey] = [];
+    U_STATE.filters[stateKey] = U_STATE.filters[stateKey].filter((v) => validValueSet.has(v));
+
+    if (!wrapper.classList.contains("custom-select-container")) {
+      const newWrap = document.createElement("div");
+      newWrap.className = "custom-select-container";
+      wrapper.insertBefore(newWrap, nativeSelect);
+      newWrap.appendChild(nativeSelect);
+      wrapper = newWrap;
+
+      const trigger = document.createElement("div");
+      trigger.className = "custom-select-trigger";
+      wrapper.appendChild(trigger);
+
+      const optionsContainer = document.createElement("div");
+      optionsContainer.className = "custom-select-options";
+      wrapper.appendChild(optionsContainer);
+
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = optionsContainer.classList.contains("open");
+        document.querySelectorAll(".custom-select-options.open").forEach((el) => {
+          el.classList.remove("open");
+          if (el.previousElementSibling) el.previousElementSibling.classList.remove("open");
+          const card = el.closest(".filter-card");
+          if (card) card.classList.remove("dropdown-active");
+        });
+        if (!isOpen) {
+          optionsContainer.classList.add("open");
+          trigger.classList.add("open");
+          const card = wrapper.closest(".filter-card");
+          if (card) card.classList.add("dropdown-active");
+        }
+      });
+    }
+
+    const trigger = wrapper.querySelector(".custom-select-trigger");
+    const optionsContainer = wrapper.querySelector(".custom-select-options");
+    if (!trigger || !optionsContainer) return;
+
+    const prevScrollTop = optionsContainer.scrollTop;
+    const selectedSet = new Set(U_STATE.filters[stateKey]);
+    const valToLabel = new Map(normalizedOpts.map((o) => [o.value, o.label]));
+
+    function refreshTriggerLabel() {
+      if (!selectedSet.size) trigger.textContent = "ALL";
+      else if (selectedSet.size === 1) {
+        const onlyVal = Array.from(selectedSet)[0];
+        trigger.textContent = valToLabel.get(onlyVal) || onlyVal;
+      } else {
+        trigger.textContent = `${selectedSet.size} ${extraConfig.pluralLabel || "Selected"}`;
+      }
+    }
+
+    refreshTriggerLabel();
+    optionsContainer.innerHTML = "";
+
+    const allDiv = document.createElement("div");
+    const isAllActive = selectedSet.size === 0;
+    allDiv.className = "custom-option multi-opt" + (isAllActive ? " checked-row" : "");
+    allDiv.innerHTML = `<input type="checkbox" ${isAllActive ? "checked" : ""} /><span>ALL</span>`;
+    allDiv.addEventListener("click", (e) => {
+      e.stopPropagation();
+      U_STATE.filters[stateKey] = [];
+      refreshTriggerLabel();
+      optionsContainer.classList.remove("open");
+      trigger.classList.remove("open");
+      wrapper.closest(".filter-card")?.classList.remove("dropdown-active");
+      if (typeof onSelectionChange === "function") onSelectionChange();
+    });
+    optionsContainer.appendChild(allDiv);
+
+    if (typeof extraConfig.onResetDefaults === "function") {
+      const defDiv = document.createElement("div");
+      defDiv.className = "custom-option";
+      defDiv.style.cssText = "background:#DBEAFE;color:#1E40AF;font-size:0.74rem;text-align:center;";
+      defDiv.textContent = "↺ Reset to Default 17 H.O.A.";
+      defDiv.addEventListener("click", (e) => {
+        e.stopPropagation();
+        extraConfig.onResetDefaults();
+      });
+      optionsContainer.appendChild(defDiv);
+    }
+
+    normalizedOpts.forEach(({ value, label }) => {
+      const checked = selectedSet.has(value);
+      const optDiv = document.createElement("div");
+      optDiv.className = "custom-option multi-opt" + (checked ? " checked-row" : "");
+      optDiv.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""} /><span>${escapeHtml(label)}</span>`;
+      optDiv.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (selectedSet.has(value)) selectedSet.delete(value);
+        else selectedSet.add(value);
+        U_STATE.filters[stateKey] = Array.from(selectedSet);
+        refreshTriggerLabel();
+
+        const cb = optDiv.querySelector('input[type="checkbox"]');
+        if (cb) cb.checked = selectedSet.has(value);
+        optDiv.classList.toggle("checked-row", selectedSet.has(value));
+
+        const allCb = allDiv.querySelector('input[type="checkbox"]');
+        const nowAll = selectedSet.size === 0;
+        if (allCb) allCb.checked = nowAll;
+        allDiv.classList.toggle("checked-row", nowAll);
+
+        if (typeof onSelectionChange === "function") onSelectionChange();
+      });
+      optionsContainer.appendChild(optDiv);
+    });
+
+    optionsContainer.scrollTop = prevScrollTop;
+  }
+
+  // -------------------------------------------------------------------------
+  // E. MODAL DOM CREATION & STYLING
+  // -------------------------------------------------------------------------
+  function ensureModalStyles() {
+    if (document.getElementById("mi-upload-pr-styles")) return;
+    const st = document.createElement("style");
+    st.id = "mi-upload-pr-styles";
+    st.textContent = `
+      #ai-upload-pr-modal .upr-dialog {
+        width: calc(100vw - 16px);
+        max-width: none;
+        height: 95vh;
+        max-height: 95vh;
+        background: #DCE4EE;
+        border: 1.5px solid #94A3B8;
+        border-radius: 14px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.42);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      #ai-upload-pr-modal .upr-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+        color: #FFFFFF;
+        flex-shrink: 0;
+      }
+      #ai-upload-pr-modal .upr-header-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      #ai-upload-pr-modal .upr-title {
+        font-family: 'Montserrat', 'Inter', sans-serif;
+        font-size: 1.0rem;
+        font-weight: 800;
+        margin: 0;
+        color: #FFFFFF;
+      }
+      #ai-upload-pr-modal .upr-file-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(147, 197, 253, 0.42);
+        color: #E0F2FE;
+        font-size: 0.72rem;
+        font-weight: 700;
+        max-width: 340px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #ai-upload-pr-modal .upr-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 10px 14px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #ai-upload-pr-modal.upr-filters-hidden .upr-filters-wrap {
+        display: none !important;
+      }
+      #ai-upload-pr-modal .upr-action-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 10px;
+      }
+      #ai-upload-pr-modal .upr-action-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      #ai-upload-pr-modal .upr-ason-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 9px;
+        background: #FFFFFF;
+        border: 1px solid #94A3B8;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #1E293B;
+      }
+      #ai-upload-pr-modal .upr-ason-input {
+        border: 1px solid #CBD5E1;
+        border-radius: 6px;
+        padding: 3px 6px;
+        font-family: inherit;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #0F172A;
+        background: #F8FAFC;
+      }
+      #ai-upload-pr-modal .upr-secondary-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 12px;
+        border-radius: 9px;
+        border: 1.5px solid #94A3B8;
+        background: #FFFFFF;
+        color: #1E3A8A;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.77rem;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #ai-upload-pr-modal .upr-secondary-btn:hover {
+        background: #EFF6FF;
+        border-color: #2563EB;
+      }
+      #ai-upload-pr-modal #upr-table-wrap .ce-table-wrapper {
+        max-height: 54vh;
+        min-height: 360px;
+      }
+      #ai-upload-pr-modal.upr-filters-hidden #upr-table-wrap .ce-table-wrapper {
+        max-height: calc(95vh - 180px) !important;
+      }
+      html.is-mobile-phone #ai-upload-pr-modal .upr-dialog {
+        width: 100vw !important;
+        height: 95dvh !important;
+        max-height: 95dvh !important;
+        border-radius: 16px 16px 0 0 !important;
+      }
+      html.is-mobile-phone #ai-upload-pr-modal .upr-body {
+        padding: 8px 10px calc(18px + env(safe-area-inset-bottom)) 10px;
+      }
+      html.is-mobile-phone #ai-upload-pr-modal .aw-mode-toggle {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        height: auto;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function ensureModalDom() {
+    ensureModalStyles();
+    let modal = document.getElementById("ai-upload-pr-modal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "ai-upload-pr-modal";
+    modal.className = "odm-overlay";
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = `
+      <div class="upr-dialog" role="dialog" aria-modal="true" aria-labelledby="upr-modal-title">
+        <div class="upr-header">
+          <div class="upr-header-left">
+            <h2 class="upr-title" id="upr-modal-title">Uploaded Dataset — Progress Report Abstract</h2>
+            <span class="upr-file-pill" id="upr-file-pill"></span>
+          </div>
+          <button type="button" id="upr-close-btn" class="odm-close-btn">✕ Close</button>
+        </div>
+
+        <div class="upr-body">
+          <div class="upr-filters-wrap">
+            <!-- Row 1: Division, Sub-division, District, Constituency, Taluk -->
+            <div class="filter-grid-5">
+              <div class="filter-card">
+                <label for="f-upr-div">ವಿಭಾಗ (Division):</label>
+                <select id="f-upr-div" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-subdiv">ಉಪವಿಭಾಗ (Sub-division):</label>
+                <select id="f-upr-subdiv" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-district">ಜಿಲ್ಲೆ (District):</label>
+                <select id="f-upr-district" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-constituency">ಮತಕ್ಷೇತ್ರ (Constituency):</label>
+                <select id="f-upr-constituency" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-taluk">ತಾಲ್ಲೂಕು (Taluk):</label>
+                <select id="f-upr-taluk" class="filter-select"></select>
+              </div>
+            </div>
+
+            <!-- Row 2: Overdue Period, Year (FY), WO FY, Cost Range, HOA -->
+            <div class="filter-grid-5">
+              <div class="filter-card">
+                <label for="f-upr-period">Overdue Period:</label>
+                <select id="f-upr-period" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-go">Year (FY)</label>
+                <select id="f-upr-go" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-wo">ಕಾರ್ಯಾದೇಶ ನೀಡಿದ ದಿನಾಂಕ:</label>
+                <select id="f-upr-wo" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="upr-cost-min">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Lakhs):</label>
+                <div class="aw-cost-range-wrap">
+                  <input type="text" id="upr-cost-min" class="aw-cost-input" placeholder=">=500" autocomplete="off" />
+                  <span class="aw-cost-sep">to</span>
+                  <input type="text" id="upr-cost-max" class="aw-cost-input" placeholder="<600" autocomplete="off" />
+                  <button type="button" id="upr-cost-clear" class="aw-cost-clear" title="Clear cost range">✕</button>
+                </div>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.):</label>
+                <select id="f-upr-hoa" class="filter-select"></select>
+              </div>
+            </div>
+
+            <!-- Row 3: S/F, EE, AS, TA, Progress Status -->
+            <div class="filter-grid-5">
+              <div class="filter-card">
+                <label for="f-upr-sf">ಮುಂದುವರೆದ / ಹೊಸ (S/F):</label>
+                <select id="f-upr-sf" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-ee">ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ (EE):</label>
+                <select id="f-upr-ee" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-as">ಲೆಕ್ಕಾಧೀಕ್ಷಕ (AS):</label>
+                <select id="f-upr-as" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-ta">ತಾಂತ್ರಿಕ ಸಹಾಯಕ (TA):</label>
+                <select id="f-upr-ta" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-status">Progress Status (CP/CF/P/...):</label>
+                <select id="f-upr-status" class="filter-select"></select>
+              </div>
+            </div>
+
+            <!-- Row 4: AE, AEE, Grouping, Work Filter Mode -->
+            <div class="filter-grid-aw-extra">
+              <div class="filter-card">
+                <label for="f-upr-ae">ಸಹಾಯಕ ಅಭಿಯಂತರ (A.E.):</label>
+                <select id="f-upr-ae" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label for="f-upr-aee">ಸಹಾಯಕ ಕಾರ್ಯನಿರ್ವಾಹಕ ಅಭಿಯಂತರ (A.E.E.):</label>
+                <select id="f-upr-aee" class="filter-select"></select>
+              </div>
+              <div class="filter-card">
+                <label>Abstract Grouping:</label>
+                <div class="aw-mode-toggle">
+                  <button type="button" id="upr-group-div-btn" class="aw-mode-btn active-all">Division Wise</button>
+                  <button type="button" id="upr-group-const-btn" class="aw-mode-btn">Mathakshethra Wise</button>
+                  <button type="button" id="upr-group-cabs-btn" class="aw-mode-btn">Complete Details</button>
+                  <button type="button" id="upr-group-scptsp-btn" class="aw-mode-btn">SCP - TSP Abs.</button>
+                </div>
+              </div>
+              <div class="filter-card">
+                <label>Report Work Filter Mode:</label>
+                <div class="aw-mode-toggle">
+                  <button type="button" id="upr-mode-all-btn" class="aw-mode-btn active-all">All Works</button>
+                  <button type="button" id="upr-mode-od-btn" class="aw-mode-btn">🔴 Overdue Only</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="exec-section-banner" style="margin-top:2px;margin-bottom:4px;">
+            <div class="exec-section-title" id="upr-section-title">Division Wise Abstract — Uploaded Dataset</div>
+            <div class="exec-scope-badge" id="upr-scope-badge"></div>
+          </div>
+
+          <div class="upr-action-bar">
+            <div class="upr-action-group">
+              <button type="button" id="upr-toggle-filters-btn" class="upr-secondary-btn">▲ Hide Filters</button>
+              <button type="button" id="upr-reset-filters-btn" class="upr-secondary-btn">↺ Reset Filters</button>
+              <label class="upr-ason-wrap" title="Date used to evaluate Overdue status for historical spreadsheets">
+                <span>Overdue As-On:</span>
+                <input type="date" id="upr-ason-date" class="upr-ason-input" />
+              </label>
+              <span id="upr-meta-info" style="font-size:0.77rem;font-weight:700;color:#1E293B;"></span>
+            </div>
+            <div class="upr-action-group">
+              <button type="button" id="upr-dl-pdf-btn" class="btn-primary" style="width:auto;padding:0.48rem 1.05rem;">Download PDF (.pdf)</button>
+            </div>
+          </div>
+
+          <div id="upr-table-wrap"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    // Event bindings (bound once)
+    const closeModal = () => {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    };
+    modal.querySelector("#upr-close-btn")?.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
+    });
+
+    modal.querySelector("#upr-toggle-filters-btn")?.addEventListener("click", (e) => {
+      U_STATE.filtersHidden = !U_STATE.filtersHidden;
+      modal.classList.toggle("upr-filters-hidden", U_STATE.filtersHidden);
+      e.currentTarget.textContent = U_STATE.filtersHidden ? "▼ Show Filters" : "▲ Hide Filters";
+    });
+
+    modal.querySelector("#upr-reset-filters-btn")?.addEventListener("click", () => {
+      resetUploadFilters(U_STATE.dataset, { groupBy: U_STATE.abstractBy, overdueOnly: false });
+      syncUploadCostUi();
+      renderUploadModal();
+    });
+
+    modal.querySelector("#upr-ason-date")?.addEventListener("change", (e) => {
+      const val = e.target.value;
+      if (val && U_STATE.dataset) {
+        recomputeOverdueForDate(U_STATE.dataset, val);
+        renderUploadModal();
+      }
+    });
+
+    modal.querySelector("#upr-group-div-btn")?.addEventListener("click", () => { U_STATE.abstractBy = "division"; renderUploadModal(); });
+    modal.querySelector("#upr-group-const-btn")?.addEventListener("click", () => { U_STATE.abstractBy = "constituency"; renderUploadModal(); });
+    modal.querySelector("#upr-group-cabs-btn")?.addEventListener("click", () => { U_STATE.abstractBy = "cabs"; renderUploadModal(); });
+    modal.querySelector("#upr-group-scptsp-btn")?.addEventListener("click", () => { U_STATE.abstractBy = "scptsp"; renderUploadModal(); });
+
+    modal.querySelector("#upr-mode-all-btn")?.addEventListener("click", () => { U_STATE.overdueOnly = false; renderUploadModal(); });
+    modal.querySelector("#upr-mode-od-btn")?.addEventListener("click", () => { U_STATE.overdueOnly = true; renderUploadModal(); });
+
+    modal.querySelector("#upr-dl-pdf-btn")?.addEventListener("click", exportUploadedAbstractPdf);
+
+    // Cost range inputs
+    let costTimer = null;
+    const applyCost = (immediate = false) => {
+      const minEl = document.getElementById("upr-cost-min");
+      const maxEl = document.getElementById("upr-cost-max");
+      if (!minEl || !maxEl) return;
+      U_STATE.costRange = { min: minEl.value.trim(), max: maxEl.value.trim() };
+      syncUploadCostUi();
+      clearTimeout(costTimer);
+      if (immediate) renderUploadModal();
+      else costTimer = setTimeout(renderUploadModal, 240);
+    };
+    ["upr-cost-min", "upr-cost-max"].forEach((id) => {
+      const el = modal.querySelector(`#${id}`);
+      el?.addEventListener("input", () => applyCost(false));
+      el?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applyCost(true); } });
+    });
+    modal.querySelector("#upr-cost-clear")?.addEventListener("click", () => {
+      U_STATE.costRange = { min: "", max: "" };
+      syncUploadCostUi();
+      renderUploadModal();
+    });
+
+    // Delegated column hide/show & CABS "Show All" clicks inside table wrapper
+    const wrapEl = modal.querySelector("#upr-table-wrap");
+    wrapEl?.addEventListener("click", (e) => {
+      if (U_STATE.abstractBy === "cabs") {
+        const hideBtn = e.target.closest("[data-upr-cabs-hide]");
+        if (hideBtn) {
+          const cIdx = parseInt(hideBtn.getAttribute("data-upr-cabs-hide"), 10);
+          if (getUploadCabsVisibleColIndices().length <= 1) { alert("At least 1 column must remain visible."); return; }
+          if (!U_STATE.cabsHiddenCols.includes(cIdx)) { U_STATE.cabsHiddenCols.push(cIdx); renderUploadTableOnly(); }
+          return;
+        }
+        const showBtn = e.target.closest("[data-upr-cabs-show]");
+        if (showBtn) {
+          const cIdx = parseInt(showBtn.getAttribute("data-upr-cabs-show"), 10);
+          U_STATE.cabsHiddenCols = U_STATE.cabsHiddenCols.filter((x) => x !== cIdx);
+          renderUploadTableOnly();
+          return;
+        }
+        if (e.target.closest("[data-upr-cabs-show-all]")) { U_STATE.cabsHiddenCols = []; renderUploadTableOnly(); return; }
+        if (e.target.closest("[data-upr-cabs-show-more]")) { U_STATE.cabsShowAll = true; renderUploadTableOnly(); return; }
+        return;
+      }
+
+      const hideBtn = e.target.closest("[data-upr-hide]");
+      if (hideBtn) {
+        const cIdx = parseInt(hideBtn.getAttribute("data-upr-hide"), 10);
+        if (getUploadVisibleColIndices().length <= 1) { alert("At least 1 column must remain visible."); return; }
+        if (!U_STATE.hiddenCols.includes(cIdx)) { U_STATE.hiddenCols.push(cIdx); renderUploadTableOnly(); }
+        return;
+      }
+      const showBtn = e.target.closest("[data-upr-show]");
+      if (showBtn) {
+        const cIdx = parseInt(showBtn.getAttribute("data-upr-show"), 10);
+        U_STATE.hiddenCols = U_STATE.hiddenCols.filter((x) => x !== cIdx);
+        renderUploadTableOnly();
+        return;
+      }
+      if (e.target.closest("[data-upr-show-all]")) { U_STATE.hiddenCols = []; renderUploadTableOnly(); }
+    });
+
+    return modal;
+  }
+
+  function syncUploadCostUi() {
+    const minEl = document.getElementById("upr-cost-min");
+    const maxEl = document.getElementById("upr-cost-max");
+    const clrEl = document.getElementById("upr-cost-clear");
+    const minVal = U_STATE.costRange?.min || "";
+    const maxVal = U_STATE.costRange?.max || "";
+    if (minEl && minEl.value !== minVal) minEl.value = minVal;
+    if (maxEl && maxEl.value !== maxVal) maxEl.value = maxVal;
+    if (minEl && typeof parseAwCostBound === "function") minEl.classList.toggle("invalid", !parseAwCostBound(minVal, ">=").valid);
+    if (maxEl && typeof parseAwCostBound === "function") maxEl.classList.toggle("invalid", !parseAwCostBound(maxVal, "<=").valid);
+    if (clrEl) clrEl.classList.toggle("show", Boolean(minVal.trim() || maxVal.trim()));
+  }
+
+  // -------------------------------------------------------------------------
+  // F. RENDER POPUP FILTERS & TABLE
+  // -------------------------------------------------------------------------
+  function renderUploadModal() {
+    const ds = U_STATE.dataset;
+    if (!ds) return;
+
+    const f = U_STATE.filters;
+    const baseRows = U_STATE.overdueOnly
+      ? ds.collapsedRows.filter((r) => r.is_overdue)
+      : ds.collapsedRows;
+    const rerender = () => renderUploadModal();
+
+    const divOpts = buildOptionsList(baseRows, "division_name");
+    const rowsAfterDiv = f.div.length ? baseRows.filter((r) => f.div.includes(r.division_name)) : baseRows;
+    const subdivOpts = buildOptionsList(rowsAfterDiv, "subdivision_name");
+    const rowsAfterSubdiv = f.subdiv.length ? rowsAfterDiv.filter((r) => f.subdiv.includes(r.subdivision_name)) : rowsAfterDiv;
+
+    const eeOpts = buildOptionsList(rowsAfterSubdiv, "ee_name");
+    const taOpts = buildOptionsList(rowsAfterSubdiv, "ta_name");
+    const asOpts = buildOptionsList(rowsAfterSubdiv, "as_name");
+    const hoaOpts = buildOptionsList(baseRows, "hoa");
+    const availableHoas = hoaOpts.filter((o) => o !== ALL_OPTION);
+
+    const distOpts = buildOptionsList(rowsAfterSubdiv, "district_name");
+    const rowsForTaluk = f.district.length ? rowsAfterSubdiv.filter((r) => f.district.includes(r.district_name)) : rowsAfterSubdiv;
+    const talukOpts = buildOptionsList(rowsForTaluk, "taluk_name");
+    const rowsForConst = f.taluk.length ? rowsForTaluk.filter((r) => f.taluk.includes(r.taluk_name)) : rowsForTaluk;
+    const constOpts = buildOptionsList(rowsForConst, "constituency_name");
+
+    const statusSet = new Set();
+    rowsAfterSubdiv.forEach((r) => {
+      const st = String(r.status_raw || "").toUpperCase().trim();
+      if (st && st !== "-") statusSet.add(st);
+    });
+    const orderedStatuses = [
+      ...AW_STATUS_COLS.filter((s) => statusSet.has(s)),
+      ...Array.from(statusSet).filter((s) => !AW_STATUS_COLS.includes(s)).sort()
+    ];
+
+    // Dynamically include any older/newer FYs present in uploaded dataset
+    const fySet = new Set(AW_STATIC_FYS);
+    baseRows.forEach((r) => {
+      if (r.go_fy) fySet.add(r.go_fy);
+      if (r.wo_fy) fySet.add(r.wo_fy);
+    });
+    const dynamicFys = Array.from(fySet).sort();
+
+    const aeOpts = buildOptionsList(rowsAfterSubdiv, "so_name");
+    const aeeOpts = buildOptionsList(rowsAfterSubdiv, "aee_name");
+
+    syncUploadMultiSelect(document.getElementById("f-upr-div"), divOpts, "div", rerender, { pluralLabel: "Divisions" });
+    syncUploadMultiSelect(document.getElementById("f-upr-subdiv"), subdivOpts, "subdiv", rerender, { pluralLabel: "Sub-divisions" });
+    syncUploadMultiSelect(document.getElementById("f-upr-ee"), eeOpts, "ee", rerender, { pluralLabel: "EEs" });
+    syncUploadMultiSelect(document.getElementById("f-upr-ta"), taOpts, "ta", rerender, { pluralLabel: "TAs" });
+    syncUploadMultiSelect(document.getElementById("f-upr-as"), asOpts, "as", rerender, { pluralLabel: "ASs" });
+
+    syncUploadMultiSelect(document.getElementById("f-upr-period"), AW_STATIC_PERIODS, "period", rerender, { pluralLabel: "Periods" });
+    syncUploadMultiSelect(document.getElementById("f-upr-go"), dynamicFys, "go", rerender, { pluralLabel: "FYs" });
+    syncUploadMultiSelect(document.getElementById("f-upr-wo"), dynamicFys, "wo", rerender, { pluralLabel: "FYs" });
+    syncUploadCostUi();
+    syncUploadMultiSelect(document.getElementById("f-upr-hoa"), hoaOpts, "hoa", rerender, {
+      pluralLabel: "H.O.A. Selected",
+      onResetDefaults: () => {
+        f.hoa = availableHoas.filter((h) => isDefaultUploadedHoa(h));
+        rerender();
+      }
+    });
+
+    syncUploadMultiSelect(document.getElementById("f-upr-sf"), AW_STATIC_SF, "sf", rerender, { pluralLabel: "Types" });
+    syncUploadMultiSelect(document.getElementById("f-upr-district"), distOpts, "district", rerender, { pluralLabel: "Districts" });
+    syncUploadMultiSelect(document.getElementById("f-upr-taluk"), talukOpts, "taluk", rerender, { pluralLabel: "Taluks" });
+    syncUploadMultiSelect(document.getElementById("f-upr-constituency"), constOpts, "constituency", rerender, { pluralLabel: "Constituencies" });
+    syncUploadMultiSelect(document.getElementById("f-upr-status"), orderedStatuses, "status", rerender, { pluralLabel: "Statuses" });
+    syncUploadMultiSelect(document.getElementById("f-upr-ae"), aeOpts, "ae", rerender, { pluralLabel: "AEs" });
+    syncUploadMultiSelect(document.getElementById("f-upr-aee"), aeeOpts, "aee", rerender, { pluralLabel: "AEEs" });
+
+    // Mode & Grouping button states
+    const isConst = U_STATE.abstractBy === "constituency";
+    const isCabs = U_STATE.abstractBy === "cabs";
+    const isScpTsp = U_STATE.abstractBy === "scptsp";
+    document.getElementById("upr-mode-all-btn").className = "aw-mode-btn" + (!U_STATE.overdueOnly ? " active-all" : "");
+    document.getElementById("upr-mode-od-btn").className = "aw-mode-btn" + (U_STATE.overdueOnly ? " active-od" : "");
+    document.getElementById("upr-group-div-btn").className = "aw-mode-btn" + (!isConst && !isCabs && !isScpTsp ? " active-all" : "");
+    document.getElementById("upr-group-const-btn").className = "aw-mode-btn" + (isConst ? " active-all" : "");
+    document.getElementById("upr-group-cabs-btn").className = "aw-mode-btn" + (isCabs ? " active-all" : "");
+    document.getElementById("upr-group-scptsp-btn").className = "aw-mode-btn" + (isScpTsp ? " active-all" : "");
+
+    const asOnInput = document.getElementById("upr-ason-date");
+    if (asOnInput && asOnInput.value !== ds.asOnIso) asOnInput.value = ds.asOnIso;
+
+    const asOnDt = isoToDateInfo(ds.asOnIso).dateObj;
+    const filteredRows = baseRows.filter((r) => {
+      const rowPeriod = r.od_period || deriveOverduePeriodFromRow(r, asOnDt);
+      const rowWoFy = r.wo_fy || extractFinancialYear(r.start_date);
+      const rowSf = r.is_new_work ? "F" : "S";
+      const rowStatus = String(r.status_raw || "").toUpperCase().trim();
+
+      if (f.div.length > 0 && !f.div.includes(r.division_name)) return false;
+      if (f.subdiv.length > 0 && !f.subdiv.includes(r.subdivision_name)) return false;
+      if (f.ee.length > 0 && !f.ee.includes(r.ee_name)) return false;
+      if (f.ta.length > 0 && !f.ta.includes(r.ta_name)) return false;
+      if (f.as.length > 0 && !f.as.includes(r.as_name)) return false;
+      if (f.period.length > 0 && !f.period.includes(rowPeriod)) return false;
+      if (f.go.length > 0 && !f.go.includes(r.go_fy)) return false;
+      if (f.wo.length > 0 && !f.wo.includes(rowWoFy)) return false;
+      if (typeof evalCostRange === "function" && !evalCostRange(r.est_cost, U_STATE.costRange)) return false;
+      if (f.hoa.length > 0 && !f.hoa.includes(r.hoa)) return false;
+      if (f.sf.length > 0 && !f.sf.includes(rowSf)) return false;
+      if (f.district.length > 0 && !f.district.includes(r.district_name)) return false;
+      if (f.taluk.length > 0 && !f.taluk.includes(r.taluk_name)) return false;
+      if (f.constituency.length > 0 && !f.constituency.includes(r.constituency_name)) return false;
+      if (f.status.length > 0 && !f.status.includes(rowStatus)) return false;
+      if (f.ae.length > 0 && !f.ae.includes(r.so_name)) return false;
+      if (f.aee.length > 0 && !f.aee.includes(r.aee_name)) return false;
+      return true;
+    });
+
+    let tableRows = [];
+    let effectiveRows = filteredRows;
+    let activeDivs = Array.from(new Set(filteredRows.map((r) => r.division_name))).sort((a, b) => a.localeCompare(b));
+    const cleanConst = (v) => (!v || v === UNSPECIFIED_LABEL || v === UNASSIGNED_LABEL) ? "-" : v;
+    const activeConstsAll = new Set(filteredRows.map((r) => cleanConst(r.constituency_name)).filter((x) => x !== "-"));
+
+    if (isScpTsp) {
+      const res = buildUploadScpTspRows(filteredRows, f);
+      tableRows = res.tableRows;
+      effectiveRows = res.scpTspRows;
+      activeDivs = res.activeDivs;
+    } else {
+      // Zone summary
+      if (f.div.length !== 1 && filteredRows.length > 0) {
+        const zoneHoaMap = new Map();
+        const zoneTotalAgg = createEmptyAgg();
+        filteredRows.forEach((r) => {
+          const h = r.hoa || "-";
+          if (!zoneHoaMap.has(h)) zoneHoaMap.set(h, createEmptyAgg());
+          addRowToAgg(zoneHoaMap.get(h), r);
+          addRowToAgg(zoneTotalAgg, r);
+        });
+        const sortedHoas = Array.from(zoneHoaMap.keys()).sort(compareHoaOrder);
+        let zoneGrantSum = 0;
+        const seenCombined = new Set();
+        sortedHoas.forEach((h, idx) => {
+          const gInfo = getUploadGrantInfo("ದಕ್ಷಿಣ ವಲಯ", h, activeDivs);
+          if (gInfo.combinedKey) {
+            if (!seenCombined.has(gInfo.combinedKey)) { seenCombined.add(gInfo.combinedKey); zoneGrantSum += gInfo.num; }
+          } else {
+            zoneGrantSum += gInfo.num;
+          }
+          tableRows.push(buildAggRowObject(idx + 1, "ದಕ್ಷಿಣ ವಲಯ", h, zoneHoaMap.get(h), gInfo, "data", "ಎಲ್ಲಾ"));
+        });
+        const zGrantFmt = ds.hasGrantSheet ? zoneGrantSum.toFixed(2) : "-";
+        tableRows.push(buildAggRowObject(
+          "", "ದಕ್ಷಿಣ ವಲಯ", "👉 ಸಣ್ಣ ನೀರಾವರಿ (ದ) ಒಟ್ಟು", zoneTotalAgg,
+          { num: zoneGrantSum, html: zGrantFmt, excel: ds.hasGrantSheet ? Number(zGrantFmt) : "-" },
+          "zone-total", "-"
+        ));
+        tableRows.push({ rowType: "divider", label: isConst ? "ವಿಭಾಗ ಮತ್ತು ಮತಕ್ಷೇತ್ರವಾರು" : "ವಿಭಾಗವಾರು" });
+      }
+
+      // Division or Mathakshethra sections
+      activeDivs.forEach((divName) => {
+        const divRows = filteredRows.filter((r) => r.division_name === divName);
+        const divTotalAgg = createEmptyAgg();
+        const divHoaSet = new Set();
+        divRows.forEach((r) => { divHoaSet.add(r.hoa || "-"); addRowToAgg(divTotalAgg, r); });
+
+        let divGrantSum = 0;
+        const seenCombinedDiv = new Set();
+        const grantByHoa = new Map();
+        Array.from(divHoaSet).sort(compareHoaOrder).forEach((h) => {
+          const gInfo = getUploadGrantInfo(divName, h, [divName]);
+          grantByHoa.set(h, gInfo);
+          if (gInfo.combinedKey) {
+            if (!seenCombinedDiv.has(gInfo.combinedKey)) { seenCombinedDiv.add(gInfo.combinedKey); divGrantSum += gInfo.num; }
+          } else {
+            divGrantSum += gInfo.num;
+          }
+        });
+
+        if (!isConst) {
+          const divHoaMap = new Map();
+          divRows.forEach((r) => {
+            const h = r.hoa || "-";
+            if (!divHoaMap.has(h)) divHoaMap.set(h, createEmptyAgg());
+            addRowToAgg(divHoaMap.get(h), r);
+          });
+          Array.from(divHoaMap.keys()).sort(compareHoaOrder).forEach((h, idx) => {
+            tableRows.push(buildAggRowObject(idx + 1, divName, h, divHoaMap.get(h), grantByHoa.get(h), "data", "-"));
+          });
+        } else {
+          const constList = Array.from(new Set(divRows.map((r) => cleanConst(r.constituency_name))))
+            .sort((a, b) => (a === "-" ? 1 : b === "-" ? -1 : a.localeCompare(b)));
+          const emptyGrant = { num: 0, html: "-", excel: "-", combinedKey: null };
+          let slCounter = 1;
+          constList.forEach((constName) => {
+            const constRows = divRows.filter((r) => cleanConst(r.constituency_name) === constName);
+            const cHoaMap = new Map();
+            constRows.forEach((r) => {
+              const h = r.hoa || "-";
+              if (!cHoaMap.has(h)) cHoaMap.set(h, createEmptyAgg());
+              addRowToAgg(cHoaMap.get(h), r);
+            });
+            Array.from(cHoaMap.keys()).sort(compareHoaOrder).forEach((h) => {
+              tableRows.push(buildAggRowObject(slCounter++, divName, h, cHoaMap.get(h), emptyGrant, "data", constName));
+            });
+          });
+        }
+
+        const dGrantFmt = ds.hasGrantSheet ? divGrantSum.toFixed(2) : "-";
+        tableRows.push(buildAggRowObject(
+          "", divName, `${divName} ಒಟ್ಟು`, divTotalAgg,
+          { num: divGrantSum, html: dGrantFmt, excel: ds.hasGrantSheet ? Number(dGrantFmt) : "-" },
+          "div-total", "-"
+        ));
+      });
+    }
+
+    U_STATE.tableRows = tableRows;
+    U_STATE.filteredRows = effectiveRows;
+    U_STATE.activeDivs = activeDivs;
+    U_STATE.activeConstsCount = activeConstsAll.size;
+    U_STATE.cabsShowAll = false;
+
+    // Titles & badges
+    const fyTag = ds.detectedFy !== "Progress" ? `${ds.detectedFy} ` : "";
+    const modeTag = U_STATE.overdueOnly ? "OVERDUE WORKS ONLY" : "ALL WORKS";
+    const grpTag = isScpTsp
+      ? "SCP - TSP Abstract (6 HOAs)"
+      : (isCabs ? "Complete Details (CABS)" : (isConst ? "Mathakshethra Wise" : "Division Wise"));
+
+    const titleEl = document.getElementById("upr-section-title");
+    if (titleEl) {
+      if (isScpTsp) {
+        titleEl.textContent = U_STATE.overdueOnly
+          ? `${fyTag}SCP - TSP Abstract - Overdue Works Only`
+          : `${fyTag}SCP - TSP Abstract - Zone & Division Wise (6 HOAs)`;
+      } else if (isCabs) {
+        titleEl.textContent = U_STATE.overdueOnly
+          ? `${fyTag}Complete Details (CABS) - Overdue Works List`
+          : `${fyTag}Complete Details (CABS) - All Works Detailed Abstract`;
+      } else if (isConst) {
+        titleEl.textContent = U_STATE.overdueOnly
+          ? `${fyTag}Mathakshethra Wise Abstract - Overdue Works`
+          : `${fyTag}Mathakshethra Wise Abstract - Zone, Division & Constituency`;
+      } else {
+        titleEl.textContent = U_STATE.overdueOnly
+          ? `${fyTag}Division Wise Abstract - Overdue Works Only`
+          : `${fyTag}Division Wise Abstract - Zone & Division Wise`;
+      }
+    }
+
+    const fmtBadge = (arr) => (arr.length === 0 ? "ALL" : arr.length <= 2 ? arr.join(", ") : `${arr.length} Selected`);
+    const badgeEl = document.getElementById("upr-scope-badge");
+    if (badgeEl) {
+      const hoaBadgeTxt = isScpTsp ? "SCP & TSP (6 HOAs)" : fmtBadge(f.hoa);
+      badgeEl.textContent = `${modeTag} | ${grpTag} | Division: ${fmtBadge(f.div)} | H.O.A.: ${hoaBadgeTxt} | S/F: ${fmtBadge(f.sf)} | Status: ${fmtBadge(f.status)}`;
+    }
+    const metaEl = document.getElementById("upr-meta-info");
+    if (metaEl) {
+      const constInfo = isConst ? ` &nbsp;|&nbsp; <b>Mathakshethras:</b> ${activeConstsAll.size}` : "";
+      metaEl.innerHTML = `<b>Matching Works:</b> ${effectiveRows.length.toLocaleString("en-IN")} &nbsp;|&nbsp; <b>Divisions:</b> ${activeDivs.length}${constInfo}`;
+    }
+
+    renderUploadTableOnly();
+  }
+
+  function renderUploadTableOnly() {
+    const wrapEl = document.getElementById("upr-table-wrap");
+    if (!wrapEl) return;
+
+    if (U_STATE.abstractBy === "cabs") {
+      const rows = U_STATE.filteredRows || [];
+      if (!rows.length) {
+        wrapEl.innerHTML = `<div class="filter-card" style="padding:12px;font-weight:700;">No matching works in the uploaded dataset.</div>`;
+        return;
+      }
+      const visCols = getUploadCabsVisibleColIndices();
+      let hiddenBarHtml = "";
+      if (U_STATE.cabsHiddenCols.length > 0) {
+        const sortedHidden = [...U_STATE.cabsHiddenCols].sort((a, b) => a - b);
+        const chipsHtml = sortedHidden
+          .map((cIdx) => `<button type="button" class="aw-hidden-chip" data-upr-cabs-show="${cIdx}">+ ${escapeHtml(getUploadCabsHeaderLabel(cIdx))}</button>`)
+          .join("");
+        hiddenBarHtml = `<div class="aw-hidden-bar"><span>Hidden Columns (${sortedHidden.length}):</span>${chipsHtml}<button type="button" class="aw-show-all-btn" data-upr-cabs-show-all="1">Show All Columns</button></div>`;
+      }
+      const limit = U_STATE.cabsShowAll ? rows.length : Math.min(rows.length, 300);
+      const slice = rows.slice(0, limit);
+      const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${visCols.length}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
+      const headerRowHtml = `<tr>${visCols.map((cIdx) => `<th class="${cIdx === 6 ? "aw-col-hoa" : ""}"><div class="aw-th-inner"><span>${escapeHtml(getUploadCabsHeaderLabel(cIdx))}</span><button type="button" class="aw-col-hide-btn" data-upr-cabs-hide="${cIdx}" title="Hide this column">✕</button></div></th>`).join("")}</tr>`;
+      const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
+      const tbodyHtml = slice.map((r, idx) => `<tr>${visCols.map((cIdx) => getAwCabsCellHtml(r, idx, cIdx)).join("")}</tr>`).join("");
+      const showMoreHtml = rows.length > limit
+        ? `<div style="text-align:center;padding:12px;"><button type="button" class="btn-primary" data-upr-cabs-show-more="1" style="width:auto;padding:8px 18px;">Show All ${rows.length.toLocaleString("en-IN")} Works (Currently showing ${limit})</button></div>`
+        : "";
+      wrapEl.innerHTML = `${hiddenBarHtml}<div class="ce-table-wrapper"><table class="aw-abstract-table"><thead>${unitRowHtml}${headerRowHtml}${colNumRowHtml}</thead><tbody>${tbodyHtml}</tbody></table>${showMoreHtml}</div>`;
+      return;
+    }
+
+    const tableRows = U_STATE.tableRows || [];
+    if (!tableRows.length) {
+      wrapEl.innerHTML = `<div class="filter-card" style="padding:12px;font-weight:700;">No matching works in the uploaded dataset.</div>`;
+      return;
+    }
+
+    const allActiveCols = getAwAllColIndices(
+      U_STATE.abstractBy === "constituency",
+      U_STATE.abstractBy === "scptsp"
+    );
+    const activeSet = new Set(allActiveCols);
+    const visCols = getUploadVisibleColIndices();
+
+    let hiddenBarHtml = "";
+    const visibleHidden = (U_STATE.hiddenCols || []).filter((c) => activeSet.has(c));
+    if (visibleHidden.length > 0) {
+      const sortedHidden = [...visibleHidden].sort((a, b) => allActiveCols.indexOf(a) - allActiveCols.indexOf(b));
+      const chipsHtml = sortedHidden
+        .map((cIdx) => `<button type="button" class="aw-hidden-chip" data-upr-show="${cIdx}">+ ${escapeHtml(getUploadHeaderLabel(cIdx))}</button>`)
+        .join("");
+      hiddenBarHtml = `<div class="aw-hidden-bar"><span>Hidden Columns (${sortedHidden.length}):</span>${chipsHtml}<button type="button" class="aw-show-all-btn" data-upr-show-all="1">Show All Columns</button></div>`;
+    }
+
+    const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${visCols.length}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
+    const headerRowHtml = `<tr>${visCols.map((cIdx) => `
+      <th class="${getAwThClass(cIdx)}">
+        <div class="aw-th-inner">
+          <span>${escapeHtml(getUploadHeaderLabel(cIdx))}</span>
+          <button type="button" class="aw-col-hide-btn" data-upr-hide="${cIdx}" title="Hide this column">✕</button>
+        </div>
+      </th>
+    `).join("")}</tr>`;
+    const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
+
+    const grantSpans = computeGrantMergeMap(tableRows);
+    const tbodyHtml = tableRows.map((row, rowIdx) => {
+      if (row.rowType === "divider") {
+        return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
+      }
+      const trCls = getAwRowCssClass(row.rowType);
+      const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("");
+      return `<tr class="${trCls}">${cellsHtml}</tr>`;
+    }).join("");
+
+    wrapEl.innerHTML = `${hiddenBarHtml}<div class="ce-table-wrapper"><table class="aw-abstract-table"><thead>${unitRowHtml}${headerRowHtml}${colNumRowHtml}</thead><tbody>${tbodyHtml}</tbody></table></div>`;
+  }
+
+  // -------------------------------------------------------------------------
+  // G. PDF-ONLY EXPORT WITH SUBTLE, NATIVE MI AI BOT + WEBSITE PROVENANCE
+  // -------------------------------------------------------------------------
+  function exportUploadedAbstractPdf() {
+    const ds = U_STATE.dataset;
+    if (!ds) return;
+
+    const isCabs = U_STATE.abstractBy === "cabs";
+    const isConst = U_STATE.abstractBy === "constituency";
+    const isScpTsp = U_STATE.abstractBy === "scptsp";
+
+    if (isCabs) {
+      if (!U_STATE.filteredRows.length) { alert("No rows available to export to PDF."); return; }
+    } else {
+      if (!U_STATE.tableRows.length) { alert("No rows available to export to PDF."); return; }
+    }
+
+    const visCols = isCabs ? getUploadCabsVisibleColIndices() : getUploadVisibleColIndices();
+    const titleText = document.getElementById("upr-section-title")?.textContent?.trim() || "Progress Report Abstract";
+    const scopeText = document.getElementById("upr-scope-badge")?.textContent?.trim() || "";
+    const modeBadge = U_STATE.overdueOnly ? "OVERDUE WORKS ONLY" : "ALL WORKS";
+
+    const now = new Date();
+    const timestamp = now.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hour12: true
+    });
+    const basePrefix = isScpTsp
+      ? "SCP_TSP_Abstract"
+      : (isCabs ? "Complete_Details_CABS" : (isConst ? "Mathakshethra_Wise_Abstract" : "Division_Wise_Abstract"));
+    const safeFileName = `${basePrefix}_MI_AI_Analysis_${ds.asOnStr || "Report"}`;
+
+    const fontSize = isCabs
+      ? (visCols.length > 22 ? "5.0pt" : (visCols.length > 16 ? "6.2pt" : "7.4pt"))
+      : (visCols.length > 22 ? "5.4pt" : (visCols.length > 16 ? "6.6pt" : "7.6pt"));
+    const cellPad = isCabs
+      ? (visCols.length > 22 ? "2.0px 1.6px" : (visCols.length > 16 ? "3.2px 2.8px" : "4.2px 3.8px"))
+      : (visCols.length > 22 ? "2.3px 1.8px" : (visCols.length > 16 ? "3.5px 3px" : "4.5px 4px"));
+
+    const unitRowHtml = `<tr class="aw-unit-row"><th colspan="${visCols.length}">(ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)</th></tr>`;
+    const headerRowHtml = isCabs
+      ? `<tr>${visCols.map((cIdx) => `<th>${escapeHtml(getUploadCabsHeaderLabel(cIdx))}</th>`).join("")}</tr>`
+      : `<tr>${visCols.map((cIdx) => `<th>${escapeHtml(getUploadHeaderLabel(cIdx))}</th>`).join("")}</tr>`;
+    const colNumRowHtml = `<tr class="aw-colnum-row">${visCols.map((_, idx) => `<th>${idx + 1}</th>`).join("")}</tr>`;
+
+    let tbodyHtml = "";
+    if (isCabs) {
+      tbodyHtml = U_STATE.filteredRows.map((r, idx) => `<tr>${visCols.map((cIdx) => {
+        const val = getAwCabsCellVal(r, idx, cIdx);
+        const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
+        if (cIdx === 6) return `<td class="aw-work-td">${escapeHtml(disp)}</td>`;
+        return `<td class="${[1, 2, 3, 4, 5, 15, 28, 29].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
+      }).join("")}</tr>`).join("");
+    } else {
+      const grantSpans = computeGrantMergeMap(U_STATE.tableRows);
+      tbodyHtml = U_STATE.tableRows.map((row, rowIdx) => {
+        if (row.rowType === "divider") {
+          return `<tr class="aw-section-divider"><td colspan="${visCols.length}">${escapeHtml(row.label)}</td></tr>`;
+        }
+        const trCls = getAwRowCssClass(row.rowType);
+        const cellsHtml = visCols.map((cIdx) => renderAwMergedCellHtml(row, cIdx, grantSpans[rowIdx])).join("");
+        return `<tr class="${trCls}">${cellsHtml}</tr>`;
+      }).join("");
+    }
+
+    const statsLine = `Total Matching Works: ${U_STATE.filteredRows.length.toLocaleString("en-IN")}  |  Divisions Shown: ${U_STATE.activeDivs.length}${isConst ? `  |  Mathakshethras: ${U_STATE.activeConstsCount}` : ""}  |  As-On Date: ${ds.asOnStr}`;
+
+    // Native MIS-style repeating footer (subtle hairline, muted slate, repeats cleanly at bottom of every page)
+    const tfootHtml = `
+      <tfoot>
+        <tr class="sys-foot-row">
+          <td colspan="${visCols.length}">
+            <div class="sys-foot-flex">
+              <span>MI AI Bot &mdash; Data Analysis Output &bull; Minor Irrigation &amp; Ground Water Development Dept. (South Zone)</span>
+              <span>${escapeHtml(PORTAL_URL)} &bull; ${escapeHtml(timestamp)} IST</span>
+            </div>
+          </td>
+        </tr>
+      </tfoot>
+    `;
+
+    const printDocHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${escapeHtml(safeFileName)}</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400&display=swap">
+  <style>
+    @page { size: A4 landscape; margin: 5.5mm; }
+    * { box-sizing: border-box; font-weight: 400 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; padding: 0; font-family: "Inter", "Segoe UI", "Noto Sans Kannada", "Nirmala UI", sans-serif; color: #0F172A; background: #FFFFFF; }
+    .pdf-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: linear-gradient(90deg, #1E3A8A 0%, #1D4ED8 100%); color: #FFFFFF; padding: 7.5px 12px; border-radius: 5px 5px 0 0; }
+    .pdf-banner-title { font-size: 11pt; line-height: 1.25; }
+    .pdf-banner-meta { text-align: right; font-size: 7.4pt; line-height: 1.35; white-space: nowrap; }
+    .pdf-tab-badge { display: inline-block; background: #DC2626; color: #FFFFFF; padding: 1.5px 8px; border-radius: 999px; font-size: 7pt; margin-bottom: 2px; }
+    .pdf-summary { background: #F8FAFC; border: 1px solid #94A3B8; border-top: none; padding: 5px 10px; margin-bottom: 6px; font-size: 7.1pt; line-height: 1.45; color: #1E293B; }
+    .pdf-sys-meta { margin-top: 2px; padding-top: 3px; border-top: 0.6px solid #CBD5E1; color: #475569; font-size: 6.6pt; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    table.aw-pdf-table { width: 100%; border-collapse: collapse; font-size: ${fontSize}; color: #000000; }
+    table.aw-pdf-table thead { display: table-header-group; }
+    table.aw-pdf-table tfoot { display: table-footer-group; }
+    table.aw-pdf-table tr { break-inside: avoid; page-break-inside: avoid; }
+    table.aw-pdf-table thead th { background: #CFE2F3; color: #000000; text-align: center; vertical-align: middle; padding: ${cellPad}; border: 0.8px solid #475569; line-height: 1.2; white-space: normal; }
+    table.aw-pdf-table thead tr.aw-unit-row th { background: #F8FAFC; color: #DC2626; text-align: right; font-size: 7.4pt; padding: 3px 6px; }
+    table.aw-pdf-table thead tr.aw-colnum-row th { background: #EAD1DC; color: #000000; padding: 2.5px 2px; }
+    table.aw-pdf-table tbody td { padding: ${cellPad}; border: 0.8px solid #64748B; text-align: center; vertical-align: middle; line-height: 1.25; white-space: nowrap; }
+    table.aw-pdf-table tbody td.aw-wrap-td { white-space: normal; }
+    table.aw-pdf-table tbody td.aw-work-td { text-align: left; white-space: normal; min-width: 110px; }
+    ${isCabs ? "table.aw-pdf-table tbody tr:nth-child(even) td { background: #F8FAFC; }" : ""}
+    table.aw-pdf-table tr.aw-zone-total-row td { background: #FCE4D6; }
+    table.aw-pdf-table tr.aw-div-total-row td { background: #FFF2CC; }
+    table.aw-pdf-table tr.aw-scptsp-head-row td { background: #FFFFFF; font-weight: 700 !important; }
+    table.aw-pdf-table tr.aw-scptsp-sub-row td { background: #F1F5F9; font-weight: 700 !important; border-top: 1px solid #475569; border-bottom: 1px solid #475569; }
+    table.aw-pdf-table tr.aw-section-divider td { background: #E2E8F0; text-align: left; padding-left: 8px; }
+    table.aw-pdf-table tfoot tr.sys-foot-row td { border: none !important; border-top: 0.6px solid #CBD5E1 !important; padding: 4px 2px 0 2px !important; background: #FFFFFF !important; }
+    .sys-foot-flex { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 6.3pt; color: #64748B; letter-spacing: 0.01em; }
+  </style>
+</head>
+<body>
+  <div class="pdf-banner">
+    <div class="pdf-banner-title">${escapeHtml(titleText)}</div>
+    <div class="pdf-banner-meta">
+      <div class="pdf-tab-badge">${escapeHtml(modeBadge)}</div>
+      <div>Generated: ${escapeHtml(timestamp)}</div>
+    </div>
+  </div>
+  <div class="pdf-summary">
+    <div>${escapeHtml(statsLine)}</div>
+    <div>${escapeHtml(scopeText)}</div>
+    <div class="pdf-sys-meta">
+      <span>Source Dataset: ${escapeHtml(ds.fileName)} &nbsp;&bull;&nbsp; Module: MI AI Bot (Data Analysis)</span>
+      <span>Portal: ${escapeHtml(PORTAL_URL)}</span>
+    </div>
+  </div>
+  <table class="aw-pdf-table">
+    <thead>
+      ${unitRowHtml}
+      ${headerRowHtml}
+      ${colNumRowHtml}
+    </thead>
+    <tbody>${tbodyHtml}</tbody>
+    ${tfootHtml}
+  </table>
+</body>
+</html>`;
+
+    miPrintHtmlAsPdf(printDocHtml, safeFileName, "upr-pdf-print-frame");
+  }
+
+  function openModal(dataset, opts = {}) {
+    if (!dataset) return;
+    const modal = ensureModalDom();
+    U_STATE.dataset = dataset;
+    U_STATE.filtersHidden = false;
+    modal.classList.remove("upr-filters-hidden");
+    const tBtn = modal.querySelector("#upr-toggle-filters-btn");
+    if (tBtn) tBtn.textContent = "▲ Hide Filters";
+
+    resetUploadFilters(dataset, opts);
+
+    const filePill = modal.querySelector("#upr-file-pill");
+    if (filePill) {
+      filePill.textContent = `${dataset.fileName} • ${dataset.sheetsParsed.length} sheets • ${dataset.collapsedRows.length.toLocaleString("en-IN")} works`;
+      filePill.title = dataset.fileName;
+    }
+
+    renderUploadModal();
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+
+  window.miUploadProgressEngine = {
+    parseWorkbook,
+    isProgressReportAbstractPrompt,
+    parsePromptOptions,
+    buildSummaryContext,
+    openModal
+  };
+})();
