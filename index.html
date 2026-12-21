@@ -20,22 +20,26 @@
             meta.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover");
           }
           document.documentElement.classList.add("is-mobile-phone", "is-mobile-device");
+          var mp = document.createElement("link");
+          mp.rel = "preload";
+          mp.as = "script";
+          mp.href = "assets/app-mobile.js?v=20261221c";
+          document.head.appendChild(mp);
         }
       } catch (_) {}
     })();
   </script>
   <title>MI South - Chief Engineer Dashboard</title>
   <link rel="icon" type="image/png" href="The-Karnataka-Government-Kannada-Logo-Vector.svg-.png" />
-  <link rel="preload" href="assets/app-core.js?v=20261221b" as="script" fetchpriority="high" />
-  <link rel="preload" href="assets/app-part2.js?v=20261221b" as="script" />
-  <link rel="preload" href="assets/app-part3.js?v=20261221b" as="script" />
-  <link rel="preload" href="assets/app-part4.js?v=20261221b" as="script" />
+  <link rel="preload" href="assets/app-core.js?v=20261221c" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
+  <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
+  <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
 
-  <!-- Google Fonts -->
+  <!-- Google Fonts (loaded at normal priority during the splash screen so zero font swap occurs after) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@600;700;800&display=swap" rel="stylesheet">
 
   <!-- Safety net: if the browser blocks site storage (strict incognito / private modes), fall back to in-memory
        storage so no later localStorage/sessionStorage call can crash the page. Also a helper that runs
@@ -76,7 +80,8 @@
   <!-- Faster cold start (incognito / office Wi-Fi): start cloud snapshot via staggered parallel race
        (/api/cache first, direct Firebase in parallel after 2s) and abort the slower connection. -->
   <link rel="preconnect" href="https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
-  <link rel="dns-prefetch" href="https://cdn.plot.ly">
+  <link rel="preconnect" href="https://cdn.plot.ly" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <script>
     (function () {
       var DEFAULT_FB = "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -162,40 +167,64 @@
       } catch (e) {}
     })();
   </script>
-  <!-- Plotly.js (Basic: Bar & Pie) — Skipped on Mobile Phones; deferred slightly on Desktop so core scripts + data finish first -->
+  <!-- Plotly.js (Basic: Bar & Pie) — Starts immediately in parallel on Desktop (skipped on Mobile Phones)
+       with automatic 3.5s jsDelivr failover so the interactive chart is fully rendered BEFORE the loading screen lifts. -->
   <script>
-    (function setupDeferredPlotlyLoader() {
-      if (document.documentElement.classList.contains("is-mobile-phone")) return;
-      var started = false;
-      function loadPlotlyNow() {
-        if (started || typeof window.Plotly !== "undefined") return;
-        started = true;
-        var onReady = function () {
+    (function loadPlotlyInParallel() {
+      if (document.documentElement.classList.contains("is-mobile-phone")) {
+        window.__miPlotlyReady = Promise.resolve(true);
+        return;
+      }
+      if (typeof window.Plotly !== "undefined") {
+        window.__miPlotlyReady = Promise.resolve(true);
+        return;
+      }
+      var resolveReady;
+      var settled = false;
+      var fallbackStarted = false;
+      var capTimer = 0;
+      var failoverTimer = 0;
+
+      window.__miPlotlyReady = new Promise(function (resolve) { resolveReady = resolve; });
+
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        if (capTimer) clearTimeout(capTimer);
+        if (failoverTimer) clearTimeout(failoverTimer);
+        if (ok) {
           if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
           var ph = document.getElementById("p1-bar-chart");
           var waiting = ph && /Loading interactive chart/.test(ph.textContent || "");
-          if (waiting && typeof renderActivePage === "function" && typeof STATE !== "undefined" && STATE.dataReady) renderActivePage();
-        };
-        var s = document.createElement("script");
-        s.src = "https://cdn.plot.ly/plotly-basic-2.32.0.min.js";
-        s.async = true;
-        s.onload = onReady;
-        s.onerror = function () {
-          var fb = document.createElement("script");
-          fb.src = "https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js";
-          fb.async = true;
-          fb.onload = onReady;
-          document.head.appendChild(fb);
-        };
-        document.head.appendChild(s);
+          if (waiting && typeof renderActivePage === "function" && typeof STATE !== "undefined" && STATE.dataReady) {
+            renderActivePage();
+          }
+        }
+        if (resolveReady) resolveReady(!!ok);
       }
-      window.__miStartPlotly = loadPlotlyNow;
-      // Fallback: start downloading Plotly 1.5s after DOM parses if app hasn't already triggered it
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", function () { setTimeout(loadPlotlyNow, 1500); });
-      } else {
-        setTimeout(loadPlotlyNow, 1500);
+
+      function startMirror() {
+        if (settled || fallbackStarted || typeof window.Plotly !== "undefined") return;
+        fallbackStarted = true;
+        var fb = document.createElement("script");
+        fb.src = "https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js";
+        fb.async = true;
+        fb.onload = function () { finish(typeof window.Plotly !== "undefined"); };
+        fb.onerror = function () { finish(typeof window.Plotly !== "undefined"); };
+        document.head.appendChild(fb);
       }
+
+      var s = document.createElement("script");
+      s.src = "https://cdn.plot.ly/plotly-basic-2.32.0.min.js";
+      s.async = true;
+      s.onload = function () { finish(typeof window.Plotly !== "undefined"); };
+      s.onerror = startMirror;
+      document.head.appendChild(s);
+
+      // If primary CDN stalls on office Wi-Fi past 3.5s, race jsDelivr mirror in parallel
+      failoverTimer = setTimeout(startMirror, 3500);
+      // Safety cap so the loading screen can never hang indefinitely if all CDNs are blocked
+      capTimer = setTimeout(function () { finish(typeof window.Plotly !== "undefined"); }, 6500);
     })();
   </script>
   <style>
@@ -5794,7 +5823,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         });
       }
 
-      // 1) After 3.5s: show clear progress (whether waiting on app scripts or cloud data)
+      // 1) After 4s: show clear progress (scripts, data, or chart)
       setTimeout(function () {
         try {
           if (typeof STATE !== "undefined" && STATE.overlayDismissed) return;
@@ -5804,11 +5833,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             st.textContent = "Slow Wi-Fi - downloading dashboard scripts...";
           } else if (typeof STATE === "undefined" || !STATE.dataReady) {
             st.textContent = "Connection is slow - fetching cloud snapshot...";
+          } else if (typeof window.Plotly === "undefined" && !document.documentElement.classList.contains("is-mobile-phone")) {
+            st.textContent = "Preparing interactive chart...";
           }
         } catch (_) {}
-      }, 3500);
+      }, 4000);
 
-      // 2) After 7s: if core loaded, lift the curtain and show the lightweight top pill while data finishes
+      // 2) After 10s: emergency failsafe so the loading curtain can never trap the visitor
       setTimeout(function () {
         try {
           if (!window.__miCoreLoaded || typeof STATE === "undefined" || STATE.overlayDismissed) return;
@@ -5831,9 +5862,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           }
           if (typeof dismissOverlayAndRender === "function") dismissOverlayAndRender(true);
         } catch (e) { console.error(e); }
-      }, 7000);
+      }, 10000);
 
-      // 3) After 12s: if external scripts still stalled (e.g. dropped office Wi-Fi packet), offer one-click Reload
+      // 3) After 14s: if external scripts still stalled (e.g. dropped office Wi-Fi packet), offer one-click Reload
       setTimeout(function () {
         try {
           if (window.__miCoreLoaded) return;
@@ -5852,7 +5883,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             hud.appendChild(rb);
           }
         } catch (_) {}
-      }, 12000);
+      }, 14000);
     })();
   </script>
 
@@ -6690,19 +6721,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261221b"></script>
+  <script defer src="assets/app-core.js?v=20261221c"></script>
   <!-- =========================================================================
        MMR MEETING ABSTRACT — CLOUD PRESET & RESET (SYNCED ACROSS DEVICES)
        ========================================================================= -->
-  <script defer src="assets/app-part2.js?v=20261221b"></script>
+  <script defer src="assets/app-part2.js?v=20261221c"></script>
   <!-- =========================================================================
        MMR MEETING ABSTRACT — 1-YEAR DAILY ARCHIVE (9 PM IST + DEDUPLICATED)
        ========================================================================= -->
-  <script defer src="assets/app-part3.js?v=20261221b"></script>
+  <script defer src="assets/app-part3.js?v=20261221c"></script>
   <!-- =========================================================================
        SCP & TSP WEEKLY — LIVE OFFICER WISE RANKS MODAL (TOP 5 / TOP 10 + JPG)
        ========================================================================= -->
-  <script defer src="assets/app-part4.js?v=20261221b"></script>
+  <script defer src="assets/app-part4.js?v=20261221c"></script>
   <!-- =========================================================================
        MOBILE APP UX OVERHAUL v2 (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
        ========================================================================= -->
@@ -7529,19 +7560,29 @@ html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !importa
   
   <script id="mi-mobile-pro-loader">
     (function () {
-      if (!document.documentElement.classList.contains("is-mobile-phone")) return;
-      function loadMobilePro() {
-        if (document.getElementById("mi-mobile-pro-js")) return;
-        var s = document.createElement("script");
-        s.id = "mi-mobile-pro-js";
-        s.src = "assets/app-mobile.js?v=20261221b";
-        document.body.appendChild(s);
+      if (!document.documentElement.classList.contains("is-mobile-phone")) {
+        window.__miMobileReady = Promise.resolve(true);
+        return;
       }
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", loadMobilePro);
-      } else {
-        loadMobilePro();
-      }
+      window.__miMobileReady = new Promise(function (resolve) {
+        var done = false;
+        function finish() { if (!done) { done = true; resolve(true); } }
+        var cap = setTimeout(finish, 4500);
+        function loadMobilePro() {
+          if (document.getElementById("mi-mobile-pro-js")) { clearTimeout(cap); finish(); return; }
+          var s = document.createElement("script");
+          s.id = "mi-mobile-pro-js";
+          s.src = "assets/app-mobile.js?v=20261221c";
+          s.onload = function () { clearTimeout(cap); finish(); };
+          s.onerror = function () { clearTimeout(cap); finish(); };
+          document.body.appendChild(s);
+        }
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", loadMobilePro);
+        } else {
+          loadMobilePro();
+        }
+      });
     })();
   </script>
   <!-- Mobile-Friendly Layout for AI Chatbot Table Popup (Phones Only — PC 100% Untouched) -->
