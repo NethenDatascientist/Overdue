@@ -26,6 +26,10 @@
   </script>
   <title>MI South - Chief Engineer Dashboard</title>
   <link rel="icon" type="image/png" href="The-Karnataka-Government-Kannada-Logo-Vector.svg-.png" />
+  <link rel="preload" href="assets/app-core.js?v=20261221b" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-part2.js?v=20261221b" as="script" />
+  <link rel="preload" href="assets/app-part3.js?v=20261221b" as="script" />
+  <link rel="preload" href="assets/app-part4.js?v=20261221b" as="script" />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,56 +73,129 @@
       };
     })();
   </script>
-  <!-- Faster cold start (incognito / first visit): connect to the data + chart hosts at once and start the
-       cloud snapshot download immediately, instead of after this whole 1.2 MB page has been parsed. -->
+  <!-- Faster cold start (incognito / office Wi-Fi): start cloud snapshot via staggered parallel race
+       (/api/cache first, direct Firebase in parallel after 2s) and abort the slower connection. -->
   <link rel="preconnect" href="https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
-  <link rel="preconnect" href="https://cdn.plot.ly">
+  <link rel="dns-prefetch" href="https://cdn.plot.ly">
   <script>
     (function () {
+      var DEFAULT_FB = "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+      function fetchJsonAbortable(url, ms) {
+        var ctrl = window.AbortController ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : 0;
+        var promise = fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+          .finally(function () { if (timer) clearTimeout(timer); });
+        return {
+          promise: promise,
+          abort: function () {
+            if (timer) clearTimeout(timer);
+            try { if (ctrl) ctrl.abort(); } catch (_) {}
+          }
+        };
+      }
+
+      window.__miFetchCloudSnapshotRace = function (forceFresh, customBaseUrl) {
+        var base = String(customBaseUrl || DEFAULT_FB).trim().replace(/\/+$/, "");
+        var isHttp = location.protocol === "http:" || location.protocol === "https:";
+        var isDefaultFb = base === DEFAULT_FB;
+        var fbUrl = base + "/mi_cloud_cache_v11.json";
+
+        if (!isHttp || !isDefaultFb) {
+          return fetchJsonAbortable(fbUrl, 12000).promise;
+        }
+
+        return new Promise(function (resolve) {
+          var settled = false;
+          var pending = 1;
+          var fbStarted = false;
+          var cacheReq = fetchJsonAbortable(forceFresh ? "/api/cache?fresh=1" : "/api/cache", 9000);
+          var fbReq = null;
+          var staggerTimer = 0;
+
+          function finish(val) {
+            if (settled) return;
+            settled = true;
+            if (staggerTimer) clearTimeout(staggerTimer);
+            if (val) {
+              // Abort whichever slower request is still open to free Wi-Fi bandwidth
+              if (cacheReq) cacheReq.abort();
+              if (fbReq) fbReq.abort();
+            }
+            resolve(val || null);
+          }
+
+          function startDirectFb() {
+            if (settled || fbStarted) return;
+            fbStarted = true;
+            pending += 1;
+            fbReq = fetchJsonAbortable(fbUrl, 12000);
+            fbReq.promise.then(function (w) {
+              if (w && w.data) { finish(w); return; }
+              pending -= 1;
+              if (pending <= 0) finish(null);
+            });
+          }
+
+          // If /api/cache hasn't returned within 2s, race direct Firebase in parallel
+          staggerTimer = setTimeout(startDirectFb, 2000);
+
+          cacheReq.promise.then(function (w) {
+            if (w && w.data) { finish(w); return; }
+            pending -= 1;
+            if (!fbStarted) {
+              if (staggerTimer) clearTimeout(staggerTimer);
+              startDirectFb();
+            } else if (pending <= 0) {
+              finish(null);
+            }
+          });
+        });
+      };
+
       try {
         if (new URLSearchParams(location.search).get("autosync") === "1") return;
-        var base = "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app";
-        var isHttp = location.protocol === "http:" || location.protocol === "https:";
-        function fetchJsonTimed(url, ms) {
-          var ctrl = window.AbortController ? new AbortController() : null;
-          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : 0;
-          return fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .catch(function () { return null; })
-            .finally(function () { if (timer) clearTimeout(timer); });
-        }
-        window.__miFbEarlyUrl = base;
-        window.__miFbEarly = (isHttp ? fetchJsonTimed("/api/cache", 9000) : Promise.resolve(null))
-          .then(function (w) {
-            if (w && w.data) return w;
-            return fetchJsonTimed(base + "/mi_cloud_cache_v11.json", 14000);
-          });
+        window.__miFbEarlyUrl = DEFAULT_FB;
+        window.__miFbEarly = window.__miFetchCloudSnapshotRace(false, DEFAULT_FB);
       } catch (e) {}
     })();
   </script>
-  <!-- Plotly.js (Basic: Bar & Pie) — Skipped on Mobile Phones (Uses Native Officer Cards) -->
+  <!-- Plotly.js (Basic: Bar & Pie) — Skipped on Mobile Phones; deferred slightly on Desktop so core scripts + data finish first -->
   <script>
-    (function loadPlotlyOnlyWhenNeeded() {
+    (function setupDeferredPlotlyLoader() {
       if (document.documentElement.classList.contains("is-mobile-phone")) return;
-      var onReady = function () {
-        if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
-        // Re-render only if the chart was waiting for Plotly (avoids a second full-page render)
-        var ph = document.getElementById("p1-bar-chart");
-        var waiting = ph && /Loading interactive chart/.test(ph.textContent || "");
-        if (waiting && typeof renderActivePage === "function" && typeof STATE !== "undefined" && STATE.dataReady) renderActivePage();
-      };
-      var s = document.createElement("script");
-      s.src = "https://cdn.plot.ly/plotly-basic-2.32.0.min.js";
-      s.defer = true;
-      s.onload = onReady;
-      s.onerror = function () {
-        var fb = document.createElement("script");
-        fb.src = "https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js";
-        fb.defer = true;
-        fb.onload = onReady;
-        document.head.appendChild(fb);
-      };
-      document.head.appendChild(s);
+      var started = false;
+      function loadPlotlyNow() {
+        if (started || typeof window.Plotly !== "undefined") return;
+        started = true;
+        var onReady = function () {
+          if (typeof hookOfficerBarChartClicks === "function") hookOfficerBarChartClicks();
+          var ph = document.getElementById("p1-bar-chart");
+          var waiting = ph && /Loading interactive chart/.test(ph.textContent || "");
+          if (waiting && typeof renderActivePage === "function" && typeof STATE !== "undefined" && STATE.dataReady) renderActivePage();
+        };
+        var s = document.createElement("script");
+        s.src = "https://cdn.plot.ly/plotly-basic-2.32.0.min.js";
+        s.async = true;
+        s.onload = onReady;
+        s.onerror = function () {
+          var fb = document.createElement("script");
+          fb.src = "https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@2.32.0/plotly-basic.min.js";
+          fb.async = true;
+          fb.onload = onReady;
+          document.head.appendChild(fb);
+        };
+        document.head.appendChild(s);
+      }
+      window.__miStartPlotly = loadPlotlyNow;
+      // Fallback: start downloading Plotly 1.5s after DOM parses if app hasn't already triggered it
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () { setTimeout(loadPlotlyNow, 1500); });
+      } else {
+        setTimeout(loadPlotlyNow, 1500);
+      }
     })();
   </script>
   <style>
@@ -5622,58 +5699,17 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     <div class="intro-grid-mesh"></div>
 
     <div class="intro-stage">
-      <!-- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM (0ms LOCAL CACHE) -->
+      <!-- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM (0ms INLINE WEBP — INSTANT EVEN IN INCOGNITO) -->
       <div class="intro-emblem-wrap">
         <img
           id="intro-emblem-img"
           alt="Government of Karnataka"
-          class="intro-emblem-img"
-          fetchpriority="high"
+          class="intro-emblem-img is-cached loaded"
+          src="data:image/webp;base64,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"
           decoding="sync"
+          onerror="this.onerror=null;this.classList.remove('is-cached');this.src='The-Karnataka-Government-Kannada-Logo-Vector.svg-.png';"
         />
       </div>
-      <script>
-        (function () {
-          var img = document.getElementById("intro-emblem-img");
-          if (!img) return;
-          var KEY = "mi_ka_emblem_cache_v1";
-          var SRC = "The-Karnataka-Government-Kannada-Logo-Vector.svg-.png";
-          try {
-            var cached = localStorage.getItem(KEY);
-            if (cached && cached.indexOf("data:image/") === 0) {
-              img.classList.add("is-cached", "loaded");
-              img.src = cached;
-              return;
-            }
-          } catch (_) {}
-
-          img.onload = function () {
-            img.classList.add("loaded");
-            try {
-              var w = img.naturalWidth || 0;
-              var h = img.naturalHeight || 0;
-              if (w > 100 && h > 100) {
-                var c = document.createElement("canvas");
-                c.width = 220;
-                c.height = 220;
-                var ctx = c.getContext("2d");
-                var sx = Math.round(w * 0.21);
-                var sy = Math.round(h * 0.21);
-                var sw = Math.round(w * 0.58);
-                var sh = Math.round(h * 0.58);
-                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 220, 220);
-                var dataUrl = c.toDataURL("image/webp", 0.86);
-                if (!dataUrl || dataUrl.indexOf("data:image/webp") !== 0) {
-                  dataUrl = c.toDataURL("image/jpeg", 0.86);
-                }
-                localStorage.setItem(KEY, dataUrl);
-              }
-            } catch (_) {}
-          };
-          img.src = SRC;
-          if (img.complete && img.naturalWidth > 0) img.onload();
-        })();
-      </script>
 
       <!-- 2. ORIGINAL DEPARTMENT HEADING -->
       <div class="intro-hero-header">
@@ -5743,6 +5779,82 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       <button type="button" class="intro-btn" id="skip-intro-btn">Enter Dashboard →</button>
     </div>
   </div>
+  <script id="mi-early-startup-watchdog">
+    (function () {
+      var skipBtn = document.getElementById("skip-intro-btn");
+      var statusEl = document.getElementById("intro-status-text");
+      if (skipBtn) {
+        skipBtn.addEventListener("click", function () {
+          if (typeof dismissOverlayAndRender === "function") {
+            dismissOverlayAndRender(true);
+          } else {
+            window.__miSkipRequested = true;
+            if (statusEl) statusEl.textContent = "Finishing script download...";
+          }
+        });
+      }
+
+      // 1) After 3.5s: show clear progress (whether waiting on app scripts or cloud data)
+      setTimeout(function () {
+        try {
+          if (typeof STATE !== "undefined" && STATE.overlayDismissed) return;
+          var st = document.getElementById("intro-status-text");
+          if (!st) return;
+          if (!window.__miCoreLoaded) {
+            st.textContent = "Slow Wi-Fi - downloading dashboard scripts...";
+          } else if (typeof STATE === "undefined" || !STATE.dataReady) {
+            st.textContent = "Connection is slow - fetching cloud snapshot...";
+          }
+        } catch (_) {}
+      }, 3500);
+
+      // 2) After 7s: if core loaded, lift the curtain and show the lightweight top pill while data finishes
+      setTimeout(function () {
+        try {
+          if (!window.__miCoreLoaded || typeof STATE === "undefined" || STATE.overlayDismissed) return;
+          var waitingForData = !STATE.dataReady;
+          if (waitingForData && !document.getElementById("mi-data-pill")) {
+            var pill = document.createElement("div");
+            pill.id = "mi-data-pill";
+            pill.innerHTML = "<i></i><span>Loading latest data…</span>";
+            document.body.appendChild(pill);
+            (function watch() {
+              if (STATE.dataReady) {
+                if (!STATE.dashboardRendered && typeof ensureDashboardRenderedBehindCurtain === "function") {
+                  ensureDashboardRenderedBehindCurtain();
+                }
+                if (pill.parentNode) pill.remove();
+                return;
+              }
+              setTimeout(watch, 300);
+            })();
+          }
+          if (typeof dismissOverlayAndRender === "function") dismissOverlayAndRender(true);
+        } catch (e) { console.error(e); }
+      }, 7000);
+
+      // 3) After 12s: if external scripts still stalled (e.g. dropped office Wi-Fi packet), offer one-click Reload
+      setTimeout(function () {
+        try {
+          if (window.__miCoreLoaded) return;
+          var st = document.getElementById("intro-status-text");
+          if (st) st.textContent = "Network stalled while loading scripts.";
+          var hud = document.querySelector(".intro-hud-bar");
+          if (hud && !document.getElementById("mi-intro-reload-btn")) {
+            var rb = document.createElement("button");
+            rb.type = "button";
+            rb.id = "mi-intro-reload-btn";
+            rb.className = "intro-btn";
+            rb.style.background = "linear-gradient(135deg,#059669 0%,#047857 100%)";
+            rb.style.borderColor = "#6EE7B7";
+            rb.textContent = "↻ Reload";
+            rb.onclick = function () { location.reload(); };
+            hud.appendChild(rb);
+          }
+        } catch (_) {}
+      }, 12000);
+    })();
+  </script>
 
   <!-- Sidebar Collapse/Expand Toggle -->
   <button id="sidebar-toggle-btn" title="Toggle Controls Sidebar">☰</button>
@@ -6578,19 +6690,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script src="assets/app-core.js"></script>
+  <script defer src="assets/app-core.js?v=20261221b"></script>
   <!-- =========================================================================
        MMR MEETING ABSTRACT — CLOUD PRESET & RESET (SYNCED ACROSS DEVICES)
        ========================================================================= -->
-  <script src="assets/app-part2.js"></script>
+  <script defer src="assets/app-part2.js?v=20261221b"></script>
   <!-- =========================================================================
        MMR MEETING ABSTRACT — 1-YEAR DAILY ARCHIVE (9 PM IST + DEDUPLICATED)
        ========================================================================= -->
-  <script src="assets/app-part3.js"></script>
+  <script defer src="assets/app-part3.js?v=20261221b"></script>
   <!-- =========================================================================
        SCP & TSP WEEKLY — LIVE OFFICER WISE RANKS MODAL (TOP 5 / TOP 10 + JPG)
        ========================================================================= -->
-  <script src="assets/app-part4.js"></script>
+  <script defer src="assets/app-part4.js?v=20261221b"></script>
   <!-- =========================================================================
        MOBILE APP UX OVERHAUL v2 (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
        ========================================================================= -->
@@ -7415,7 +7527,23 @@ html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !importa
     }
   </style>
   
-  <script id="mi-mobile-pro-js" src="assets/app-mobile.js"></script>
+  <script id="mi-mobile-pro-loader">
+    (function () {
+      if (!document.documentElement.classList.contains("is-mobile-phone")) return;
+      function loadMobilePro() {
+        if (document.getElementById("mi-mobile-pro-js")) return;
+        var s = document.createElement("script");
+        s.id = "mi-mobile-pro-js";
+        s.src = "assets/app-mobile.js?v=20261221b";
+        document.body.appendChild(s);
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", loadMobilePro);
+      } else {
+        loadMobilePro();
+      }
+    })();
+  </script>
   <!-- Mobile-Friendly Layout for AI Chatbot Table Popup (Phones Only — PC 100% Untouched) -->
 <style id="mi-ai-modal-mobile-css">
   .arm-mob-toggle-bar {
@@ -8165,44 +8293,7 @@ html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !importa
     animation: mi-tl-rot 0.7s linear infinite;
   }
 </style>
-<script id="mi-slow-start-js">
-(function () {
-  // 1) after 4 s: tell the visitor what is happening instead of an unchanging "Initialising"
-  setTimeout(function () {
-    try {
-      if (STATE.overlayDismissed) return;
-      var st = document.getElementById("intro-status-text");
-      if (st) st.textContent = "Connection is slow - still loading data...";
-    } catch (e) {}
-  }, 4000);
-
-  // 2) after 7 s: stop holding the whole site behind the intro curtain. Open the dashboard now and
-  //    fill the numbers in the moment the data arrives (they roll in via the KPI odometer).
-  setTimeout(function () {
-    try {
-      if (STATE.overlayDismissed) return;
-      var waitingForData = !STATE.dataReady;
-      if (waitingForData) {
-        var pill = document.createElement("div");
-        pill.id = "mi-data-pill";
-        pill.innerHTML = "<i></i><span>Loading latest data…</span>";
-        document.body.appendChild(pill);
-        (function watch() {
-          if (STATE.dataReady) {
-            if (!STATE.dashboardRendered && typeof ensureDashboardRenderedBehindCurtain === "function") {
-              ensureDashboardRenderedBehindCurtain();
-            }
-            pill.remove();
-            return;
-          }
-          setTimeout(watch, 300);
-        })();
-      }
-      dismissOverlayAndRender(true);
-    } catch (e) { console.error(e); }
-  }, 7000);
-})();
-</script>
+<!-- Early startup watchdog runs directly below #intro-video-overlay -->
 <style id="mi-fx-buttons">
 /* ============================================================
    MI FX — "Soft-3D" blue buttons
