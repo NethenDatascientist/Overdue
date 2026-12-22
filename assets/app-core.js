@@ -6462,7 +6462,7 @@
       if (STATE.activePage === "dashboard") {
         if (dashSec) dashSec.style.display = "block";
         if (titleEl) titleEl.textContent = "Overdue Works Dashboard";
-        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
@@ -6478,7 +6478,7 @@
       } else if (STATE.activePage === "abstract") {
         if (absSec) absSec.style.display = "block";
         if (titleEl) titleEl.textContent = "Division Wise Overdue Abstract";
-        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks";
         if (absBtn) absBtn.textContent = "← Main Dashboard";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
@@ -6486,7 +6486,7 @@
       } else if (STATE.activePage === "allworks") {
         if (awSec) awSec.style.display = "block";
         if (titleEl) titleEl.textContent = "2026-27 Progress Report";
-        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "← Main Dashboard";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
@@ -6494,7 +6494,7 @@
       } else if (STATE.activePage === "scptsp") {
         if (scpSec) scpSec.style.display = "block";
         if (titleEl) titleEl.textContent = "SCP & TSP Weekly Report";
-        if (switchBtn) switchBtn.textContent = "OD Wise Ranks →";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks";
         if (absBtn) absBtn.textContent = "Extd. Overdue List";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "← Main Dashboard";
