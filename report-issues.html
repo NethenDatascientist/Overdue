@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Contact Developer — Report Issues | MI South Zone</title>
+  <link rel="icon" type="image/png" href="The-Karnataka-Government-Kannada-Logo-Vector.svg-.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --navy-dark: #0B1B3F;
+      --navy: #1E3A8A;
+      --navy-bright: #1D4ED8;
+      --bg: #DCE4EE;
+      --card: #FFFFFF;
+      --border: #CBD5E1;
+      --text: #0F172A;
+      --muted: #475569;
+      --wa-green: #16A34A;
+      --wa-green-dark: #15803D;
+      --gmail-red: #DC2626;
+      --gmail-red-dark: #B91C1C;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", "Noto Sans Kannada", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Department Header (Consistent with MI South Zone Portal) */
+    .top-bar {
+      background: linear-gradient(90deg, #0B1B3F 0%, #1E3A8A 55%, #1D4ED8 100%);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 3px solid #F59E0B;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 0.80rem;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: background 0.16s ease, transform 0.14s ease;
+    }
+
+    .home-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .dept-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .dept-emblem {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 1.5px solid #FDE047;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dept-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.65);
+    }
+
+    .dept-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .dept-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dept-sub {
+      font-size: 0.70rem;
+      font-weight: 600;
+      color: #BAE6FD;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #FEF08A;
+      background: rgba(15, 23, 42, 0.38);
+      border: 1px solid rgba(253, 224, 71, 0.38);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Main Container */
+    .page-wrap {
+      max-width: 1080px;
+      margin: 22px auto 34px auto;
+      padding: 0 16px;
+    }
+
+    /* Hero Title Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, #FFFFFF 0%, #EEF4FC 100%);
+      border: 1px solid #94A3B8;
+      border-top: 4px solid #1E3A8A;
+      border-radius: 16px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .hero-icon-wrap {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: #EFF6FF;
+      border: 1.5px solid #BFDBFE;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(30, 58, 138, 0.12);
+    }
+
+    .hero-icon-wrap img {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .hero-heading {
+      font-family: "Montserrat", "Inter", sans-serif;
+      font-size: clamp(1.22rem, 2.5vw, 1.58rem);
+      font-weight: 800;
+      color: #0B1B3F;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .hero-desc {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Main 2-Column Grid: Issue Form (Left) + Direct Channels (Right) */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid #94A3B8;
+      border-radius: 15px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 13px 18px;
+      background: linear-gradient(90deg, #F1F5F9 0%, #E6EEF8 100%);
+      border-bottom: 1px solid #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #0B1B3F;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title::before {
+      content: "";
+      width: 4px;
+      height: 16px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #3B82F6 0%, #1E3A8A 100%);
+      display: inline-block;
+    }
+
+    .panel-badge {
+      font-size: 0.70rem;
+      font-weight: 700;
+      color: #1E3A8A;
+      background: #DBEAFE;
+      border: 1px solid #93C5FD;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .panel-body {
+      padding: 18px;
+    }
+
+    /* Form Controls */
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .form-row-2 .field {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      font-size: 0.77rem;
+      font-weight: 800;
+      color: #1E293B;
+    }
+
+    .field label .opt {
+      font-weight: 600;
+      color: #64748B;
+      font-size: 0.71rem;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .field textarea {
+      min-height: 112px;
+      resize: vertical;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      background: #FFFFFF;
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .tip-box {
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-left: 3.5px solid #1E3A8A;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: #1E3A8A;
+      font-weight: 600;
+    }
+
+    .form-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #E2E8F0;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .btn-ghost:hover {
+      background: #EFF6FF;
+      border-color: #93C5FD;
+      color: #1E3A8A;
+    }
+
+    /* Channel Cards Stack (WhatsApp & Gmail) */
+    .channels-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .channel-card {
+      background: #FFFFFF;
+      border: 1px solid #94A3B8;
+      border-radius: 15px;
+      padding: 18px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .channel-card.wa-card {
+      border-top: 4px solid #16A34A;
+      background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 42%);
+    }
+
+    .channel-card.gmail-card {
+      border-top: 4px solid #DC2626;
+      background: linear-gradient(180deg, #FEF2F2 0%, #FFFFFF 42%);
+    }
+
+    .channel-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .channel-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .wa-card .channel-icon {
+      background: #DCFCE7;
+      border: 1px solid #86EFAC;
+    }
+
+    .gmail-card .channel-icon {
+      background: #FEE2E2;
+      border: 1px solid #FCA5A5;
+    }
+
+    .channel-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.2;
+    }
+
+    .channel-sub {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .contact-value-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #0F172A;
+    }
+
+    .contact-value-box code {
+      font-family: "Inter", monospace;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #1E3A8A;
+      word-break: break-all;
+    }
+
+    .copy-mini-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .copy-mini-btn:hover {
+      background: #1E3A8A;
+      border-color: #1E3A8A;
+      color: #FFFFFF;
+    }
+
+    .channel-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-wa-primary,
+    .btn-gmail-primary {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 11px;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.15s ease;
+    }
+
+    .btn-wa-primary {
+      background: linear-gradient(180deg, #22C55E 0%, #16A34A 60%, #15803D 100%);
+      border: 1px solid #166534;
+      box-shadow: 0 6px 16px -4px rgba(22, 163, 74, 0.55);
+    }
+
+    .btn-wa-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -4px rgba(22, 163, 74, 0.65);
+      filter: brightness(1.03);
+    }
+
+    .btn-gmail-primary {
+      background: linear-gradient(180deg, #EF4444 0%, #DC2626 60%, #B91C1C 100%);
+      border: 1px solid #991B1B;
+      box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.52);
+    }
+
+    .btn-gmail-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -4px rgba(220, 38, 38, 0.62);
+      filter: brightness(1.03);
+    }
+
+    .btn-wa-primary:active,
+    .btn-gmail-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-secondary-link {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .btn-secondary-link:hover {
+      background: #F1F5F9;
+      border-color: #94A3B8;
+      color: #0F172A;
+    }
+
+    /* Toast Notification */
+    #toast-msg {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid #60A5FA;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.80rem;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s ease;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+
+    #toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+      .top-bar {
+        padding: 9px 12px;
+      }
+      .status-tag {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+      .page-wrap {
+        margin: 12px auto 26px auto;
+        padding: 0 10px;
+      }
+      .hero-banner {
+        padding: 14px;
+      }
+      .hero-icon-wrap {
+        width: 46px;
+        height: 46px;
+      }
+      .hero-icon-wrap img {
+        width: 30px;
+        height: 30px;
+      }
+      .panel-body,
+      .channel-card {
+        padding: 14px;
+      }
+      .dept-sub {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Department Bar -->
+  <header class="top-bar">
+    <div class="top-bar-left">
+      <a href="/" class="home-btn" title="Back to Main Dashboard">← Back to Dashboard</a>
+      <div class="dept-brand">
+        <div class="dept-emblem">
+          <img src="data:image/webp;base64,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" alt="Government of Karnataka" style="transform:scale(1);" />
+        </div>
+        <div class="dept-text">
+          <span class="dept-title">Minor Irrigation &amp; Ground Water Development — South Zone</span>
+          <span class="dept-sub">ಸಣ್ಣ ನೀರಾವರಿ ಮತ್ತು ಅಂತರ್ಜಲ ಅಭಿವೃದ್ಧಿ ಇಲಾಖೆ (ದಕ್ಷಿಣ ವಲಯ, ಬೆಂಗಳೂರು)</span>
+        </div>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <span class="status-tag">Developer Support</span>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- Hero Heading -->
+    <section class="hero-banner">
+      <div class="hero-left">
+        <div class="hero-icon-wrap">
+          <img src="/maintenance.png?v=2" alt="Report Issues" onerror="this.onerror=null;this.src='data:image/webp;base64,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';" />
+        </div>
+        <div>
+          <h1 class="hero-heading">Contact Developer — Report Issues</h1>
+          <p class="hero-desc">
+            Found a bug, mismatch, export issue, or need a dashboard update? Fill in the details below and send directly via <b>WhatsApp</b> or <b>Gmail</b>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Layout -->
+    <div class="content-grid">
+      <!-- Left: Issue Composer Form -->
+      <section class="panel" aria-label="Issue Details Form">
+        <div class="panel-header">
+          <h2 class="panel-title">Issue Details</h2>
+          <span class="panel-badge">Auto-fills WhatsApp &amp; Gmail</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-row-2">
+            <div class="field">
+              <label for="ri-name">Your Name &amp; Designation <span class="opt">(Optional)</span></label>
+              <input type="text" id="ri-name" placeholder="e.g., Ramesh, AE / Office Staff" autocomplete="name" />
+            </div>
+            <div class="field">
+              <label for="ri-division">Division / Office <span class="opt">(Optional)</span></label>
+              <select id="ri-division">
+                <option value="Not Specified">Select Division / Office</option>
+                <option value="CE Office (South Zone, Bengaluru)">CE Office (South Zone, Bengaluru)</option>
+                <option value="ಬೆಂಗಳೂರು (Bengaluru)">ಬೆಂಗಳೂರು (Bengaluru)</option>
+                <option value="ಚಿಕ್ಕಬಳ್ಳಾಪುರ (Chikkaballapura)">ಚಿಕ್ಕಬಳ್ಳಾಪುರ (Chikkaballapura)</option>
+                <option value="ಚಿತ್ರದುರ್ಗ (Chitradurga)">ಚಿತ್ರದುರ್ಗ (Chitradurga)</option>
+                <option value="ಹಾಸನ (Hassan)">ಹಾಸನ (Hassan)</option>
+                <option value="ಕೋಲಾರ (Kolar)">ಕೋಲಾರ (Kolar)</option>
+                <option value="ಮಂಡ್ಯ (Mandya)">ಮಂಡ್ಯ (Mandya)</option>
+                <option value="ಮಂಗಳೂರು (Mangaluru)">ಮಂಗಳೂರು (Mangaluru)</option>
+                <option value="ಮೈಸೂರು (Mysuru)">ಮೈಸೂರು (Mysuru)</option>
+                <option value="ರಾಮನಗರ (Ramanagara)">ರಾಮನಗರ (Ramanagara)</option>
+                <option value="ಶಿವಮೊಗ್ಗ (Shivamogga)">ಶಿವಮೊಗ್ಗ (Shivamogga)</option>
+                <option value="ತುಮಕೂರು (Tumakuru)">ತುಮಕೂರು (Tumakuru)</option>
+                <option value="ಚಾಮರಾಜನಗರ (Chamarajanagara)">ಚಾಮರಾಜನಗರ (Chamarajanagara)</option>
+                <option value="ಚಿಕ್ಕಮಗಳೂರು (Chikkamagaluru)">ಚಿಕ್ಕಮಗಳೂರು (Chikkamagaluru)</option>
+                <option value="ಕೊಡಗು (Kodagu)">ಕೊಡಗು (Kodagu)</option>
+                <option value="ಉಡುಪಿ (Udupi)">ಉಡುಪಿ (Udupi)</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label for="ri-page">Section / Page</label>
+              <select id="ri-page">
+                <option value="Main Overdue Dashboard">Main Overdue Dashboard</option>
+                <option value="2026-27 Progress Report (Abstract / CABS)">2026-27 Progress Report (Abstract / CABS)</option>
+                <option value="SCP & TSP Weekly Report">SCP &amp; TSP Weekly Report</option>
+                <option value="Extd. Overdue List">Extd. Overdue List</option>
+                <option value="OD Wise Ranks">OD Wise Ranks</option>
+                <option value="BESCOM Registration Pending">BESCOM Registration Pending</option>
+                <option value="MI AI Bot / Data Analysis Upload">MI AI Bot / Data Analysis Upload</option>
+                <option value="Live Sync / Force Sync">Live Sync / Force Sync</option>
+                <option value="Other / General">Other / General</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ri-type">Issue Type</label>
+              <select id="ri-type">
+                <option value="Bug / Technical Error">Bug / Technical Error</option>
+                <option value="Data / Count Mismatch">Data / Count Mismatch</option>
+                <option value="PDF / Excel Export Issue">PDF / Excel Export Issue</option>
+                <option value="Slow Loading / UI Issue">Slow Loading / UI Issue</option>
+                <option value="Feature Request / Update">Feature Request / Update</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="ri-desc">Describe the Issue (English or ಕನ್ನಡ)</label>
+            <textarea id="ri-desc" placeholder="Explain what happened, which division/H.O.A. or officer is affected, and what you expected to see..."></textarea>
+          </div>
+
+          <div class="tip-box">
+            <b>Tip:</b> Need to share a screenshot or error photo? Click <b>Send via WhatsApp</b> or <b>Send via Gmail</b> on the right — your details will be pre-filled automatically, and you can attach the screenshot before hitting send.
+          </div>
+
+          <div class="form-footer-bar">
+            <button type="button" id="btn-copy-msg" class="btn-ghost">📋 Copy Formatted Message</button>
+            <button type="button" id="btn-clear-form" class="btn-ghost">↺ Clear Form</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: 2 Reporting Channels (WhatsApp & Gmail) -->
+      <aside class="channels-stack" aria-label="Contact Methods">
+        <!-- Method 1: WhatsApp -->
+        <div class="channel-card wa-card">
+          <div class="channel-head">
+            <div class="channel-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+                <path fill="#16A34A" d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.54 1.74 6.52L3 29l6.68-1.75A12.94 12.94 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3z"/>
+                <path fill="#FFFFFF" d="M22.4 18.85c-.35-.18-2.06-1.02-2.38-1.13-.32-.12-.55-.18-.78.18-.23.35-.9 1.13-1.1 1.36-.2.23-.4.26-.75.09-.35-.18-1.47-.54-2.8-1.73-1.04-.92-1.74-2.06-1.94-2.41-.2-.35-.02-.54.15-.71.16-.16.35-.4.52-.6.17-.2.23-.35.35-.58.12-.23.06-.44-.03-.62-.09-.18-.78-1.88-1.07-2.58-.28-.68-.57-.58-.78-.59h-.67c-.23 0-.6.09-.92.44-.32.35-1.22 1.19-1.22 2.9 0 1.71 1.25 3.36 1.42 3.59.18.23 2.45 3.74 5.94 5.24.83.36 1.48.57 1.98.73.83.26 1.59.22 2.19.14.67-.1 2.06-.84 2.35-1.65.29-.81.29-1.51.2-1.65-.09-.15-.32-.23-.67-.41z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="channel-title">Report via WhatsApp</div>
+              <div class="channel-sub">Fastest response — works on Phone &amp; WhatsApp Web</div>
+            </div>
+          </div>
+
+          <div class="contact-value-box">
+            <code>+91 80737 40872</code>
+            <button type="button" class="copy-mini-btn" id="btn-copy-wa">Copy</button>
+          </div>
+
+          <div class="channel-actions">
+            <button type="button" id="btn-send-wa" class="btn-wa-primary">
+              <span>Send Issue via WhatsApp →</span>
+            </button>
+            <a href="https://wa.me/918073740872" target="_blank" rel="noopener noreferrer" id="btn-direct-wa" class="btn-secondary-link">
+              Open Direct WhatsApp Chat ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Method 2: Gmail -->
+        <div class="channel-card gmail-card">
+          <div class="channel-head">
+            <div class="channel-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <rect x="2" y="4" width="20" height="16" rx="2.5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.6"/>
+                <path d="M3.5 6.2L12 12.6L20.5 6.2" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M3.5 18.5V6.5" stroke="#EA4335" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M20.5 18.5V6.5" stroke="#16A34A" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="channel-title">Report via Gmail</div>
+              <div class="channel-sub">Pre-addressed directly to the developer's inbox</div>
+            </div>
+          </div>
+
+          <div class="contact-value-box">
+            <code>dsdanethen@gmail.com</code>
+            <button type="button" class="copy-mini-btn" id="btn-copy-email">Copy</button>
+          </div>
+
+          <div class="channel-actions">
+            <button type="button" id="btn-send-gmail" class="btn-gmail-primary">
+              <span>Send Issue via Gmail →</span>
+            </button>
+            <button type="button" id="btn-send-mailto" class="btn-secondary-link">
+              Open Default Mail App (Phone / Outlook) ↗
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast-msg" role="status" aria-live="polite"></div>
+
+  <script>
+    (function initReportIssuesPage() {
+      const DEV_WHATSAPP = "918073740872";
+      const DEV_EMAIL = "dsdanethen@gmail.com";
+
+      const elName = document.getElementById("ri-name");
+      const elDiv = document.getElementById("ri-division");
+      const elPage = document.getElementById("ri-page");
+      const elType = document.getElementById("ri-type");
+      const elDesc = document.getElementById("ri-desc");
+      const toastEl = document.getElementById("toast-msg");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+      }
+
+      function getISTNow() {
+        try {
+          return new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "2-digit", month: "2-digit", year: "numeric",
+            hour: "2-digit", minute: "2-digit", hour12: true
+          }) + " IST";
+        } catch (_) {
+          return new Date().toLocaleString();
+        }
+      }
+
+      function getDeviceSummary() {
+        const ua = navigator.userAgent || "";
+        let browser = "Browser";
+        if (/Edg\//i.test(ua)) browser = "Edge";
+        else if (/Chrome\//i.test(ua)) browser = "Chrome";
+        else if (/Firefox\//i.test(ua)) browser = "Firefox";
+        else if (/Safari\//i.test(ua)) browser = "Safari";
+        const dev = /Mobi|Android|iPhone/i.test(ua) ? "Mobile" : "Desktop";
+        return `${dev} (${browser}, ${window.innerWidth}x${window.innerHeight})`;
+      }
+
+      function buildPayload() {
+        const name = (elName?.value || "").trim();
+        const div = elDiv?.value || "Not Specified";
+        const page = elPage?.value || "Main Overdue Dashboard";
+        const type = elType?.value || "Bug / Technical Error";
+        const desc = (elDesc?.value || "").trim();
+
+        const subject = `[MI South Portal Issue] ${type} — ${page}`;
+        const lines = [
+          "Hello Developer,",
+          "",
+          "Reporting an issue on the MI South Zone Portal (ae-aee-overdue.vercel.app):",
+          ""
+        ];
+        if (name) lines.push(`Name / Designation: ${name}`);
+        if (div && div !== "Not Specified") lines.push(`Division / Office: ${div}`);
+        lines.push(`Section / Page: ${page}`);
+        lines.push(`Issue Type: ${type}`);
+        lines.push("");
+        lines.push("Issue Description:");
+        lines.push(desc || "(Please describe your issue here)");
+        lines.push("");
+        lines.push(`Reported On: ${getISTNow()}`);
+        lines.push(`Device: ${getDeviceSummary()}`);
+
+        return { subject, body: lines.join("\n") };
+      }
+
+      async function copyText(txt, okMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(txt);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            ta.style.cssText = "position:fixed;left:-9999px;";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          showToast(okMsg);
+        } catch (_) {
+          showToast("Could not copy automatically — please select and copy.");
+        }
+      }
+
+      // Track clicks back to existing visit log if handoff exists
+      function trackSupportAction(label) {
+        try {
+          const raw = sessionStorage.getItem("mi_visit_handoff_v1");
+          if (!raw) return;
+          const handoff = JSON.parse(raw);
+          if (!handoff || !handoff.logKey) return;
+          const prev = handoff.snap?.actionsUsed && handoff.snap.actionsUsed !== "-" ? handoff.snap.actionsUsed : "";
+          const nextActions = prev ? `${prev}, ${label}` : label;
+          handoff.snap = { ...(handoff.snap || {}), actionsUsed: nextActions, currentPage: "Report Issues" };
+          sessionStorage.setItem("mi_visit_handoff_v1", JSON.stringify(handoff));
+          fetch("/api/fb-write", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              path: `mi_visit_logs/${handoff.logKey}`,
+              method: "PATCH",
+              data: { actionsUsed: nextActions, currentPage: "Report Issues", lastActiveIST: getISTNow() }
+            }),
+            keepalive: true
+          }).catch(() => {});
+        } catch (_) {}
+      }
+
+      // Send via WhatsApp
+      document.getElementById("btn-send-wa")?.addEventListener("click", () => {
+        const { body } = buildPayload();
+        const url = `https://wa.me/${DEV_WHATSAPP}?text=${encodeURIComponent(body)}`;
+        trackSupportAction("Report Issue: WhatsApp");
+        window.open(url, "_blank", "noopener,noreferrer");
+        showToast("Opening WhatsApp with your issue details...");
+      });
+
+      document.getElementById("btn-direct-wa")?.addEventListener("click", () => {
+        trackSupportAction("Report Issue: Direct WhatsApp");
+      });
+
+      // Send via Gmail Web Compose (works on desktop & mobile browsers; falls back cleanly)
+      document.getElementById("btn-send-gmail")?.addEventListener("click", () => {
+        const { subject, body } = buildPayload();
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(DEV_EMAIL)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        trackSupportAction("Report Issue: Gmail");
+        window.open(gmailUrl, "_blank", "noopener,noreferrer");
+        showToast("Opening Gmail compose to dsdanethen@gmail.com...");
+      });
+
+      // Send via Default Mail App (mailto: — great for iPhone/Android Mail/Gmail app & Outlook)
+      document.getElementById("btn-send-mailto")?.addEventListener("click", () => {
+        const { subject, body } = buildPayload();
+        const mailtoUrl = `mailto:${DEV_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        trackSupportAction("Report Issue: Mail App");
+        window.location.href = mailtoUrl;
+      });
+
+      // Copy & Clear helpers
+      document.getElementById("btn-copy-wa")?.addEventListener("click", () => {
+        copyText("+91 80737 40872", "WhatsApp number copied ✓");
+      });
+      document.getElementById("btn-copy-email")?.addEventListener("click", () => {
+        copyText(DEV_EMAIL, "Email address copied ✓");
+      });
+      document.getElementById("btn-copy-msg")?.addEventListener("click", () => {
+        const { subject, body } = buildPayload();
+        copyText(`Subject: ${subject}\n\n${body}`, "Formatted issue message copied ✓");
+      });
+      document.getElementById("btn-clear-form")?.addEventListener("click", () => {
+        if (elName) elName.value = "";
+        if (elDiv) elDiv.selectedIndex = 0;
+        if (elPage) elPage.selectedIndex = 0;
+        if (elType) elType.selectedIndex = 0;
+        if (elDesc) elDesc.value = "";
+        showToast("Form cleared");
+      });
+    })();
+  </script>
+</body>
+</html>
