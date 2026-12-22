@@ -23,7 +23,7 @@
           var mp = document.createElement("link");
           mp.rel = "preload";
           mp.as = "script";
-          mp.href = "assets/app-mobile.js?v=20261222c";
+          mp.href = "assets/app-mobile.js?v=20261222d";
           document.head.appendChild(mp);
         }
       } catch (_) {}
@@ -31,8 +31,8 @@
   </script>
   <title>MI South - Chief Engineer Dashboard</title>
   <link rel="icon" type="image/png" href="The-Karnataka-Government-Kannada-Logo-Vector.svg-.png" />
-  <link rel="preload" href="assets/app-core.js?v=20261222c" as="script" fetchpriority="high" />
-  <link rel="preload" href="assets/app-compare.js?v=20261222c" as="script" />
+  <link rel="preload" href="assets/app-core.js?v=20261222d" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
@@ -5735,14 +5735,18 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
   </style>
   <style id="mi-progress-compare-css">
-    /* STRICT READ-ONLY / NON-COPYABLE PROTECTION FOR PROGRESS COMPARE */
+    /* STRICT READ-ONLY PROTECTION (Allow typing inside Cost Range inputs only) */
     #page-abstract.cmp-readonly-zone,
-    #page-abstract.cmp-readonly-zone * {
+    #page-abstract.cmp-readonly-zone *:not(input.aw-cost-input) {
       -webkit-user-select: none !important;
       -moz-user-select: none !important;
       -ms-user-select: none !important;
       user-select: none !important;
       -webkit-touch-callout: none !important;
+    }
+    #page-abstract input.aw-cost-input {
+      -webkit-user-select: text !important;
+      user-select: text !important;
     }
 
     @media print {
@@ -5770,7 +5774,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       color: #F8FAFC;
       padding: 9px 18px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.80rem;
       font-weight: 700;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
       border: 1px solid rgba(148, 163, 184, 0.35);
@@ -5784,24 +5788,90 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       transform: translate(-50%, 0);
     }
 
-    .cmp-hero-bar {
+    /* Row 3 Grid (Matches Page 4 exact look with 4 clean cards) */
+    .filter-grid-cmp-row3 {
+      display: grid;
+      grid-template-columns: 0.85fr 0.95fr 1.55fr 0.95fr;
+      gap: 10px;
+      margin-bottom: 0.65rem;
+    }
+    @media (max-width: 1100px) {
+      .filter-grid-cmp-row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .filter-grid-cmp-row3 { grid-template-columns: 1fr; }
+    }
+
+    /* Hide Filters Behavior (Identical to Page 4) */
+    #page-abstract.cmp-filters-hidden > .filter-grid-5,
+    #page-abstract.cmp-filters-hidden > .filter-grid-cmp-row3 {
+      display: none !important;
+    }
+    #page-abstract.cmp-filters-hidden #p3-compare-table-wrap .ce-table-wrapper {
+      max-height: calc(100vh - 25px) !important;
+      margin-bottom: 0px !important;
+    }
+    html:not(.is-mobile-phone) #page-abstract:not(.cmp-filters-hidden) #p3-compare-table-wrap .ce-table-wrapper {
+      max-height: 54vh !important;
+      min-height: 640px;
+    }
+    html.is-mobile-phone #page-abstract.cmp-filters-hidden #p3-compare-table-wrap .ce-table-wrapper {
+      max-height: calc(100dvh - 115px) !important;
+      margin-bottom: 12px !important;
+    }
+
+    /* Hide/Show Filters Button (Identical to #aw-toggle-filters-btn) */
+    #cmp-toggle-filters-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9px;
+      border: 1.5px solid #1E40AF;
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(30, 64, 175, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    #cmp-toggle-filters-btn:hover {
+      background: linear-gradient(135deg, #172554 0%, #1D4ED8 100%);
+      transform: translateY(-1px);
+    }
+    #cmp-toggle-filters-btn.is-hidden-mode {
+      border-color: #94A3B8;
+      background: linear-gradient(135deg, #FFFFFF 0%, #EEF2F7 100%);
+      color: #1E3A8A;
+    }
+
+    /* Compact Action & Legend Bar */
+    .cmp-action-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 55%, #ECFDF5 100%);
-      border: 1px solid #BFDBFE;
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 10px;
-      box-shadow: 0 2px 8px rgba(30, 58, 138, 0.06);
+      gap: 8px 12px;
+      margin-bottom: 8px;
     }
-    .cmp-hero-dates {
+    .cmp-action-left,
+    .cmp-action-right {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+    .cmp-mini-toggle {
+      height: 32px !important;
+    }
+    .cmp-mini-toggle .aw-mode-btn {
+      padding: 0 11px !important;
+      font-size: 0.75rem !important;
+      white-space: nowrap;
     }
     .cmp-date-chip {
       display: inline-flex;
@@ -5809,279 +5879,129 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       gap: 6px;
       padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid #CBD5E1;
-      background: #FFFFFF;
-      color: #1E293B;
-    }
-    .cmp-date-chip.is-base {
+      font-size: 0.76rem;
+      font-weight: 700;
       background: #EFF6FF;
-      border-color: #93C5FD;
+      border: 1px solid #93C5FD;
       color: #1E3A8A;
-    }
-    .cmp-date-chip.is-live {
-      background: #ECFDF5;
-      border-color: #6EE7B7;
-      color: #065F46;
+      white-space: nowrap;
     }
     .cmp-live-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #10B981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.24);
       display: inline-block;
     }
-    .cmp-vs-arrow {
-      font-weight: 900;
-      color: #475569;
-      font-size: 0.95rem;
+    .cmp-leg-inline {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #334155;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 4px 10px;
     }
     .cmp-ro-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       background: #1E293B;
       color: #F8FAFC;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.73rem;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-    }
-
-    #page-abstract.cmp-filters-hidden .cmp-filter-bar {
-      display: none !important;
-    }
-
-    .cmp-kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 10px;
-      margin: 10px 0 12px 0;
-    }
-    @media (max-width: 1200px) {
-      .cmp-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-    @media (max-width: 640px) {
-      .cmp-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    }
-    .cmp-kpi-card {
-      padding: 10px 12px !important;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-    }
-    .cmp-kpi-val {
-      font-size: 1.15rem !important;
-      line-height: 1.2 !important;
-      word-break: break-word;
-    }
-    .cmp-kpi-delta-row { margin-top: 2px; }
-    .cmp-kpi-pill {
-      display: inline-block;
-      font-size: 0.7rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
-      line-height: 1.3;
-    }
-    .cmp-kpi-pill.good    { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
-    .cmp-kpi-pill.bad     { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
-    .cmp-kpi-pill.info-up { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
-    .cmp-kpi-pill.info-dn { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
-    .cmp-kpi-pill.neutral { background: #F1F5F9; color: #64748B; border: 1px solid #CBD5E1; }
-    .cmp-kpi-base-row {
-      font-size: 0.69rem;
-      color: #475569;
-      margin-top: auto;
-      padding-top: 2px;
-      border-top: 1px dashed rgba(15, 23, 42, 0.12);
-    }
-
-    .cmp-toolbar-card {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px 14px;
-      background: #FFFFFF;
-      border: 1px solid #CBD5E1;
-      border-radius: 12px;
-      padding: 9px 12px;
-      margin-bottom: 8px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    }
-    .cmp-ctrl-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .cmp-ctrl-label {
-      font-size: 0.74rem;
-      font-weight: 800;
-      color: #334155;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-    .cmp-ctrl-right { margin-left: auto; }
-    .cmp-seg-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-    .cmp-seg-group .aw-mode-btn { padding: 5px 10px !important; font-size: 0.75rem !important; }
-
-    .cmp-legend-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 10px;
-      font-size: 0.74rem;
-      color: #334155;
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-      border-radius: 9px;
-      padding: 6px 12px;
-      margin-bottom: 10px;
-    }
-    .cmp-leg-item { display: inline-flex; align-items: center; gap: 5px; }
-    .cmp-leg-sep { color: #94A3B8; font-weight: 700; }
-
-    .cmp-table-wrapper {
-      max-height: 74vh;
-      overflow: auto;
-      border-radius: 10px;
-      border: 1px solid #94A3B8;
-      background: #FFFFFF;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-    }
-    .cmp-delta-table {
-      width: 100%;
-      border-collapse: separate !important;
-      border-spacing: 0 !important;
-      font-size: 0.77rem;
-    }
-    .cmp-delta-table thead th {
-      position: sticky;
-      z-index: 4;
-      background: #1E3A8A;
-      color: #FFFFFF;
-      border-right: 1px solid rgba(255, 255, 255, 0.22);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.28);
-      padding: 6px 7px;
-      text-align: center;
-      vertical-align: middle;
-      line-height: 1.25;
-      font-weight: 700;
-      white-space: normal;
-    }
-    .cmp-delta-table thead tr.cmp-unit-row th {
-      top: 0;
-      background: #0F172A;
-      color: #E2E8F0;
       font-size: 0.72rem;
-      padding: 5px 10px;
-      text-align: right;
       font-weight: 700;
-      z-index: 6;
+      white-space: nowrap;
     }
-    .cmp-delta-table thead tr:nth-child(2) th { top: 26px; z-index: 5; }
-    .cmp-delta-table thead tr.aw-colnum-row th {
-      top: 76px;
-      background: #E2E8F0 !important;
-      color: #1E293B !important;
-      font-size: 0.68rem;
-      padding: 3px 4px;
-      border-bottom: 2px solid #64748B;
-      border-right: 1px solid #CBD5E1;
-      z-index: 5;
-    }
-    .cmp-th-sub { font-size: 0.65rem; font-weight: 600; color: #BFDBFE; margin-top: 2px; }
-    .cmp-col-sl { width: 44px; min-width: 44px; text-align: center !important; }
-    .cmp-col-div { min-width: 122px; text-align: left !important; }
-    .cmp-col-const { min-width: 125px; text-align: left !important; }
-    .cmp-col-hoa { min-width: 118px; text-align: left !important; }
-    .cmp-col-num { min-width: 108px; }
-    .cmp-col-stat { min-width: 82px; }
 
-    .cmp-delta-table th.cmp-sticky-1,
-    .cmp-delta-table td.cmp-sticky-1 { position: sticky; left: 0; z-index: 3; }
-    .cmp-delta-table th.cmp-sticky-2,
-    .cmp-delta-table td.cmp-sticky-2 {
-      position: sticky;
-      left: 44px;
-      z-index: 3;
-      box-shadow: 2px 0 5px rgba(15, 23, 42, 0.08);
+    /* Stacked-Value Cells inside exact aw-abstract-table */
+    table.cmp-aw-table td.cmp-stacked-td {
+      padding: 5px 6px !important;
+      vertical-align: middle !important;
     }
-    .cmp-delta-table thead th.cmp-sticky-1,
-    .cmp-delta-table thead th.cmp-sticky-2 { z-index: 8 !important; }
-
-    .cmp-delta-table tbody td {
-      background: #FFFFFF;
-      border-right: 1px solid #CBD5E1;
-      border-bottom: 1px solid #CBD5E1;
-      padding: 6px 7px;
-      vertical-align: middle;
-      color: #0F172A;
-    }
-    .cmp-delta-table tbody tr:nth-child(even) td { background: #F8FAFC; }
-    .cmp-delta-table tbody tr:hover td { background: #EFF6FF !important; }
-    .cmp-delta-table tbody tr.aw-zone-total-row td {
-      background: #FEF3C7 !important;
-      font-weight: 800;
-      border-top: 2px solid #D97706;
-      border-bottom: 2px solid #D97706;
-    }
-    .cmp-delta-table tbody tr.aw-div-total-row td {
-      background: #DBEAFE !important;
-      font-weight: 800;
-      border-top: 1.5px solid #2563EB;
-      border-bottom: 1.5px solid #2563EB;
-    }
-    .cmp-delta-table tbody tr.aw-scptsp-sub-row td { background: #F1F5F9 !important; font-weight: 800; }
-
-    .cmp-delta-td { text-align: right !important; white-space: nowrap; }
     .cmp-cell-stack {
       display: flex;
       flex-direction: column;
-      align-items: flex-end;
+      align-items: center;
+      justify-content: center;
       gap: 2px;
-      line-height: 1.15;
+      line-height: 1.12;
+      font-variant-numeric: tabular-nums;
     }
-    .cmp-val-live { font-size: 0.82rem; font-weight: 800; color: #0F172A; font-variant-numeric: tabular-nums; }
+    .cmp-val-live {
+      font-size: 0.80rem;
+      font-weight: 800;
+      color: #000000;
+    }
     .cmp-delta-pill {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
-      font-size: 0.67rem;
+      font-size: 0.65rem;
       font-weight: 800;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border-radius: 999px;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.25;
+      line-height: 1.2;
+      white-space: nowrap;
     }
     .cmp-delta-pill.good    { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
     .cmp-delta-pill.bad     { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
     .cmp-delta-pill.info-up { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
     .cmp-delta-pill.info-dn { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
-    .cmp-val-base { font-size: 0.66rem; font-weight: 600; color: #64748B; font-variant-numeric: tabular-nums; }
-    .cmp-cell-same { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
-    .cmp-val-muted { font-size: 0.78rem; font-weight: 600; color: #64748B; }
-    .cmp-eq-dot { font-size: 0.64rem; font-weight: 800; color: #94A3B8; background: #F1F5F9; border-radius: 4px; padding: 0 4px; }
+    .cmp-val-base {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #475569;
+    }
+    .cmp-cell-same {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cmp-val-same {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .cmp-val-zero {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #64748B;
+    }
+    .cmp-eq-dot {
+      font-size: 0.60rem;
+      font-weight: 800;
+      color: #94A3B8;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 3px;
+      padding: 0 3px;
+    }
 
-    .cmp-mob-cards { display: flex; flex-direction: column; gap: 10px; }
-    .cmp-mob-divider { background: #1E3A8A; color: #FFFFFF; font-weight: 800; font-size: 0.78rem; padding: 7px 12px; border-radius: 8px; text-align: center; }
-    .cmp-mob-scptsp-head { background: #DBEAFE; color: #1E3A8A; font-weight: 800; font-size: 0.78rem; padding: 6px 10px; border-radius: 8px; }
-    .cmp-mob-card { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; padding: 10px 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05); }
-    .cmp-mob-card.is-zone-total { background: #FFFBEB; border: 1.5px solid #D97706; }
-    .cmp-mob-card.is-div-total { background: #EFF6FF; border: 1.5px solid #2563EB; }
-    .cmp-mob-card-head { border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-bottom: 8px; }
-    .cmp-mob-title { font-size: 0.9rem; font-weight: 800; color: #0F172A; }
-    .cmp-mob-sl { color: #2563EB; font-size: 0.78rem; }
-    .cmp-mob-sub { font-size: 0.74rem; color: #475569; font-weight: 600; margin-top: 2px; }
-    .cmp-mob-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .cmp-mob-metric { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 8px; display: flex; flex-direction: column; align-items: flex-end; }
-    .cmp-mob-m-lbl { align-self: flex-start; font-size: 0.67rem; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    /* Mobile tweaks */
+    html.is-mobile-phone #page-abstract .filter-grid-cmp-row3 {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    html.is-mobile-phone #page-abstract .aw-mode-toggle {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+      height: auto !important;
+    }
+    .cmp-mob-scptsp-head {
+      background: #DBEAFE;
+      color: #1E3A8A;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
   </style>
 </head>
 <body>
@@ -6491,26 +6411,18 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       </section>
 
       <!-- =====================================================================
-           PAGE 3: PROGRESS COMPARISON (12-08-2026 BASELINE vs LIVE • READ-ONLY)
+           PAGE 3: PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED)
            ===================================================================== -->
       <section id="page-abstract" class="cmp-readonly-zone" style="display:none;" data-readonly="true">
-        <!-- Executive Comparison Banner -->
-        <div class="cmp-hero-bar">
-          <div class="cmp-hero-dates">
-            <span class="cmp-date-chip is-base">📅 Baseline: <b>12-08-2026</b> (21 H.O.A.s)</span>
-            <span class="cmp-vs-arrow">⇄</span>
-            <span class="cmp-date-chip is-live"><span class="cmp-live-dot"></span> Live: <b id="cmp-live-date-lbl">Today</b></span>
-          </div>
-          <div class="cmp-ro-badge" title="Read-Only Mode: Text copying, printing and downloads are disabled">
-            🔒 Read-Only View • No Copy / Download
-          </div>
-        </div>
-
-        <!-- 5-Column Multiselect Filter Bar -->
-        <div class="filter-grid-5 cmp-filter-bar">
+        <!-- Row 1 Filters: Division, Sub-division, District, Constituency, Taluk -->
+        <div class="filter-grid-5">
           <div class="filter-card">
             <label for="f-cmp-div">ವಿಭಾಗ (Division):</label>
             <select id="f-cmp-div" class="filter-select"></select>
+          </div>
+          <div class="filter-card">
+            <label for="f-cmp-subdiv">ಉಪವಿಭಾಗ (Sub-division):</label>
+            <select id="f-cmp-subdiv" class="filter-select"></select>
           </div>
           <div class="filter-card">
             <label for="f-cmp-district">ಜಿಲ್ಲೆ (District):</label>
@@ -6524,66 +6436,85 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
             <label for="f-cmp-taluk">ತಾಲ್ಲೂಕು (Taluk):</label>
             <select id="f-cmp-taluk" class="filter-select"></select>
           </div>
+        </div>
+
+        <!-- Row 2 Filters: Overdue Period, Year (FY), Work Order FY, Est. Cost Range, H.O.A. -->
+        <div class="filter-grid-5">
+          <div class="filter-card">
+            <label for="f-cmp-period">Overdue Period:</label>
+            <select id="f-cmp-period" class="filter-select"></select>
+          </div>
+          <div class="filter-card">
+            <label for="f-cmp-go">Year (FY)</label>
+            <select id="f-cmp-go" class="filter-select"></select>
+          </div>
+          <div class="filter-card">
+            <label for="f-cmp-wo">ಕಾರ್ಯಾದೇಶ ನೀಡಿದ ದಿನಾಂಕ:</label>
+            <select id="f-cmp-wo" class="filter-select"></select>
+          </div>
+          <div class="filter-card">
+            <label for="cmp-cost-min">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Lakhs):</label>
+            <div class="aw-cost-range-wrap">
+              <input type="text" id="cmp-cost-min" class="aw-cost-input" placeholder=">=500" title="Min value (e.g. >=500, >500, or 500)" autocomplete="off" />
+              <span class="aw-cost-sep">to</span>
+              <input type="text" id="cmp-cost-max" class="aw-cost-input" placeholder="<600" title="Max value (e.g. <600, <=600, or 600)" autocomplete="off" />
+              <button type="button" id="cmp-cost-clear" class="aw-cost-clear" title="Clear cost range">✕</button>
+            </div>
+          </div>
           <div class="filter-card">
             <label for="f-cmp-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.):</label>
             <select id="f-cmp-hoa" class="filter-select"></select>
           </div>
         </div>
 
-        <!-- 6-Card Movement KPI Strip -->
-        <div class="kpi-grid cmp-kpi-grid" id="p3-cmp-kpi-grid"></div>
-
-        <!-- View Controls Toolbar (Zero Export Buttons) -->
-        <div class="cmp-toolbar-card">
-          <div class="cmp-ctrl-group">
-            <span class="cmp-ctrl-label">Group By:</span>
-            <div class="aw-mode-toggle cmp-seg-group">
-              <button type="button" class="aw-mode-btn active-all" data-cmp-group="div_summary">Division Summary</button>
-              <button type="button" class="aw-mode-btn" data-cmp-group="division">Division × H.O.A.</button>
-              <button type="button" class="aw-mode-btn" data-cmp-group="constituency">Mathakshethra</button>
-              <button type="button" class="aw-mode-btn" data-cmp-group="scptsp">SCP - TSP Abs.</button>
+        <!-- Row 3 Filters: S/F, Progress Status, Abstract Grouping (3), Report Work Filter Mode (2) -->
+        <div class="filter-grid-cmp-row3">
+          <div class="filter-card">
+            <label for="f-cmp-sf">ಮುಂದುವರೆದ / ಹೊಸ (S/F):</label>
+            <select id="f-cmp-sf" class="filter-select"></select>
+          </div>
+          <div class="filter-card">
+            <label for="f-cmp-status">Progress Status (CP/CF/P/...):</label>
+            <select id="f-cmp-status" class="filter-select"></select>
+          </div>
+          <div class="filter-card">
+            <label>Abstract Grouping:</label>
+            <div class="aw-mode-toggle">
+              <button type="button" id="cmp-group-div-btn" class="aw-mode-btn active-all">Division Wise</button>
+              <button type="button" id="cmp-group-const-btn" class="aw-mode-btn">Mathakshethra Wise</button>
+              <button type="button" id="cmp-group-scptsp-btn" class="aw-mode-btn">SCP - TSP Abs.</button>
             </div>
           </div>
-
-          <div class="cmp-ctrl-group">
-            <span class="cmp-ctrl-label">Columns:</span>
-            <div class="aw-mode-toggle cmp-seg-group">
-              <button type="button" class="aw-mode-btn active-all" data-cmp-colmode="key">Key Progress</button>
-              <button type="button" class="aw-mode-btn" data-cmp-colmode="financial">Financial (13)</button>
-              <button type="button" class="aw-mode-btn" data-cmp-colmode="status">Status (14)</button>
-              <button type="button" class="aw-mode-btn" data-cmp-colmode="all">Full Report (26)</button>
+          <div class="filter-card">
+            <label>Report Work Filter Mode:</label>
+            <div class="aw-mode-toggle">
+              <button type="button" id="cmp-mode-all-btn" class="aw-mode-btn active-all">All Works</button>
+              <button type="button" id="cmp-mode-od-btn" class="aw-mode-btn">🔴 Overdue Only</button>
             </div>
-          </div>
-
-          <div class="cmp-ctrl-group cmp-ctrl-right">
-            <div class="aw-mode-toggle cmp-seg-group">
-              <button type="button" id="cmp-rows-all-btn" class="aw-mode-btn active-all">All Rows</button>
-              <button type="button" id="cmp-rows-changed-btn" class="aw-mode-btn">Changed Only</button>
-            </div>
-            <button type="button" id="cmp-toggle-filters-btn" class="aw-toggle-filters-btn">▲ Hide Filters</button>
           </div>
         </div>
 
-        <!-- Stacked-Cell Legend -->
-        <div class="cmp-legend-bar">
-          <span class="cmp-leg-item"><b>Top Line:</b> Live Value</span>
-          <span class="cmp-leg-sep">•</span>
-          <span class="cmp-leg-item"><span class="cmp-delta-pill good">▲ Improved</span> (Exp ↑, CP/CF ↑, Bal/Pending ↓)</span>
-          <span class="cmp-leg-sep">•</span>
-          <span class="cmp-leg-item"><span class="cmp-delta-pill bad">▼ Regressed</span> (Bal ↑, Pending ↑, Exp ↓)</span>
-          <span class="cmp-leg-sep">•</span>
-          <span class="cmp-leg-item"><span class="cmp-delta-pill info-up">▲ Net Shift</span> (Count / Est. Cost)</span>
-          <span class="cmp-leg-sep">•</span>
-          <span class="cmp-leg-item"><b>Bottom Line:</b> 12-08-2026 Value</span>
-        </div>
-
-        <!-- Section Scope Banner -->
         <div class="exec-section-banner">
-          <div class="exec-section-title">Progress Comparison Abstract (Stacked-Cell Delta)</div>
+          <div class="exec-section-title" id="p3-section-title">Progress Compare (12-08-2026 vs Live) — Zone &amp; Division Wise Abstract</div>
           <div class="exec-scope-badge" id="p3-scope-badge"></div>
         </div>
 
-        <!-- Stacked-Cell Delta Table Container -->
+        <!-- Compact Comparison Toolbar (Zero Download / Copy Buttons) -->
+        <div class="cmp-action-bar">
+          <div class="cmp-action-left">
+            <button type="button" id="cmp-toggle-filters-btn" title="Hide or show all filter dropdowns for a larger table view">▲ Hide Filters</button>
+            <div class="aw-mode-toggle cmp-mini-toggle">
+              <button type="button" id="cmp-rows-all-btn" class="aw-mode-btn active-all">All Rows</button>
+              <button type="button" id="cmp-rows-changed-btn" class="aw-mode-btn">Changed Only</button>
+            </div>
+            <span class="cmp-date-chip is-base">📅 <b>12-08-2026</b> ⇄ <span class="cmp-live-dot"></span> <b id="cmp-live-date-lbl">Today</b></span>
+          </div>
+          <div class="cmp-action-right">
+            <span class="cmp-leg-inline"><b>Top:</b> Live • <span class="cmp-delta-pill good">▲ Improved</span> <span class="cmp-delta-pill bad">▼ Regressed</span> • <b>Bottom:</b> 12-08-2026</span>
+            <span class="cmp-ro-badge" title="Read-Only Mode: Copying, printing and downloads are disabled">🔒 Read-Only</span>
+          </div>
+        </div>
+
         <div id="p3-compare-table-wrap"></div>
       </section>
       <!-- =====================================================================
@@ -7103,9 +7034,9 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261222c"></script>
-  <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED-CELL DELTA) -->
-  <script defer src="assets/app-compare.js?v=20261222c"></script>
+  <script defer src="assets/app-core.js?v=20261222d"></script>
+  <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
+  <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
        MMR MEETING ABSTRACT — CLOUD PRESET & RESET (SYNCED ACROSS DEVICES)
        ========================================================================= -->
@@ -7956,7 +7887,7 @@ html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !importa
           if (document.getElementById("mi-mobile-pro-js")) { clearTimeout(cap); finish(); return; }
           var s = document.createElement("script");
           s.id = "mi-mobile-pro-js";
-          s.src = "assets/app-mobile.js?v=20261222c";
+          s.src = "assets/app-mobile.js?v=20261222d";
           s.onload = function () { clearTimeout(cap); finish(); };
           s.onerror = function () { clearTimeout(cap); finish(); };
           document.body.appendChild(s);
