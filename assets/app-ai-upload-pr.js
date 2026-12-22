@@ -914,7 +914,7 @@
 
     return [
       `\nDETECTED MI PROGRESS REPORT WORKBOOK SUMMARY (EXACT JS-COMPUTED ACROSS ${dataset.sheetsParsed.length} SHEETS):`,
-      `TOTAL WORKS (PACKAGE-COLLAPSED): ${rows.length} (Spillover S=${rows.length - totNew}, Fresh F=${totNew}, Overdue as of ${dataset.asOnStr}=${totOd})`,
+      `TOTAL WORKS (PACKAGE-COLLAPSED): ${rows.length} (Spillover S=${rows.length - totNew}, Fresh F=${totNew}, Dataset Date ${dataset.asOnStr}=${totOd})`,
       `TOTAL EST COST: ${totEst.toFixed(2)} Lakhs | TOTAL EXP: ${totExp.toFixed(2)} Lakhs | BALANCE TO COMPLETE: ${totBal.toFixed(2)} Lakhs`,
       `DIVISION-WISE TOTALS:\n${divLines}`,
       `H.O.A.-WISE TOTALS:\n${hoaLines}`
@@ -1609,7 +1609,7 @@
               <button type="button" id="upr-toggle-filters-btn" class="upr-secondary-btn">▲ Hide Filters</button>
               <button type="button" id="upr-reset-filters-btn" class="upr-secondary-btn">↺ Reset Filters</button>
               <label class="upr-ason-wrap" title="Date used to evaluate Overdue status for historical spreadsheets">
-                <span>Overdue As-On:</span>
+                <span>Dataset Date</span>
                 <input type="date" id="upr-ason-date" class="upr-ason-input" />
               </label>
               <span id="upr-meta-info" style="font-size:0.77rem;font-weight:700;color:#1E293B;"></span>
