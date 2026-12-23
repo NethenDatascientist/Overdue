@@ -7809,7 +7809,8 @@
         "PC-YKPVMO": "CE Office -7",
         "PC-RQTLQO": "Hn",
         "PC-JP6V8C": "Nethen",
-        "PC-MD2KW8": "CE Ofc Sus"
+        "PC-MD2KW8": "CE Ofc Sus",
+        "PC-FTABLG": "Nethen"
       };
       const formatVisitorCell = (id, count) => {
         const alias = VISITOR_ALIASES[id];
