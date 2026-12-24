@@ -259,9 +259,7 @@
     }
     @keyframes miMapFloat {
       0%, 100% { transform: translate3d(0, 0, 0); }
-      50% { transform: translate3d(0, -6px, 0); }
-    }
-      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -5px, 0); }
     }
     @keyframes miCoastWave {
       0%, 100% { opacity: 0.34; }
@@ -548,8 +546,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      animation: miMapSettle 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards,
-                 miMapFloat 7.6s ease-in-out 0.9s infinite;
+      animation: miMapSettle 0.40s cubic-bezier(0.22, 1, 0.36, 1) backwards,
+                 miMapFloat 7.6s ease-in-out 0.8s infinite;
       will-change: transform, opacity;
       pointer-events: auto;
     }
@@ -567,13 +565,11 @@
       align-items: center;
       justify-content: center;
       transform: perspective(1450px) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(-0.6deg);
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
+      will-change: auto;
       pointer-events: auto;
     }
-    .mi-ka-tilt.is-tilting { transition: none; }
+    .ka-hit-div { cursor: pointer; pointer-events: all; }
+    .ka-hit-north { cursor: default; pointer-events: all; }
     #mi-ka-svg {
       width: 100%;
       height: 100%;
@@ -740,7 +736,7 @@
       pointer-events: none;
       opacity: 0;
       transform: translate3d(0, 6px, 0) scale(0.97);
-      transition: opacity 0.14s ease, transform 0.14s ease;
+      transition: opacity 0.06s ease, transform 0.06s ease;
       background: rgba(15, 23, 42, 0.96);
       color: #F8FAFC;
       border: 1px solid rgba(148, 163, 184, 0.34);
@@ -9929,6 +9925,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
     nts.textContent = "13 Districts • Other MI Zones";
     nGrp.appendChild(nts);
     svg.appendChild(nGrp);
+    var northHitRings = northG.r;
 
     // --- TIER 2: Zero-Blur Soft Cast Shadow of Raised South Zone onto North Zone ---
     svg.appendChild(buildSoftShadow(KA.south, [
@@ -9942,6 +9939,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
     var beaconG = svgEl("g", { id: "ka-beacon-layer", style: "pointer-events:none;" });
     staticLabelLayer = svgEl("g", { id: "ka-label-layer", style: "pointer-events:none;" });
     liftLayer = svgEl("g", { id: "ka-lift-layer", style: "pointer-events:none;" });
+    var hitLayer = svgEl("g", { id: "ka-hit-layer" });
 
     // Draw unified South Zone outer 3D extruded wall first (smooth continuous skirt descending SOUTH_ELEV -> 0)
     southBaseG.appendChild(buildExtrusionWall(KA.south, 0, SOUTH_ELEV, 4, -SOUTH_ELEV + 1, [30, 52, 82], -0.15, 8));
@@ -10024,10 +10022,79 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       staticLabelLayer.appendChild(createDivisionLabel(dv, 0, SOUTH_ELEV));
     });
 
+    // Build pixel-accurate hit targets (North underneath, then 10 South divisions covering top face + 3D wall + edge cushion)
+    var nHit = svgEl("path", {
+      d: ringsToD(northHitRings, 0, 0),
+      fill: "transparent",
+      stroke: "transparent",
+      "stroke-width": "2",
+      class: "ka-hit-north"
+    });
+    nHit.addEventListener("pointerenter", function (e) {
+      if (e.pointerType === "touch") return;
+      pauseFloat(true);
+      setActiveDivision(null);
+      showNorthTooltip(e);
+    });
+    nHit.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      moveTooltip(e);
+    });
+    nHit.addEventListener("pointerleave", function () {
+      hideTooltip();
+    });
+    nHit.addEventListener("click", function (e) {
+      e.stopPropagation();
+      triggerDivisionByKey("NORTH");
+    });
+    hitLayer.appendChild(nHit);
+
+    DIV_ORDER.forEach(function (key) {
+      var dv = DIV_BY_KEY[key];
+      var grp = KA.groups[key];
+      if (!dv || !grp) return;
+      // Union path covering BOTH the resting top face AND the extruded 3D wall (+4,+15) below it!
+      var wallD = ringsToD(grp.r, 0, SOUTH_ELEV) + ringsToD(grp.r, 2, SOUTH_ELEV + 8) + ringsToD(grp.r, 4, 1);
+      var hitEl = svgEl("path", {
+        d: wallD,
+        fill: "transparent",
+        stroke: "transparent",
+        "stroke-width": "6",
+        "stroke-linejoin": "round",
+        class: "ka-hit-div",
+        "data-hit-key": key
+      });
+      hitEl.addEventListener("pointerenter", function (e) {
+        if (e.pointerType === "touch") return;
+        pauseFloat(true);
+        setActiveDivision(key);
+        showDivisionTooltip(dv, e);
+      });
+      hitEl.addEventListener("pointermove", function (e) {
+        if (e.pointerType === "touch") return;
+        moveTooltip(e);
+      });
+      hitEl.addEventListener("pointerleave", function () {
+        setActiveDivision(null);
+        hideTooltip();
+      });
+      hitEl.addEventListener("click", function (e) {
+        e.stopPropagation();
+        triggerDivisionByKey(key);
+      });
+      hitLayer.appendChild(hitEl);
+    });
+
     svg.appendChild(southBaseG);
     svg.appendChild(beaconG);
     svg.appendChild(staticLabelLayer);
     svg.appendChild(liftLayer);
+    svg.appendChild(hitLayer);
+  }
+
+  function pauseFloat(paused) {
+    var flt = document.querySelector(".mi-ka-float");
+    if (flt) flt.classList.toggle("is-paused", Boolean(paused));
   }
 
   function createDivisionLabel(dv, dx, dy) {
@@ -10055,78 +10122,12 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
     return lg;
   }
 
-  // ---- EXACT INVERSE-CTM POINT-IN-POLYGON HIT TESTING (WORKS IN ALL BROWSERS!) ----
+  // ---- NATIVE 3D-ACCURATE HOVER & CLICK ENGINE (ZERO CTM DRIFT, ZERO TILT RUNAWAY!) ----
   var activeDivKey = null;
   var LIFT_OFFSET_Y = SOUTH_ELEV - 18;
   var lastActivateTs = 0;
 
-  function pointInFlatRing(px, py, flat, dy) {
-    var inside = false;
-    var n = flat.length / 2;
-    for (var i = 0, j = n - 1; i < n; j = i++) {
-      var xi = flat[2 * i], yi = flat[2 * i + 1] + dy;
-      var xj = flat[2 * j], yj = flat[2 * j + 1] + dy;
-      var intersect = ((yi > py) !== (yj > py)) &&
-                      (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-9) + xi);
-      if (intersect) inside = !inside;
-    }
-    return inside;
-  }
-
-  function pointInGroup(px, py, grp, dy) {
-    if (!grp || !grp.r) return false;
-    for (var i = 0; i < grp.r.length; i++) {
-      if (pointInFlatRing(px, py, grp.r[i], dy)) return true;
-    }
-    return false;
-  }
-
-  function clientToSvgPt(clientX, clientY) {
-    var svg = document.getElementById("mi-ka-svg");
-    if (!svg) return null;
-    try {
-      var ctm = svg.getScreenCTM();
-      if (!ctm) return null;
-      var pt = svg.createSVGPoint();
-      pt.x = clientX;
-      pt.y = clientY;
-      return pt.matrixTransform(ctm.inverse());
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function hitTestMap(clientX, clientY) {
-    var p = clientToSvgPt(clientX, clientY);
-    if (!p) return null;
-    var x = p.x, y = p.y;
-
-    // 1. Check currently lifted active division slab FIRST (top face + 3D wall skirt)
-    if (activeDivKey && KA.groups[activeDivKey]) {
-      var ag = KA.groups[activeDivKey];
-      if (pointInGroup(x, y, ag, LIFT_OFFSET_Y) || pointInGroup(x, y, ag, LIFT_OFFSET_Y + 12)) {
-        return activeDivKey;
-      }
-    }
-
-    // 2. Check all 10 resting South Zone division slabs front-to-back (top face)
-    for (var i = DIV_ORDER.length - 1; i >= 0; i--) {
-      var k = DIV_ORDER[i];
-      if (pointInGroup(x, y, KA.groups[k], SOUTH_ELEV)) return k;
-    }
-
-    // 3. Check 3D extruded wall apron below resting South Zone slabs (+10px wall tolerance)
-    for (var j = DIV_ORDER.length - 1; j >= 0; j--) {
-      var kw = DIV_ORDER[j];
-      if (pointInGroup(x, y, KA.groups[kw], SOUTH_ELEV + 10)) return kw;
-    }
-
-    // 4. Check North Zone
-    if (KA.groups.NORTH && pointInGroup(x, y, KA.groups.NORTH, 0)) return "NORTH";
-    return null;
-  }
-
-  // ---- FULL 3D LIFT ON HOVER (SLAB + SMOOTH SHADED WALLS + SHADOW + LABEL + BEACON!) ----
+  // ---- FULL 3D LIFT ON HOVER (SLAB + SMOOTH SHADED WALLS + ZERO-BLUR SHADOW + LABEL + BEACON!) ----
   function setActiveDivision(key) {
     var normalized = (key && key !== "NORTH" && DIV_BY_KEY[key]) ? key : null;
     if (normalized === activeDivKey) return;
@@ -10256,7 +10257,6 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
   }
 
   function bindDivisionEvents(el, dv) {
-    // Keep keyboard accessibility on every slab
     el.addEventListener("focus", function () { setActiveDivision(dv.key); });
     el.addEventListener("blur", function () { setActiveDivision(null); });
     el.addEventListener("keydown", function (e) {
@@ -10265,99 +10265,20 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
         triggerDivisionByKey(dv.key);
       }
     });
-    // Direct click belt-and-suspenders (debounced alongside SVG hit-tester)
     el.addEventListener("click", function (e) {
       e.stopPropagation();
       triggerDivisionByKey(dv.key);
     });
   }
 
-  // ---- UNIFIED POINTER HOVER + CLICK + TILT CONTROLLER ON SVG STAGE ----
+  // Resume gentle float when pointer leaves the map area (never shifts targets while hovering!)
   function bindMapTilt() {
-    var stage = document.getElementById("mi-map-stage");
-    var tilt = document.getElementById("mi-ka-tilt");
-    var flt = document.querySelector(".mi-ka-float");
     var svg = document.getElementById("mi-ka-svg");
-    if (!stage || !tilt || !svg) return;
-
-    var reduceMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    var raf = 0, rx = 15, ry = -2;
-    var isDown = false;
-    var downX = 0, downY = 0;
-
-    function handleHoverAt(clientX, clientY, ev) {
-      var hit = hitTestMap(clientX, clientY);
-      if (hit && hit !== "NORTH" && DIV_BY_KEY[hit]) {
-        setActiveDivision(hit);
-        showDivisionTooltip(DIV_BY_KEY[hit], ev);
-      } else if (hit === "NORTH") {
-        setActiveDivision(null);
-        showNorthTooltip(ev);
-      } else {
-        setActiveDivision(null);
-        hideTooltip();
-      }
-    }
-
-    stage.addEventListener("pointermove", function (e) {
-      if (e.pointerType !== "touch") {
-        handleHoverAt(e.clientX, e.clientY, e);
-      }
-      // Pause tilt mutation while pointer button is down so clicks never shift the hit box
-      if (reduceMotion || isDown || e.pointerType === "touch") return;
-      var rect = stage.getBoundingClientRect();
-      var nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-      var ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-      rx = 15 - ny * 10;
-      ry = -2 + nx * 12;
-      if (!raf) {
-        raf = requestAnimationFrame(function () {
-          raf = 0;
-          tilt.classList.add("is-tilting");
-          tilt.style.setProperty("--rx", rx.toFixed(2) + "deg");
-          tilt.style.setProperty("--ry", ry.toFixed(2) + "deg");
-        });
-      }
-    });
-
-    stage.addEventListener("pointerdown", function (e) {
-      isDown = true;
-      downX = e.clientX;
-      downY = e.clientY;
-      if (flt) flt.classList.add("is-paused");
-    });
-
-    stage.addEventListener("pointerup", function (e) {
-      var dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-      isDown = false;
-      if (flt) flt.classList.remove("is-paused");
-      if (dist < 14 && !e.target.closest("#mi-chief-engineer-btn")) {
-        var hit = hitTestMap(e.clientX, e.clientY);
-        if (hit) triggerDivisionByKey(hit);
-      }
-    });
-
-    stage.addEventListener("pointercancel", function () {
-      isDown = false;
-      if (flt) flt.classList.remove("is-paused");
-    });
-
-    stage.addEventListener("click", function (e) {
-      if (e.target.closest("#mi-chief-engineer-btn")) return;
-      var hit = hitTestMap(e.clientX, e.clientY);
-      if (hit) triggerDivisionByKey(hit);
-    });
-
-    stage.addEventListener("pointerleave", function () {
-      isDown = false;
-      if (flt) flt.classList.remove("is-paused");
+    if (!svg) return;
+    svg.addEventListener("pointerleave", function () {
+      pauseFloat(false);
       setActiveDivision(null);
       hideTooltip();
-      if (!reduceMotion) {
-        tilt.classList.remove("is-tilting");
-        tilt.style.setProperty("--rx", "15deg");
-        tilt.style.setProperty("--ry", "-2deg");
-      }
     });
   }
 
