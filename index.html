@@ -249,103 +249,135 @@
       min-height: 100vh;
       overflow-x: hidden;
     }
-     /* =========================================================================
-       1. HIGH-END GPU-ACCELERATED INTRO OVERLAY (OFFICIAL EMBLEM + EXECUTIVE UI)
+    /* =========================================================================
+       1. INTERACTIVE 3D KARNATAKA MAP PORTAL INTRO OVERLAY
        ========================================================================= */
+    @keyframes introSpin { to { transform: rotate(360deg); } }
+    @keyframes introReveal { to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+    @keyframes miMapSettle {
+      0% { opacity: 0; transform: rotateX(34deg) rotateY(-10deg) rotateZ(-3deg) scale(0.90) translate3d(0, 26px, 0); }
+      100% { opacity: 1; transform: rotateX(var(--rx, 15deg)) rotateY(var(--ry, -4deg)) rotateZ(-1deg) scale(1) translate3d(0, 0, 0); }
+    }
+    @keyframes miMapFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -6px, 0); }
+    }
+    @keyframes miSouthTileRise {
+      0% { opacity: 0; transform: translate3d(0, 18px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes miCoastWave {
+      0% { stroke-dashoffset: 0; opacity: 0.45; }
+      50% { opacity: 0.85; }
+      100% { stroke-dashoffset: -48; opacity: 0.45; }
+    }
+    @keyframes miBeaconPulse {
+      0% { transform: scale(0.55); opacity: 0.9; }
+      100% { transform: scale(2.35); opacity: 0; }
+    }
+    @keyframes miToastIn {
+      from { opacity: 0; transform: translate(-50%, 10px) scale(0.97); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+
+    /* Guarantee portal cannot auto-dismiss before user picks a district or Chief Engineer */
+    html:not(.mi-portal-entered) #intro-video-overlay {
+      display: flex !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: none !important;
+    }
+
     #intro-video-overlay {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
       z-index: 999999;
-      background:
-        radial-gradient(ellipse 84% 60% at 50% 14%, #FFFFFF 0%, #F1F6FD 54%, #DCE7F6 100%);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      background:
+        radial-gradient(ellipse 68% 68% at 34% 56%, rgba(255, 255, 255, 0.96) 0%, rgba(235, 244, 253, 0.92) 48%, rgba(212, 227, 246, 0.98) 100%),
+        linear-gradient(160deg, #F8FBFF 0%, #E7F0FB 55%, #D9E6F6 100%);
       overflow: hidden;
-      transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-                  transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-                  visibility 0.38s ease;
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.42s ease;
+      font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
     }
     #intro-video-overlay.hidden-overlay {
       opacity: 0;
-      transform: scale(1.02);
+      transform: scale(1.018);
       visibility: hidden;
       pointer-events: none;
     }
 
-    .intro-bg-orb {
-      position: absolute;
-      border-radius: 50%;
-      opacity: 0.36;
-      pointer-events: none;
-      will-change: transform;
-      z-index: 0;
-    }
-    .intro-orb-1 {
-      width: 480px;
-      height: 480px;
-      background: radial-gradient(circle, #3B82F6 0%, transparent 70%);
-      top: -140px;
-      left: 7%;
-      animation: orbFloat1 6.5s ease-in-out infinite alternate;
-    }
-    .intro-orb-2 {
-      width: 440px;
-      height: 440px;
-      background: radial-gradient(circle, #10B981 0%, transparent 70%);
-      bottom: -130px;
-      right: 8%;
-      animation: orbFloat2 7.5s ease-in-out infinite alternate;
-    }
-    .intro-orb-3 {
-      width: 360px;
-      height: 360px;
-      background: radial-gradient(circle, #6366F1 0%, transparent 70%);
-      top: 26%;
-      right: 22%;
-      animation: orbFloat1 5.5s ease-in-out infinite alternate-reverse;
-    }
-
-    .intro-grid-mesh {
+    /* Subtle topographic contour arcs in background (no harsh grid lines) */
+    .mi-portal-backdrop {
       position: absolute;
       inset: 0;
-      z-index: 0;
-      background-image:
-        linear-gradient(to right, rgba(30, 58, 138, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(30, 58, 138, 0.05) 1px, transparent 1px);
-      background-size: 46px 46px;
-      mask-image: radial-gradient(circle at 50% 42%, black 26%, transparent 78%);
-      -webkit-mask-image: radial-gradient(circle at 50% 42%, black 26%, transparent 78%);
       pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .mi-portal-glow-1 {
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(20, 184, 166, 0.14) 0%, rgba(59, 130, 246, 0.08) 42%, transparent 72%);
+      left: 6%;
+      bottom: -140px;
+    }
+    .mi-portal-glow-2 {
+      position: absolute;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(30, 64, 175, 0.12) 0%, rgba(245, 158, 11, 0.07) 48%, transparent 72%);
+      right: -60px;
+      top: -120px;
     }
 
-    .intro-stage {
+    /* --- 1. TOP DEPARTMENT HEADING BAR --- */
+    .mi-portal-header {
       position: relative;
-      z-index: 5;
+      z-index: 10;
+      flex: 0 0 auto;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
-      width: min(980px, 95vw);
-      padding: 0 20px 64px 20px;
+      justify-content: center;
+      gap: 16px;
+      padding: 12px 24px 10px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
     }
-
-    /* --- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM (0ms INSTANT ATTACH) --- */
+    .mi-portal-header::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 5%, #1E3A8A 30%, #D97706 50%, #0D9488 70%, transparent 95%);
+      opacity: 0.75;
+    }
     .intro-emblem-wrap {
+      flex: 0 0 auto;
       position: relative;
-      width: 104px;
-      height: 104px;
-      margin-bottom: 12px;
+      width: 58px;
+      height: 58px;
       border-radius: 50%;
       overflow: hidden;
       background: #FFFFFF;
-      border: 3px solid #FFFFFF;
+      border: 2.5px solid #FFFFFF;
       box-shadow:
-        0 0 0 2px rgba(234, 179, 8, 0.55),
-        0 12px 26px rgba(15, 23, 42, 0.14);
+        0 0 0 2px rgba(217, 119, 6, 0.62),
+        0 8px 18px rgba(15, 23, 42, 0.14);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -356,138 +388,690 @@
       object-fit: cover;
       transform: scale(1.73);
       display: block;
-      opacity: 0;
-      transition: opacity 0.15s ease;
+      opacity: 1;
     }
     .intro-emblem-img.is-cached {
       transform: scale(1);
-      transition: none;
     }
-    .intro-emblem-img.loaded {
-      opacity: 1;
-    }
-
-    /* --- 2. ORIGINAL DEPARTMENT HEADING FONT & STYLE --- */
-    .intro-hero-header {
-      position: relative;
+    .mi-portal-titles {
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-start;
+      text-align: left;
+      min-width: 0;
     }
     .intro-kn-title {
-      font-size: clamp(1.5rem, 3.5vw, 2.55rem);
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+      font-size: clamp(1.12rem, 1.85vw, 1.54rem);
       font-weight: 800;
       color: #0F172A;
-      line-height: 1.65;
-      padding-top: 6px;
-      padding-bottom: 8px;
-      margin-bottom: 2px;
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
-      animation: introReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.06s forwards;
+      line-height: 1.32;
+      letter-spacing: 0.01em;
     }
     .intro-kn-subtitle {
-      font-size: clamp(1.0rem, 1.9vw, 1.32rem);
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+      font-size: clamp(0.76rem, 1.05vw, 0.96rem);
       font-weight: 700;
       color: #1E3A8A;
-      line-height: 1.65;
-      padding-top: 2px;
-      padding-bottom: 6px;
-      margin-bottom: 4px;
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
-      animation: introReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards;
+      line-height: 1.32;
     }
     .intro-en-subtitle {
-      font-family: 'Montserrat', sans-serif;
-      font-size: clamp(0.76rem, 1.3vw, 0.94rem);
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: clamp(0.62rem, 0.8vw, 0.74rem);
       font-weight: 700;
       color: #475569;
       text-transform: uppercase;
-      letter-spacing: 1.3px;
-      margin-bottom: 28px;
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
-      animation: introReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+      letter-spacing: 0.11em;
+      margin-top: 2px;
     }
-    /* --- 3. THREE EXECUTIVE GLASS FEATURE CARDS --- */
-    .intro-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      width: min(860px, 94vw);
-    }
-    .intro-glass-card {
-      position: relative;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 245, 249, 0.96) 100%);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.38);
-      border-radius: 16px;
-      padding: 15px 17px;
-      text-align: left;
-      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
-      overflow: hidden;
-      opacity: 0;
-      transform: translate3d(0, 18px, 0) scale(0.97);
-      will-change: transform, opacity;
-    }
-    .intro-glass-card:nth-child(1) { border-top: 3.5px solid #2563EB; animation: introCardPop 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.24s forwards; }
-    .intro-glass-card:nth-child(2) { border-top: 3.5px solid #DC2626; animation: introCardPop 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.30s forwards; }
-    .intro-glass-card:nth-child(3) { border-top: 3.5px solid #059669; animation: introCardPop 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.36s forwards; }
-    .intro-card-shimmer {
-      position: absolute;
-      top: 0;
-      left: -120%;
-      width: 75%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.09), transparent);
-      transform: skewX(-20deg);
-      animation: introShimmerSweep 2.4s ease-in-out 0.5s infinite;
-    }
-    .intro-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .intro-card-tag { font-size: 0.67rem; font-weight: 800; letter-spacing: 0.75px; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; }
-    .intro-card-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 22px; }
-    .intro-eq-bar { transform-origin: bottom; animation: introEqBounce 1.15s ease-in-out infinite alternate; }
-    .intro-eq-bar.b2 { animation-delay: 0.22s; }
-    .intro-eq-bar.b3 { animation-delay: 0.44s; }
-    .intro-radar-ring { transform-origin: center; animation: introRadarPing 1.6s ease-out infinite; }
-    .intro-spark-path { stroke-dasharray: 44; stroke-dashoffset: 44; animation: introSparkDraw 1.1s ease-out 0.35s forwards; }
-    .intro-card-title { font-size: 1.04rem; font-weight: 800; color: #0F172A; margin-bottom: 3px; }
-    .intro-card-desc { font-size: 0.74rem; font-weight: 600; color: #475569; line-height: 1.4; }
 
-    /* --- 4. SLEEK SINGLE-ROW BOTTOM HUD BAR --- */
-    .intro-hud-bar {
+    /* --- 2. MAIN TWO-COLUMN STAGE (BIG 3D MAP + CHIEF ENGINEER SIDE PANEL) --- */
+    .mi-portal-main {
+      position: relative;
+      z-index: 5;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(320px, 370px);
+      gap: 24px;
+      align-items: center;
+      width: min(1320px, 96vw);
+      margin: 0 auto;
+      padding: 10px 18px 14px;
+    }
+
+    /* --- 3. 3D KARNATAKA MAP STAGE --- */
+    .mi-map-stage {
+      position: relative;
+      height: 100%;
+      min-height: 440px;
+      max-height: calc(100vh - 112px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      perspective: 1400px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .mi-map-eyebrow {
       position: absolute;
-      bottom: 26px;
-      left: 50%;
-      transform: translateX(-50%);
+      top: 6px;
+      left: 8px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      pointer-events: none;
+    }
+    .mi-map-eyebrow-title {
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #0F172A;
+    }
+    .mi-map-eyebrow-sub {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .mi-map-legend {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #334155;
+      pointer-events: none;
+    }
+    .mi-leg-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .mi-leg-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+    }
+    .mi-leg-swatch.south { background: linear-gradient(135deg, #0D9488 0%, #2563EB 55%, #D97706 100%); }
+    .mi-leg-swatch.north { background: linear-gradient(135deg, #CBD5E1 0%, #E2E8F0 100%); border: 1px solid #94A3B8; }
+
+    /* Focus helper button near bottom right of map */
+    .mi-map-tilt-hint {
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      z-index: 20;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #64748B;
+      background: rgba(255,255,255,0.7);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.28);
+      pointer-events: none;
+    }
+
+    /* 3D Perspective Wrapper */
+    .mi-ka-float {
+      height: 100%;
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      background: rgba(15, 23, 42, 0.90);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      padding: 8px 18px;
-      border-radius: 999px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
-      z-index: 10;
+      animation: miMapFloat 6.5s ease-in-out 1.1s infinite;
+      will-change: transform;
+      transform-style: preserve-3d;
     }
-    .intro-load-status {
+    .mi-ka-tilt {
+      --rx: 14deg;
+      --ry: -3deg;
+      position: relative;
+      height: min(calc(100vh - 108px), 780px);
+      max-height: 98%;
+      aspect-ratio: 580 / 890;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(-1deg);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: miMapSettle 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      will-change: transform;
+    }
+    .mi-ka-tilt.is-settled {
+      animation: none;
+    }
+    #mi-ka-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 18px 26px rgba(15, 23, 42, 0.18));
+    }
+
+    /* District & 3D Layer Interaction */
+    .mi-ka-dist {
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+    }
+    .mi-ka-dist-south {
+      animation: miSouthTileRise 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+    .mi-ka-dist-north path.dist-top {
+      transition: fill 0.18s ease, stroke 0.18s ease;
+    }
+    .mi-ka-dist-north:hover path.dist-top {
+      fill: #CFDCEB;
+      stroke: #64748B;
+    }
+    .mi-ka-dist-north {
+      cursor: default;
+    }
+    .mi-ka-dist-south .dist-top {
+      stroke: rgba(255, 255, 255, 0.86);
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+      transition: filter 0.22s ease, stroke 0.18s ease, stroke-width 0.18s ease;
+    }
+    .mi-ka-dist-south.is-div-active .dist-top {
+      stroke: #FFFFFF;
+      stroke-width: 2.3;
+      filter: brightness(1.09);
+    }
+    .mi-ka-dist-south.is-hovered .dist-top {
+      stroke: #FFFFFF;
+      stroke-width: 2.9;
+      filter: brightness(1.14) saturate(1.08);
+    }
+    .mi-ka-dist-south.is-dimmed {
+      opacity: 0.72;
+    }
+    .mi-ka-dist-south.is-entering {
+      filter: brightness(1.25) saturate(1.2);
+    }
+    .mi-coast-wave {
+      fill: none;
+      stroke: rgba(14, 165, 233, 0.42);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-dasharray: 10 14;
+      animation: miCoastWave 5.4s linear infinite;
+    }
+    .mi-coast-wave.w2 {
+      stroke: rgba(13, 148, 136, 0.34);
+      animation-duration: 7.2s;
+      animation-direction: reverse;
+    }
+    .mi-hq-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: miBeaconPulse 2.4s ease-out infinite;
+      pointer-events: none;
+    }
+    .mi-hq-dot {
+      pointer-events: none;
+    }
+    .mi-map-lbl {
+      font-family: 'Inter', 'Montserrat', sans-serif;
+      font-weight: 800;
+      fill: #0F172A;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.92);
+      stroke-width: 3.4px;
+      stroke-linejoin: round;
+      pointer-events: none;
+      text-anchor: middle;
+      letter-spacing: 0.01em;
+    }
+    .mi-map-lbl-sub {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      fill: #334155;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.88);
+      stroke-width: 2.6px;
+      pointer-events: none;
+      text-anchor: middle;
+    }
+    .mi-map-lbl-north {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 9.5px;
+      fill: #64748B;
+      opacity: 0.78;
+      pointer-events: none;
+      text-anchor: middle;
+      letter-spacing: 0.03em;
+    }
+    .mi-map-lbl-sea {
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 10.5px;
+      fill: #0284C7;
+      opacity: 0.72;
+      letter-spacing: 0.22em;
+      pointer-events: none;
+      text-anchor: middle;
+    }
+    .mi-map-lbl-mangalore {
+      fill: #042F2E;
+      stroke: rgba(255, 255, 255, 0.96);
+      stroke-width: 3.8px;
+    }
+
+    /* Floating Cursor-Tracking Tooltip */
+    #mi-map-tooltip {
+      position: fixed;
+      z-index: 1000010;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, 6px, 0) scale(0.97);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #F8FAFC;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 13px;
+      padding: 10px 13px;
+      min-width: 210px;
+      max-width: 270px;
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.34);
+    }
+    #mi-map-tooltip.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .mi-tt-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.25;
+    }
+    .mi-tt-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.28);
+    }
+    .mi-tt-kn {
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #CBD5E1;
+      margin-top: 2px;
+    }
+    .mi-tt-div {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148, 163, 184, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: #93C5FD;
+      white-space: nowrap;
+    }
+    .mi-tt-stats {
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .mi-tt-stat {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      padding: 4px 7px;
+      display: flex;
+      flex-direction: column;
+    }
+    .mi-tt-stat b { font-size: 0.86rem; color: #FFFFFF; font-weight: 800; line-height: 1.2; }
+    .mi-tt-stat span { font-size: 0.62rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mi-tt-stat.od b { color: #FCA5A5; }
+    .mi-tt-cta {
+      margin-top: 7px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #6EE7B7;
+    }
+    .mi-tt-north {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: #CBD5E1;
+      line-height: 1.38;
+    }
+
+    /* Chikkamagaluru Dual-Division Popover */
+    #mi-ckm-picker {
+      position: fixed;
+      z-index: 1000020;
+      display: none;
+      width: 268px;
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      border-radius: 14px;
+      padding: 13px 14px;
+      box-shadow: 0 22px 48px rgba(15, 23, 42, 0.24);
+      animation: miToastIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #mi-ckm-picker.open { display: block; }
+    .mi-ckm-title { font-size: 0.86rem; font-weight: 800; color: #0F172A; display: flex; align-items: center; justify-content: space-between; }
+    .mi-ckm-close { border: none; background: #F1F5F9; color: #475569; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-weight: 800; line-height: 1; }
+    .mi-ckm-close:hover { background: #E2E8F0; color: #0F172A; }
+    .mi-ckm-sub { font-size: 0.72rem; color: #475569; margin: 4px 0 9px; line-height: 1.35; }
+    .mi-ckm-btns { display: flex; flex-direction: column; gap: 7px; }
+    .mi-ckm-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%; border: 1px solid #CBD5E1; background: #F8FAFC; color: #0F172A;
+      border-radius: 10px; padding: 8px 10px; cursor: pointer; font-family: inherit;
+      font-size: 0.78rem; font-weight: 700; transition: background 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+    }
+    .mi-ckm-btn:hover { background: #EFF6FF; border-color: #2563EB; transform: translateY(-1px); }
+    .mi-ckm-btn .cnt { font-size: 0.68rem; font-weight: 700; color: #475569; background: #FFFFFF; padding: 2px 6px; border-radius: 999px; border: 1px solid #E2E8F0; }
+
+    /* Subtle Feedback Toast */
+    #mi-portal-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 10px);
+      z-index: 1000030;
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #0F172A;
+      color: #F8FAFC;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+    }
+    #mi-portal-toast.show { display: inline-flex; animation: miToastIn 0.22s ease forwards; }
+
+    /* --- 4. RIGHT SIDE PANEL (CHIEF ENGINEER + QUICK DIVISION SELECTOR) --- */
+    .mi-portal-side {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-height: calc(100vh - 114px);
+    }
+
+    /* Hero Chief Engineer Button Card */
+    #mi-chief-engineer-btn {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-top: 3px solid #F59E0B;
+      border-radius: 18px;
+      padding: 16px 18px 15px;
+      background: linear-gradient(148deg, #0B1E42 0%, #16336F 56%, #1D4ED8 100%);
+      color: #FFFFFF;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow:
+        0 18px 38px rgba(15, 23, 42, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+      overflow: hidden;
+    }
+    #mi-chief-engineer-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 92% 10%, rgba(251, 191, 36, 0.20) 0%, transparent 48%);
+      pointer-events: none;
+    }
+    #mi-chief-engineer-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 24px 44px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      filter: brightness(1.05);
+    }
+    #mi-chief-engineer-btn:active {
+      transform: translateY(0) scale(0.99);
+    }
+    #mi-chief-engineer-btn:focus-visible {
+      outline: 3px solid #F59E0B;
+      outline-offset: 2px;
+    }
+    .mi-ce-eyebrow {
+      font-size: 0.63rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #FCD34D;
+      margin-bottom: 5px;
+    }
+    .mi-ce-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mi-ce-title {
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 1.28rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+    }
+    .mi-ce-icon {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FDE68A;
+    }
+    .mi-ce-kn {
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
       font-size: 0.80rem;
       font-weight: 700;
+      color: #DBEAFE;
+      margin-top: 2px;
+    }
+    .mi-ce-desc {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: rgba(241, 245, 249, 0.88);
+      line-height: 1.42;
+      margin: 8px 0 11px;
+    }
+    .mi-ce-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .mi-ce-stat {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .mi-ce-stat b {
+      display: block;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.15;
+    }
+    .mi-ce-stat span {
+      display: block;
+      font-size: 0.59rem;
+      font-weight: 700;
+      color: #BFDBFE;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+    .mi-ce-stat.od b { color: #FCA5A5; }
+    .mi-ce-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FFFFFF;
+      color: #0F234B;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.79rem;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+    }
+
+    /* Quick Division Selector Panel */
+    .mi-div-panel {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      border-radius: 16px;
+      padding: 12px 13px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.07);
+      min-height: 0;
+    }
+    .mi-div-panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+    .mi-div-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .mi-div-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: #FFFFFF;
+      color: #0F172A;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .mi-div-pill:hover, .mi-div-pill.is-active {
+      transform: translateY(-1px);
+      border-color: var(--dc, #2563EB);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.09);
+      background: #F8FAFC;
+    }
+    .mi-div-pill-l {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .mi-div-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--dc, #2563EB);
+      flex: 0 0 auto;
+    }
+    .mi-div-names {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .mi-div-en {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #0F172A;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.18;
+    }
+    .mi-div-kn {
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+      font-size: 0.61rem;
+      font-weight: 600;
+      color: #64748B;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .mi-div-cnt {
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #334155;
+      background: #F1F5F9;
+      padding: 2px 5px;
+      border-radius: 6px;
+      flex: 0 0 auto;
+    }
+
+    /* Compact Cloud Sync Status Bar inside Side Panel */
+    .mi-portal-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.90);
       color: #F8FAFC;
+      font-size: 0.74rem;
+      font-weight: 700;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
+    }
+    .intro-load-status {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .intro-spinner {
-      width: 14px;
-      height: 14px;
-      border: 2.5px solid #60A5FA;
+      flex: 0 0 auto;
+      width: 13px;
+      height: 13px;
+      border: 2.3px solid #60A5FA;
       border-top-color: transparent;
       border-radius: 50%;
       animation: introSpin 0.7s linear infinite;
@@ -505,49 +1089,149 @@
       color: #FFFFFF;
       border: 1px solid #60A5FA;
       border-radius: 999px;
-      padding: 6px 15px;
-      font-size: 0.76rem;
+      padding: 5px 11px;
+      font-size: 0.70rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.15s ease, background 0.15s ease;
+      flex: 0 0 auto;
     }
-    .intro-btn:hover {
-      background: #1E40AF;
+
+    /* Dashboard Status-Bar Switch Scope Button */
+    #mi-scope-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #93C5FD;
+      background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+      color: #1E3A8A;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.10);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    #mi-scope-switch-btn:hover {
+      background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 100%);
       transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(30, 58, 138, 0.16);
+    }
+    #mi-scope-switch-btn.is-div-locked {
+      border-color: #2DD4BF;
+      background: linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 100%);
+      color: #115E59;
+    }
+    #mi-scope-switch-btn .mi-sc-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: 0 0 auto;
     }
 
-    @media (max-width: 680px) {
-      .intro-cards-grid { grid-template-columns: 1fr; }
+    /* Visual lock cue on Division filter cards when a specific division is active */
+    .mi-div-locked-card {
+      position: relative;
+      background: linear-gradient(135deg, #F0FDFA 0%, #FFFFFF 100%) !important;
+      border-color: #14B8A6 !important;
     }
-    @media (pointer: coarse) and (orientation: portrait) {
+    .mi-div-locked-card .custom-select-trigger,
+    .mi-div-locked-card select {
+      color: #0F766E !important;
+      font-weight: 800 !important;
+    }
+    .mi-div-lock-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #CCFBF1;
+      color: #0F766E;
+      font-size: 0.61rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      vertical-align: middle;
+    }
+    .mi-div-locked-card .custom-select-options .multi-opt:first-child {
+      display: none !important;
+    }
+    .mi-div-locked-card .custom-select-options .custom-option {
+      pointer-events: none;
+    }
+    #scp-tsp-div-wrap.mi-div-locked-scp #scp-tsp-div-filter {
+      border-color: #14B8A6 !important;
+      background: #F0FDFA !important;
+      color: #0F766E !important;
+      font-weight: 800 !important;
+    }
+    html:not(.is-mobile-phone) .mi-status-bar {
+      gap: 0.35rem 0.65rem;
+      padding: 0.38rem 0.72rem;
+      font-size: 0.74rem;
+    }
+    html:not(.is-mobile-phone) .mi-status-bar .mi-live-sync-note {
+      font-size: 0.70rem;
+    }
+    html:not(.is-mobile-phone) #mi-scope-switch-btn {
+      font-size: 0.70rem;
+      padding: 3px 9px;
+    }
+
+    /* Responsive Tablet / Mobile Portrait */
+    @media (max-width: 980px) {
       #intro-video-overlay {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100dvh !important;
-        min-height: -webkit-fill-available !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        padding: 36px 24px !important;
-        box-sizing: border-box !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
       }
-      #intro-video-overlay .intro-stage { transform: scale(1.18); transform-origin: center center; }
-      #intro-video-overlay .intro-hud-bar { transform: translateX(-50%) scale(1.16); bottom: 38px; }
+      .mi-portal-header {
+        padding: 10px 14px;
+        gap: 10px;
+      }
+      .intro-emblem-wrap {
+        width: 44px;
+        height: 44px;
+      }
+      .mi-portal-main {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 10px 12px 24px;
+        align-content: start;
+      }
+      .mi-map-stage {
+        height: min(60vh, 470px);
+        min-height: 360px;
+      }
+      .mi-ka-tilt {
+        height: 100%;
+        --rx: 10deg;
+        --ry: -2deg;
+      }
+      .mi-map-tilt-hint { display: none; }
+      .mi-portal-side {
+        max-height: none;
+      }
     }
 
-    /* --- KEYFRAMES --- */
-    @keyframes introReveal { to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-    @keyframes introCardPop { to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-    @keyframes introSpin { to { transform: rotate(360deg); } }
-    @keyframes introShimmerSweep { 0% { left: -120%; } 100% { left: 160%; } }
-    @keyframes orbFloat1 { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(38px, 28px, 0) scale(1.12); } }
-    @keyframes orbFloat2 { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(-38px, -24px, 0) scale(1.14); } }
-    @keyframes introEqBounce { 0% { transform: scaleY(0.38); } 100% { transform: scaleY(1); } }
-    @keyframes introRadarPing { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(1.35); opacity: 0; } }
-    @keyframes introSparkDraw { to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .mi-ka-float, .mi-ka-tilt, .mi-ka-dist-south, .mi-coast-wave, .mi-hq-pulse {
+        animation: none !important;
+        transition: none !important;
+      }
+      .mi-ka-tilt {
+        transform: rotateX(10deg) rotateY(-2deg) !important;
+      }
+    }
+    html.mi-soft-gpu .mi-ka-float,
+    html.mi-soft-gpu .mi-coast-wave,
+    html.mi-soft-gpu .mi-hq-pulse {
+      animation: none !important;
+    }
     /* =========================================================================
        2. APP SHELL LAYOUT (SIDEBAR + MAIN CONTENT)
        ========================================================================= */
@@ -4984,52 +5668,37 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       padding-bottom: calc(78px + env(safe-area-inset-bottom));
     }
 
-    /* 1. Intro Splash Screen (Portrait Fit — removes old 1360px scale) */
+    /* 1. Intro 3D Karnataka Map Portal Mobile Fit */
     html.is-mobile-phone #intro-video-overlay {
-      padding: 20px 14px 86px 14px !important;
-      justify-content: center !important;
+      overflow-y: auto !important;
+      height: 100dvh !important;
     }
-    html.is-mobile-phone #intro-video-overlay .intro-stage {
-      transform: none !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      padding: 0 6px !important;
-    }
-    html.is-mobile-phone .intro-emblem-wrap {
-      width: 82px !important;
-      height: 82px !important;
-      margin-bottom: 10px !important;
-    }
-    html.is-mobile-phone .intro-kn-title {
-      font-size: 1.32rem !important;
-      line-height: 1.45 !important;
-    }
-    html.is-mobile-phone .intro-kn-subtitle {
-      font-size: 0.90rem !important;
-      line-height: 1.45 !important;
-    }
-    html.is-mobile-phone .intro-en-subtitle {
-      font-size: 0.66rem !important;
-      letter-spacing: 0.7px !important;
-      margin-bottom: 16px !important;
-    }
-    html.is-mobile-phone .intro-cards-grid {
-      grid-template-columns: 1fr !important;
-      gap: 9px !important;
-      width: 100% !important;
-    }
-    html.is-mobile-phone .intro-glass-card {
-      padding: 11px 13px !important;
-    }
-    html.is-mobile-phone #intro-video-overlay .intro-hud-bar {
-      transform: translateX(-50%) !important;
-      bottom: max(14px, env(safe-area-inset-bottom)) !important;
-      width: calc(100vw - 24px) !important;
-      max-width: 390px;
-      padding: 7px 12px !important;
+    html.is-mobile-phone .mi-portal-header {
+      padding: 10px 12px !important;
       gap: 10px !important;
-      justify-content: space-between !important;
     }
+    html.is-mobile-phone .mi-portal-main {
+      grid-template-columns: 1fr !important;
+      gap: 12px !important;
+      padding: 8px 12px calc(22px + env(safe-area-inset-bottom)) !important;
+      width: 100% !important;
+    }
+    html.is-mobile-phone .mi-map-stage {
+      height: min(56dvh, 430px) !important;
+      min-height: 320px !important;
+    }
+    html.is-mobile-phone .mi-map-eyebrow {
+      top: 2px !important; left: 2px !important;
+    }
+    html.is-mobile-phone .mi-map-eyebrow-title { font-size: 0.72rem !important; }
+    html.is-mobile-phone .mi-map-eyebrow-sub { font-size: 0.65rem !important; }
+    html.is-mobile-phone .mi-map-legend {
+      bottom: 4px !important; left: 2px !important; padding: 5px 8px !important; font-size: 0.62rem !important; gap: 8px !important;
+    }
+    html.is-mobile-phone .mi-map-tilt-hint { display: none !important; }
+    html.is-mobile-phone .mi-portal-side { max-height: none !important; }
+    html.is-mobile-phone #mi-chief-engineer-btn { padding: 14px 14px 13px !important; }
+    html.is-mobile-phone .mi-div-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 
     /* 2. Slide-Over App Drawer Sidebar */
     html.is-mobile-phone #sidebar-toggle-btn {
@@ -6006,14 +6675,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 </head>
 <body>
 
-  <div id="intro-video-overlay">
-    <div class="intro-bg-orb intro-orb-1"></div>
-    <div class="intro-bg-orb intro-orb-2"></div>
-    <div class="intro-bg-orb intro-orb-3"></div>
-    <div class="intro-grid-mesh"></div>
+  <div id="intro-video-overlay" role="dialog" aria-modal="true" aria-label="Minor Irrigation South Zone — Select Division or Chief Engineer">
+    <div class="mi-portal-backdrop" aria-hidden="true">
+      <div class="mi-portal-glow-1"></div>
+      <div class="mi-portal-glow-2"></div>
+    </div>
 
-    <div class="intro-stage">
-      <!-- 1. OFFICIAL GOVERNMENT OF KARNATAKA EMBLEM (0ms INLINE WEBP — INSTANT EVEN IN INCOGNITO) -->
+    <!-- 1. TOP DEPARTMENT HEADING -->
+    <header class="mi-portal-header">
       <div class="intro-emblem-wrap">
         <img
           id="intro-emblem-img"
@@ -6024,138 +6693,128 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           onerror="this.onerror=null;this.classList.remove('is-cached');this.src='The-Karnataka-Government-Kannada-Logo-Vector.svg-.png';"
         />
       </div>
-
-      <!-- 2. ORIGINAL DEPARTMENT HEADING -->
-      <div class="intro-hero-header">
+      <div class="mi-portal-titles">
         <div class="intro-kn-title">ಸಣ್ಣ ನೀರಾವರಿ ಮತ್ತು ಅಂತರ್ಜಲ ಅಭಿವೃದ್ಧಿ ಇಲಾಖೆ</div>
         <div class="intro-kn-subtitle">ಮುಖ್ಯ ಅಭಿಯಂತರರು, ಸಣ್ಣ ನೀರಾವರಿ ಮತ್ತು ಅಂತರ್ಜಲ ಅಭಿವೃದ್ಧಿ ದಕ್ಷಿಣ ವಲಯ</div>
         <div class="intro-en-subtitle">Minor Irrigation &amp; Ground Water Development Department — South Zone, Bengaluru</div>
       </div>
-      
+    </header>
 
-      <!-- 3. THREE EXECUTIVE GLASS FEATURE CARDS -->
-      <div class="intro-cards-grid">
-        <div class="intro-glass-card">
-          <div class="intro-card-shimmer"></div>
-          <div class="intro-card-top">
-            <span class="intro-card-tag" style="background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;">21 WORKSHEETS</span>
-            <span class="intro-card-icon">
-              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
-                <rect class="intro-eq-bar" x="2" y="7" width="4.5" height="12" rx="1.5" fill="#2563EB"/>
-                <rect class="intro-eq-bar b2" x="9.5" y="3" width="4.5" height="16" rx="1.5" fill="#3B82F6"/>
-                <rect class="intro-eq-bar b3" x="17" y="9" width="4.5" height="10" rx="1.5" fill="#60A5FA"/>
+    <!-- 2. MAIN TWO-COLUMN STAGE: BIG 3D KARNATAKA MAP + CHIEF ENGINEER SIDE OPTION -->
+    <div class="mi-portal-main">
+      <!-- LEFT HERO: BIG ANIMATED 3D CLICKABLE KARNATAKA MAP -->
+      <section class="mi-map-stage" id="mi-map-stage" aria-label="Interactive 3D Karnataka Map">
+        <div class="mi-map-eyebrow">
+          <div class="mi-map-eyebrow-title">Karnataka — 3D Division Map</div>
+          <div class="mi-map-eyebrow-sub">Click any South Zone district (e.g. Mangalore) to lock all pages to that division</div>
+        </div>
+
+        <div class="mi-ka-float">
+          <div class="mi-ka-tilt" id="mi-ka-tilt">
+            <svg id="mi-ka-svg" viewBox="0 0 580 890" role="img" aria-label="Clickable 3D map of Karnataka districts"></svg>
+          </div>
+        </div>
+
+        <div class="mi-map-legend" aria-hidden="true">
+          <span class="mi-leg-item"><i class="mi-leg-swatch south"></i>South Zone (10 Divisions • Clickable)</span>
+          <span class="mi-leg-item"><i class="mi-leg-swatch north"></i>Other Zones (North)</span>
+        </div>
+        <div class="mi-map-tilt-hint" aria-hidden="true">Move pointer to tilt • Click district to enter</div>
+      </section>
+
+      <!-- RIGHT SIDE PANEL: CHIEF ENGINEER + QUICK DIVISION SELECT -->
+      <aside class="mi-portal-side" aria-label="Division and Chief Engineer Entry Options">
+        <button type="button" id="mi-chief-engineer-btn">
+          <div class="mi-ce-eyebrow">Full South Zone Structure</div>
+          <div class="mi-ce-title-row">
+            <div>
+              <div class="mi-ce-title">Chief Engineer</div>
+              <div class="mi-ce-kn">ಮುಖ್ಯ ಅಭಿಯಂತರರು • ಎಲ್ಲಾ 10 ವಿಭಾಗಗಳು</div>
+            </div>
+            <span class="mi-ce-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L3 7v6c0 5 3.8 8.7 9 10 5.2-1.3 9-5 9-10V7l-9-5z"/>
+                <path d="M9 12l2 2 4-4"/>
               </svg>
             </span>
           </div>
-          <div class="intro-card-title">Division Abstract</div>
-          <div class="intro-card-desc">Unified real-time cloud snapshot across all 21 scheme heads</div>
+          <div class="mi-ce-desc">View the entire South Zone dashboard with all divisions, all filters &amp; complete current structure.</div>
+          <div class="mi-ce-stats">
+            <div class="mi-ce-stat"><b id="mi-ce-total">—</b><span>Total Works</span></div>
+            <div class="mi-ce-stat od"><b id="mi-ce-od">—</b><span>Overdue ('P')</span></div>
+            <div class="mi-ce-stat"><b>10</b><span>Divisions</span></div>
+          </div>
+          <div class="mi-ce-cta">
+            <span>Enter Full Dashboard (All Filters)</span>
+            <span aria-hidden="true">→</span>
+          </div>
+        </button>
+
+        <div class="mi-div-panel">
+          <div class="mi-div-panel-hdr">
+            <span>Or Select a Division</span>
+            <span>South Zone</span>
+          </div>
+          <div class="mi-div-grid" id="mi-div-quick-grid"></div>
         </div>
 
-        <div class="intro-glass-card">
-          <div class="intro-card-shimmer"></div>
-          <div class="intro-card-top">
-            <span class="intro-card-tag" style="background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;">OVERDUE WORKS ('P')</span>
-            <span class="intro-card-icon">
-              <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-                <circle class="intro-radar-ring" cx="11" cy="11" r="7.5" stroke="#EF4444" stroke-width="1.6"/>
-                <circle cx="11" cy="11" r="4" stroke="#DC2626" stroke-width="1.6"/>
-                <circle cx="11" cy="11" r="1.8" fill="#B91C1C"/>
-              </svg>
-            </span>
+        <div class="mi-portal-status" id="mi-portal-hud-bar">
+          <div class="intro-load-status">
+            <div id="intro-spinner-icon" class="intro-spinner"></div>
+            <span id="intro-status-text">Synchronising cloud snapshot...</span>
           </div>
-          <div class="intro-card-title">AE &amp; AEE Tracking</div>
-          <div class="intro-card-desc">6-bucket ageing tree, weekly SCP/TSP targets &amp; officer dossiers</div>
         </div>
-
-        <div class="intro-glass-card">
-          <div class="intro-card-shimmer"></div>
-          <div class="intro-card-top">
-            <span class="intro-card-tag" style="background:#D1FAE5;color:#065F46;border:1px solid #6EE7B7;">CE ANALYTICS SUITE</span>
-            <span class="intro-card-icon">
-              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
-                <path class="intro-spark-path" d="M2 15L7.5 10L12.5 13L21 4" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="21" cy="4" r="2.2" fill="#10B981"/>
-              </svg>
-            </span>
-          </div>
-          <div class="intro-card-title">Overdue &amp; MI AI Bot</div>
-          <div class="intro-card-desc">Executive cadre leaderboards &amp; live bilingual AI insights</div>
-        </div>
-      </div>
+      </aside>
     </div>
 
-    <!-- 4. SLEEK BOTTOM HUD BAR -->
-    <div class="intro-hud-bar">
-      <div class="intro-load-status">
-        <div id="intro-spinner-icon" class="intro-spinner"></div>
-        <span id="intro-status-text">Synchronising cloud snapshot...</span>
+    <!-- Floating Hover Tooltip -->
+    <div id="mi-map-tooltip" role="tooltip" aria-hidden="true"></div>
+
+    <!-- Chikkamagaluru Dual-Division Chooser -->
+    <div id="mi-ckm-picker" role="dialog" aria-label="Choose MI Division for Chikkamagaluru">
+      <div class="mi-ckm-title">
+        <span>Chikkamagaluru District</span>
+        <button type="button" class="mi-ckm-close" id="mi-ckm-close-btn" aria-label="Close">×</button>
       </div>
-      <button type="button" class="intro-btn" id="skip-intro-btn">Enter Dashboard →</button>
+      <div class="mi-ckm-sub">Works in Chikkamagaluru span two MI South Zone divisions. Choose one to apply:</div>
+      <div class="mi-ckm-btns" id="mi-ckm-btns"></div>
     </div>
+
+    <!-- Subtle Toast Message -->
+    <div id="mi-portal-toast" role="status" aria-live="polite"></div>
   </div>
   <script id="mi-early-startup-watchdog">
     (function () {
-      var skipBtn = document.getElementById("skip-intro-btn");
-      var statusEl = document.getElementById("intro-status-text");
-      if (skipBtn) {
-        skipBtn.addEventListener("click", function () {
-          if (typeof dismissOverlayAndRender === "function") {
-            dismissOverlayAndRender(true);
-          } else {
-            window.__miSkipRequested = true;
-            if (statusEl) statusEl.textContent = "Finishing script download...";
-          }
-        });
+      // Keep headless daily autosync script working untouched
+      if (new URLSearchParams(location.search).get("autosync") === "1") {
+        document.documentElement.classList.add("mi-portal-entered");
+        window.__miPortalChoiceMade = true;
+      } else {
+        window.__miPortalChoiceMade = false;
       }
+      window.__miLockedDivision = null;
 
-      // 1) After 4s: show clear progress (scripts, data, or chart)
+      // 1) After 4s: show helpful progress if cloud snapshot is still downloading
       setTimeout(function () {
         try {
-          if (typeof STATE !== "undefined" && STATE.overlayDismissed) return;
+          if (window.__miPortalChoiceMade) return;
           var st = document.getElementById("intro-status-text");
           if (!st) return;
           if (!window.__miCoreLoaded) {
-            st.textContent = "Slow Wi-Fi - downloading dashboard scripts...";
+            st.textContent = "Slow Wi-Fi — downloading scripts...";
           } else if (typeof STATE === "undefined" || !STATE.dataReady) {
-            st.textContent = "Connection is slow - fetching cloud snapshot...";
-          } else if (typeof window.Plotly === "undefined" && !document.documentElement.classList.contains("is-mobile-phone")) {
-            st.textContent = "Preparing interactive chart...";
+            st.textContent = "Fetching live cloud snapshot...";
           }
         } catch (_) {}
       }, 4000);
 
-      // 2) After 10s: emergency failsafe so the loading curtain can never trap the visitor
-      setTimeout(function () {
-        try {
-          if (!window.__miCoreLoaded || typeof STATE === "undefined" || STATE.overlayDismissed) return;
-          var waitingForData = !STATE.dataReady;
-          if (waitingForData && !document.getElementById("mi-data-pill")) {
-            var pill = document.createElement("div");
-            pill.id = "mi-data-pill";
-            pill.innerHTML = "<i></i><span>Loading latest data…</span>";
-            document.body.appendChild(pill);
-            (function watch() {
-              if (STATE.dataReady) {
-                if (!STATE.dashboardRendered && typeof ensureDashboardRenderedBehindCurtain === "function") {
-                  ensureDashboardRenderedBehindCurtain();
-                }
-                if (pill.parentNode) pill.remove();
-                return;
-              }
-              setTimeout(watch, 300);
-            })();
-          }
-          if (typeof dismissOverlayAndRender === "function") dismissOverlayAndRender(true);
-        } catch (e) { console.error(e); }
-      }, 10000);
-
-      // 3) After 14s: if external scripts still stalled (e.g. dropped office Wi-Fi packet), offer one-click Reload
+      // 2) After 14s: if external scripts still stalled, offer a Reload button inside the status bar
       setTimeout(function () {
         try {
           if (window.__miCoreLoaded) return;
           var st = document.getElementById("intro-status-text");
-          if (st) st.textContent = "Network stalled while loading scripts.";
-          var hud = document.querySelector(".intro-hud-bar");
+          if (st) st.textContent = "Network stalled loading scripts.";
+          var hud = document.getElementById("mi-portal-hud-bar");
           if (hud && !document.getElementById("mi-intro-reload-btn")) {
             var rb = document.createElement("button");
             rb.type = "button";
@@ -6272,6 +6931,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       </div>
 
       <div class="mi-status-bar">
+        <button type="button" id="mi-scope-switch-btn" title="Open 3D Karnataka Map to switch Division or Chief Engineer view"><i class="mi-sc-dot"></i><span id="mi-scope-switch-label">Chief Engineer • Map</span></button>
         <span class="mi-status-pill" id="status-source-pill">Loading...</span>
         <span><b>Last Synced:</b> <span id="status-time-label">-</span> IST</span>
         <button type="button" id="top-sync-btn" title="Auto-syncs on sheet edits • Click to force an immediate resync from all 21 sheets">
@@ -8994,6 +9654,969 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
     closeMobileSidebar();
     window.open("https://nudi-to-unicode-converter.onrender.com", "_blank", "noopener,noreferrer");
   });
+})();
+</script>
+
+<script id="mi-karnataka-portal-js">
+(function () {
+  "use strict";
+
+  var KA_MAP = {"w":580,"h":890,"outline":"M332,117l1,-5l4,-2l-2,-5l6,-1l3,-5l-6,-3l0,-6l4,0l0,3l4,1l4,-4l5,1l4,-3l-1,-11l1,-3l4,-1l2,-7l-5,-3l3,-8l5,0l1,3l4,-2l4,3l5,0l-1,-5l6,-3l3,-8l4,0l-1,-4l5,-7l0,-5l10,-5l2,3l3,-3l1,7l4,1l-5,10l8,0l3,6l4,-1l2,-5l11,3l-4,5l2,3l-3,3l4,5l0,8l-6,4l5,6l7,1l1,4l-1,2l-2,-1l-1,7l-4,-1l1,5l-2,-1l-3,7l-3,-1l-3,5l8,3l0,2l-14,7l-1,13l8,5l2,-4l3,3l5,-1l0,3l11,3l0,5l-4,-1l0,-3l-1,3l-4,1l0,3l-4,-1l0,3l-8,0l3,3l-1,5l-5,2l-4,-3l-2,10l3,2l-10,7l3,1l-4,2l-1,5l12,6l5,12l-3,2l-1,9l-2,1l1,4l2,11l-5,0l-1,9l6,0l-2,5l-5,1l2,3l5,-1l-3,5l2,0l-1,3l-5,3l-3,-1l3,3l0,4l-21,5l5,8l14,5l10,-2l13,5l0,6l-4,-1l-3,5l-2,-2l-3,3l0,3l3,1l-2,0l-2,8l0,5l3,1l-2,3l2,20l-31,-5l-12,2l-9,5l-6,9l5,1l-2,12l4,0l-1,4l6,4l0,4l-5,-3l-6,3l0,16l-7,-1l0,2l7,7l4,14l6,-1l0,5l4,0l2,3l-5,3l5,7l0,4l-3,-1l2,3l-5,13l-4,0l0,3l-5,0l1,-3l-8,2l-13,-2l-4,-6l-5,-2l-3,5l2,4l-3,4l0,2l12,1l-1,15l-2,1l2,4l-9,2l3,6l-4,7l-1,10l5,9l6,2l1,5l13,-2l-4,11l-3,-3l-4,3l0,6l3,4l5,1l1,2l-4,3l2,3l8,1l5,-1l4,4l4,-1l0,-7l5,-8l5,3l10,-3l0,7l9,1l0,5l4,5l3,-1l0,-3l-1,-4l-3,-1l0,-8l7,2l1,5l3,-2l5,13l-2,4l-13,-2l-2,5l-3,0l0,4l6,-2l-8,11l7,1l-1,5l6,0l0,4l-3,0l3,4l-4,3l0,-2l-5,0l0,-11l-3,0l-3,-5l-4,3l-1,-3l-3,3l-11,1l-3,-5l-12,-2l0,-16l-3,-1l3,2l-8,0l-1,-2l-1,3l-5,1l-1,3l4,0l3,6l3,1l0,3l-5,1l0,3l8,4l-1,4l7,7l-3,0l-1,6l-5,4l2,1l1,9l2,1l1,-5l5,4l3,-3l10,1l-1,-9l-5,-3l5,-1l-1,-5l3,-2l0,6l2,1l6,-5l-1,5l2,2l6,-2l2,4l4,-3l9,2l-2,5l5,-1l1,6l-2,9l5,0l-1,-4l5,3l0,-7l4,4l5,-4l5,1l-3,-3l7,-2l-1,3l4,-1l2,3l0,-7l7,-2l0,-3l7,-4l-3,-5l2,-4l8,1l3,4l6,-7l2,1l0,6l-5,2l1,8l5,-6l6,1l0,-4l4,4l4,0l1,10l-4,5l4,3l-1,3l-5,-1l-1,3l3,4l8,-2l1,4l5,0l-1,8l4,-4l3,2l17,-1l-3,10l1,14l-2,4l5,2l-4,2l3,2l5,-2l0,3l5,-2l-1,2l7,5l0,-3l3,0l1,-3l2,4l-1,8l-3,2l3,4l-7,4l2,4l-3,1l0,4l-6,2l1,9l-4,-1l-3,4l1,3l2,-1l4,3l0,5l-3,-5l-4,1l-6,-5l-6,10l-7,0l-2,12l-12,-2l-9,-9l-4,-1l-2,7l-6,-7l-4,4l1,-8l-8,3l-3,0l-1,0l-5,3l3,1l-4,8l2,3l-4,1l0,5l-3,0l0,3l-3,-1l-4,3l0,-3l-9,2l-3,14l1,4l4,1l-4,4l6,-1l-2,14l-8,10l-8,1l-2,5l0,4l31,4l6,8l-8,10l-4,10l-22,1l-1,7l-3,-2l1,7l-5,10l-4,-3l-7,2l-10,-5l-1,2l-16,3l1,6l-4,-1l-2,-7l-4,2l1,-3l-3,-2l-4,0l-1,4l-8,-2l-2,8l-7,9l2,8l-11,-3l-23,0l-1,-7l-5,-4l-6,5l-5,-1l-2,-4l3,-2l-2,-4l-11,1l-1,-5l-4,-3l-6,1l-4,-8l-9,2l0,-16l-14,6l-15,-2l-9,-11l1,-5l-11,1l-1,-4l-7,0l-1,-5l-6,0l-7,-7l1,-2l-6,-9l-9,0l2,-2l-1,-8l-7,-5l0,-5l7,-2l-1,-4l-4,0l-2,5l-3,0l-1,-5l-3,0l0,-3l-3,0l-1,-3l2,-4l3,1l2,-2l-7,-3l-6,6l-2,-8l-5,1l-3,-3l2,-4l-5,0l-3,-3l0,4l-5,1l1,-7l-6,1l1,-2l-3,-1l3,-4l-1,-3l-16,4l-5,-10l-6,-28l-9,-34l-3,-36l-11,-36l-1,-3l-3,1l-4,-5l-5,-25l-4,-4l-5,-24l-5,-11l-5,-2l-5,-13l2,-2l-3,-9l-3,-4l-4,1l0,3l-3,-4l-3,0l-1,-4l-3,1l-3,-4l4,0l0,-4l-5,-8l5,-3l4,2l0,-6l5,4l4,-5l2,1l0,-5l5,-5l-3,-7l6,-11l-2,-5l-6,-4l3,-3l7,-1l-2,-9l-5,-3l0,-7l-3,-6l3,-3l0,-3l-4,-3l1,-11l-6,1l-1,-4l-2,0l-2,3l-5,1l-4,-3l5,-1l1,-3l-2,-2l12,-8l2,0l0,5l8,0l2,-3l3,1l2,-2l2,-9l-5,0l4,-5l2,5l2,0l-2,-7l9,-16l-4,-3l-7,3l1,-2l-2,0l1,-3l7,-4l7,2l-1,-6l3,-10l-3,-3l-7,-1l-1,-3l-5,2l-3,-4l1,3l-4,0l3,-3l-4,-5l2,-1l-1,-4l2,-2l2,3l1,-4l-3,0l-1,-6l-5,-1l0,-6l-1,3l-4,-2l4,-1l-2,-4l5,1l0,4l1,-7l5,0l3,3l2,-6l8,-3l-1,-5l2,-2l2,4l7,-1l1,10l9,-3l1,-4l6,1l-4,-4l5,-10l18,-7l2,2l0,-2l6,0l-2,-11l7,-2l1,-3l-4,-2l0,-3l4,2l3,-3l4,1l0,2l8,-3l0,5l3,0l2,5l6,0l0,4l5,0l1,-3l6,-2l-1,-9l8,0l14,-4l3,5l5,-3l5,1l0,-6l4,1l0,4l8,1l0,-9l-4,0l1,-3l4,-1l-1,-6l-3,0l-3,-7l5,-5l-1,-7l-3,0l-3,-4l1,-5l-4,-1l-1,-4l5,-1l2,-11l5,3l2,6l9,0l3,5l3,-1l1,-6l4,5l3,-4l1,7l5,5l10,-4l6,0l1,2l5,-4l5,3l2,5l-1,-6l9,-3l4,5l8,-2l1,5l4,0l3,-7l-6,-1l1,-7l-4,0l-1,-5l6,-2l-4,0l0,-3l3,-1l-5,-9l11,-1l1,-5l7,-2l0,-7l4,0l0,-5l6,0l1,6l3,-2l1,-6l6,11l3,0Z","districts":[{"n":"Bidar","c":[396,84],"d":"M422,129l-8,0l-2,-2l-2,2l-8,-5l-9,-1l-1,2l-5,-2l-3,-6l-5,3l-11,-4l-2,1l2,3l-6,6l-3,-2l2,-1l-4,-1l-13,-1l-1,2l-1,-4l-5,0l-2,4l-3,-6l1,-5l4,-2l-2,-5l6,-1l3,-5l-6,-3l0,-6l4,0l0,3l4,1l4,-4l5,1l4,-3l-1,-11l1,-3l4,-1l2,-7l-5,-3l3,-8l5,0l1,3l4,-2l4,3l5,0l-1,-5l6,-3l3,-8l4,0l-1,-4l5,-7l0,-5l10,-5l2,3l3,-3l1,7l4,1l-5,10l8,0l3,6l4,-1l2,-5l11,3l-4,5l2,3l-3,3l4,5l0,8l-6,4l5,6l7,1l1,4l-1,2l-2,-1l-1,7l-4,-1l1,5l-2,-1l-3,7l-3,-1l-3,5l8,3l0,2l-14,7Z"},{"n":"Kalaburagi","c":[353,169],"d":"M332,117l3,6l2,-4l5,0l1,4l1,-2l13,1l4,1l-2,1l3,2l6,-6l-2,-3l2,-1l11,4l5,-3l3,6l5,2l1,-2l9,1l8,5l2,-2l2,2l8,0l8,5l2,-4l3,3l5,-1l0,3l11,3l0,5l-4,-1l0,-3l-1,3l-4,1l0,3l-4,-1l0,3l-8,0l3,3l-1,5l-5,2l-4,-3l-2,10l3,2l-10,7l3,1l-4,2l-1,5l12,6l5,12l-3,2l-1,9l-2,1l1,4l-6,1l0,-4l-7,0l-1,-4l-10,1l-2,-2l-6,2l-1,-2l-3,4l-8,1l-3,-6l-3,4l-3,-1l0,4l3,3l-7,1l0,3l2,0l-2,4l-5,-3l-4,2l-1,-5l3,-2l-6,-3l-4,4l-3,-1l0,2l-6,2l-2,11l-5,-5l-5,3l-1,5l-4,-2l0,-3l-3,0l-9,2l-7,5l-5,-1l2,-6l-8,0l1,-4l4,0l0,-2l-7,0l3,-5l11,2l-1,-3l-3,0l3,-8l-3,-2l-1,2l-3,-1l0,-5l4,0l-1,-15l-5,3l1,-3l-4,-2l4,-3l-4,0l-1,-6l-13,5l-3,-5l-4,0l-11,-8l1,-5l-4,-2l1,-3l5,-4l5,3l2,5l-1,-6l9,-3l4,5l8,-2l1,5l4,0l3,-7l-6,-1l1,-7l-4,0l-1,-5l6,-2l-4,0l0,-3l3,-1l-5,-9l11,-1l1,-5l7,-2l0,-7l4,0l0,-5l6,0l1,6l3,-2l1,-6l6,11Z"},{"n":"Yadgir","c":[358,247],"d":"M305,237l7,-5l9,-2l3,0l0,3l4,2l1,-5l5,-3l5,5l2,-11l6,-2l0,-2l3,1l4,-4l6,3l-3,2l1,5l4,-2l5,3l2,-4l-2,0l0,-3l7,-1l-3,-3l0,-4l3,1l3,-4l3,6l8,-1l3,-4l1,2l6,-2l2,2l10,-1l1,4l7,0l0,4l6,-1l2,11l-5,0l-1,9l6,0l-2,5l-5,1l2,3l5,-1l-3,5l2,0l-1,3l-5,3l-3,-1l3,3l0,4l-21,5l5,8l-3,1l-10,-4l-2,-5l-12,-5l-5,2l-3,-8l-3,2l1,6l-12,1l-4,8l-9,0l-18,11l-17,6l-16,12l1,-11l-5,0l0,-12l4,-2l0,-4l12,-1l-4,-26l3,-6Z"},{"n":"Vijayapura","c":[244,227],"d":"M259,160l-1,3l4,2l-1,5l11,8l4,0l3,5l13,-5l1,6l4,0l-4,3l4,2l-1,3l5,-3l1,15l-4,0l0,5l3,1l1,-2l3,2l-3,8l3,0l1,3l-11,-2l-3,5l7,0l0,2l-4,0l-1,4l8,0l-2,6l5,1l-4,2l-3,6l4,26l-12,1l0,4l-4,2l0,12l5,0l-1,11l-7,5l-5,-2l-20,-5l0,-7l-5,-4l-8,0l-39,-18l-4,0l-3,4l-4,-7l-5,2l-1,4l-5,1l-2,-2l4,-6l-1,-4l4,0l0,-6l-2,-1l3,-3l-4,-4l-3,-9l6,0l1,-6l-9,-3l-4,1l-1,-8l2,-5l-7,-1l1,-10l14,-4l3,5l5,-3l5,1l0,-6l4,1l0,4l8,1l0,-9l-4,0l1,-3l4,-1l-1,-6l-3,0l-3,-7l5,-5l-1,-7l-3,0l-3,-4l1,-5l-4,-1l-1,-4l5,-1l2,-11l5,3l2,6l9,0l3,5l3,-1l1,-6l4,5l3,-4l1,7l5,5l10,-4l6,0Z"},{"n":"Bagalkote","c":[206,298],"d":"M185,339l-2,-1l1,-3l-3,-1l2,-10l-2,-6l3,0l-2,-2l1,-6l-19,0l1,-10l-6,-1l0,-6l-10,-3l1,-5l-14,0l-1,-8l5,-2l0,-4l-6,0l-1,-3l-3,1l-1,-2l3,-9l7,0l0,-3l6,7l5,-3l1,-8l11,-1l3,-14l9,1l1,-6l2,0l4,-1l9,3l-1,6l-6,0l3,9l4,4l-3,3l2,1l0,6l-4,0l1,4l-4,6l2,2l5,-1l1,-4l5,-2l4,7l3,-4l4,0l39,18l8,0l5,4l0,7l20,5l2,9l2,-2l8,2l-1,2l-8,-1l0,2l5,0l0,10l3,7l-5,0l0,4l-10,-5l-10,7l-7,-3l2,-13l-10,1l-2,2l0,16l-6,-2l-3,-6l-13,0l-2,3l6,0l1,4l2,-1l0,5l-6,-3l-2,5l-4,1l-9,-1l0,-2l-4,-1l-3,3l-10,-2l-1,-3Z"},{"n":"Raichur","c":[356,313],"d":"M290,301l16,-12l17,-6l18,-11l9,0l4,-8l12,-1l-1,-6l3,-2l3,8l5,-2l12,5l2,5l10,4l3,-1l14,5l10,-2l13,5l0,6l-4,-1l-3,5l-2,-2l-3,3l0,3l3,1l-2,0l-2,8l0,5l3,1l-2,3l2,20l-31,-5l-12,2l-9,5l-6,9l-23,26l-2,9l-7,-2l-1,-3l-7,0l0,-7l-11,-3l0,-3l-12,-1l-6,-4l-1,-6l-3,-1l5,-6l-4,-3l1,-3l-7,-3l-2,6l-2,-1l1,-3l-7,0l0,-4l5,0l-3,-7l0,-10l-5,0l0,-2l8,1l1,-2l-8,-2l-2,2l-2,-9l5,2Z"},{"n":"Belagavi","c":[110,310],"d":"M172,207l-1,10l7,1l-2,5l1,8l-2,0l-1,6l-9,-1l-3,14l-11,1l-1,8l-5,3l-6,-7l0,3l-7,0l-3,9l1,2l3,-1l1,3l6,0l0,4l-5,2l1,8l14,0l-1,5l10,3l0,6l6,1l-1,10l19,0l-1,6l2,2l-3,0l2,6l-2,10l3,1l-1,3l2,1l-2,13l-3,-1l1,-7l-5,0l-2,5l-3,-3l-4,2l2,8l-1,2l-4,-1l1,6l-1,5l-3,0l-2,-4l-4,0l0,4l-11,-3l-2,8l-4,-3l0,-6l-4,1l-1,4l-6,-2l0,4l-8,-1l-8,3l1,4l-5,3l2,6l-5,5l-3,-4l-3,1l2,9l-5,0l-10,7l-8,-7l-14,2l-2,-9l-5,-1l-3,-5l-8,0l0,-3l-4,-3l1,-11l-6,1l-1,-4l-2,0l-2,3l-5,1l-4,-3l5,-1l1,-3l-2,-2l12,-8l2,0l0,5l8,0l2,-3l3,1l2,-2l2,-9l-5,0l4,-5l2,5l2,0l-2,-7l9,-16l-4,-3l-7,3l1,-2l-2,0l1,-3l7,-4l7,2l-1,-6l3,-10l-3,-3l-7,-1l-1,-3l-5,2l-3,-4l1,3l-4,0l3,-3l-4,-5l2,-1l-1,-4l2,-2l2,3l1,-4l-3,0l-1,-6l-5,-1l0,-6l-1,3l-4,-2l4,-1l-2,-4l5,1l0,4l1,-7l5,0l3,3l2,-6l8,-3l-1,-5l2,-2l2,4l7,-1l1,10l9,-3l1,-4l6,1l-4,-4l5,-10l18,-7l2,2l0,-2l6,0l-2,-11l7,-2l1,-3l-4,-2l0,-3l4,2l3,-3l4,1l0,2l8,-3l0,5l3,0l2,5l6,0l0,4l5,0l1,-3l6,-2l-1,-9Z"},{"n":"Koppal","c":[276,379],"d":"M232,345l0,-5l-2,1l-1,-4l-6,0l2,-3l13,0l3,6l6,2l0,-16l2,-2l10,-1l-2,13l7,3l10,-7l10,5l7,0l-1,3l2,1l2,-6l7,3l-1,3l4,3l-5,6l3,1l1,6l6,4l12,1l0,3l11,3l0,7l7,0l1,3l7,2l0,5l-24,8l-2,4l-12,8l-16,3l-3,7l-4,1l-1,4l-5,4l-4,0l2,-5l-6,0l-3,5l-6,-1l-2,5l-17,3l-7,-19l2,-14l-5,0l-1,-5l-4,-1l-2,-4l2,-1l-1,-2l5,0l1,-11l4,-1l-3,-8l1,-8l2,-2l3,3l-1,4l3,0l0,3l8,1l1,-2l-4,2l0,-4l7,-3l0,-6Z"},{"n":"Dharwad","c":[149,400],"d":"M100,397l-2,-9l3,-1l3,4l5,-5l-2,-6l5,-3l-1,-4l8,-3l8,1l0,-4l6,2l1,-4l4,-1l0,6l4,3l2,-8l11,3l0,-4l4,0l2,4l3,0l1,-5l9,5l0,-2l6,1l7,-3l2,-3l2,7l6,0l-3,14l-6,0l-1,2l3,6l0,13l-2,-4l-4,1l0,11l-4,0l-1,3l2,0l-2,0l2,2l-1,3l4,3l-6,1l0,5l5,7l-2,3l0,3l-6,1l-3,-2l-1,-12l-4,1l1,2l-6,2l-1,3l-14,-1l1,-7l-5,3l1,3l-4,0l1,5l-23,3l-2,-3l2,-3l-7,-5l9,-14l0,-4l-7,-7l-3,0l0,-6l-4,1l-3,-4Z"},{"n":"Gadag","c":[210,395],"d":"M165,363l-1,-6l4,1l1,-2l-2,-8l4,-2l3,3l2,-5l5,0l-1,7l3,1l2,-13l8,3l1,3l10,2l3,-3l4,1l0,2l9,1l4,-1l2,-5l6,3l23,8l0,6l-7,3l0,4l4,-2l-1,2l-8,-1l0,-3l-3,0l1,-4l-3,-3l-2,2l-1,8l3,8l-4,1l-1,11l-5,0l1,2l-2,1l2,4l4,1l1,5l5,0l-2,14l7,19l-3,-1l-5,5l3,6l-4,3l-3,-2l-5,3l-8,10l-5,-1l-5,-5l-6,2l1,2l-2,1l-7,-3l1,-5l-2,-2l-8,-1l-5,-5l2,-3l-5,-7l0,-5l6,-1l-4,-3l1,-3l-2,-2l2,0l-2,0l1,-3l4,0l0,-11l4,-1l2,4l0,-13l-3,-6l1,-2l6,0l3,-14l-6,0l-2,-7l-2,3l-7,3l-6,-1l0,2Z"},{"n":"Ballari","c":[314,434],"d":"M347,380l2,-9l23,-26l5,1l-2,12l4,0l-1,4l6,4l0,4l-5,-3l-6,3l0,16l-7,-1l0,2l7,7l4,14l6,-1l0,5l4,0l2,3l-5,3l5,7l0,4l-3,-1l2,3l-5,13l-4,0l0,3l-5,0l1,-3l-8,2l-13,-2l-4,-6l-5,-2l-3,5l2,4l-3,4l-4,1l-1,-6l-6,2l2,5l3,0l0,4l-2,2l-4,-2l0,3l9,12l-8,3l-3,10l-6,6l2,2l-1,4l-8,7l-3,0l-11,-2l1,-5l-11,-8l-10,-2l-3,6l-5,-6l1,-8l-6,-3l0,-4l6,0l0,-3l-14,-3l1,-5l-5,-2l-3,4l-4,-2l-1,2l-1,-2l-12,7l-1,-4l-5,-2l-2,4l4,8l-4,4l-3,-2l-2,7l-5,2l1,-7l-7,-4l3,-6l5,-1l1,-3l-5,-1l-2,-5l2,-2l5,1l8,-10l5,-3l3,2l4,-3l-3,-6l5,-5l3,1l17,-3l2,-5l6,1l3,-5l6,0l-2,5l4,0l5,-4l1,-4l4,-1l3,-7l16,-3l12,-8l2,-4l24,-8Z"},{"n":"Haveri","c":[181,480],"d":"M181,438l5,5l8,1l2,2l-1,5l7,3l2,-1l-1,-2l6,-2l5,5l-2,2l2,5l5,1l-1,3l-5,1l-3,6l7,4l-1,7l5,-2l-2,5l8,3l1,13l-2,6l-5,0l-5,5l-3,-2l-3,5l-3,-2l-1,18l-6,5l-6,0l-3,-8l-3,0l0,3l-16,-9l4,-2l0,-3l-5,0l1,-7l-3,-3l-6,0l3,-3l-3,-5l-3,0l0,3l-2,-4l-2,2l-3,-2l2,-1l0,-5l-5,2l-7,-4l-6,0l-4,-9l4,-3l-1,-3l3,-1l-1,-4l4,0l-3,-3l0,-10l4,-2l-4,-10l2,-7l-1,-5l4,0l-1,-3l5,-3l-1,7l14,1l1,-3l6,-2l-1,-2l4,-1l1,12l3,2l6,-1Z"},{"n":"Uttara Kannada","c":[86,474],"d":"M45,384l8,0l3,5l5,1l2,9l14,-2l8,7l10,-7l5,0l3,0l3,4l4,-1l0,6l3,0l7,7l0,4l-9,14l7,5l-2,3l2,3l23,-3l-2,7l4,10l-4,2l0,10l3,3l-4,0l1,4l-3,1l1,3l-4,3l4,9l-3,5l0,5l4,3l-3,2l1,4l-6,3l-2,-9l-3,-1l-2,4l-4,-1l-1,6l3,3l-3,-1l-2,2l0,2l5,0l4,4l-1,5l4,3l0,2l-7,1l-1,3l3,6l-5,3l-2,0l0,-3l-3,3l-14,-6l-2,6l4,9l-10,-5l-5,2l4,6l-2,3l2,6l3,1l-2,6l-2,6l-8,1l-1,-3l-3,1l-4,-5l-5,-25l-4,-4l-5,-24l-5,-11l-5,-2l-5,-13l2,-2l-3,-9l-3,-4l-4,1l0,3l-3,-4l-3,0l-1,-4l-3,1l-3,-4l4,0l0,-4l-5,-8l5,-3l4,2l0,-6l5,4l4,-5l2,1l0,-5l5,-5l-3,-7l6,-11l-2,-5l-6,-4l3,-3l7,-1l-2,-9l-5,-3l0,-7l-3,-6Z"},{"n":"Davanagere","c":[245,521],"d":"M221,481l2,-7l3,2l4,-4l-4,-8l2,-4l5,2l1,4l12,-7l1,2l1,-2l4,2l3,-4l5,2l-1,5l14,3l0,3l-6,0l0,4l6,3l-1,8l5,6l3,-6l10,2l11,8l-1,5l11,2l2,3l-8,4l0,7l-22,5l-2,-4l-10,-2l-5,4l3,5l0,8l-5,-1l2,9l-7,1l-2,3l1,8l-5,5l1,3l2,-1l-1,14l4,0l-1,6l-3,-1l-1,6l-1,4l-7,1l-2,5l-8,1l-7,-26l-3,-2l3,-4l-1,-5l-7,0l-2,3l-8,2l-5,-2l-3,3l-7,-2l-2,-3l-10,1l-5,-3l5,-6l5,-1l-4,-4l6,-2l3,2l0,-9l6,0l6,-5l1,-18l3,2l3,-5l3,2l5,-5l5,0l2,-6l-1,-13l-8,-3Z"},{"n":"Chitradurga","c":[311,551],"d":"M311,502l3,0l8,-7l1,-4l-2,-2l6,-6l3,-10l8,-3l-9,-12l0,-3l4,2l2,-2l0,-4l-3,0l-2,-5l6,-2l1,6l4,-1l0,2l12,1l-1,15l-2,1l2,4l-9,2l3,6l-4,7l-1,10l5,9l6,2l1,5l13,-2l-4,11l-3,-3l-4,3l0,6l3,4l5,1l1,2l-4,3l2,3l8,1l-1,5l3,2l-8,0l-1,-2l-1,3l-5,1l-1,3l4,0l3,6l-7,5l-2,5l-4,-1l-2,3l3,4l-4,3l0,3l-6,-1l-5,3l6,13l-5,1l-1,-2l-3,3l-1,10l-2,-3l-5,1l-1,-3l-6,3l1,3l-6,2l1,2l-4,4l-5,0l-1,4l-3,-1l-2,2l-1,-2l-2,2l-2,-2l-2,2l-9,-3l1,-5l-8,-4l0,-4l-8,-3l-6,-16l-8,-4l1,-6l3,1l1,-6l-4,0l1,-14l-2,1l-1,-3l5,-5l-1,-8l2,-3l7,-1l-2,-9l5,1l0,-8l-3,-5l5,-4l10,2l2,4l22,-5l0,-7l8,-4Z"},{"n":"Shivamogga","c":[157,566],"d":"M91,573l2,-6l-3,-1l-2,-6l2,-3l-4,-6l5,-2l10,5l-4,-9l2,-6l14,6l3,-3l0,3l2,0l5,-3l-3,-6l1,-3l7,-1l0,-2l-4,-3l1,-5l-4,-4l-5,0l0,-2l2,-2l3,1l-3,-3l1,-6l4,1l2,-4l3,1l2,9l6,-3l-1,-4l3,-2l-4,-3l0,-5l3,-5l6,0l7,4l5,-2l0,5l-2,1l3,2l2,-2l2,4l0,-3l3,0l3,5l-3,3l6,0l3,3l-1,7l5,0l0,3l-4,2l16,9l0,-3l3,0l3,8l0,9l-3,-2l-6,2l4,4l-5,1l-5,6l5,3l10,-1l2,3l7,2l3,-3l5,2l8,-2l2,-3l7,0l1,5l-3,4l3,2l7,26l-7,-1l-2,3l-5,-1l0,2l-9,2l0,2l-2,-2l-2,3l2,2l-4,3l-2,0l-1,-3l2,-1l-3,-1l1,-2l-5,0l-4,4l-6,-5l-8,8l-4,-1l3,9l-3,3l-2,-2l0,4l-3,2l-8,2l-4,-5l-3,0l1,10l-7,2l-4,4l1,2l-3,0l-7,-7l-3,-6l3,-5l-5,-4l-1,-3l2,-1l-4,-5l1,-3l-9,-4l-2,-11l-5,0l-6,-6l-12,0Z"},{"n":"Chikkaballapura","c":[469,623],"d":"M423,610l5,0l-1,-4l5,3l0,-7l4,4l5,-4l5,1l-3,-3l7,-2l-1,3l4,-1l2,3l0,-7l7,-2l0,-3l7,-4l-3,-5l2,-4l8,1l3,4l6,-7l2,1l0,6l-5,2l1,8l5,-6l6,1l0,-4l4,4l4,0l1,10l-4,5l4,3l-1,3l-5,-1l-1,3l3,4l8,-2l1,4l5,0l-1,8l1,12l-3,6l-6,2l-1,3l3,3l-5,4l3,4l-5,-3l-5,2l0,2l-4,0l0,-3l-3,0l-6,7l-6,2l2,-2l-2,-1l-5,5l-3,-5l-2,2l3,-11l-9,-4l-5,1l0,-2l-2,4l-1,-2l-2,1l-2,-6l-2,2l-4,-4l0,2l0,-6l-2,1l1,2l-5,0l-6,-5l-8,-1l-6,-6l0,-7l-3,-2l0,-4l4,-6Z"},{"n":"Udupi","c":[116,634],"d":"M81,580l8,-1l2,-6l6,10l12,0l6,6l5,0l2,11l9,4l-1,3l4,5l-2,1l1,3l5,4l-3,5l3,6l7,7l3,0l0,8l-4,5l-4,1l4,8l4,-1l3,11l4,3l-6,6l-4,-1l-2,-4l-5,4l-5,0l-3,-3l-5,5l-3,-4l-2,5l-4,2l-2,-4l-8,1l1,2l-3,0l0,4l-9,-34l-3,-36Z"},{"n":"Chikkamagaluru","c":[213,639],"d":"M254,584l8,4l6,16l8,3l0,4l8,4l-1,5l9,3l1,4l-2,4l-3,-3l-3,4l-7,0l0,5l-5,2l0,-2l-4,0l-3,3l1,4l-6,2l0,3l-6,-1l-2,6l2,1l-1,9l-2,-2l-14,0l-4,3l-1,-2l-5,0l-1,5l-8,1l-1,5l3,4l-3,1l1,12l-5,-2l-7,2l-5,11l-5,3l0,-3l-5,-5l2,-3l-2,-8l-3,-3l-2,2l-4,-5l-4,1l-2,-8l-5,-1l-3,6l-3,1l-5,0l-6,-6l-4,-3l-3,-11l-4,1l-4,-8l4,-1l4,-5l0,-8l-1,-2l4,-4l7,-2l-1,-10l3,0l4,5l8,-2l3,-2l0,-4l2,2l3,-3l-3,-9l4,1l8,-8l6,5l4,-4l5,0l-1,2l3,1l-2,1l1,3l2,0l4,-3l-2,-2l2,-3l2,2l0,-2l9,-2l0,-2l5,1l2,-3l7,1l8,-1l2,-5l7,-1Z"},{"n":"Bengaluru Rural","c":[438,667],"d":"M415,631l6,6l8,1l6,5l5,0l-1,-2l2,-1l0,6l0,-2l4,4l2,-2l2,6l2,-1l1,2l2,-4l0,2l5,-1l9,4l-3,11l2,-2l3,5l5,-5l2,1l-2,2l6,-2l3,1l-2,3l2,3l-1,8l-7,3l4,4l1,-2l0,2l-3,3l-3,-1l0,6l-3,4l1,4l-4,2l3,1l0,6l-3,0l-1,0l-2,-6l2,-1l-4,1l-4,-3l2,-12l-2,-9l-5,-2l1,-8l-19,-1l-1,-4l-5,3l-1,-3l-4,1l-1,8l-4,-1l-5,6l4,6l-5,0l-2,10l-4,2l-2,-4l2,-5l-3,0l1,-7l-4,-4l-2,2l1,-4l-7,1l-2,-5l-1,-11l3,1l1,-6l7,2l0,-2l6,-2l1,-11l2,0l-1,-5l3,-1Z"},{"n":"Kolar","c":[514,677],"d":"M481,664l6,-7l3,0l0,3l4,0l0,-2l5,-2l5,3l-3,-4l5,-4l-3,-3l1,-3l6,-2l3,-6l-1,-12l4,-4l3,2l17,-1l-3,10l1,14l-2,4l5,2l-4,2l3,2l5,-2l0,3l5,-2l-1,2l7,5l0,-3l3,0l1,-3l2,4l-1,8l-3,2l3,4l-7,4l2,4l-3,1l0,4l-6,2l1,9l-4,-1l-3,4l1,3l2,-1l4,3l0,5l-3,-5l-4,1l-6,-5l-6,10l-7,0l-2,12l-12,-2l-9,-9l-4,-1l-2,7l-6,-7l-4,4l1,-8l-8,3l0,-6l-3,-1l4,-2l-1,-4l3,-4l0,-6l3,1l3,-3l0,-2l-1,2l-4,-4l7,-3l1,-8l-2,-3l2,-3Z"},{"n":"Tumakuru","c":[357,642],"d":"M292,623l2,-2l2,2l2,-2l1,2l2,-2l3,1l1,-4l5,0l4,-4l-1,-2l6,-2l-1,-3l6,-3l1,3l5,-1l2,3l1,-10l3,-3l1,2l5,-1l-6,-13l5,-3l6,1l0,-3l4,-3l-3,-4l2,-3l4,1l2,-5l7,-5l3,1l0,3l-5,1l0,3l8,4l-1,4l7,7l-3,0l-1,6l-5,4l2,1l1,9l2,1l1,-5l5,4l3,-3l10,1l-1,-9l-5,-3l5,-1l-1,-5l3,-2l0,6l2,1l6,-5l-1,5l2,2l6,-2l2,4l4,-3l9,2l-2,5l5,-1l1,6l-2,9l-7,2l-4,6l0,4l3,2l0,7l-1,6l-3,1l1,5l-2,0l-1,11l-6,2l0,2l-7,-2l-1,6l-3,-1l1,11l-5,-1l-5,4l0,4l-2,-2l-3,2l-1,11l6,3l-1,3l3,-2l4,9l-7,5l3,0l2,5l0,8l-6,1l-3,4l-1,-2l-2,2l-1,-4l-4,2l0,-3l-10,-2l-4,-6l0,-6l-3,-1l4,-2l-4,0l-3,-3l2,-4l-5,-4l-17,-5l-2,6l-3,0l-3,-3l1,-5l-12,0l-5,-3l0,-7l-12,-6l1,-4l-3,-2l-1,-14l4,0l2,-4l3,-7l-3,-7l4,-2l-8,-3ZM369,547l1,-5l5,-1l4,4l4,-1l0,-7l5,-8l5,3l10,-3l0,7l9,1l0,5l4,5l3,-1l0,-3l-1,-4l-3,-1l0,-8l7,2l1,5l3,-2l5,13l-2,4l-13,-2l-2,5l-3,0l0,4l6,-2l-8,11l7,1l-1,5l6,0l0,4l-3,0l3,4l-4,3l0,-2l-5,0l0,-11l-3,0l-3,-5l-4,3l-1,-3l-3,3l-11,1l-3,-5l-12,-2l0,-16Z"},{"n":"Bengaluru Urban","c":[440,701],"d":"M409,698l4,-2l2,-10l5,0l-4,-6l5,-6l4,1l1,-8l4,-1l1,3l5,-3l1,4l19,1l-1,8l5,2l2,9l-2,12l4,3l4,-1l-2,1l2,6l-5,3l3,1l-4,8l2,3l-4,1l0,5l-3,0l0,3l-3,-1l-4,3l0,-3l-9,2l1,-6l-2,-1l-3,3l-2,-4l5,-3l-2,-4l-2,3l-2,-5l0,6l-3,3l-1,-3l-1,3l-3,-3l-1,-5l2,-1l-8,-3l1,-6l-6,3l-1,-3l-4,0Z"},{"n":"Hassan","c":[263,695],"d":"M197,705l5,-3l5,-11l7,-2l5,2l-1,-12l3,-1l-3,-4l1,-5l8,-1l1,-5l5,0l1,2l4,-3l14,0l2,2l1,-9l-2,-1l2,-6l6,1l0,-3l6,-2l-1,-4l3,-3l4,0l0,2l5,-2l0,-5l7,0l3,-4l3,3l2,-4l8,3l-4,2l3,7l-3,7l-2,4l-4,0l1,14l3,2l-1,4l12,6l0,7l5,3l12,0l-1,5l3,3l-6,20l-7,0l-4,5l1,4l-1,-2l-1,2l-3,-1l2,-3l-5,-3l-2,-5l0,3l-3,0l-2,4l-4,0l3,7l-2,12l-2,6l-3,0l0,-3l-3,2l0,-2l-3,1l-4,-3l-3,9l-5,-1l0,4l-4,5l-3,-4l-5,-1l-1,-3l-3,1l-3,-3l-3,4l-3,-6l0,-8l3,-5l-3,-1l-1,-5l5,-3l-7,-5l-4,-1l-2,2l1,5l-3,3l1,4l4,2l-1,4l-6,0l-3,-4l-5,4l-6,-4l-6,1l-4,1l-1,-2l4,-2l-5,-9l1,-8l-2,-2l-5,1Z"},{"n":"Dakshina Kannada","c":[161,713],"d":"M104,686l0,-4l3,0l-1,-2l8,-1l2,4l4,-2l2,-5l3,4l5,-5l3,3l5,0l5,-4l2,4l4,1l6,-6l6,6l5,0l3,-1l3,-6l5,1l2,8l4,-1l4,5l2,-2l3,3l2,8l-2,3l5,5l0,3l1,6l5,-1l2,2l-1,8l5,9l-4,2l1,2l4,-1l-3,8l3,11l-6,4l-3,-4l-4,5l1,2l-4,-2l-5,5l-3,-1l1,-4l-4,-3l-3,3l-4,0l-2,5l-3,0l-1,-5l-3,0l0,-3l-3,0l-1,-3l2,-4l3,1l2,-2l-7,-3l-6,6l-2,-8l-5,1l-3,-3l2,-4l-5,0l-3,-3l0,4l-5,1l1,-7l-6,1l1,-2l-3,-1l3,-4l-1,-3l-16,4l-5,-10Z"},{"n":"Ramanagara","c":[409,734],"d":"M393,672l2,5l7,-1l-1,4l2,-2l4,4l-1,7l3,0l-2,5l2,4l0,12l4,0l1,3l6,-3l-1,6l8,3l-2,1l1,5l3,3l1,-3l1,3l3,-3l0,-6l2,5l2,-3l2,4l-5,3l2,4l3,-3l2,1l-1,6l-3,14l1,4l4,1l-4,4l6,-1l-2,14l-8,10l-8,1l-2,5l-4,-5l-11,0l-2,-3l0,-7l-5,-4l-2,-8l-5,-2l1,-3l-8,2l-2,3l-3,-3l-2,-15l2,-2l-3,-1l0,-5l-3,-1l0,-8l3,-4l6,-1l0,-8l-2,-5l-3,0l7,-5l-4,-9l-3,2l1,-3l-6,-3l1,-11l3,-2l2,2l0,-4l5,-4Z"},{"n":"Mandya","c":[345,743],"d":"M357,774l2,-3l0,3ZM291,737l2,-12l-3,-7l4,0l2,-4l3,0l0,-3l2,5l5,3l-2,3l3,1l1,-2l1,2l-1,-4l4,-5l7,0l6,-20l3,0l2,-6l17,5l5,4l-2,4l3,3l4,0l-4,2l3,1l0,6l4,6l10,2l0,3l4,-2l1,4l2,-2l1,2l0,8l3,1l0,5l3,1l-2,2l2,15l3,3l2,-3l8,-2l-1,3l5,2l2,8l5,4l0,7l-19,0l0,6l-7,2l0,3l-13,-3l-3,-6l3,-3l-1,-2l-2,1l0,-4l-2,4l-4,0l0,-4l2,0l-2,-11l-3,5l-8,0l-3,6l-5,1l-1,6l-3,-2l-1,-5l-3,1l-2,-5l-3,-1l-4,4l-7,2l1,-10l-14,-7l-3,-7l-6,-4Z"},{"n":"Kodagu","c":[226,778],"d":"M210,732l6,-1l6,4l5,-4l3,4l6,0l1,-4l-4,-2l-1,-4l3,-3l-1,-5l2,-2l4,1l7,5l-5,3l1,5l3,1l-3,5l0,8l3,6l3,-4l3,3l-1,2l-2,-1l0,5l-4,3l2,5l-6,2l-2,5l6,7l5,1l3,10l4,0l5,7l4,0l7,18l-9,8l-14,6l-15,-2l-9,-11l1,-5l-11,1l-1,-4l-7,0l-1,-5l-6,0l-7,-7l1,-2l-6,-9l-9,0l2,-2l-1,-8l-7,-5l0,-5l7,-2l-1,-4l3,-3l4,3l-1,4l3,1l5,-5l4,2l-1,-2l4,-5l3,4l6,-4l-3,-11Z"},{"n":"Mysuru","c":[302,792],"d":"M252,748l3,-1l1,3l5,1l3,4l4,-5l0,-4l5,1l3,-9l4,3l3,-1l0,2l3,-2l0,3l3,0l2,-6l4,10l6,4l3,7l14,7l-1,10l7,-2l4,-4l3,1l2,5l3,-1l1,5l3,2l1,-6l5,-1l3,-6l8,0l3,-5l2,11l-2,0l0,4l4,0l2,-4l0,4l2,-1l1,2l-3,3l3,6l13,3l0,-3l3,2l-1,4l-10,3l0,5l-6,-6l0,5l-5,5l-7,-3l-2,-6l-3,-1l1,2l-3,4l5,2l1,4l-3,3l10,4l-4,3l-3,-2l-5,2l-3,-3l-3,2l1,3l-7,-3l-3,3l-7,-3l-1,3l-8,-1l-3,5l3,3l-3,8l-7,0l0,5l-3,0l-1,4l-6,-3l2,2l-2,5l-11,1l-1,-5l-4,-3l-6,1l-4,-8l-9,2l0,-16l9,-8l-7,-18l-4,0l-5,-7l-4,0l-3,-10l-5,-1l-6,-7l2,-5l6,-2l-2,-5l4,-3l0,-5l2,1ZM357,774l2,0l0,-3Z"},{"n":"Chamarajanagara","c":[381,823],"d":"M299,848l2,-5l-2,-2l6,3l1,-4l3,0l0,-5l7,0l3,-8l-3,-3l3,-5l8,1l1,-3l7,3l3,-3l7,3l-1,-3l3,-2l3,3l5,-2l3,2l4,-3l-10,-4l3,-3l-1,-4l-5,-2l3,-4l-1,-2l3,1l2,6l7,3l5,-5l0,-5l6,6l0,-5l10,-3l1,-4l-3,-2l7,-2l0,-6l19,0l2,3l11,0l4,5l0,4l31,4l6,8l-8,10l-4,10l-22,1l-1,7l-3,-2l1,7l-5,10l-4,-3l-7,2l-10,-5l-1,2l-16,3l1,6l-4,-1l-2,-7l-4,2l1,-3l-3,-2l-4,0l-1,4l-8,-2l-2,8l-7,9l2,8l-11,-3l-23,0l-1,-7l-5,-4l-6,5l-5,-1l-2,-4l3,-2Z"}]};
+
+  var DIVISIONS = [
+    { kn: "ಮಂಗಳೂರು",       en: "Mangalore",       hq: "Dakshina Kannada", c1: "#0D9488", c2: "#2DD4BF", side: "#0F5A54", rim: "#99F6E4", label: "Mangalore", sub: "D.K.", hqPt: [152, 718] },
+    { kn: "ಮೈಸೂರು",         en: "Mysuru",          hq: "Mysuru",           c1: "#1D4ED8", c2: "#60A5FA", side: "#17368F", rim: "#BFDBFE", label: "Mysuru",    sub: "",     hqPt: [305, 790] },
+    { kn: "ಮಂಡ್ಯ",          en: "Mandya",          hq: "Mandya",           c1: "#047857", c2: "#34D399", side: "#064E3B", rim: "#A7F3D0", label: "Mandya",    sub: "",     hqPt: [345, 744] },
+    { kn: "ಹಾಸನ",           en: "Hassan",          hq: "Hassan",           c1: "#15803D", c2: "#4ADE80", side: "#14532D", rim: "#BBF7D0", label: "Hassan",    sub: "",     hqPt: [263, 696] },
+    { kn: "ಶಿವಮೊಗ್ಗ",       en: "Shivamogga",      hq: "Shivamogga",       c1: "#0F766E", c2: "#5EEAD4", side: "#134E4A", rim: "#CCFBF1", label: "Shivamogga",sub: "",     hqPt: [160, 566] },
+    { kn: "ಚಿತ್ರದುರ್ಗ",     en: "Chitradurga",     hq: "Chitradurga",      c1: "#B45309", c2: "#FBBF24", side: "#78350F", rim: "#FDE68A", label: "Chitradurga",sub: "",    hqPt: [312, 551] },
+    { kn: "ತುಮಕೂರು",        en: "Tumakuru",        hq: "Tumakuru",         c1: "#C2410C", c2: "#FB923C", side: "#7C2D12", rim: "#FED7AA", label: "Tumakuru",  sub: "",     hqPt: [362, 650] },
+    { kn: "ಚಿಕ್ಕಬಳ್ಳಾಪುರ",  en: "Chikkaballapura", hq: "Chikkaballapura",  c1: "#0369A1", c2: "#38BDF8", side: "#0C4A6E", rim: "#BAE6FD", label: "C.B.Pura",  sub: "",     hqPt: [469, 623] },
+    { kn: "ಕೋಲಾರ",          en: "Kolar",           hq: "Kolar",            c1: "#A16207", c2: "#FACC15", side: "#713F12", rim: "#FEF08A", label: "Kolar",     sub: "",     hqPt: [514, 677] },
+    { kn: "ಬೆಂಗಳೂರು",       en: "Bengaluru",       hq: "Bengaluru Urban",  c1: "#1E3A8A", c2: "#3B82F6", side: "#0F1E4A", rim: "#93C5FD", label: "Bengaluru", sub: "",     hqPt: [442, 701] }
+  ];
+
+  var DIV_BY_KN = {};
+  DIVISIONS.forEach(function (d) { DIV_BY_KN[d.kn] = d; });
+
+  // District metadata mapping every Karnataka district to MI South Zone division(s)
+  var DIST_META = {
+    "Dakshina Kannada": { en: "Mangalore (Dakshina Kannada)", kn: "ಮಂಗಳೂರು (ದಕ್ಷಿಣ ಕನ್ನಡ)", div: "ಮಂಗಳೂರು", lbl: "Mangalore", sub: "D.K.", lx: 158, ly: 713, primary: true },
+    "Udupi":            { en: "Udupi",                          kn: "ಉಡುಪಿ",                  div: "ಮಂಗಳೂರು", lbl: "Udupi", sub: "", lx: 115, ly: 634 },
+    "Kodagu":           { en: "Kodagu",                         kn: "ಕೊಡಗು",                  div: "ಮಂಗಳೂರು", lbl: "Kodagu", sub: "", lx: 226, ly: 778 },
+    "Mysuru":           { en: "Mysuru",                         kn: "ಮೈಸೂರು",                 div: "ಮೈಸೂರು",  lbl: "Mysuru", sub: "", lx: 300, ly: 792, primary: true },
+    "Chamarajanagara":  { en: "Chamarajanagar",                 kn: "ಚಾಮರಾಜನಗರ",              div: "ಮೈಸೂರು",  lbl: "Ch.Nagar", sub: "", lx: 382, ly: 825 },
+    "Mandya":           { en: "Mandya",                         kn: "ಮಂಡ್ಯ",                  div: "ಮಂಡ್ಯ",   lbl: "Mandya", sub: "", lx: 344, ly: 744, primary: true },
+    "Hassan":           { en: "Hassan",                         kn: "ಹಾಸನ",                   div: "ಹಾಸನ",    lbl: "Hassan", sub: "", lx: 263, ly: 696, primary: true },
+    "Chikkamagaluru":   { en: "Chikkamagaluru",                 kn: "ಚಿಕ್ಕಮಗಳೂರು",            div: "SPLIT",   split: ["ಹಾಸನ", "ಶಿವಮೊಗ್ಗ"], lbl: "C.K.M.", sub: "2 divs", lx: 213, ly: 639 },
+    "Shivamogga":       { en: "Shivamogga",                     kn: "ಶಿವಮೊಗ್ಗ",               div: "ಶಿವಮೊಗ್ಗ", lbl: "Shivamogga", sub: "", lx: 160, ly: 564, primary: true },
+    "Chitradurga":      { en: "Chitradurga",                    kn: "ಚಿತ್ರದುರ್ಗ",             div: "ಚಿತ್ರದುರ್ಗ", lbl: "Chitradurga", sub: "", lx: 311, ly: 551, primary: true },
+    "Davanagere":       { en: "Davanagere",                     kn: "ದಾವಣಗೆರೆ",               div: "ಚಿತ್ರದುರ್ಗ", lbl: "Davanagere", sub: "", lx: 244, ly: 519 },
+    "Tumakuru":         { en: "Tumakuru",                       kn: "ತುಮಕೂರು",                div: "ತುಮಕೂರು", lbl: "Tumakuru", sub: "", lx: 358, ly: 650, primary: true },
+    "Chikkaballapura":  { en: "Chikkaballapura",                kn: "ಚಿಕ್ಕಬಳ್ಳಾಪುರ",          div: "ಚಿಕ್ಕಬಳ್ಳಾಪುರ", lbl: "C.B.Pura", sub: "", lx: 469, ly: 622, primary: true },
+    "Kolar":            { en: "Kolar",                          kn: "ಕೋಲಾರ",                  div: "ಕೋಲಾರ",   lbl: "Kolar", sub: "", lx: 514, ly: 677, primary: true },
+    "Bengaluru Urban":  { en: "Bengaluru Urban",                kn: "ಬೆಂಗಳೂರು ನಗರ",           div: "ಬೆಂಗಳೂರು", lbl: "Blr", sub: "", lx: 446, ly: 697, primary: true },
+    "Bengaluru Rural":  { en: "Bengaluru Rural",                kn: "ಬೆಂಗಳೂರು ಗ್ರಾಮಾಂತರ",     div: "ಬೆಂಗಳೂರು", lbl: "B.Rural", sub: "", lx: 432, ly: 663 },
+    "Ramanagara":       { en: "Bengaluru South (Ramanagara)",   kn: "ಬೆಂಗಳೂರು ದಕ್ಷಿಣ",        div: "ಬೆಂಗಳೂರು", lbl: "B.South", sub: "", lx: 408, ly: 734 }
+  };
+
+  var NORTH_LABELS = {
+    "Belagavi": "Belagavi",
+    "Vijayapura": "Vijayapura",
+    "Kalaburagi": "Kalaburagi",
+    "Bidar": "Bidar",
+    "Ballari": "Ballari",
+    "Raichur": "Raichur",
+    "Uttara Kannada": "U. Kannada",
+    "Dharwad": "Dharwad",
+    "Bagalkote": "Bagalkote",
+    "Koppal": "Koppal",
+    "Haveri": "Haveri",
+    "Gadag": "Gadag",
+    "Yadgir": "Yadgir"
+  };
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) { el.setAttribute(k, String(attrs[k])); });
+    }
+    return el;
+  }
+
+  function showToast(msg, ms) {
+    var t = document.getElementById("mi-portal-toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(function () { t.classList.remove("show"); }, ms || 3000);
+  }
+
+  // ---- LIVE STATS FROM STATE.masterRows ----
+  var statsByDiv = {};
+  var statsTotal = 0;
+  var statsOd = 0;
+  var ckmSplitCounts = { "ಹಾಸನ": 0, "ಶಿವಮೊಗ್ಗ": 0 };
+
+  function refreshPortalStats() {
+    if (typeof STATE === "undefined" || !Array.isArray(STATE.masterRows) || !STATE.masterRows.length) return;
+    var byDiv = {};
+    var tot = 0, od = 0;
+    var ckmH = 0, ckmS = 0;
+    for (var i = 0; i < STATE.masterRows.length; i++) {
+      var r = STATE.masterRows[i];
+      var d = String(r.division_name || "").trim();
+      if (!d) continue;
+      if (!byDiv[d]) byDiv[d] = { total: 0, od: 0 };
+      byDiv[d].total += 1;
+      tot += 1;
+      if (r.is_overdue) {
+        byDiv[d].od += 1;
+        od += 1;
+      }
+      if (String(r.district_name || "").indexOf("ಚಿಕ್ಕಮಗಳೂರು") !== -1) {
+        if (d === "ಹಾಸನ") ckmH += 1;
+        else if (d === "ಶಿವಮೊಗ್ಗ") ckmS += 1;
+      }
+    }
+    statsByDiv = byDiv;
+    statsTotal = tot;
+    statsOd = od;
+    ckmSplitCounts["ಹಾಸನ"] = ckmH;
+    ckmSplitCounts["ಶಿವಮೊಗ್ಗ"] = ckmS;
+
+    var ceTot = document.getElementById("mi-ce-total");
+    var ceOd = document.getElementById("mi-ce-od");
+    if (ceTot) ceTot.textContent = tot.toLocaleString("en-IN");
+    if (ceOd) ceOd.textContent = od.toLocaleString("en-IN");
+
+    document.querySelectorAll(".mi-div-pill[data-div]").forEach(function (btn) {
+      var kn = btn.getAttribute("data-div");
+      var badge = btn.querySelector(".mi-div-cnt");
+      if (badge && byDiv[kn]) badge.textContent = byDiv[kn].total.toLocaleString("en-IN");
+    });
+
+    if (STATE.dataReady) {
+      var sp = document.getElementById("intro-spinner-icon");
+      var st = document.getElementById("intro-status-text");
+      if (sp) { sp.className = "intro-spinner done"; sp.textContent = "✓"; }
+      if (st && !window.__miPortalWaitingForData) st.textContent = "Ready • Select a district or Chief Engineer";
+    }
+  }
+
+  // ---- BUILD 3D EXTRUDED KARNATAKA SVG ----
+  var distNodes = [];
+  var liftLayer = null;
+  var labelLayer = null;
+  var activeDivHighlight = null;
+  var activeDistHover = null;
+
+  function buildKarnataka3DMap() {
+    var svg = document.getElementById("mi-ka-svg");
+    if (!svg) return;
+    svg.innerHTML = "";
+
+    var defs = svgEl("defs");
+    // Soft shadow filter
+    var flt = svgEl("filter", { id: "ka-amb-shadow", x: "-25%", y: "-20%", width: "160%", height: "160%" });
+    flt.appendChild(svgEl("feGaussianBlur", { stdDeviation: "14" }));
+    defs.appendChild(flt);
+
+    var fltLift = svgEl("filter", { id: "ka-lift-shadow", x: "-30%", y: "-30%", width: "160%", height: "160%" });
+    fltLift.appendChild(svgEl("feDropShadow", { dx: "0", dy: "10", stdDeviation: "5.5", "flood-color": "#0F172A", "flood-opacity": "0.34" }));
+    defs.appendChild(fltLift);
+
+    // North zone alabaster gradient
+    var gN = svgEl("linearGradient", { id: "ka-grad-north", x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+    gN.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#F1F5F9" }));
+    gN.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#CBD5E1" }));
+    defs.appendChild(gN);
+
+    // Per-division sunlit cartographic gradients
+    DIVISIONS.forEach(function (dv, idx) {
+      var gr = svgEl("linearGradient", { id: "ka-grad-" + idx, x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+      gr.appendChild(svgEl("stop", { offset: "0%", "stop-color": dv.c2 }));
+      gr.appendChild(svgEl("stop", { offset: "100%", "stop-color": dv.c1 }));
+      defs.appendChild(gr);
+      dv.gradId = "ka-grad-" + idx;
+    });
+
+    // Chikkamagaluru split gradient (Hassan green -> Shivamogga jade)
+    var gSplit = svgEl("linearGradient", { id: "ka-grad-split", x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+    gSplit.appendChild(svgEl("stop", { offset: "0%", "stop-color": "#2DD4BF" }));
+    gSplit.appendChild(svgEl("stop", { offset: "50%", "stop-color": "#14B8A6" }));
+    gSplit.appendChild(svgEl("stop", { offset: "52%", "stop-color": "#4ADE80" }));
+    gSplit.appendChild(svgEl("stop", { offset: "100%", "stop-color": "#15803D" }));
+    defs.appendChild(gSplit);
+
+    svg.appendChild(defs);
+
+    // Subtle Arabian Sea coastal wave arcs on the west coast (near Mangalore / Udupi / Karwar)
+    var seaG = svgEl("g", { class: "mi-sea-layer", "aria-hidden": "true" });
+    seaG.appendChild(svgEl("path", { class: "mi-coast-wave", d: "M42,425 C28,510 56,605 102,705 C124,752 146,784 166,812" }));
+    seaG.appendChild(svgEl("path", { class: "mi-coast-wave w2", d: "M16,455 C4,540 34,632 82,728 C105,772 128,805 148,832" }));
+    var seaTxt = svgEl("text", { class: "mi-map-lbl-sea", x: "42", y: "645", transform: "rotate(-68 42 645)" });
+    seaTxt.textContent = "ARABIAN SEA";
+    seaG.appendChild(seaTxt);
+    svg.appendChild(seaG);
+
+    // Layer 0: Deep ambient contact shadow under entire Karnataka slab
+    svg.appendChild(svgEl("path", {
+      d: KA_MAP.outline,
+      fill: "rgba(15, 23, 42, 0.28)",
+      transform: "translate(12, 34)",
+      filter: "url(#ka-amb-shadow)"
+    }));
+
+    // Layer 1: Stacked 3D extruded slab walls for the entire state (steel-slate relief base)
+    var baseWalls = [
+      { dy: 20, fill: "#334155" },
+      { dy: 16, fill: "#475569" },
+      { dy: 12, fill: "#64748B" },
+      { dy: 8,  fill: "#7C8FA6" },
+      { dy: 4,  fill: "#94A3B8" }
+    ];
+    baseWalls.forEach(function (w) {
+      svg.appendChild(svgEl("path", {
+        d: KA_MAP.outline,
+        fill: w.fill,
+        stroke: w.fill,
+        "stroke-width": "1.2",
+        transform: "translate(" + Math.round(w.dy * 0.22) + "," + w.dy + ")"
+      }));
+    });
+
+    // Layer 2: North Zone flat-sculpted districts
+    var northG = svgEl("g", { id: "ka-north-group" });
+    var southWallG = svgEl("g", { id: "ka-south-walls" });
+    var southTopG = svgEl("g", { id: "ka-south-top" });
+    liftLayer = svgEl("g", { id: "ka-lift-layer" });
+    var beaconG = svgEl("g", { id: "ka-beacon-layer" });
+    labelLayer = svgEl("g", { id: "ka-label-layer" });
+
+    var southDistricts = [];
+    KA_MAP.districts.forEach(function (dist) {
+      var meta = DIST_META[dist.n];
+      if (!meta) {
+        var ng = svgEl("g", { class: "mi-ka-dist mi-ka-dist-north", "data-dist": dist.n });
+        ng.appendChild(svgEl("path", {
+          class: "dist-top",
+          d: dist.d,
+          fill: "url(#ka-grad-north)",
+          stroke: "#FFFFFF",
+          "stroke-width": "1.1",
+          "stroke-linejoin": "round"
+        }));
+        attachNorthEvents(ng, dist.n);
+        northG.appendChild(ng);
+
+        var nl = NORTH_LABELS[dist.n];
+        if (nl) {
+          var nt = svgEl("text", { class: "mi-map-lbl-north", x: dist.c[0], y: dist.c[1] + 3 });
+          nt.textContent = nl;
+          northG.appendChild(nt);
+        }
+      } else {
+        southDistricts.push({ dist: dist, meta: meta });
+      }
+    });
+
+    // Layer 3: Extruded colored 3D walls beneath South Zone block so South Zone visibly RISES above North!
+    // South Zone top sits at dy = -7 relative to North base; walls descend from dy = +3 up to dy = -6.
+    [4, 1, -2, -5].forEach(function (dy) {
+      southDistricts.forEach(function (item) {
+        var dv = item.meta.div === "SPLIT" ? DIV_BY_KN["ಹಾಸನ"] : DIV_BY_KN[item.meta.div];
+        var wallColor = item.meta.div === "SPLIT" ? "#115E59" : (dv ? dv.side : "#1E3A8A");
+        southWallG.appendChild(svgEl("path", {
+          d: item.dist.d,
+          fill: wallColor,
+          stroke: wallColor,
+          "stroke-width": "0.9",
+          transform: "translate(" + Math.round((dy + 6) * 0.16) + "," + dy + ")"
+        }));
+      });
+    });
+
+    // Layer 4: Interactive South Zone elevated top faces
+    southDistricts.forEach(function (item, i) {
+      var dist = item.dist;
+      var meta = item.meta;
+      var dv = meta.div === "SPLIT" ? null : DIV_BY_KN[meta.div];
+      var fillUrl = meta.div === "SPLIT" ? "url(#ka-grad-split)" : ("url(#" + dv.gradId + ")");
+      var sg = svgEl("g", {
+        class: "mi-ka-dist mi-ka-dist-south",
+        "data-dist": dist.n,
+        "data-div": meta.div,
+        tabindex: "0",
+        role: "button",
+        "aria-label": meta.en + (dv ? (" — " + dv.en + " Division") : " — Choose Hassan or Shivamogga Division"),
+        transform: "translate(0, -8)"
+      });
+      sg.style.animationDelay = (0.14 + i * 0.032) + "s";
+
+      sg.appendChild(svgEl("path", {
+        class: "dist-top",
+        d: dist.d,
+        fill: fillUrl
+      }));
+
+      attachSouthEvents(sg, dist, meta);
+      southTopG.appendChild(sg);
+      distNodes.push({ el: sg, dist: dist, meta: meta, dv: dv, fillUrl: fillUrl });
+    });
+
+    // Layer 5: Subtle pulsing beacons on division HQ points (shifted by -8 dy to match South Zone top)
+    DIVISIONS.forEach(function (dv, idx) {
+      var bx = dv.hqPt[0], by = dv.hqPt[1] - 8;
+      var pulse = svgEl("circle", {
+        class: "mi-hq-pulse",
+        cx: bx, cy: by, r: "5.2",
+        fill: "none",
+        stroke: dv.kn === "ಮಂಗಳೂರು" ? "#FFFFFF" : dv.rim,
+        "stroke-width": "2"
+      });
+      pulse.style.animationDelay = (idx * 0.24) + "s";
+      beaconG.appendChild(pulse);
+      beaconG.appendChild(svgEl("circle", {
+        class: "mi-hq-dot",
+        cx: bx, cy: by, r: dv.kn === "ಮಂಗಳೂರು" ? "4.1" : "3.1",
+        fill: "#FFFFFF",
+        stroke: dv.side,
+        "stroke-width": "1.6"
+      }));
+    });
+
+    // Layer 6: Crisp labels (shifted by -8 dy to sit on top surface)
+    southDistricts.forEach(function (item) {
+      var meta = item.meta;
+      var isMlr = item.dist.n === "Dakshina Kannada";
+      var tx = meta.lx;
+      var ty = meta.ly - 8;
+      var lbl = svgEl("text", {
+        class: "mi-map-lbl" + (isMlr ? " mi-map-lbl-mangalore" : ""),
+        x: tx, y: ty - (meta.sub ? 4 : 0),
+        "font-size": isMlr ? "12.8" : (meta.primary ? "11.2" : "9.5")
+      });
+      lbl.textContent = meta.lbl;
+      labelLayer.appendChild(lbl);
+      if (meta.sub) {
+        var sub = svgEl("text", {
+          class: "mi-map-lbl-sub",
+          x: tx, y: ty + (isMlr ? 11 : 10),
+          "font-size": isMlr ? "9.0" : "8.2"
+        });
+        sub.textContent = meta.sub;
+        labelLayer.appendChild(sub);
+      }
+    });
+
+    // Compass rose ornament in bottom-left ocean corner
+    var comp = svgEl("g", { transform: "translate(76, 822)", opacity: "0.72", "aria-hidden": "true" });
+    comp.appendChild(svgEl("circle", { cx: "0", cy: "0", r: "20", fill: "rgba(255,255,255,0.7)", stroke: "#94A3B8", "stroke-width": "1.2" }));
+    comp.appendChild(svgEl("path", { d: "M0,-14 L4,0 L0,14 L-4,0 Z", fill: "#1E3A8A" }));
+    comp.appendChild(svgEl("path", { d: "M0,-14 L4,0 L0,0 Z", fill: "#F59E0B" }));
+    var ct = svgEl("text", { x: "0", y: "-24", "text-anchor": "middle", "font-size": "9.5", "font-weight": "800", fill: "#0F172A", "font-family": "Montserrat, sans-serif" });
+    ct.textContent = "N";
+    comp.appendChild(ct);
+    svg.appendChild(comp);
+
+    svg.appendChild(northG);
+    svg.appendChild(southWallG);
+    svg.appendChild(southTopG);
+    svg.appendChild(liftLayer);
+    svg.appendChild(beaconG);
+    svg.appendChild(labelLayer);
+
+    // Clear initial settle animation after entrance completes so pointer tilt stays super responsive
+    setTimeout(function () {
+      var tilt = document.getElementById("mi-ka-tilt");
+      if (tilt) tilt.classList.add("is-settled");
+    }, 900);
+  }
+
+  // ---- ELEVATED 3D HOVER & DIVISION HIGHLIGHT ----
+  function setHighlight(divKn, hoveredDistName) {
+    activeDivHighlight = divKn || null;
+    activeDistHover = hoveredDistName || null;
+    if (!liftLayer) return;
+    liftLayer.innerHTML = "";
+
+    distNodes.forEach(function (n) {
+      var inDiv = divKn && (n.meta.div === divKn || (n.meta.split && n.meta.split.indexOf(divKn) !== -1));
+      var isHov = hoveredDistName && n.dist.n === hoveredDistName;
+      n.el.classList.toggle("is-div-active", Boolean(inDiv));
+      n.el.classList.toggle("is-hovered", Boolean(isHov));
+      n.el.classList.toggle("is-dimmed", Boolean(divKn && !inDiv && !isHov));
+      if (inDiv || isHov) {
+        var liftDy = isHov ? -18 : -13;
+        var sideColor = n.dv ? n.dv.side : "#115E59";
+        var lg = svgEl("g", { style: "pointer-events:none;", filter: isHov ? "url(#ka-lift-shadow)" : "" });
+        // Thick 3D side extrusion skirt directly beneath the lifted tile
+        [6, 3].forEach(function (sdy) {
+          lg.appendChild(svgEl("path", {
+            d: n.dist.d,
+            fill: sideColor,
+            stroke: sideColor,
+            "stroke-width": "0.9",
+            transform: "translate(0," + (liftDy + sdy) + ")"
+          }));
+        });
+        lg.appendChild(svgEl("path", {
+          d: n.dist.d,
+          fill: n.fillUrl,
+          stroke: "#FFFFFF",
+          "stroke-width": isHov ? "2.8" : "2.1",
+          "stroke-linejoin": "round",
+          transform: "translate(0," + liftDy + ")",
+          style: isHov ? "filter:brightness(1.13) saturate(1.08);" : "filter:brightness(1.07);"
+        }));
+        liftLayer.appendChild(lg);
+      }
+    });
+
+    // Sync side division pills
+    document.querySelectorAll(".mi-div-pill[data-div]").forEach(function (btn) {
+      btn.classList.toggle("is-active", Boolean(divKn && btn.getAttribute("data-div") === divKn));
+    });
+  }
+
+  // ---- TOOLTIP ----
+  function moveTooltip(e) {
+    var tt = document.getElementById("mi-map-tooltip");
+    if (!tt || !tt.classList.contains("visible")) return;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var w = tt.offsetWidth || 245, h = tt.offsetHeight || 140;
+    var x = e.clientX + 20;
+    var y = e.clientY + 14;
+    if (x + w + 12 > vw) x = e.clientX - w - 18;
+    if (y + h + 20 > vh) y = Math.max(10, e.clientY - h - 18);
+    tt.style.left = Math.max(8, x) + "px";
+    tt.style.top = Math.max(8, y) + "px";
+  }
+
+  function showSouthTooltip(dist, meta, e) {
+    var tt = document.getElementById("mi-map-tooltip");
+    if (!tt) return;
+    var isSplit = meta.div === "SPLIT";
+    var dv = isSplit ? null : DIV_BY_KN[meta.div];
+    var st = dv ? statsByDiv[dv.kn] : null;
+    var html = '<div class="mi-tt-head"><i class="mi-tt-dot" style="background:' + (dv ? dv.c2 : "#14B8A6") + '"></i><span>' + meta.en + '</span></div>';
+    html += '<div class="mi-tt-kn">' + meta.kn + '</div>';
+    if (isSplit) {
+      html += '<div class="mi-tt-div"><span>MI Divisions</span><span>Hassan &amp; Shivamogga</span></div>';
+      html += '<div class="mi-tt-stats">';
+      html += '<div class="mi-tt-stat"><b>' + (ckmSplitCounts["ಹಾಸನ"] ? ckmSplitCounts["ಹಾಸನ"].toLocaleString("en-IN") : "—") + '</b><span>Hassan works</span></div>';
+      html += '<div class="mi-tt-stat"><b>' + (ckmSplitCounts["ಶಿವಮೊಗ್ಗ"] ? ckmSplitCounts["ಶಿವಮೊಗ್ಗ"].toLocaleString("en-IN") : "—") + '</b><span>Shivamogga</span></div>';
+      html += '</div>';
+      html += '<div class="mi-tt-cta">Click to choose division →</div>';
+    } else {
+      html += '<div class="mi-tt-div"><span>MI Division</span><span>' + dv.en + ' (' + dv.kn + ')</span></div>';
+      html += '<div class="mi-tt-stats">';
+      html += '<div class="mi-tt-stat"><b>' + (st ? st.total.toLocaleString("en-IN") : "—") + '</b><span>Div. Works</span></div>';
+      html += '<div class="mi-tt-stat od"><b>' + (st ? st.od.toLocaleString("en-IN") : "—") + '</b><span>Overdue (&#39;P&#39;)</span></div>';
+      html += '</div>';
+      html += '<div class="mi-tt-cta">Click to apply ' + dv.en + ' on all pages →</div>';
+    }
+    tt.innerHTML = html;
+    tt.classList.add("visible");
+    if (e) moveTooltip(e);
+  }
+
+  function showNorthTooltip(name, e) {
+    var tt = document.getElementById("mi-map-tooltip");
+    if (!tt) return;
+    tt.innerHTML =
+      '<div class="mi-tt-head"><i class="mi-tt-dot" style="background:#94A3B8"></i><span>' + name + ' District</span></div>' +
+      '<div class="mi-tt-north">Outside Minor Irrigation South Zone. Select any highlighted South Zone district (e.g. Mangalore) or click <b>Chief Engineer</b>.</div>';
+    tt.classList.add("visible");
+    if (e) moveTooltip(e);
+  }
+
+  function hideTooltip() {
+    var tt = document.getElementById("mi-map-tooltip");
+    if (tt) tt.classList.remove("visible");
+  }
+
+  function openCkmPicker(e) {
+    var pop = document.getElementById("mi-ckm-picker");
+    var btns = document.getElementById("mi-ckm-btns");
+    if (!pop || !btns) return;
+    btns.innerHTML = "";
+    ["ಹಾಸನ", "ಶಿವಮೊಗ್ಗ"].forEach(function (kn) {
+      var dv = DIV_BY_KN[kn];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "mi-ckm-btn";
+      var cnt = ckmSplitCounts[kn] ? (ckmSplitCounts[kn].toLocaleString("en-IN") + " works") : "Open";
+      b.innerHTML = '<span style="display:inline-flex;align-items:center;gap:7px;"><i style="width:9px;height:9px;border-radius:50%;background:' + dv.c1 + ';display:inline-block;"></i><span>' + dv.en + ' (' + dv.kn + ')</span></span><span class="cnt">' + cnt + '</span>';
+      b.addEventListener("click", function () {
+        closeCkmPicker();
+        enterPortal(kn);
+      });
+      btns.appendChild(b);
+    });
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var x = e && e.clientX ? e.clientX + 12 : vw / 2 - 134;
+    var y = e && e.clientY ? e.clientY - 20 : vh / 2 - 70;
+    pop.style.left = Math.max(10, Math.min(vw - 280, x)) + "px";
+    pop.style.top = Math.max(10, Math.min(vh - 170, y)) + "px";
+    pop.classList.add("open");
+  }
+
+  function closeCkmPicker() {
+    var pop = document.getElementById("mi-ckm-picker");
+    if (pop) pop.classList.remove("open");
+  }
+
+  function attachNorthEvents(el, name) {
+    el.addEventListener("mouseenter", function (e) { showNorthTooltip(name, e); });
+    el.addEventListener("mousemove", moveTooltip);
+    el.addEventListener("mouseleave", hideTooltip);
+    el.addEventListener("click", function () {
+      closeCkmPicker();
+      showToast(name + " is outside MI South Zone — click a colored district or Chief Engineer.", 3200);
+    });
+  }
+
+  function attachSouthEvents(el, dist, meta) {
+    var divKey = meta.div === "SPLIT" ? null : meta.div;
+    el.addEventListener("mouseenter", function (e) {
+      setHighlight(divKey, dist.n);
+      showSouthTooltip(dist, meta, e);
+    });
+    el.addEventListener("mousemove", moveTooltip);
+    el.addEventListener("mouseleave", function () {
+      setHighlight(null, null);
+      hideTooltip();
+    });
+    el.addEventListener("focus", function () {
+      setHighlight(divKey, dist.n);
+    });
+    el.addEventListener("blur", function () {
+      setHighlight(null, null);
+    });
+    var activate = function (e) {
+      if (meta.div === "SPLIT") {
+        hideTooltip();
+        openCkmPicker(e);
+      } else {
+        closeCkmPicker();
+        el.classList.add("is-entering");
+        enterPortal(meta.div);
+      }
+    };
+    el.addEventListener("click", activate);
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activate(e);
+      }
+    });
+  }
+
+  // ---- BUILD SIDE 10-DIVISION QUICK PILLS ----
+  function buildQuickDivGrid() {
+    var grid = document.getElementById("mi-div-quick-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    DIVISIONS.forEach(function (dv) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mi-div-pill";
+      btn.setAttribute("data-div", dv.kn);
+      btn.style.setProperty("--dc", dv.c1);
+      btn.innerHTML =
+        '<span class="mi-div-pill-l">' +
+          '<i class="mi-div-swatch"></i>' +
+          '<span class="mi-div-names">' +
+            '<span class="mi-div-en">' + dv.en + '</span>' +
+            '<span class="mi-div-kn">' + dv.kn + '</span>' +
+          '</span>' +
+        '</span>' +
+        '<span class="mi-div-cnt">—</span>';
+      btn.addEventListener("mouseenter", function () { setHighlight(dv.kn, null); });
+      btn.addEventListener("mouseleave", function () { setHighlight(null, null); });
+      btn.addEventListener("focus", function () { setHighlight(dv.kn, null); });
+      btn.addEventListener("blur", function () { setHighlight(null, null); });
+      btn.addEventListener("click", function () {
+        closeCkmPicker();
+        enterPortal(dv.kn);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  // ---- POINTER 3D PARALLAX TILT ----
+  function bindMapTilt() {
+    var stage = document.getElementById("mi-map-stage");
+    var tilt = document.getElementById("mi-ka-tilt");
+    if (!stage || !tilt) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var raf = 0;
+    var targetRx = 14, targetRy = -3;
+    stage.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "touch") return;
+      var rect = stage.getBoundingClientRect();
+      var nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+      var ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+      targetRx = 14 - ny * 11;
+      targetRy = -3 + nx * 13;
+      if (!raf) {
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          tilt.style.setProperty("--rx", targetRx.toFixed(2) + "deg");
+          tilt.style.setProperty("--ry", targetRy.toFixed(2) + "deg");
+        });
+      }
+    });
+    stage.addEventListener("pointerleave", function () {
+      tilt.style.setProperty("--rx", "14deg");
+      tilt.style.setProperty("--ry", "-3deg");
+    });
+  }
+
+  // ---- DIVISION LOCK ENGINE ACROSS ALL 5 WEBSITE PAGES ----
+  var __origDismiss = null;
+  var __origBuildOptions = null;
+  var __origPopulate = null;
+  var __origRenderAW = null;
+  var __origRenderCmp = null;
+  var __origRenderScp = null;
+  var __origEnsureScpBase = null;
+  var __hooksInstalled = false;
+
+  function setLockedCardBadge(selectId, isLocked, dvEn) {
+    var sel = document.getElementById(selectId);
+    if (!sel) return;
+    var card = sel.closest(".filter-card");
+    if (!card) return;
+    card.classList.toggle("mi-div-locked-card", isLocked);
+    var lbl = card.querySelector("label");
+    if (!lbl) return;
+    var existing = lbl.querySelector(".mi-div-lock-tag");
+    if (isLocked) {
+      if (!existing) {
+        existing = document.createElement("span");
+        existing.className = "mi-div-lock-tag";
+        lbl.appendChild(existing);
+      }
+      existing.textContent = "🔒 " + (dvEn || "Locked");
+    } else if (existing) {
+      existing.remove();
+    }
+  }
+
+  function updateScopeSwitchPill() {
+    var btn = document.getElementById("mi-scope-switch-btn");
+    var lbl = document.getElementById("mi-scope-switch-label");
+    if (!btn || !lbl) return;
+    var locked = window.__miLockedDivision;
+    if (locked) {
+      var dv = DIV_BY_KN[locked];
+      btn.classList.add("is-div-locked");
+      lbl.textContent = (dv ? dv.en : locked) + " • Switch";
+    } else {
+      btn.classList.remove("is-div-locked");
+      lbl.textContent = "CE • Map";
+    }
+  }
+
+  function forceNativeSingleSelect(id, lockedDiv) {
+    var el = document.getElementById(id);
+    if (!el || !lockedDiv) return;
+    el.innerHTML = '<option value="' + lockedDiv + '">' + lockedDiv + '</option>';
+    el.value = lockedDiv;
+    if (typeof window.syncCustomSelect === "function" && id === "f-div") {
+      window.syncCustomSelect(el);
+    }
+    if (id === "scp-tsp-div-filter") {
+      el.parentElement && el.parentElement.classList.add("is-filtered", "mi-div-locked-scp");
+    }
+  }
+
+  function enforceDivisionLockState(clearChildren) {
+    var locked = window.__miLockedDivision;
+    var dv = locked ? DIV_BY_KN[locked] : null;
+    var dvEn = dv ? dv.en : "";
+
+    // 1. Page 1 & 2 (Dashboard + OD Wise Ranks)
+    if (locked) {
+      forceNativeSingleSelect("f-div", locked);
+      if (clearChildren) {
+        ["f-subdiv", "f-ee", "f-ta", "f-as"].forEach(function (id) {
+          var s = document.getElementById(id);
+          if (s) s.value = "ALL";
+        });
+      }
+    }
+    setLockedCardBadge("f-div", Boolean(locked), dvEn);
+
+    // 2. Page 4 (2026-27 Progress Report)
+    if (typeof STATE !== "undefined" && STATE.awFilters) {
+      if (locked) {
+        STATE.awFilters.div = [locked];
+        if (clearChildren) {
+          ["subdiv", "ee", "ta", "as", "district", "taluk", "constituency", "ae", "aee"].forEach(function (k) {
+            STATE.awFilters[k] = [];
+          });
+        }
+      } else if (clearChildren) {
+        STATE.awFilters.div = [];
+        ["subdiv", "ee", "ta", "as", "district", "taluk", "constituency", "ae", "aee"].forEach(function (k) {
+          STATE.awFilters[k] = [];
+        });
+      }
+    }
+    setLockedCardBadge("f-aw-div", Boolean(locked), dvEn);
+
+    // 3. Page 3 (Progress Compare)
+    if (window.CMP_STATE && window.CMP_STATE.filters) {
+      if (locked) {
+        window.CMP_STATE.filters.div = [locked];
+        if (clearChildren) {
+          ["subdiv", "district", "constituency", "taluk"].forEach(function (k) {
+            window.CMP_STATE.filters[k] = [];
+          });
+        }
+      } else if (clearChildren) {
+        window.CMP_STATE.filters.div = [];
+        ["subdiv", "district", "constituency", "taluk"].forEach(function (k) {
+          window.CMP_STATE.filters[k] = [];
+        });
+      }
+    }
+    setLockedCardBadge("f-cmp-div", Boolean(locked), dvEn);
+
+    // 4. Page 5 (SCP & TSP Weekly Targets & Progress)
+    var scpSel = document.getElementById("scp-tsp-div-filter");
+    if (scpSel) {
+      if (locked) {
+        forceNativeSingleSelect("scp-tsp-div-filter", locked);
+      } else {
+        scpSel.parentElement && scpSel.parentElement.classList.remove("mi-div-locked-scp");
+        if (clearChildren) {
+          scpSel.value = "ALL";
+          scpSel.parentElement && scpSel.parentElement.classList.remove("is-filtered");
+        }
+      }
+    }
+
+    updateScopeSwitchPill();
+  }
+
+  function installAppHooks() {
+    if (__hooksInstalled) return;
+    if (typeof window.dismissOverlayAndRender !== "function" || typeof window.populateFilterDropdowns !== "function") {
+      return;
+    }
+    __hooksInstalled = true;
+
+    // 1. Hold auto-dismiss until user clicks a District or Chief Engineer
+    __origDismiss = window.dismissOverlayAndRender;
+    window.dismissOverlayAndRender = function (forceNow) {
+      if (!window.__miPortalChoiceMade) {
+        refreshPortalStats();
+        return;
+      }
+      return __origDismiss.apply(this, arguments);
+    };
+
+    // 2. Restrict division dropdown option pools to ONLY the locked division across all multiselects & selects
+    if (typeof window.buildOptionsList === "function") {
+      __origBuildOptions = window.buildOptionsList;
+      window.buildOptionsList = function (rows, key) {
+        if (key === "division_name" && window.__miLockedDivision) {
+          return [window.__miLockedDivision];
+        }
+        return __origBuildOptions.apply(this, arguments);
+      };
+    }
+
+    // 3. Enforce #f-div value on Page 1 & 2 dropdown cascade
+    __origPopulate = window.populateFilterDropdowns;
+    window.populateFilterDropdowns = function (resetAll) {
+      if (window.__miLockedDivision) {
+        forceNativeSingleSelect("f-div", window.__miLockedDivision);
+      }
+      var res = __origPopulate.apply(this, arguments);
+      if (window.__miLockedDivision) {
+        var selDiv = document.getElementById("f-div");
+        if (selDiv) {
+          forceNativeSingleSelect("f-div", window.__miLockedDivision);
+        }
+        // Re-cascade child dropdowns strictly from locked division when resetAll wiped prevVal
+        if (resetAll && typeof STATE !== "undefined" && Array.isArray(STATE.masterRows)) {
+          var s1 = STATE.masterRows.filter(function (r) { return r.division_name === window.__miLockedDivision; });
+          if (typeof window.setSelectOptions === "function" && typeof __origBuildOptions === "function") {
+            window.setSelectOptions(document.getElementById("f-subdiv"), __origBuildOptions(s1, "subdivision_name"), "ALL");
+            window.setSelectOptions(document.getElementById("f-ee"), __origBuildOptions(s1, "ee_name"), "ALL");
+            window.setSelectOptions(document.getElementById("f-ta"), __origBuildOptions(s1, "ta_name"), "ALL");
+            window.setSelectOptions(document.getElementById("f-as"), __origBuildOptions(s1, "as_name"), "ALL");
+          }
+        }
+      }
+      enforceDivisionLockState(false);
+      refreshPortalStats();
+      return res;
+    };
+
+    // 4. Enforce STATE.awFilters.div on Page 4 (2026-27 Progress Report)
+    if (typeof window.renderAllWorksPage === "function") {
+      __origRenderAW = window.renderAllWorksPage;
+      window.renderAllWorksPage = function () {
+        if (window.__miLockedDivision && typeof STATE !== "undefined" && STATE.awFilters) {
+          STATE.awFilters.div = [window.__miLockedDivision];
+        }
+        var out = __origRenderAW.apply(this, arguments);
+        setLockedCardBadge("f-aw-div", Boolean(window.__miLockedDivision), window.__miLockedDivision ? (DIV_BY_KN[window.__miLockedDivision]?.en || "") : "");
+        return out;
+      };
+    }
+
+    // 5. Enforce CMP_STATE.filters.div on Page 3 (Progress Compare)
+    if (typeof window.renderProgressComparePage === "function") {
+      __origRenderCmp = window.renderProgressComparePage;
+      window.renderProgressComparePage = function () {
+        if (window.__miLockedDivision && window.CMP_STATE && window.CMP_STATE.filters) {
+          window.CMP_STATE.filters.div = [window.__miLockedDivision];
+        }
+        var out = __origRenderCmp.apply(this, arguments);
+        setLockedCardBadge("f-cmp-div", Boolean(window.__miLockedDivision), window.__miLockedDivision ? (DIV_BY_KN[window.__miLockedDivision]?.en || "") : "");
+        return out;
+      };
+    }
+
+    // 6. Enforce #scp-tsp-div-filter on Page 5 (SCP & TSP Weekly Targets)
+    if (typeof window.ensureScpTspBaselineInitialized === "function") {
+      __origEnsureScpBase = window.ensureScpTspBaselineInitialized;
+      window.ensureScpTspBaselineInitialized = async function () {
+        var r = await __origEnsureScpBase.apply(this, arguments);
+        if (window.__miLockedDivision) {
+          forceNativeSingleSelect("scp-tsp-div-filter", window.__miLockedDivision);
+        }
+        return r;
+      };
+    }
+    if (typeof window.renderScpTspWeeklySection === "function") {
+      __origRenderScp = window.renderScpTspWeeklySection;
+      window.renderScpTspWeeklySection = async function () {
+        if (window.__miLockedDivision) {
+          forceNativeSingleSelect("scp-tsp-div-filter", window.__miLockedDivision);
+        }
+        var res = await __origRenderScp.apply(this, arguments);
+        if (window.__miLockedDivision) {
+          forceNativeSingleSelect("scp-tsp-div-filter", window.__miLockedDivision);
+        } else {
+          var sel = document.getElementById("scp-tsp-div-filter");
+          sel && sel.parentElement && sel.parentElement.classList.remove("mi-div-locked-scp");
+        }
+        return res;
+      };
+    }
+  }
+
+  function applyScopeAndReveal(divKn) {
+    window.__miLockedDivision = divKn || null;
+    window.__miPortalChoiceMade = true;
+    window.__miPortalWaitingForData = false;
+    hideTooltip();
+    closeCkmPicker();
+
+    enforceDivisionLockState(true);
+
+    if (typeof window.populateFilterDropdowns === "function") {
+      window.populateFilterDropdowns(true);
+    }
+    if (typeof window.renderActivePage === "function") {
+      try { window.renderActivePage(); } catch (err) { console.error(err); }
+    }
+
+    document.documentElement.classList.add("mi-portal-entered");
+    var ov = document.getElementById("intro-video-overlay");
+
+    // If first dismissal hasn't run inside app-core.js yet, run original dismiss to kick off odometer & AI bot stack
+    if (typeof STATE !== "undefined" && !STATE.overlayDismissed && typeof __origDismiss === "function") {
+      __origDismiss(true);
+    } else if (ov) {
+      ov.classList.add("hidden-overlay");
+      setTimeout(function () {
+        if (document.documentElement.classList.contains("mi-portal-entered")) {
+          ov.style.display = "none";
+        }
+      }, 450);
+    }
+  }
+
+  function enterPortal(divKn) {
+    var dv = divKn ? DIV_BY_KN[divKn] : null;
+    var label = dv ? (dv.en + " (" + dv.kn + ") Division") : "Chief Engineer (All Divisions)";
+    showToast("Opening " + label + "…", 1800);
+
+    // Wait briefly if cloud snapshot is still downloading so filters apply cleanly on first render
+    if (typeof STATE === "undefined" || !STATE.dataReady) {
+      window.__miPortalWaitingForData = true;
+      window.__miLockedDivision = divKn || null;
+      var st = document.getElementById("intro-status-text");
+      if (st) st.textContent = "Loading " + (dv ? dv.en : "All Divisions") + " data…";
+      var t0 = Date.now();
+      (function waitData() {
+        if ((typeof STATE !== "undefined" && STATE.dataReady) || Date.now() - t0 > 9000) {
+          applyScopeAndReveal(divKn);
+          return;
+        }
+        setTimeout(waitData, 100);
+      })();
+      return;
+    }
+    applyScopeAndReveal(divKn);
+  }
+
+  function reopenPortal() {
+    refreshPortalStats();
+    closeCkmPicker();
+    hideTooltip();
+    document.querySelectorAll(".is-entering").forEach(function (el) { el.classList.remove("is-entering"); });
+    var ov = document.getElementById("intro-video-overlay");
+    if (ov) {
+      ov.style.display = "flex";
+      void ov.offsetWidth;
+      ov.classList.remove("hidden-overlay");
+    }
+    document.documentElement.classList.remove("mi-portal-entered");
+  }
+
+  // ---- INIT ----
+  function initPortal() {
+    buildKarnataka3DMap();
+    buildQuickDivGrid();
+    bindMapTilt();
+    installAppHooks();
+    refreshPortalStats();
+
+    // Poll briefly until deferred app-core.js + app-compare.js finish attaching globals
+    var tries = 0;
+    var hookTimer = setInterval(function () {
+      tries += 1;
+      installAppHooks();
+      refreshPortalStats();
+      if (__hooksInstalled && (typeof STATE !== "undefined" && STATE.dataReady)) {
+        clearInterval(hookTimer);
+      } else if (tries > 120) {
+        clearInterval(hookTimer);
+      }
+    }, 100);
+
+    document.getElementById("mi-chief-engineer-btn")?.addEventListener("click", function () {
+      enterPortal(null);
+    });
+    document.getElementById("mi-ckm-close-btn")?.addEventListener("click", closeCkmPicker);
+    document.getElementById("mi-scope-switch-btn")?.addEventListener("click", reopenPortal);
+
+    // Dismiss Chikkamagaluru popover on Escape or outside click
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeCkmPicker();
+    });
+    document.getElementById("intro-video-overlay")?.addEventListener("click", function (e) {
+      var pop = document.getElementById("mi-ckm-picker");
+      if (pop && pop.classList.contains("open") && !pop.contains(e.target) && !(e.target.closest && e.target.closest('[data-dist="Chikkamagaluru"]'))) {
+        closeCkmPicker();
+      }
+    });
+
+    // If autosync=1, let app-core run untouched without blocking
+    if (new URLSearchParams(location.search).get("autosync") === "1") {
+      document.documentElement.classList.add("mi-portal-entered");
+      window.__miPortalChoiceMade = true;
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPortal);
+  } else {
+    initPortal();
+  }
 })();
 </script>
 </body>
