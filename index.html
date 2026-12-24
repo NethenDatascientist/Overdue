@@ -444,54 +444,20 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 11px;
-      margin-bottom: 6px;
-      padding: 8px 20px 8px 11px;
+      margin-bottom: 2px;
+      padding: 5px 15px;
       border-radius: 999px;
-      background: linear-gradient(135deg, #0C4A6E 0%, #0F766E 62%, #0D9488 100%);
-      box-shadow:
-        0 10px 26px rgba(12, 74, 110, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
-      font-size: 0.90rem;
+      background: #2563EB;
+      border: 1px solid #1D4ED8;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24);
+      font-size: 0.80rem;
       font-weight: 600;
-      color: #E6FFFA;
+      color: #FFFFFF;
       letter-spacing: 0.01em;
-      overflow: hidden;
     }
-    .mi-map-note::after {
-      content: "";
-      position: absolute;
-      top: 0; left: 0;
-      width: 42%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
-      transform: translateX(-140%) skewX(-22deg);
-      animation: miNoteSweep 4.2s ease-in-out 0.8s infinite;
-      pointer-events: none;
-    }
-    @keyframes miNoteSweep {
-      0%, 58% { transform: translateX(-140%) skewX(-22deg); }
-      100% { transform: translateX(340%) skewX(-22deg); }
-    }
-    .mi-note-badge {
-      flex: 0 0 auto;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
-      color: #0F172A;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.40);
-    }
-    .mi-note-text {
-      display: inline;
-      line-height: 1.25;
-    }
-    .mi-note-text strong {
+    .mi-map-note strong {
       color: #FFFFFF;
       font-weight: 800;
-      letter-spacing: 0.015em;
     }
     .mi-note-mob { display: none; }
     .mi-mob-divisions-wrap { display: none; }
@@ -1099,10 +1065,10 @@
       .mi-map-note {
         width: 100%;
         box-sizing: border-box;
-        border-radius: 14px;
-        padding: 9px 13px 9px 11px;
-        font-size: 0.80rem;
-        text-align: left;
+        border-radius: 999px;
+        padding: 6px 13px;
+        font-size: 0.72rem;
+        text-align: center;
         margin-bottom: 0;
       }
       .mi-note-desk { display: none; }
@@ -1133,7 +1099,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .mi-ka-float, .mi-ka-tilt, .mi-div-slab, .mi-coast-wave, .mi-hq-pulse, .mi-map-note::after {
+      .mi-ka-float, .mi-ka-tilt, .mi-div-slab, .mi-coast-wave, .mi-hq-pulse {
         animation: none !important;
         transition: none !important;
       }
@@ -5610,10 +5576,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     html.is-mobile-phone .mi-map-note {
       width: 100% !important;
       box-sizing: border-box !important;
-      border-radius: 14px !important;
-      padding: 9px 13px 9px 11px !important;
-      font-size: 0.80rem !important;
-      text-align: left !important;
+      border-radius: 999px !important;
+      padding: 6px 13px !important;
+      font-size: 0.72rem !important;
+      text-align: center !important;
       margin-bottom: 0 !important;
     }
     html.is-mobile-phone .mi-note-desk { display: none !important; }
@@ -6644,19 +6610,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
     <!-- 2. CENTERED 3D KARNATAKA MAP STAGE + SEPARATE COMPACT CHIEF ENGINEER OPTION -->
     <div class="mi-portal-stage">
-      <!-- Eye-catching instruction banner directly above map (switches text on mobile) -->
+      <!-- Compact blue instruction pill directly above map (switches text on mobile) -->
       <div class="mi-map-note" role="note">
-        <span class="mi-note-badge" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 11V6a3 3 0 0 1 6 0v5"/>
-            <path d="M12 22c4.4 0 8-3.2 8-7.5V12a2 2 0 0 0-4 0"/>
-            <path d="M9 11a2 2 0 0 0-4 0v3.5c0 4.3 3.6 7.5 7 7.5"/>
-          </svg>
-        </span>
-        <span class="mi-note-text">
-          <span class="mi-note-desk"><strong>Click your division on the map</strong> to get data filtered for your division</span>
-          <span class="mi-note-mob"><strong>Tap your division below</strong> to get data filtered for your division</span>
-        </span>
+        <span class="mi-note-desk">Click your <strong>division</strong> on the map to get the data filtered for your division</span>
+        <span class="mi-note-mob">Tap your <strong>division</strong> below to get the data filtered for your division</span>
       </div>
 
       <!-- Separate, compact Chief Engineer button (minimal, no clutter) -->
@@ -10755,5 +10712,6 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
   }
 })();
 </script>
+
 </body>
 </html>
