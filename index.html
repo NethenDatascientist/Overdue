@@ -443,24 +443,58 @@
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 2px;
-      padding: 5px 15px;
+      justify-content: center;
+      gap: 11px;
+      margin-bottom: 6px;
+      padding: 8px 20px 8px 11px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(148, 163, 184, 0.34);
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-      font-size: 0.80rem;
+      background: linear-gradient(135deg, #0C4A6E 0%, #0F766E 62%, #0D9488 100%);
+      box-shadow:
+        0 10px 26px rgba(12, 74, 110, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      font-size: 0.90rem;
       font-weight: 600;
-      color: #1E293B;
+      color: #E6FFFA;
       letter-spacing: 0.01em;
+      overflow: hidden;
     }
-    .mi-map-note strong {
+    .mi-map-note::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 42%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+      transform: translateX(-140%) skewX(-22deg);
+      animation: miNoteSweep 4.2s ease-in-out 0.8s infinite;
+      pointer-events: none;
+    }
+    @keyframes miNoteSweep {
+      0%, 58% { transform: translateX(-140%) skewX(-22deg); }
+      100% { transform: translateX(340%) skewX(-22deg); }
+    }
+    .mi-note-badge {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FBBF24 0%, #D97706 100%);
       color: #0F172A;
-      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.40);
     }
+    .mi-note-text {
+      display: inline;
+      line-height: 1.25;
+    }
+    .mi-note-text strong {
+      color: #FFFFFF;
+      font-weight: 800;
+      letter-spacing: 0.015em;
+    }
+    .mi-note-mob { display: none; }
+    .mi-mob-divisions-wrap { display: none; }
 
     /* Separate, compact, minimal Chief Engineer button anchored top-right */
     #mi-chief-engineer-btn {
@@ -679,30 +713,7 @@
       text-anchor: middle;
     }
 
-    /* Corner Legend & Status Pill (Minimal & Clear of Map) */
-    .mi-map-legend {
-      position: absolute;
-      left: 22px;
-      bottom: 14px;
-      z-index: 18;
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.80);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(148, 163, 184, 0.30);
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
-      font-size: 0.69rem;
-      font-weight: 700;
-      color: #334155;
-      pointer-events: none;
-    }
-    .mi-leg-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .mi-leg-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-    .mi-leg-swatch.south { background: linear-gradient(135deg, #0D9488 0%, #2563EB 55%, #D97706 100%); }
-    .mi-leg-swatch.north { background: linear-gradient(135deg, #F1F5F9 0%, #CBD5E1 100%); border: 1px solid #94A3B8; }
+    /* Compact Sync Status Pill (Bottom Right) */
 
     .mi-portal-status {
       position: absolute;
@@ -931,39 +942,198 @@
       font-weight: 800 !important;
     }
 
-    /* Responsive Tablet / Mobile Portrait */
-    @media (max-width: 960px) {
+
+    /* --- SHARED MOBILE BUTTONS SCREEN (phones & narrow <= 768px) --- */
+    .mi-mob-sec-lbl {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 2px 0 1px;
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+    .mi-mob-sec-lbl::before,
+    .mi-mob-sec-lbl::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(100, 116, 139, 0.28);
+    }
+    .mi-mob-div-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .mi-mob-div-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 58px;
+      padding: 9px 10px 9px 11px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.36);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.06);
+      color: #0F172A;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .mi-mob-div-btn:active {
+      transform: scale(0.97);
+      background: #F0FDFA;
+      border-color: var(--dc, #0D9488);
+    }
+    .mi-mob-div-l {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .mi-mob-dot {
+      flex: 0 0 auto;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--dc2, #2DD4BF) 0%, var(--dc, #0D9488) 100%);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.05);
+    }
+    .mi-mob-names {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .mi-mob-en {
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: 0.77rem;
+      font-weight: 800;
+      color: #0F172A;
+      line-height: 1.18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mi-mob-kn {
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #475569;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mi-mob-sub {
+      font-size: 0.56rem;
+      font-weight: 700;
+      color: #64748B;
+      line-height: 1.15;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mi-mob-cnt {
+      flex: 0 0 auto;
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #1E3A8A;
+      background: #EFF6FF;
+      border: 1px solid #DBEAFE;
+      padding: 2px 6px;
+      border-radius: 999px;
+      line-height: 1.2;
+    }
+
+    /* Responsive Tablet (keeps 3D map, stacks CE neatly) */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .mi-portal-stage { padding: 10px 16px 14px; gap: 8px; }
+      #mi-chief-engineer-btn {
+        position: static;
+        order: 3;
+      }
+      .mi-map-stage { order: 2; }
+      .mi-ka-tilt { height: min(calc(100vh - 205px), 680px); --rx: 12deg; --ry: -1deg; }
+      .mi-portal-status { position: static; order: 4; }
+    }
+
+    /* Responsive Narrow / Phone (replaces map with crisp clickable buttons!) */
+    @media (max-width: 768px) {
       #intro-video-overlay {
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
       }
-      .mi-portal-header { padding: 9px 14px; gap: 10px; }
-      .intro-emblem-wrap { width: 42px; height: 42px; }
-      .mi-portal-stage {
-        justify-content: flex-start;
-        padding: 10px 12px 18px;
+      .mi-portal-header {
+        flex-direction: column;
+        text-align: center;
+        padding: 14px 14px 12px;
         gap: 8px;
       }
-      .mi-map-note { font-size: 0.72rem; text-align: center; }
+      .mi-portal-titles {
+        align-items: center;
+        text-align: center;
+      }
+      .intro-emblem-wrap { width: 58px; height: 58px; }
+      .intro-kn-title { font-size: 1.08rem; line-height: 1.38; }
+      .intro-kn-subtitle { font-size: 0.78rem; line-height: 1.38; }
+      .intro-en-subtitle { font-size: 0.60rem; letter-spacing: 0.06em; line-height: 1.35; }
+      .mi-portal-stage {
+        justify-content: flex-start;
+        padding: 12px 13px calc(24px + env(safe-area-inset-bottom));
+        gap: 11px;
+        width: 100%;
+        max-width: 460px;
+        margin: 0 auto;
+        box-sizing: border-box;
+      }
+      .mi-map-note {
+        width: 100%;
+        box-sizing: border-box;
+        border-radius: 14px;
+        padding: 9px 13px 9px 11px;
+        font-size: 0.80rem;
+        text-align: left;
+        margin-bottom: 0;
+      }
+      .mi-note-desk { display: none; }
+      .mi-note-mob { display: inline; }
+      .mi-map-stage { display: none !important; }
       #mi-chief-engineer-btn {
         position: static;
-        order: 3;
-        width: min(320px, 94%);
-        justify-content: center;
+        width: 100%;
+        box-sizing: border-box;
+        justify-content: space-between;
+        padding: 12px 15px;
       }
-      .mi-map-stage {
-        order: 2;
-        flex: 0 0 auto;
-        height: min(62vh, 520px);
+      .mi-ce-copy { flex: 1; }
+      .mi-mob-divisions-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
         width: 100%;
       }
-      .mi-ka-tilt { height: 100%; --rx: 10deg; --ry: -1deg; }
-      .mi-map-legend { position: static; order: 4; margin-top: 2px; }
-      .mi-portal-status { position: static; order: 5; }
+      .mi-portal-status {
+        position: static;
+        width: 100%;
+        box-sizing: border-box;
+        justify-content: center;
+        padding: 8px 14px;
+        margin-top: 2px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .mi-ka-float, .mi-ka-tilt, .mi-div-slab, .mi-coast-wave, .mi-hq-pulse {
+      .mi-ka-float, .mi-ka-tilt, .mi-div-slab, .mi-coast-wave, .mi-hq-pulse, .mi-map-note::after {
         animation: none !important;
         transition: none !important;
       }
@@ -5408,32 +5578,69 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       padding-bottom: calc(78px + env(safe-area-inset-bottom));
     }
 
-    /* 1. Intro 3D Karnataka Map Portal Mobile Fit */
+    /* 1. Mobile Phone Portal Splash Screen (Clean Headings + Division Buttons — No Map) */
     html.is-mobile-phone #intro-video-overlay {
       overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
       height: 100dvh !important;
     }
-    html.is-mobile-phone .mi-portal-header { padding: 9px 12px !important; gap: 9px !important; }
+    html.is-mobile-phone .mi-portal-header {
+      flex-direction: column !important;
+      text-align: center !important;
+      padding: 15px 14px 12px !important;
+      gap: 8px !important;
+    }
+    html.is-mobile-phone .mi-portal-titles {
+      align-items: center !important;
+      text-align: center !important;
+    }
+    html.is-mobile-phone .intro-emblem-wrap { width: 58px !important; height: 58px !important; }
+    html.is-mobile-phone .intro-kn-title { font-size: 1.06rem !important; line-height: 1.38 !important; }
+    html.is-mobile-phone .intro-kn-subtitle { font-size: 0.77rem !important; line-height: 1.36 !important; }
+    html.is-mobile-phone .intro-en-subtitle { font-size: 0.59rem !important; letter-spacing: 0.06em !important; line-height: 1.35 !important; }
     html.is-mobile-phone .mi-portal-stage {
       justify-content: flex-start !important;
-      padding: 10px 12px calc(22px + env(safe-area-inset-bottom)) !important;
-      gap: 10px !important;
-    }
-    html.is-mobile-phone .mi-map-note { font-size: 0.70rem !important; text-align: center !important; padding: 5px 11px !important; }
-    html.is-mobile-phone .mi-map-stage {
-      order: 2 !important;
-      flex: 0 0 auto !important;
-      height: min(58dvh, 470px) !important;
+      padding: 12px 13px calc(24px + env(safe-area-inset-bottom)) !important;
+      gap: 11px !important;
       width: 100% !important;
+      max-width: 460px !important;
+      margin: 0 auto !important;
+      box-sizing: border-box !important;
     }
+    html.is-mobile-phone .mi-map-note {
+      width: 100% !important;
+      box-sizing: border-box !important;
+      border-radius: 14px !important;
+      padding: 9px 13px 9px 11px !important;
+      font-size: 0.80rem !important;
+      text-align: left !important;
+      margin-bottom: 0 !important;
+    }
+    html.is-mobile-phone .mi-note-desk { display: none !important; }
+    html.is-mobile-phone .mi-note-mob { display: inline !important; }
+    html.is-mobile-phone .mi-map-stage { display: none !important; }
     html.is-mobile-phone #mi-chief-engineer-btn {
       position: static !important;
-      order: 3 !important;
-      width: min(310px, 94%) !important;
-      justify-content: center !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      justify-content: space-between !important;
+      padding: 12px 15px !important;
     }
-    html.is-mobile-phone .mi-map-legend { position: static !important; order: 4 !important; font-size: 0.63rem !important; gap: 9px !important; }
-    html.is-mobile-phone .mi-portal-status { position: static !important; order: 5 !important; }
+    html.is-mobile-phone .mi-ce-copy { flex: 1 !important; }
+    html.is-mobile-phone .mi-mob-divisions-wrap {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    html.is-mobile-phone .mi-portal-status {
+      position: static !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      justify-content: center !important;
+      padding: 8px 14px !important;
+      margin-top: 2px !important;
+    }
 
     /* 2. Slide-Over App Drawer Sidebar */
     html.is-mobile-phone #sidebar-toggle-btn {
@@ -6437,9 +6644,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
     <!-- 2. CENTERED 3D KARNATAKA MAP STAGE + SEPARATE COMPACT CHIEF ENGINEER OPTION -->
     <div class="mi-portal-stage">
-      <!-- Small clean note directly above map -->
-      <div class="mi-map-note">
-        <span>Click your <strong>division</strong> on the map to get the data filtered for your division</span>
+      <!-- Eye-catching instruction banner directly above map (switches text on mobile) -->
+      <div class="mi-map-note" role="note">
+        <span class="mi-note-badge" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11V6a3 3 0 0 1 6 0v5"/>
+            <path d="M12 22c4.4 0 8-3.2 8-7.5V12a2 2 0 0 0-4 0"/>
+            <path d="M9 11a2 2 0 0 0-4 0v3.5c0 4.3 3.6 7.5 7 7.5"/>
+          </svg>
+        </span>
+        <span class="mi-note-text">
+          <span class="mi-note-desk"><strong>Click your division on the map</strong> to get data filtered for your division</span>
+          <span class="mi-note-mob"><strong>Tap your division below</strong> to get data filtered for your division</span>
+        </span>
       </div>
 
       <!-- Separate, compact Chief Engineer button (minimal, no clutter) -->
@@ -6466,10 +6683,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         </div>
       </section>
 
-      <!-- Minimal Legend (Bottom Left) -->
-      <div class="mi-map-legend" aria-hidden="true">
-        <span class="mi-leg-item"><i class="mi-leg-swatch south"></i>South Zone (10 Divisions)</span>
-        <span class="mi-leg-item"><i class="mi-leg-swatch north"></i>Other Zones (North)</span>
+      <!-- Mobile-only clickable 10-division button grid (hidden on desktop!) -->
+      <div class="mi-mob-divisions-wrap" id="mi-mob-divisions-wrap" aria-label="Select your division">
+        <div class="mi-mob-sec-lbl"><span>Select Your Division</span></div>
+        <div class="mi-mob-div-grid" id="mi-mob-div-grid"></div>
       </div>
 
       <!-- Compact Sync Status Pill (Bottom Right) -->
@@ -9596,11 +9813,18 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
     }
     statsByDiv = byDiv;
 
+    document.querySelectorAll(".mi-mob-div-btn[data-kn]").forEach(function (btn) {
+      var kn = btn.getAttribute("data-kn");
+      var badge = btn.querySelector(".mi-mob-cnt");
+      if (badge && byDiv[kn]) badge.textContent = byDiv[kn].total.toLocaleString("en-IN");
+    });
+
     if (STATE.dataReady) {
       var sp = document.getElementById("intro-spinner-icon");
       var st = document.getElementById("intro-status-text");
+      var isMob = document.documentElement.classList.contains("is-mobile-phone") || window.innerWidth <= 768;
       if (sp) { sp.className = "intro-spinner done"; sp.textContent = "✓"; }
-      if (st && !window.__miPortalWaitingForData) st.textContent = "Ready • Click your division";
+      if (st && !window.__miPortalWaitingForData) st.textContent = isMob ? "Ready • Tap your division" : "Ready • Click your division";
     }
   }
 
@@ -10456,8 +10680,47 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
     document.documentElement.classList.remove("mi-portal-entered");
   }
 
+
+  var MOB_SUB = {
+    MLR: "Udupi · DK · Kodagu",
+    HSN: "Hassan · C.K.M.",
+    MYS: "Mys · Ch.Nagar",
+    CTA: "C.Durga · Dvg",
+    BLR: "U · R · South"
+  };
+
+  function buildMobileDivisionButtons() {
+    var grid = document.getElementById("mi-mob-div-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    DIVISIONS.forEach(function (dv) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mi-mob-div-btn";
+      btn.setAttribute("data-kn", dv.kn);
+      btn.style.setProperty("--dc", dv.cMid);
+      btn.style.setProperty("--dc2", dv.cTop);
+      var subHtml = MOB_SUB[dv.key] ? '<span class="mi-mob-sub">' + MOB_SUB[dv.key] + '</span>' : '';
+      btn.innerHTML =
+        '<span class="mi-mob-div-l">' +
+          '<i class="mi-mob-dot"></i>' +
+          '<span class="mi-mob-names">' +
+            '<span class="mi-mob-en">' + dv.en + '</span>' +
+            '<span class="mi-mob-kn">' + dv.kn + '</span>' +
+            subHtml +
+          '</span>' +
+        '</span>' +
+        '<span class="mi-mob-cnt">—</span>';
+      btn.addEventListener("click", function () {
+        enterPortal(dv.kn);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
   function initPortal() {
     buildKarnataka3DMap();
+    buildMobileDivisionButtons();
     bindMapTilt();
     installAppHooks();
     refreshPortalStats();
@@ -10492,6 +10755,5 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
   }
 })();
 </script>
-
 </body>
 </html>
