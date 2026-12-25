@@ -537,174 +537,6 @@
         layer.remove();
       }, flyStartDelay + 1750);
     }
-    // "How This Website Works" Architecture Diagram Popup
-    (function initHowItWorksModal() {
-      if (document.documentElement.classList.contains("is-mobile-phone")) return;
-      const btn = document.getElementById("how-it-works-btn");
-      if (!btn || document.getElementById("arch-modal-backdrop")) return;
-
-      const DIAGRAM_SRC = "architecture.png";
-      let zoomPct = 100;
-      let fitBaseWidth = 0;
-
-      const backdrop = document.createElement("div");
-      backdrop.id = "arch-modal-backdrop";
-      backdrop.innerHTML = `
-        <div class="arch-modal-card" role="dialog" aria-modal="true" aria-labelledby="arch-modal-heading" style="width:min(1420px, 96vw);max-height:92vh;">
-          <div class="arch-modal-header" style="flex-wrap:wrap;">
-            <div>
-              <div class="arch-modal-title" id="arch-modal-heading">Website Architecture</div>
-              <div class="arch-modal-sub">Minor Irrigation &amp; Ground Water Development Department • South Zone, Bengaluru</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="arch-zoom-out" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.82rem;font-weight:800;cursor:pointer;" title="Zoom Out">−</button>
-              <button type="button" id="arch-zoom-reset" style="padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.75rem;font-weight:700;cursor:pointer;min-width:86px;" title="Reset to Fit Screen">Fit (100%)</button>
-              <button type="button" id="arch-zoom-in" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.82rem;font-weight:800;cursor:pointer;" title="Zoom In">+</button>
-              <button type="button" id="arch-zoom-native" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(147,197,253,0.55);background:rgba(37,99,235,0.45);color:#FFF;font-size:0.74rem;font-weight:700;cursor:pointer;" title="View Original Full-Resolution Pixels">HD 1:1</button>
-              <a id="arch-open-full" href="${DIAGRAM_SRC}" target="_blank" rel="noopener noreferrer" style="padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.14);color:#FFF;font-size:0.74rem;font-weight:700;text-decoration:none;">Open Full ↗</a>
-              <button type="button" id="arch-modal-close">✕ Close</button>
-            </div>
-          </div>
-
-          <div class="arch-modal-body" id="arch-img-viewport" style="position:relative;padding:14px;background:#FFFFFF;overflow:auto;display:block;cursor:zoom-in;touch-action:pan-x pan-y pinch-zoom;">
-            <img
-              id="arch-diagram-img"
-              alt="MI South Chief Engineer Dashboard Architecture Diagram"
-              draggable="false"
-              decoding="async"
-              style="display:block;width:100%;max-width:none;height:auto;border-radius:6px;margin:0 auto;user-select:none;image-rendering:-webkit-optimize-contrast;"
-            />
-          </div>
-          <div style="padding:6px 16px;background:#F1F5F9;border-top:1px solid #CBD5E1;font-size:0.72rem;font-weight:700;color:#475569;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-            <span>Tip: Use <b>Mouse Scroll</b> to zoom in/out at your cursor • <b>Click &amp; Drag</b> to move around • <b>Double-Click</b> or <b>HD 1:1</b> for crisp full view.</span>
-            <span id="arch-res-badge">architecture.png</span>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(backdrop);
-
-      const img = document.getElementById("arch-diagram-img");
-      const viewport = document.getElementById("arch-img-viewport");
-      const resetBtn = document.getElementById("arch-zoom-reset");
-      const resBadge = document.getElementById("arch-res-badge");
-
-      const updateFitBase = () => {
-        if (!viewport) return;
-        fitBaseWidth = Math.max(320, viewport.clientWidth - 28);
-      };
-
-      const applyZoom = (pct, clientX = null, clientY = null) => {
-        if (!img || !viewport) return;
-        updateFitBase();
-
-        const vpRect = viewport.getBoundingClientRect();
-        const imgRect = img.getBoundingClientRect();
-        const vpX = clientX !== null ? (clientX - vpRect.left) : (viewport.clientWidth / 2);
-        const vpY = clientY !== null ? (clientY - vpRect.top) : (viewport.clientHeight / 2);
-
-        const rx = imgRect.width > 0 ? ((clientX !== null ? clientX : vpRect.left + vpX) - imgRect.left) / imgRect.width : 0.5;
-        const ry = imgRect.height > 0 ? ((clientY !== null ? clientY : vpRect.top + vpY) - imgRect.top) / imgRect.height : 0.5;
-
-        zoomPct = Math.max(100, Math.min(450, Math.round(pct)));
-        const targetPx = Math.round((fitBaseWidth * zoomPct) / 100);
-        img.style.width = `${targetPx}px`;
-
-        if (resetBtn) resetBtn.textContent = zoomPct === 100 ? "Fit (100%)" : `${zoomPct}%`;
-        viewport.style.cursor = zoomPct > 100 ? "grab" : "zoom-in";
-
-        requestAnimationFrame(() => {
-          if (zoomPct === 100) {
-            viewport.scrollLeft = 0;
-            viewport.scrollTop = 0;
-            return;
-          }
-          const newW = img.offsetWidth || targetPx;
-          const newH = img.offsetHeight || 1;
-          viewport.scrollLeft = Math.max(0, (img.offsetLeft + rx * newW) - vpX);
-          viewport.scrollTop = Math.max(0, (img.offsetTop + ry * newH) - vpY);
-        });
-      };
-
-      const zoomToNativeHd = () => {
-        if (!img || !img.naturalWidth) {
-          applyZoom(220);
-          return;
-        }
-        updateFitBase();
-        const nativePct = Math.max(100, Math.min(450, Math.round((img.naturalWidth / fitBaseWidth) * 100)));
-        applyZoom(nativePct > 105 ? nativePct : 200);
-      };
-
-      img?.addEventListener("load", () => {
-        if (resBadge && img.naturalWidth && img.naturalHeight) {
-          resBadge.textContent = `PNG • ${img.naturalWidth} × ${img.naturalHeight} px`;
-        }
-      });
-
-      const closeModal = () => backdrop.classList.remove("open");
-
-      btn.addEventListener("click", () => {
-        if (img && !img.getAttribute("src")) img.src = DIAGRAM_SRC;
-        backdrop.classList.add("open");
-        requestAnimationFrame(() => applyZoom(100));
-      });
-
-      document.getElementById("arch-zoom-in")?.addEventListener("click", () => applyZoom(zoomPct + 50));
-      document.getElementById("arch-zoom-out")?.addEventListener("click", () => applyZoom(zoomPct - 50));
-      resetBtn?.addEventListener("click", () => applyZoom(100));
-      document.getElementById("arch-zoom-native")?.addEventListener("click", zoomToNativeHd);
-
-      // Mouse Scroll Wheel zooms directly in/out locked to your cursor (no Ctrl key needed)
-      viewport?.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const step = Math.abs(e.deltaY) < 40 ? (-e.deltaY * 0.8) : (e.deltaY < 0 ? 25 : -25);
-        applyZoom(zoomPct + step, e.clientX, e.clientY);
-      }, { passive: false });
-
-      // Double-click zooms directly into the clicked spot (or resets if already zoomed)
-      img?.addEventListener("dblclick", (e) => {
-        if (zoomPct > 100) {
-          applyZoom(100);
-          return;
-        }
-        updateFitBase();
-        const nativePct = img.naturalWidth && fitBaseWidth
-          ? Math.max(200, Math.min(400, Math.round((img.naturalWidth / fitBaseWidth) * 100)))
-          : 220;
-        applyZoom(nativePct, e.clientX, e.clientY);
-      });
-
-      // Click-and-drag panning when zoomed in
-      let dragging = false, startX = 0, startY = 0, sl = 0, st = 0;
-      viewport?.addEventListener("mousedown", (e) => {
-        if (zoomPct <= 100) return;
-        dragging = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        sl = viewport.scrollLeft;
-        st = viewport.scrollTop;
-        viewport.style.cursor = "grabbing";
-      });
-      window.addEventListener("mousemove", (e) => {
-        if (!dragging || !viewport) return;
-        viewport.scrollLeft = sl - (e.clientX - startX);
-        viewport.scrollTop = st - (e.clientY - startY);
-      });
-      window.addEventListener("mouseup", () => {
-        if (!dragging) return;
-        dragging = false;
-        if (viewport) viewport.style.cursor = zoomPct > 100 ? "grab" : "zoom-in";
-      });
-
-      document.getElementById("arch-modal-close")?.addEventListener("click", closeModal);
-      backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) closeModal();
-      });
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && backdrop.classList.contains("open")) closeModal();
-      });
-    })();
-
     function checkDismissOverlay() {
    if (STATE.dataReady) {
      dismissOverlayAndRender(false);
@@ -2425,10 +2257,14 @@
     async function syncFromGoogleSheets(skipRender = false) {
    if (window.__miSyncInFlight) return;
    const isAutosync = new URLSearchParams(window.location.search).get("autosync") === "1";
-   // Never prompt visitors for an admin password on Force Sync.
-   // If admin already unlocked this tab (e.g. ?logs=1 / SCP-TSP), silently reuse it to also update Cloud.
    let savedAdminPass = "";
-   try { savedAdminPass = sessionStorage.getItem("mi_admin_pass") || ""; } catch (_) {}
+   try { savedAdminPass = (sessionStorage.getItem("mi_admin_pass") || "").trim(); } catch (_) {}
+   if (!isAutosync && !skipRender && !savedAdminPass) {
+     const entered = window.prompt("Admin Only — Enter password to Force Sync:");
+     if (entered === null || !String(entered).trim()) return;
+     savedAdminPass = String(entered).trim();
+     try { sessionStorage.setItem("mi_admin_pass", savedAdminPass); } catch (_) {}
+   }
    const canWriteCloud = isAutosync || Boolean(savedAdminPass);
 
    window.__miSyncInFlight = true;
@@ -7613,22 +7449,8 @@
           } else if (id === "mi-ai-opt-nudi") {
             bumpCount(actionCounts, "Nudi Converter");
             urgentFlush = true;
-          } else if (id === "how-it-works-btn") {
-            bumpCount(actionCounts, "How It Works");
-            urgentFlush = true;
             } else if (id === "gsheet-btn") {
             bumpCount(actionCounts, "Opened Google Sheet");
-            } else if (id === "report-issues-btn") {
-            bumpCount(actionCounts, "Opened Report Issues");
-            try {
-              sessionStorage.setItem("mi_visit_handoff_v1", JSON.stringify({
-                logKey: boundLogKey || "",
-                snap: buildEngagementSnapshot().data,
-                ts: Date.now()
-              }));
-            } catch (_) {}
-            flushEngagement(true, true);
-            urgentFlush = true;
           } else if (id === "aw-toggle-filters-btn") {
             bumpCount(actionCounts, "Hide/Show Filters");
             urgentFlush = true;
