@@ -1094,6 +1094,45 @@
       margin-top: 2px !important;
     }
   </style>
+  <style id="mi-safe-browsing-css">
+    #mi-safe-browsing-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px 3px 7px;
+      border-radius: 999px;
+      border: 1.5px solid #6EE7B7;
+      background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%);
+      color: #065F46;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.25;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.12);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    #mi-safe-browsing-btn:hover {
+      background: linear-gradient(135deg, #D1FAE5 0%, #ECFDF5 100%);
+      border-color: #059669;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.22);
+    }
+    #mi-safe-browsing-btn .mi-gsb-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #059669;
+      color: #FFFFFF;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    html.is-mobile-phone #mi-safe-browsing-btn {
+      font-size: 0.69rem;
+      padding: 3px 8px 3px 6px;
+    }
+  </style>
 </head>
 <body>
   <div id="intro-video-overlay" role="dialog" aria-modal="true" aria-label="Minor Irrigation South Zone — Select Division or Chief Engineer">
@@ -6486,11 +6525,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     html.is-mobile-phone .header-left-actions { order: 2; }
     html.is-mobile-phone .header-right-actions { order: 3; }
-    /* Right-side header now holds 3 buttons (Report Issues + SCP TSP + OD Ranks): keep them on one row */
-    html.is-mobile-phone .header-right-actions {
-      grid-template-columns: auto 1fr 1fr;
-      align-items: center;
-    }
     html.is-mobile-phone .header-left-actions button,
     html.is-mobile-phone .header-right-actions button {
       width: 100% !important;
@@ -7199,7 +7233,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         </div>
         <h1 class="main-title" id="page-main-title">Overdue Works Dashboard</h1>
         <div class="header-right-actions">
-          <button type="button" id="report-issues-btn" onclick="window.location.href='/report-issues.html'" title="Report Issues / Contact Developer" aria-label="Report Issues" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:transparent;border:none;padding:2px 6px;height:38px;cursor:pointer;font-family:inherit;"><img src="/maintenance.png?v=2" alt="" width="24" height="21" aria-hidden="true" style="display:block;width:24px;height:21px;object-fit:contain;filter:drop-shadow(0 1px 1.5px rgba(15,23,42,0.28));" onerror="this.onerror=null;this.src='data:image/webp;base64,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';" /><span style="font-size:9.5px;font-weight:800;line-height:1;color:#1E293B;letter-spacing:0.01em;white-space:nowrap;">Report Issues</span></button>
           <button type="button" id="scptsp-switch-btn" class="btn-primary" style="width:auto;white-space:nowrap;padding:0.48rem 0.9rem;">SCP TSP Prog. & Tgt.</button>
           <button type="button" id="page-switch-btn" class="btn-primary" style="width:auto;min-width:155px;">OD Wise Ranks →</button>
         </div>
@@ -7218,10 +7251,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 </button>
         <span class="mi-live-sync-note mi-support-note">For System info, tech support &amp; Issues: <b class="mi-support-name">Nethen</b> <a class="mi-support-icon is-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=dsdanethen@gmail.com" target="_blank" rel="noopener noreferrer" title="Email Nethen (dsdanethen@gmail.com)" aria-label="Email Nethen on Gmail"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M2 18.2V8.8l4 3v7.4H3.2A1.2 1.2 0 0 1 2 18.2z"/><path fill="#34A853" d="M22 18.2a1.2 1.2 0 0 1-1.2 1H18v-7.4l4-3v9.4z"/><path fill="#FBBC05" d="M18 11.8V6.1l2.2-1.7c1-.8 2.4-.1 2.4 1.2L22 8.8l-4 3z" transform="translate(-0.6,0)"/><path fill="#EA4335" d="M6 11.8V6.1l6 4.5 6-4.5v5.7l-6 4.5-6-4.5z"/><path fill="#C5221F" d="M2 8.8V5.6c0-1.3 1.4-2 2.4-1.2L6 6.1v5.7L2 8.8z"/></svg></a><a class="mi-support-icon is-whatsapp" href="https://wa.me/918073740872" target="_blank" rel="noopener noreferrer" title="WhatsApp Nethen (8073740872)" aria-label="Message Nethen on WhatsApp"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25D366" d="M12 2a9.9 9.9 0 0 0-8.5 15l-1.3 4.8 5-1.3A9.9 9.9 0 1 0 12 2z"/><path fill="#FFFFFF" d="M16.9 14.3c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a7.4 7.4 0 0 1-2.2-1.4 8.2 8.2 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.4-.5.2-.4c.1-.2 0-.3 0-.5l-.7-1.7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3s-1 1-1 2.3 1 2.7 1.1 2.9 2 3.1 4.9 4.3c.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1s-.2-.2-.5-.3z"/></svg></a></span>
         <span class="portal-meta-strip">
-          <div class="how-works-wrap">
-            <span class="how-works-label">Architecture Diagram</span>
-            <button type="button" id="how-it-works-btn">Click here</button>
-          </div>
+          <a id="mi-safe-browsing-btn" href="https://transparencyreport.google.com/safe-browsing/search?url=https://ae-aee-overdue.vercel.app" target="_blank" rel="noopener noreferrer" title="Verify live security status on Google Safe Browsing (Transparency Report)" aria-label="Google Safe Browsing — No unsafe content found — Click to verify">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2L4 5.5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5.5L12 2z" fill="#059669" stroke="#047857" stroke-width="1.2"/>
+              <path d="M8.5 12.2l2.3 2.3 4.8-5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="mi-gsb-label">Google Safe Browsing</span>
+            <span class="mi-gsb-badge">Safe ✓</span>
+          </a>
         </span>
       </div>
 
@@ -7987,14 +8024,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        MOBILE APP UX OVERHAUL v2 (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
        ========================================================================= -->
-  <style>
-    /* Report Issues icon button: stays compact on phones (placed last so it wins over generic header button rules) */
-    html.is-mobile-phone .header-right-actions #report-issues-btn {
-      width: auto !important;
-      padding: 2px 6px !important;
-      min-height: 38px !important;
-    }
-  </style>
   <style id="mi-progress-compare-css">
     /* STRICT READ-ONLY PROTECTION (Allow typing inside Cost Range inputs only) */
     #page-abstract.cmp-readonly-zone,
@@ -10011,17 +10040,17 @@ html.is-mobile-phone .p1-age-card > div > span:last-child { width: 100% !importa
   --bd:#065F46; --g:16,185,129; --s:4,120,87;
 }
 
-/* ============ REPORT ISSUES / GOOGLE SHEET LOGO BUTTONS: grow on hover + click ============ */
-#report-issues-btn, #gsheet-btn {
+/* ============ GOOGLE SHEET LOGO BUTTON: grow on hover + click ============ */
+#gsheet-btn {
   transition: transform .22s cubic-bezier(.3,1.6,.5,1);
   transform-origin: center;
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
-  #report-issues-btn:hover, #gsheet-btn:hover { transform: scale(1.18); }
+  #gsheet-btn:hover { transform: scale(1.18); }
 }
-#report-issues-btn:active, #gsheet-btn:active { transform: scale(1.32); transition-duration: .08s; }
-#report-issues-btn:focus-visible, #gsheet-btn:focus-visible { outline: 2px solid #93C5FD; outline-offset: 2px; border-radius: 8px; }
+#gsheet-btn:active { transform: scale(1.32); transition-duration: .08s; }
+#gsheet-btn:focus-visible { outline: 2px solid #93C5FD; outline-offset: 2px; border-radius: 8px; }
 html.is-mobile-phone .header-left-actions #gsheet-btn { width: auto !important; padding: 2px 6px !important; min-height: 38px !important; justify-self: center; }
 
 /* ============ 3-D MODE BUTTONS (Abstract Grouping / Report Work Filter Mode) ============ */
@@ -10114,7 +10143,7 @@ html.is-mobile-phone .header-left-actions #gsheet-btn { width: auto !important; 
 
 @media (prefers-reduced-motion: reduce) {
   .main-title.fx-title-in { animation: none; }
-  #report-issues-btn, #gsheet-btn, .aw-mode-btn { transition: none !important; }
+  #gsheet-btn, .aw-mode-btn { transition: none !important; }
   #page-dashboard, #page-analytics, #page-abstract, #page-allworks, #page-scptsp-weekly,
   .scp-tsp-save-pill.fx-pop { animation: none; }
   .btn-primary, .scp-tsp-btn, #top-sync-btn, #how-it-works-btn { transition: none !important; }
@@ -10142,7 +10171,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
 
 
 <style id="mi-mobile-polish-css">
-  /* ===== Neat mobile header: 2x2 main buttons, then Google Sheet + Report Issues chips ===== */
+  /* ===== Neat mobile header: 2x2 main buttons, then Google Sheet chip ===== */
   html.is-mobile-phone .top-header-row {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -10156,24 +10185,21 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
   html.is-mobile-phone #allworks-switch-btn  { order: 3 !important; }
   html.is-mobile-phone #scptsp-switch-btn    { order: 4 !important; }
   html.is-mobile-phone #page-switch-btn      { order: 5 !important; }
-  html.is-mobile-phone #gsheet-btn           { order: 6 !important; }
-  html.is-mobile-phone #report-issues-btn      { order: 7 !important; }
+  html.is-mobile-phone #gsheet-btn           { order: 6 !important; grid-column: 1 / -1 !important; }
   html.is-mobile-phone .top-header-row .btn-primary {
     width: 100% !important; min-width: 0 !important; min-height: 42px !important;
     padding: 8px 6px !important; font-size: 0.78rem !important; line-height: 1.2 !important;
     white-space: normal !important; text-overflow: clip !important; text-align: center !important;
     display: flex !important; align-items: center !important; justify-content: center !important;
   }
-  html.is-mobile-phone .top-header-row #gsheet-btn,
-  html.is-mobile-phone .top-header-row #report-issues-btn {
+  html.is-mobile-phone .top-header-row #gsheet-btn {
     width: 100% !important; min-height: 40px !important; height: 40px !important;
     flex-direction: row !important; gap: 8px !important; padding: 4px 8px !important;
     justify-content: center !important; align-items: center !important; justify-self: stretch !important;
     background: #FFFFFF !important; border: 1.5px solid #CBD5E1 !important; border-radius: 10px !important;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
   }
-  html.is-mobile-phone .top-header-row #gsheet-btn span,
-  html.is-mobile-phone .top-header-row #report-issues-btn span { font-size: 0.76rem !important; }
+  html.is-mobile-phone .top-header-row #gsheet-btn span { font-size: 0.76rem !important; }
   html.is-mobile-phone .mi-status-bar { flex-wrap: wrap; }
 
   /* ===== Progress Report toolbar buttons on phones ===== */
