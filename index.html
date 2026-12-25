@@ -10822,16 +10822,18 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       margin: 0 !important;
       padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) 4px !important;
       border-radius: 0 !important;
-      background: #FFFFFF !important;
+      background: rgba(255, 255, 255, 0.96) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
       background-image: none !important;
       color: #1E3A8A !important;
       border: none !important;
       border-top: 1px solid #CBD5E1 !important;
-      border-right: 1px solid #EDF2F7 !important;
-      box-shadow: 0 -3px 14px rgba(15, 23, 42, 0.08) !important;
+      border-right: 1px solid rgba(226, 232, 240, 0.85) !important;
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08) !important;
       font-size: 10.5px !important;
       font-weight: 800 !important;
-      line-height: 1.18 !important;
+      line-height: 1.16 !important;
       letter-spacing: -0.01em !important;
       white-space: normal !important;
       text-align: center !important;
@@ -10859,7 +10861,10 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       left: auto !important;
       transform: none !important;
       z-index: 955 !important;
-      padding: 6px 12px !important;
+      padding: 7px 13px !important;
+      border-radius: 999px !important;
+      background: linear-gradient(135deg, #0F2957 0%, #1E3A8A 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28) !important;
     }
     html.is-mobile-phone #mi-mob-top-btn {
@@ -10870,7 +10875,10 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       width: 38px !important;
       height: 38px !important;
       border-radius: 50% !important;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.24) !important;
+      background: rgba(15, 41, 87, 0.92) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22) !important;
     }
     html.is-mobile-phone #mi-portal-toast {
       bottom: calc(118px + env(safe-area-inset-bottom)) !important;
@@ -10928,25 +10936,25 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
 
     /* 8. Refined Filter Cards & Tighter Controls */
     html.is-mobile-phone .filter-grid {
-      gap: 7px !important;
-      margin-bottom: 8px !important;
+      gap: 6px !important;
+      margin-bottom: 7px !important;
     }
     html.is-mobile-phone .filter-card {
-      padding: 7px 9px !important;
-      border-radius: 11px !important;
+      padding: 6px 8px !important;
+      border-radius: 10px !important;
       background: #FFFFFF !important;
       border: 1px solid #DCE5F0 !important;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
     }
     html.is-mobile-phone .filter-card label {
-      font-size: 11px !important;
-      margin-bottom: 3px !important;
-      color: #334155 !important;
+      font-size: 10.5px !important;
+      margin-bottom: 2px !important;
+      color: #475569 !important;
     }
     html.is-mobile-phone .filter-card select,
     html.is-mobile-phone .filter-card .custom-select-trigger {
-      min-height: 36px !important;
-      font-size: 12.5px !important;
+      min-height: 33px !important;
+      font-size: 12px !important;
       border-radius: 8px !important;
       background: #F8FAFC !important;
     }
