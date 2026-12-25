@@ -2254,15 +2254,118 @@
         _miSyncAnim.finish(success);
       }
     }
+    function promptAndVerifyForceSyncAdminPass() {
+      return new Promise((resolve) => {
+        const old = document.getElementById("mi-force-sync-auth-modal");
+        if (old) old.remove();
+
+        const overlay = document.createElement("div");
+        overlay.id = "mi-force-sync-auth-modal";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:10000050;background:rgba(15,23,42,0.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,sans-serif;";
+        overlay.innerHTML = `
+          <div role="dialog" aria-modal="true" aria-labelledby="mi-fs-auth-title" style="width:100%;max-width:390px;background:#FFFFFF;border:1px solid #CBD5E1;border-top:4px solid #1E3A8A;border-radius:14px;padding:22px 22px 20px;box-shadow:0 24px 54px rgba(15,23,42,0.34);">
+            <div id="mi-fs-auth-title" style="font-size:1.05rem;font-weight:800;color:#0F172A;margin-bottom:5px;">🔒 Admin Password Required</div>
+            <div style="font-size:0.80rem;color:#475569;line-height:1.45;margin-bottom:14px;">Enter the Admin Password to run <b>Force Sync</b> from all 21 Google Sheets and update Cloud data.</div>
+            <div id="mi-fs-auth-err" style="display:none;background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B;font-size:0.78rem;font-weight:700;padding:8px 10px;border-radius:8px;margin-bottom:12px;"></div>
+            <form id="mi-fs-auth-form" style="display:flex;flex-direction:column;gap:11px;">
+              <input type="password" id="mi-fs-auth-input" placeholder="Enter Admin Password" autocomplete="current-password" required style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:9px;border:1.5px solid #94A3B8;font-size:0.90rem;color:#0F172A;outline:none;" />
+              <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" id="mi-fs-auth-cancel" style="padding:9px 15px;border-radius:9px;border:1px solid #CBD5E1;background:#F8FAFC;color:#334155;font-size:0.83rem;font-weight:700;cursor:pointer;">Cancel</button>
+                <button type="submit" id="mi-fs-auth-submit" style="flex:1;padding:9px 15px;border-radius:9px;border:none;background:linear-gradient(180deg,#1E40AF 0%,#1E3A8A 100%);color:#FFFFFF;font-size:0.83rem;font-weight:800;cursor:pointer;">Verify &amp; Force Sync</button>
+              </div>
+            </form>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const inputEl = overlay.querySelector("#mi-fs-auth-input");
+        const errEl = overlay.querySelector("#mi-fs-auth-err");
+        const submitBtn = overlay.querySelector("#mi-fs-auth-submit");
+        const cancelBtn = overlay.querySelector("#mi-fs-auth-cancel");
+        const formEl = overlay.querySelector("#mi-fs-auth-form");
+        let busy = false;
+
+        const finish = (val) => {
+          document.removeEventListener("keydown", onKeyDown, true);
+          overlay.remove();
+          resolve(val || "");
+        };
+        const onKeyDown = (e) => {
+          if (e.key === "Escape" && !busy) {
+            e.preventDefault();
+            finish("");
+          }
+        };
+        document.addEventListener("keydown", onKeyDown, true);
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay && !busy) finish("");
+        });
+        cancelBtn.addEventListener("click", () => {
+          if (!busy) finish("");
+        });
+
+        setTimeout(() => { try { inputEl.focus(); } catch (_) {} }, 30);
+
+        formEl.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (busy) return;
+          const pass = String(inputEl.value || "").trim();
+          if (!pass) {
+            errEl.textContent = "Please enter the admin password.";
+            errEl.style.display = "block";
+            inputEl.focus();
+            return;
+          }
+          busy = true;
+          errEl.style.display = "none";
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Verifying...";
+
+          try {
+            // Side-effect-free server verification against Vercel ADMIN_PASSWORD
+            const resp = await fetchWithTimeout("/api/fb-write", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-admin-pass": pass },
+              body: JSON.stringify({ path: "mi_mmr_abstract_preset_v1", method: "PUT", data: {} })
+            }, 8000);
+            let errText = "";
+            try {
+              const j = await resp.json();
+              errText = String(j?.error || "");
+            } catch (_) {}
+
+            if (errText === "Invalid preset payload") {
+              finish(pass);
+              return;
+            }
+            if (/incorrect admin password/i.test(errText) || resp.status === 401 || resp.status === 403) {
+              if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
+              errEl.textContent = errText || "Incorrect admin password. Please try again.";
+              errEl.style.display = "block";
+              inputEl.value = "";
+              inputEl.focus();
+            } else {
+              errEl.textContent = errText || "Could not verify password with server. Please try again.";
+              errEl.style.display = "block";
+            }
+          } catch (_) {
+            errEl.textContent = "Network error while verifying password. Please try again.";
+            errEl.style.display = "block";
+          } finally {
+            busy = false;
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Verify & Force Sync";
+          }
+        });
+      });
+    }
     async function syncFromGoogleSheets(skipRender = false) {
    if (window.__miSyncInFlight) return;
    const isAutosync = new URLSearchParams(window.location.search).get("autosync") === "1";
    let savedAdminPass = "";
-   try { savedAdminPass = (sessionStorage.getItem("mi_admin_pass") || "").trim(); } catch (_) {}
-   if (!isAutosync && !skipRender && !savedAdminPass) {
-     const entered = window.prompt("Admin Only — Enter password to Force Sync:");
-     if (entered === null || !String(entered).trim()) return;
-     savedAdminPass = String(entered).trim();
+   if (!isAutosync && !skipRender) {
+     savedAdminPass = await promptAndVerifyForceSyncAdminPass();
+     if (!savedAdminPass) return;
      try { sessionStorage.setItem("mi_admin_pass", savedAdminPass); } catch (_) {}
    }
    const canWriteCloud = isAutosync || Boolean(savedAdminPass);
@@ -2299,13 +2402,20 @@
          const sheetTimer = setTimeout(() => sheetCtrl.abort(), 58000);
          let buf = null;
          try {
-           const resp = await fetch(apiUrl, { cache: "no-store", signal: sheetCtrl.signal });
+           const sheetHeaders = savedAdminPass ? { "x-admin-pass": savedAdminPass } : {};
+           const resp = await fetch(apiUrl, { cache: "no-store", headers: sheetHeaders, signal: sheetCtrl.signal });
            if (!resp.ok) {
              let errMsg = `Server returned ${resp.status}`;
              try {
                const errJson = await resp.json();
                if (errJson && errJson.error) errMsg = errJson.error;
              } catch (_) {}
+             if (resp.status === 401 || resp.status === 403) {
+               if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
+               const authErr = new Error(errMsg);
+               authErr.noRetry = true;
+               throw authErr;
+             }
              throw new Error(errMsg);
            }
            buf = await resp.arrayBuffer();
@@ -2323,6 +2433,7 @@
          break;
        } catch (e) {
          lastFetchErr = e;
+         if (e && e.noRetry) break;
          if (attempt < 2) {
            console.warn(`Sheet download attempt ${attempt} failed, retrying...`, e);
            await new Promise((r) => setTimeout(r, 1200));
