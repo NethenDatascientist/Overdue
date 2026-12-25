@@ -1144,7 +1144,7 @@
     var DIV_BY_KN = {};
     DIVISIONS.forEach(function (d) { DIV_BY_KEY[d.key] = d; DIV_BY_KN[d.kn] = d; });
     var SOUTH_ELEV = -14;
-    var LIFT_DELTA = 13;
+    var LIFT_DELTA = 17;
     var LIFT_OFFSET_Y = SOUTH_ELEV - LIFT_DELTA;
     var OUTER_WALL_DIVS = { MLR: 1, MYS: 1, KLR: 1, BLR: 1 };
     var SVG_NS = "http://www.w3.org/2000/svg";
@@ -1253,15 +1253,15 @@
       // Soft shadow cast behind/beside resting block
       var sg = svgEl("g", { "aria-hidden": "true", style: "pointer-events:none" });
       var shLayers = isOuter
-        ? [[5, SOUTH_ELEV + 5, 12, 0.048], [3, SOUTH_ELEV + 3, 6, 0.07], [2, SOUTH_ELEV + 2, 2, 0.085]]
-        : [[4, SOUTH_ELEV + 3, 10, 0.045], [2, SOUTH_ELEV + 2, 5, 0.065], [1, SOUTH_ELEV + 1, 2, 0.08]];
+        ? [[6, SOUTH_ELEV + 5.5, 13, 0.05], [3.5, SOUTH_ELEV + 3.5, 6.5, 0.072], [2, SOUTH_ELEV + 2, 2, 0.088]]
+        : [[5, SOUTH_ELEV + 4, 11, 0.048], [2.5, SOUTH_ELEV + 2.5, 5.5, 0.068], [1, SOUTH_ELEV + 1.5, 2, 0.082]];
       shLayers.forEach(function (ly) {
         sg.appendChild(svgEl("use", { href: "#p-" + key, transform: "translate(" + ly[0] + "," + ly[1] + ")", fill: "#0f172a", opacity: String(ly[3]), stroke: "#0f172a", "stroke-width": String(ly[2]), "stroke-linejoin": "round" }));
       });
       lg.appendChild(sg);
       // Outer divisions extrude seamlessly to base plinth (+1.5); inner/middle divisions stop cleanly at neighbor surface (-12.5)!
       var wallDy = isOuter ? (-LIFT_OFFSET_Y + 1.5) : (LIFT_DELTA + 1.5);
-      lg.appendChild(buildWallFromRings(rings, 0, LIFT_OFFSET_Y, isOuter ? 4 : 3, wallDy, dv.wall, -0.15, 10, isOuter ? 3 : 2));
+      lg.appendChild(buildWallFromRings(rings, 0, LIFT_OFFSET_Y, isOuter ? 4.5 : 3.5, wallDy, dv.wall, -0.15, 10, isOuter ? 3 : 2));
       lg.appendChild(svgEl("use", { href: "#p-" + key, transform: "translate(0," + LIFT_OFFSET_Y + ")", fill: "url(#ka-div-grad-" + key + ")", stroke: "#fff", "stroke-width": "2", "stroke-linejoin": "round", style: "filter:brightness(1.07) saturate(1.06)" }));
       lg.appendChild(svgEl("use", { href: "#p-" + key, transform: "translate(0," + LIFT_OFFSET_Y + ")", fill: "url(#ka-sheen)" }));
       if (document.getElementById("i-" + key)) {
@@ -1409,6 +1409,7 @@
       var dv = DIV_BY_KEY[key];
       if (!dv) return;
       lastActivateTs = now;
+      setActiveDivision(key);
       var slab = document.querySelector('.mi-div-slab[data-div-key="' + key + '"]');
       if (slab) slab.classList.add("is-entering");
       enterPortal(dv.kn);
