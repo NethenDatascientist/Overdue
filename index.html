@@ -682,8 +682,8 @@
     #mi-scope-switch-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
+      gap: 0;
+      padding: 3px 9px;
       border-radius: 999px;
       border: 1.5px solid #93C5FD;
       background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
@@ -705,9 +705,41 @@
       background: linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 100%);
       color: #115E59;
     }
-    #mi-scope-switch-btn .mi-sc-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto;
+    #status-source-pill {
+      white-space: nowrap;
+      padding: 0.14rem 0.52rem;
     }
+    .mi-support-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      color: #1E3A8A;
+    }
+    .mi-support-note b {
+      font-weight: 800;
+      color: #0F172A;
+    }
+    .mi-support-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      text-decoration: none;
+      vertical-align: middle;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .mi-support-icon:hover {
+      transform: translateY(-1px) scale(1.06);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+    }
+    .mi-support-icon.is-gmail:hover { border-color: #EA4335; }
+    .mi-support-icon.is-whatsapp:hover { border-color: #25D366; }
     html:not(.is-mobile-phone) .mi-status-bar {
       gap: 0.35rem 0.65rem;
       padding: 0.38rem 0.72rem;
@@ -1673,13 +1705,51 @@
       if (sb && !sb.__miBound) { sb.__miBound = true; sb.addEventListener("click", reopenPortal); }
     }
     document.addEventListener("DOMContentLoaded", bindSwitchBtn);
+    // Shorten #status-source-pill labels in index.html without modifying app-core.js
+    function shortenSourceLabel(raw) {
+      var s = String(raw || "").trim();
+      if (!s) return s;
+      if (/^(firebase|spreadsheet|offline|uploaded|loading\.\.\.)$/i.test(s) || /^\d{2}\/\d{2}\/\d{4}\s+data$/i.test(s)) return s;
+      var dm = s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+      if (dm && /snapshot|saved|waiting|baseline/i.test(s)) return dm[3] + "/" + dm[2] + "/" + dm[1] + " data";
+      var dm2 = s.match(/\b(\d{2})[-/](\d{2})[-/](\d{4})\b/);
+      if (dm2 && /snapshot|saved|waiting|baseline/i.test(s)) return dm2[1] + "/" + dm2[2] + "/" + dm2[3] + " data";
+      if (/firebase/i.test(s)) return "Firebase";
+      if (/google\s*sheets?|spreadsheet/i.test(s)) return "Spreadsheet";
+      if (/unavailable|timeout/i.test(s)) return "Offline";
+      if (/^uploaded/i.test(s)) return "Uploaded";
+      return s;
+    }
+    var __sourcePillObsBound = false;
+    function bindSourcePillShortener() {
+      var pill = document.getElementById("status-source-pill");
+      if (!pill) return;
+      function applyShort() {
+        var cur = (pill.textContent || "").trim();
+        var sh = shortenSourceLabel(cur);
+        if (sh !== cur) {
+          pill.title = cur;
+          pill.textContent = sh;
+        }
+      }
+      applyShort();
+      if (!__sourcePillObsBound && typeof MutationObserver !== "undefined") {
+        __sourcePillObsBound = true;
+        new MutationObserver(applyShort).observe(pill, { childList: true, characterData: true, subtree: true });
+      }
+    }
     bindSwitchBtn();
+    bindSourcePillShortener();
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bindSourcePillShortener, { once: true });
+    }
 
     var tries = 0, hookTimer = setInterval(function () {
       tries += 1;
       installAppHooks();
       refreshPortalStats();
       bindSwitchBtn();
+      bindSourcePillShortener();
       if ((__hooksInstalled && typeof STATE !== "undefined" && STATE.dataReady) || tries > 140) clearInterval(hookTimer);
     }, 100);
 
@@ -7083,7 +7153,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       </div>
 
       <div class="mi-status-bar">
-        <button type="button" id="mi-scope-switch-btn" title="Open 3D Karnataka Map to switch Division or Chief Engineer view"><i class="mi-sc-dot"></i><span id="mi-scope-switch-label">CE • Map</span></button>
+        <button type="button" id="mi-scope-switch-btn" title="Open 3D Karnataka Map to switch Division or Chief Engineer view"><span id="mi-scope-switch-label">CE • Map</span></button>
         <span class="mi-status-pill" id="status-source-pill">Loading...</span>
         <span><b>Last Synced:</b> <span id="status-time-label">-</span> IST</span>
         <button type="button" id="top-sync-btn" title="Auto-syncs on sheet edits • Click to force an immediate resync from all 21 sheets">
@@ -7093,7 +7163,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   </svg>
   <span id="top-sync-btn-label">Force Sync</span>
 </button>
-        <span class="mi-live-sync-note">*Live site: Sheet edits auto-update within 2 mins; use 'Force Sync' to skip the wait.</span>
+        <span class="mi-live-sync-note mi-support-note">For System info, tech support &amp; Issues: <b>Nethen</b> <a class="mi-support-icon is-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=dsdanethen@gmail.com" target="_blank" rel="noopener noreferrer" title="Email Nethen (dsdanethen@gmail.com)" aria-label="Email Nethen on Gmail"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M2 18.2V8.8l4 3v7.4H3.2A1.2 1.2 0 0 1 2 18.2z"/><path fill="#34A853" d="M22 18.2a1.2 1.2 0 0 1-1.2 1H18v-7.4l4-3v9.4z"/><path fill="#FBBC05" d="M18 11.8V6.1l2.2-1.7c1-.8 2.4-.1 2.4 1.2L22 8.8l-4 3z" transform="translate(-0.6,0)"/><path fill="#EA4335" d="M6 11.8V6.1l6 4.5 6-4.5v5.7l-6 4.5-6-4.5z"/><path fill="#C5221F" d="M2 8.8V5.6c0-1.3 1.4-2 2.4-1.2L6 6.1v5.7L2 8.8z"/></svg></a><a class="mi-support-icon is-whatsapp" href="https://wa.me/918073740872" target="_blank" rel="noopener noreferrer" title="WhatsApp Nethen (8073740872)" aria-label="Message Nethen on WhatsApp"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25D366" d="M12 2a9.9 9.9 0 0 0-8.5 15l-1.3 4.8 5-1.3A9.9 9.9 0 1 0 12 2z"/><path fill="#FFFFFF" d="M16.9 14.3c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a7.4 7.4 0 0 1-2.2-1.4 8.2 8.2 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.4-.5.2-.4c.1-.2 0-.3 0-.5l-.7-1.7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3s-1 1-1 2.3 1 2.7 1.1 2.9 2 3.1 4.9 4.3c.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1s-.2-.2-.5-.3z"/></svg></a></span>
         <span class="portal-meta-strip">
           <div class="how-works-wrap">
             <span class="how-works-label">Architecture Diagram</span>
