@@ -1169,7 +1169,7 @@
         <span class="mi-note-mob">Tap your <strong>division</strong> below to get the data filtered for your division</span>
       </div>
 
-      <button type="button" id="mi-chief-engineer-btn" aria-label="Chief Engineer — ALL DIVISON ACCESS">
+      <button type="button" id="mi-chief-engineer-btn" aria-label="Chief Engineer — ALL DIVISION ACCESS">
         <span class="mi-ce-icon" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2L3 7v6c0 5 3.8 8.7 9 10 5.2-1.3 9-5 9-10V7l-9-5z"/>
@@ -1178,7 +1178,7 @@
         </span>
         <span class="mi-ce-copy">
           <span class="mi-ce-title">Chief Engineer</span>
-          <span class="mi-ce-sub">(ALL DIVISON ACCESS)</span>
+          <span class="mi-ce-sub">(ALL DIVISION ACCESS)</span>
         </span>
         <span class="mi-ce-arrow" aria-hidden="true">→</span>
       </button>
@@ -1758,7 +1758,7 @@
 
     function enterPortal(divKn) {
       var dv = divKn ? DIV_BY_KN[divKn] : null;
-      showToast("Opening " + (dv ? (dv.en + " Division (" + dv.kn + ")") : "Chief Engineer (ALL DIVISON ACCESS)") + "…", 1800);
+      showToast("Opening " + (dv ? (dv.en + " Division (" + dv.kn + ")") : "Chief Engineer (ALL DIVISION ACCESS)") + "…", 1800);
       if (typeof STATE === "undefined" || !STATE.dataReady) {
         window.__miPortalWaitingForData = true;
         window.__miLockedDivision = divKn || null;
@@ -10464,7 +10464,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       <div class="mi-sup-header">
         <div class="mi-sup-title-wrap">
           <h2 id="mi-sup-modal-title" class="mi-sup-title">System Info &amp; Tech Support</h2>
-          <div class="mi-sup-sub">Request Support from Nethen (Dev.)</div>
+          <div class="mi-sup-sub">Minor Irrigation South Zone • Report an Issue or Request Support</div>
         </div>
         <button type="button" id="mi-sup-close-btn" class="mi-sup-close">✕ Close</button>
       </div>
@@ -10676,5 +10676,433 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       });
     })();
   </script>
+
+
+  <style id="mi-mobile-redesign-css">
+    /* =====================================================================
+       MOBILE APP REDESIGN (html.is-mobile-phone — zero desktop side effects)
+       ===================================================================== */
+
+    /* 1. Landing Screen Polish (no Chikkaballapura truncation, cleaner rhythm) */
+    html.is-mobile-phone .mi-mob-div-btn {
+      padding: 8px 8px 8px 10px !important;
+      gap: 4px !important;
+      border-radius: 14px !important;
+      min-height: 56px !important;
+      border: 1px solid rgba(148, 163, 184, 0.34) !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+    }
+    html.is-mobile-phone .mi-mob-en {
+      font-size: 0.71rem !important;
+      letter-spacing: -0.02em !important;
+      text-overflow: clip !important;
+      white-space: nowrap !important;
+    }
+    html.is-mobile-phone .mi-mob-div-cnt {
+      font-size: 0.68rem !important;
+      padding: 2px 6px !important;
+      flex: 0 0 auto !important;
+    }
+    html.is-mobile-phone .mi-map-note {
+      text-wrap: balance !important;
+      padding: 7px 14px !important;
+      font-size: 0.72rem !important;
+      line-height: 1.32 !important;
+      max-width: 100% !important;
+    }
+    html.is-mobile-phone #mi-chief-engineer-btn {
+      border-radius: 14px !important;
+      box-shadow: 0 8px 20px rgba(30, 58, 138, 0.24) !important;
+    }
+    html.is-mobile-phone #mi-portal-hud-bar {
+      margin-top: 6px !important;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22) !important;
+    }
+
+    /* 2. Hide Desktop-Only Orbit Icon Burst & Desktop GPU Warning on Phones */
+    html.is-mobile-phone #mi-ai-fly-layer,
+    html.is-mobile-phone #mi-sync-bot-dock,
+    html.is-mobile-phone #mi-gpu-hint {
+      display: none !important;
+    }
+
+    /* 3. Clean App Surface & Bottom Safe Spacing for Fixed Tab Bar */
+    html.is-mobile-phone body {
+      background: #EDF2F7 !important;
+    }
+    html.is-mobile-phone .main-container {
+      padding: 0 10px calc(128px + env(safe-area-inset-bottom)) 10px !important;
+    }
+
+    /* 4. Sleek Sticky Top App Bar (no transform/backdrop-filter so fixed nav stays anchored to viewport!) */
+    html.is-mobile-phone #sidebar-toggle-btn {
+      position: fixed !important;
+      top: calc(7px + env(safe-area-inset-top)) !important;
+      left: 10px !important;
+      z-index: 980 !important;
+      width: 34px !important;
+      height: 34px !important;
+      border-radius: 10px !important;
+      background: #F1F5F9 !important;
+      border: 1px solid #CBD5E1 !important;
+      color: #0F2957 !important;
+      box-shadow: none !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    html.is-mobile-phone .top-header-row {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 960 !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      min-height: 48px !important;
+      margin: 0 -10px 10px -10px !important;
+      padding: calc(6px + env(safe-area-inset-top)) 10px 6px 52px !important;
+      background: #FFFFFF !important;
+      border-bottom: 1px solid #D5E0ED !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+    }
+    html.is-mobile-phone .top-header-row .main-title {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      font-size: 0.96rem !important;
+      font-weight: 800 !important;
+      color: #0F2957 !important;
+      text-align: center !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    html.is-mobile-phone .top-header-row .main-title::after {
+      display: none !important;
+    }
+    html.is-mobile-phone .top-header-row #gsheet-btn {
+      flex: 0 0 36px !important;
+      width: 36px !important;
+      height: 36px !important;
+      min-height: 36px !important;
+      padding: 0 !important;
+      border-radius: 10px !important;
+      background: #F0FDF4 !important;
+      border: 1px solid #BBF7D0 !important;
+      box-shadow: none !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      order: 2 !important;
+    }
+    html.is-mobile-phone .top-header-row #gsheet-btn span {
+      display: none !important;
+    }
+
+    /* 5. Fixed 4-Tab Native Bottom Navigation Bar (frees ~180px above the fold!) */
+    html.is-mobile-phone .top-header-row .header-left-actions,
+    html.is-mobile-phone .top-header-row .header-right-actions {
+      display: contents !important;
+    }
+    html.is-mobile-phone #abstract-switch-btn,
+    html.is-mobile-phone #allworks-switch-btn,
+    html.is-mobile-phone #scptsp-switch-btn,
+    html.is-mobile-phone #page-switch-btn {
+      position: fixed !important;
+      bottom: 0 !important;
+      z-index: 970 !important;
+      width: 25vw !important;
+      min-width: 0 !important;
+      max-width: 25vw !important;
+      height: calc(56px + env(safe-area-inset-bottom)) !important;
+      min-height: calc(56px + env(safe-area-inset-bottom)) !important;
+      margin: 0 !important;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) 4px !important;
+      border-radius: 0 !important;
+      background: #FFFFFF !important;
+      background-image: none !important;
+      color: #1E3A8A !important;
+      border: none !important;
+      border-top: 1px solid #CBD5E1 !important;
+      border-right: 1px solid #EDF2F7 !important;
+      box-shadow: 0 -3px 14px rgba(15, 23, 42, 0.08) !important;
+      font-size: 10.5px !important;
+      font-weight: 800 !important;
+      line-height: 1.18 !important;
+      letter-spacing: -0.01em !important;
+      white-space: normal !important;
+      text-align: center !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      transition: background-color 0.14s ease, color 0.14s ease !important;
+    }
+    html.is-mobile-phone #abstract-switch-btn { left: 0 !important; }
+    html.is-mobile-phone #allworks-switch-btn { left: 25vw !important; }
+    html.is-mobile-phone #scptsp-switch-btn   { left: 50vw !important; }
+    html.is-mobile-phone #page-switch-btn     { left: 75vw !important; border-right: none !important; }
+    html.is-mobile-phone #abstract-switch-btn:active,
+    html.is-mobile-phone #allworks-switch-btn:active,
+    html.is-mobile-phone #scptsp-switch-btn:active,
+    html.is-mobile-phone #page-switch-btn:active {
+      background: #EFF6FF !important;
+      color: #1D4ED8 !important;
+    }
+
+    /* 6. Position Ask MI AI & Back-to-Top Cleanly Above Bottom Tab Bar (zero overlap!) */
+    html.is-mobile-phone #mi-ai-launcher {
+      bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+      right: 12px !important;
+      left: auto !important;
+      transform: none !important;
+      z-index: 955 !important;
+      padding: 6px 12px !important;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28) !important;
+    }
+    html.is-mobile-phone #mi-mob-top-btn {
+      bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+      left: 12px !important;
+      right: auto !important;
+      z-index: 955 !important;
+      width: 38px !important;
+      height: 38px !important;
+      border-radius: 50% !important;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.24) !important;
+    }
+    html.is-mobile-phone #mi-portal-toast {
+      bottom: calc(118px + env(safe-area-inset-bottom)) !important;
+    }
+
+    /* 7. Sleek Compact 2-Row Status Card */
+    html.is-mobile-phone .mi-status-bar {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px 8px !important;
+      padding: 8px 10px !important;
+      margin-bottom: 9px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #D5E0ED !important;
+      border-radius: 12px !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    }
+    html.is-mobile-phone #mi-scope-switch-btn {
+      flex: 0 0 auto !important;
+      font-size: 11px !important;
+      padding: 3px 8px !important;
+    }
+    html.is-mobile-phone .mi-status-bar > span:nth-of-type(2) {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      font-size: 9.8px !important;
+      line-height: 1.18 !important;
+      color: #475569 !important;
+      white-space: normal !important;
+      overflow: visible !important;
+      text-align: left !important;
+    }
+    html.is-mobile-phone #top-sync-btn {
+      flex: 0 0 auto !important;
+      padding: 4px 9px !important;
+      min-height: 28px !important;
+      font-size: 11px !important;
+      border-radius: 8px !important;
+      width: auto !important;
+    }
+    html.is-mobile-phone .mi-status-bar .mi-live-sync-note.mi-support-note {
+      flex: 1 0 100% !important;
+      width: 100% !important;
+      justify-content: space-between !important;
+      border-left: none !important;
+      border-right: none !important;
+      border-top: 1px solid #EDF2F7 !important;
+      padding: 6px 0 0 0 !important;
+      margin-top: 2px !important;
+      font-size: 11px !important;
+      color: #475569 !important;
+    }
+
+    /* 8. Refined Filter Cards & Tighter Controls */
+    html.is-mobile-phone .filter-grid {
+      gap: 7px !important;
+      margin-bottom: 8px !important;
+    }
+    html.is-mobile-phone .filter-card {
+      padding: 7px 9px !important;
+      border-radius: 11px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #DCE5F0 !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+    }
+    html.is-mobile-phone .filter-card label {
+      font-size: 11px !important;
+      margin-bottom: 3px !important;
+      color: #334155 !important;
+    }
+    html.is-mobile-phone .filter-card select,
+    html.is-mobile-phone .filter-card .custom-select-trigger {
+      min-height: 36px !important;
+      font-size: 12.5px !important;
+      border-radius: 8px !important;
+      background: #F8FAFC !important;
+    }
+    html.is-mobile-phone .inline-radio-bar {
+      padding: 7px 9px !important;
+      border-radius: 11px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #DCE5F0 !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+      margin-bottom: 7px !important;
+    }
+
+    /* 9. Executive 2x3 KPI Grid (replaces cramped 3x2) */
+    html.is-mobile-phone #p1-kpi-grid.kpi-grid-6 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+      margin-bottom: 9px !important;
+    }
+    html.is-mobile-phone #p1-kpi-grid .kpi-card {
+      padding: 10px 11px 9px !important;
+      border-radius: 12px !important;
+      border-top-width: 3.5px !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 2px 7px rgba(15, 23, 42, 0.05) !important;
+      align-items: flex-start !important;
+      text-align: left !important;
+      min-height: 58px !important;
+    }
+    html.is-mobile-phone #p1-kpi-grid .kpi-label {
+      text-align: left !important;
+      font-size: 11px !important;
+      color: #475569 !important;
+      margin-bottom: 3px !important;
+    }
+    html.is-mobile-phone #p1-kpi-grid .kpi-val {
+      text-align: left !important;
+      font-size: 1.08rem !important;
+      font-weight: 800 !important;
+      color: #0F172A !important;
+    }
+
+    /* 10. Clean 2x3 Ageing Tiles (fixes 6M - 1 Yr / 18.2% overlap!) */
+    html.is-mobile-phone #p1-ageing-tree > div > div:last-child {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 7px !important;
+    }
+    html.is-mobile-phone .p1-age-card {
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      padding: 8px 10px !important;
+      border-radius: 11px !important;
+      border-top-width: 2.5px !important;
+      box-shadow: 0 1px 5px rgba(15, 23, 42, 0.04) !important;
+    }
+    html.is-mobile-phone .p1-age-card > div {
+      width: auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 1px !important;
+    }
+    html.is-mobile-phone .p1-age-card > div > span:first-child {
+      font-size: 11px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    html.is-mobile-phone .p1-age-card > div > span:last-child {
+      font-size: 15px !important;
+      font-weight: 900 !important;
+      width: auto !important;
+    }
+    html.is-mobile-phone .p1-age-card > span {
+      position: static !important;
+      flex: 0 0 auto !important;
+      white-space: nowrap !important;
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      padding: 2px 7px !important;
+      border-radius: 999px !important;
+      background: #FFE4E6 !important;
+      color: #BE123C !important;
+    }
+
+    /* 11. Polished Mobile Officer Cards */
+    html.is-mobile-phone .mob-officer-card {
+      border-radius: 14px !important;
+      border: 1px solid #DCE5F0 !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+    }
+
+    /* 12. SCP & TSP Weekly Report Meta Chips Fix (no awkward L wrap!) */
+    html.is-mobile-phone #scp-tsp-meta-info.st-meta-strip {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      justify-content: center !important;
+      gap: 2px !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      padding: 7px 10px !important;
+      border-radius: 10px !important;
+      background: #F8FAFC !important;
+      border: 1px solid #DCE5F0 !important;
+      min-width: 0 !important;
+      line-height: 1.25 !important;
+      white-space: normal !important;
+      overflow: visible !important;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip:last-child:nth-child(odd) {
+      grid-column: 1 / -1 !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip.accent {
+      border-left: 3px solid #1E3A8A !important;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip b {
+      font-size: 12.5px !important;
+      line-height: 1.25 !important;
+      color: #0F172A !important;
+      white-space: nowrap !important;
+    }
+    html.is-mobile-phone #scp-tsp-week-end-lbl {
+      margin-top: 4px !important;
+      display: inline-flex !important;
+      justify-content: center !important;
+      letter-spacing: 0.01em !important;
+    }
+
+    /* 13. Native Bottom-Sheet Support Modal on Phones */
+    @media (max-width: 640px) {
+      #mi-support-modal {
+        align-items: flex-end !important;
+        padding: 0 !important;
+      }
+      .mi-sup-dialog {
+        width: 100% !important;
+        max-height: 92dvh !important;
+        border-radius: 20px 20px 0 0 !important;
+        border-bottom: none !important;
+      }
+      .mi-sup-footer {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important;
+      }
+    }
+  </style>
 </body>
 </html>
