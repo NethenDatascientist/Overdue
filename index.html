@@ -10234,5 +10234,447 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
   });
 })();
 </script>
+
+  <style id="mi-support-modal-css">
+    #mi-support-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000050;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    #mi-support-modal.is-open {
+      display: flex;
+    }
+    .mi-sup-dialog {
+      width: min(560px, 100%);
+      max-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .mi-sup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      background: linear-gradient(135deg, #0F2957 0%, #1E3A8A 100%);
+      color: #FFFFFF;
+      border-bottom: 2px solid #D97706;
+    }
+    .mi-sup-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .mi-sup-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.25;
+    }
+    .mi-sup-sub {
+      font-size: 0.72rem;
+      color: #CBD5E1;
+      font-weight: 600;
+    }
+    .mi-sup-close {
+      flex: 0 0 auto;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mi-sup-close:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .mi-sup-body {
+      padding: 15px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      background: #F8FAFC;
+    }
+    .mi-sup-channel-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mi-sup-ch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      font-size: 0.80rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .mi-sup-ch-btn.is-active[data-ch="gmail"] {
+      border-color: #EA4335;
+      background: #FEF2F2;
+      color: #991B1B;
+    }
+    .mi-sup-ch-btn.is-active[data-ch="whatsapp"] {
+      border-color: #25D366;
+      background: #F0FDF4;
+      color: #166534;
+    }
+    .mi-sup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mi-sup-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mi-sup-field.full {
+      grid-column: 1 / -1;
+    }
+    .mi-sup-field label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #1E293B;
+    }
+    .mi-sup-field input,
+    .mi-sup-field select,
+    .mi-sup-field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      outline: none;
+    }
+    .mi-sup-field input:focus,
+    .mi-sup-field select:focus,
+    .mi-sup-field textarea:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+    .mi-sup-field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+    .mi-sup-file-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1.5px dashed #94A3B8;
+      background: #FFFFFF;
+    }
+    .mi-sup-file-list {
+      font-size: 0.73rem;
+      color: #475569;
+      line-height: 1.35;
+    }
+    .mi-sup-note {
+      font-size: 0.70rem;
+      color: #64748B;
+      line-height: 1.3;
+    }
+    .mi-sup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: #FFFFFF;
+      border-top: 1px solid #E2E8F0;
+    }
+    .mi-sup-err {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #DC2626;
+    }
+    .mi-sup-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .mi-sup-btn-sec {
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid #CBD5E1;
+      background: #F1F5F9;
+      color: #334155;
+      font-size: 0.80rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mi-sup-btn-pri {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .mi-sup-btn-pri.is-wa {
+      background: linear-gradient(135deg, #15803D 0%, #22C55E 100%);
+      box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25);
+    }
+    @media (max-width: 600px) {
+      .mi-sup-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <!-- =========================================================================
+       TECH SUPPORT / ISSUE REPORT POP-UP MODAL (GMAIL & WHATSAPP)
+       ========================================================================= -->
+  <div id="mi-support-modal" role="dialog" aria-modal="true" aria-labelledby="mi-sup-modal-title" aria-hidden="true">
+    <div class="mi-sup-dialog">
+      <div class="mi-sup-header">
+        <div class="mi-sup-title-wrap">
+          <h2 id="mi-sup-modal-title" class="mi-sup-title">System Info &amp; Tech Support</h2>
+          <div class="mi-sup-sub">Minor Irrigation South Zone • Report an Issue or Request Support</div>
+        </div>
+        <button type="button" id="mi-sup-close-btn" class="mi-sup-close">✕ Close</button>
+      </div>
+      <div class="mi-sup-body">
+        <div class="mi-sup-channel-bar" role="group" aria-label="Send via">
+          <button type="button" class="mi-sup-ch-btn is-active" data-ch="gmail">Send via Gmail</button>
+          <button type="button" class="mi-sup-ch-btn" data-ch="whatsapp">Send via WhatsApp</button>
+        </div>
+        <div class="mi-sup-grid">
+          <div class="mi-sup-field">
+            <label for="mi-sup-page">Page with Issue</label>
+            <select id="mi-sup-page">
+              <option value="Overdue Works Dashboard">Overdue Works Dashboard</option>
+              <option value="OD Wise Ranks">OD Wise Ranks</option>
+              <option value="Progress Compare">Progress Compare</option>
+              <option value="2026-27 Progress Report">2026-27 Progress Report</option>
+              <option value="SCP & TSP Weekly Report">SCP &amp; TSP Weekly Report</option>
+              <option value="Loading / 3D Karnataka Map">Loading / 3D Karnataka Map</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="mi-sup-field">
+            <label for="mi-sup-type">Issue Type</label>
+            <select id="mi-sup-type">
+              <option value="Data / Count Mismatch">Data / Count Mismatch</option>
+              <option value="Slow Loading / Sync Error">Slow Loading / Sync Error</option>
+              <option value="UI / Layout / Display Bug">UI / Layout / Display Bug</option>
+              <option value="Filter / Export / Download Issue">Filter / Export / Download Issue</option>
+              <option value="System Info / Feature Request">System Info / Feature Request</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="mi-sup-field">
+            <label for="mi-sup-name">Your Name *</label>
+            <input type="text" id="mi-sup-name" placeholder="Enter your full name" />
+          </div>
+          <div class="mi-sup-field">
+            <label for="mi-sup-pos">Position / Designation</label>
+            <select id="mi-sup-pos">
+              <option value="Assistant Engineer (AE)">Assistant Engineer (AE)</option>
+              <option value="Assistant Executive Engineer (AEE)">Assistant Executive Engineer (AEE)</option>
+              <option value="Executive Engineer (EE)">Executive Engineer (EE)</option>
+              <option value="Technical Assistant (TA)">Technical Assistant (TA)</option>
+              <option value="Accounts Superintendent (AS)">Accounts Superintendent (AS)</option>
+              <option value="Superintending Engineer (SE)">Superintending Engineer (SE)</option>
+              <option value="Chief Engineer (CE)">Chief Engineer (CE)</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="mi-sup-field full">
+            <label for="mi-sup-div">Division / CE Office</label>
+            <select id="mi-sup-div">
+              <option value="Chief Engineer (CE) Office">Chief Engineer (CE) Office</option>
+              <option value="Mangalore (ಮಂಗಳೂರು)">Mangalore (ಮಂಗಳೂರು)</option>
+              <option value="Mysuru (ಮೈಸೂರು)">Mysuru (ಮೈಸೂರು)</option>
+              <option value="Mandya (ಮಂಡ್ಯ)">Mandya (ಮಂಡ್ಯ)</option>
+              <option value="Hassan (ಹಾಸನ)">Hassan (ಹಾಸನ)</option>
+              <option value="Shivamogga (ಶಿವಮೊಗ್ಗ)">Shivamogga (ಶಿವಮೊಗ್ಗ)</option>
+              <option value="Chitradurga (ಚಿತ್ರದುರ್ಗ)">Chitradurga (ಚಿತ್ರದುರ್ಗ)</option>
+              <option value="Tumakuru (ತುಮಕೂರು)">Tumakuru (ತುಮಕೂರು)</option>
+              <option value="Chikkaballapura (ಚಿಕ್ಕಬಳ್ಳಾಪುರ)">Chikkaballapura (ಚಿಕ್ಕಬಳ್ಳಾಪುರ)</option>
+              <option value="Kolar (ಕೋಲಾರ)">Kolar (ಕೋಲಾರ)</option>
+              <option value="Bengaluru (ಬೆಂಗಳೂರು)">Bengaluru (ಬೆಂಗಳೂರು)</option>
+            </select>
+          </div>
+          <div class="mi-sup-field full">
+            <label for="mi-sup-desc">Description *</label>
+            <textarea id="mi-sup-desc" placeholder="Describe the issue or system info request..."></textarea>
+          </div>
+          <div class="mi-sup-field full">
+            <label for="mi-sup-files">Upload File / Pics (Optional)</label>
+            <div class="mi-sup-file-box">
+              <input type="file" id="mi-sup-files" accept="image/*,.pdf,.xls,.xlsx,.doc,.docx" multiple />
+              <div id="mi-sup-file-list" class="mi-sup-file-list">No files selected.</div>
+              <div class="mi-sup-note">Selected file names are included in your message. Please attach the file(s) directly in the opened Gmail or WhatsApp window.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mi-sup-footer">
+        <span id="mi-sup-err" class="mi-sup-err"></span>
+        <div class="mi-sup-actions">
+          <button type="button" id="mi-sup-cancel-btn" class="mi-sup-btn-sec">Cancel</button>
+          <button type="button" id="mi-sup-send-btn" class="mi-sup-btn-pri">Continue to Gmail →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="mi-support-modal-js">
+    (function () {
+      "use strict";
+      var modal = document.getElementById("mi-support-modal");
+      if (!modal) return;
+      var chBtns = modal.querySelectorAll(".mi-sup-ch-btn");
+      var sendBtn = document.getElementById("mi-sup-send-btn");
+      var errEl = document.getElementById("mi-sup-err");
+      var fileInput = document.getElementById("mi-sup-files");
+      var fileListEl = document.getElementById("mi-sup-file-list");
+      var pageSel = document.getElementById("mi-sup-page");
+      var divSel = document.getElementById("mi-sup-div");
+      var activeChannel = "gmail";
+
+      function setChannel(ch) {
+        activeChannel = ch === "whatsapp" ? "whatsapp" : "gmail";
+        chBtns.forEach(function (b) {
+          b.classList.toggle("is-active", b.getAttribute("data-ch") === activeChannel);
+        });
+        if (activeChannel === "whatsapp") {
+          sendBtn.textContent = "Continue to WhatsApp →";
+          sendBtn.classList.add("is-wa");
+        } else {
+          sendBtn.textContent = "Continue to Gmail →";
+          sendBtn.classList.remove("is-wa");
+        }
+      }
+
+      function detectCurrentPage() {
+        var title = (document.getElementById("page-main-title") && document.getElementById("page-main-title").textContent) || "";
+        if (/progress delta|compare/i.test(title)) return "Progress Compare";
+        if (/2026-27 progress report/i.test(title)) return "2026-27 Progress Report";
+        if (/scp.*tsp/i.test(title)) return "SCP & TSP Weekly Report";
+        if (/od wise|rank/i.test(title)) return "OD Wise Ranks";
+        return "Overdue Works Dashboard";
+      }
+
+      function openSupportModal(ch) {
+        setChannel(ch);
+        errEl.textContent = "";
+        if (pageSel) pageSel.value = detectCurrentPage();
+        if (divSel && window.__miLockedDivision) {
+          for (var i = 0; i < divSel.options.length; i++) {
+            if (divSel.options[i].value.indexOf(window.__miLockedDivision) !== -1) {
+              divSel.selectedIndex = i;
+              break;
+            }
+          }
+        }
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+      }
+
+      function closeSupportModal() {
+        modal.classList.remove("is-open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      chBtns.forEach(function (b) {
+        b.addEventListener("click", function () { setChannel(b.getAttribute("data-ch")); });
+      });
+
+      if (fileInput && fileListEl) {
+        fileInput.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(fileInput.files || []);
+          fileListEl.textContent = files.length
+            ? files.map(function (f) { return f.name + " (" + Math.max(1, Math.round(f.size / 1024)) + " KB)"; }).join(", ")
+            : "No files selected.";
+        });
+      }
+
+      document.getElementById("mi-sup-close-btn").addEventListener("click", closeSupportModal);
+      document.getElementById("mi-sup-cancel-btn").addEventListener("click", closeSupportModal);
+      modal.addEventListener("click", function (e) {
+        if (e.target === modal) closeSupportModal();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && modal.classList.contains("is-open")) closeSupportModal();
+      });
+
+      sendBtn.addEventListener("click", function () {
+        var name = (document.getElementById("mi-sup-name").value || "").trim();
+        var desc = (document.getElementById("mi-sup-desc").value || "").trim();
+        if (!name) { errEl.textContent = "Please enter your name."; return; }
+        if (!desc) { errEl.textContent = "Please enter a brief description."; return; }
+        errEl.textContent = "";
+
+        var pg = pageSel ? pageSel.value : "";
+        var tp = document.getElementById("mi-sup-type").value;
+        var pos = document.getElementById("mi-sup-pos").value;
+        var dv = divSel ? divSel.value : "";
+        var files = Array.prototype.slice.call((fileInput && fileInput.files) || []).map(function (f) { return f.name; });
+
+        var lines = [
+          "MI South Zone — System Info / Tech Support",
+          "Page: " + pg,
+          "Issue Type: " + tp,
+          "Name: " + name,
+          "Position: " + pos,
+          "Division / Office: " + dv,
+          "Description: " + desc
+        ];
+        if (files.length) lines.push("Attached File(s): " + files.join(", "));
+        var fullMsg = lines.join("\n");
+
+        if (activeChannel === "whatsapp") {
+          window.open("https://wa.me/918073740872?text=" + encodeURIComponent(fullMsg), "_blank", "noopener,noreferrer");
+        } else {
+          var subj = "[MI South Support] " + tp + " — " + pg;
+          window.open("https://mail.google.com/mail/?view=cm&fs=1&to=dsdanethen@gmail.com&su=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(fullMsg), "_blank", "noopener,noreferrer");
+        }
+        closeSupportModal();
+      });
+
+      document.querySelectorAll(".mi-support-icon.is-gmail").forEach(function (el) {
+        el.addEventListener("click", function (e) { e.preventDefault(); openSupportModal("gmail"); });
+      });
+      document.querySelectorAll(".mi-support-icon.is-whatsapp").forEach(function (el) {
+        el.addEventListener("click", function (e) { e.preventDefault(); openSupportModal("whatsapp"); });
+      });
+    })();
+  </script>
 </body>
 </html>
