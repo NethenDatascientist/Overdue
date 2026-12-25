@@ -47,7 +47,10 @@ jobs:
             await page.setRequestInterception(true);
             page.on("request", (request) => {
               if (
-                request.url().startsWith("https://ae-aee-overdue.vercel.app/api/fb-write") &&
+                (
+                  request.url().startsWith("https://ae-aee-overdue.vercel.app/api/fb-write") ||
+                  request.url().startsWith("https://ae-aee-overdue.vercel.app/api/sheet")
+                ) &&
                 process.env.SYNC_SECRET
               ) {
                 const headers = Object.assign({}, request.headers(), {
