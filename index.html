@@ -1761,13 +1761,14 @@
     function shortenSourceLabel(raw) {
       var s = String(raw || "").trim();
       if (!s) return s;
-      if (/^(firebase|spreadsheet|offline|uploaded|loading\.\.\.)$/i.test(s) || /^\d{2}\/\d{2}\/\d{4}\s+data$/i.test(s)) return s;
+      if (/^(firebase|spreadsheet|local|offline|uploaded|loading\.\.\.)$/i.test(s) || /^\d{2}\/\d{2}\/\d{4}\s+data$/i.test(s)) return s;
       var dm = s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
       if (dm && /snapshot|saved|waiting|baseline/i.test(s)) return dm[3] + "/" + dm[2] + "/" + dm[1] + " data";
       var dm2 = s.match(/\b(\d{2})[-/](\d{2})[-/](\d{4})\b/);
       if (dm2 && /snapshot|saved|waiting|baseline/i.test(s)) return dm2[1] + "/" + dm2[2] + "/" + dm2[3] + " data";
       if (/firebase/i.test(s)) return "Firebase";
       if (/google\s*sheets?|spreadsheet/i.test(s)) return "Spreadsheet";
+      if (/saved locally|saved browser snapshot/i.test(s)) return "Local";
       if (/unavailable|timeout/i.test(s)) return "Offline";
       if (/^uploaded/i.test(s)) return "Uploaded";
       return s;
