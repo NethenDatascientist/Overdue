@@ -1,11 +1,40 @@
+const crypto = require("crypto");
+
 const ALLOWED_ORIGINS = new Set([
   "https://ae-aee-overdue.vercel.app",
   "http://localhost:3000",
   "http://127.0.0.1:3000"
 ]);
 
-// Short-lived in-memory copy so many visitors do not each trigger a fresh Google export.
-// ?fresh=1 (scheduled sync / admin Force Sync) skips it, but is throttled to protect Google.
+function safeEqual(a, b) {
+  const s1 = Buffer.from(String(a || ""), "utf8");
+  const s2 = Buffer.from(String(b || ""), "utf8");
+  if (!s1.length || s1.length !== s2.length) return false;
+  return crypto.timingSafeEqual(s1, s2);
+}
+
+function checkAdminPass(req) {
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!expected) return "ADMIN_PASSWORD env var not configured on Vercel";
+  const provided = req.headers["x-admin-pass"] || "";
+  return safeEqual(provided, expected) ? null : "Incorrect admin password";
+}
+
+function checkSyncToken(req) {
+  const expected = process.env.SYNC_SECRET;
+  if (!expected) return "SYNC_SECRET env var not configured on Vercel";
+  const provided = req.headers["x-sync-token"] || "";
+  return safeEqual(provided, expected) ? null : "Invalid sync token";
+}
+
+function checkSyncOrAdmin(req) {
+  if (checkSyncToken(req) === null) return null;
+  if (checkAdminPass(req) === null) return null;
+  return "Unauthorized: valid admin password or sync token required";
+}
+
+// Short-lived in-memory copy so rapid syncs do not hammer Google Sheets.
+// ?fresh=1 (scheduled sync / admin Force Sync) skips it, throttled to protect Google.
 const CACHE_TTL_MS = 3 * 60 * 1000;
 const FRESH_MIN_GAP_MS = 20 * 1000;
 const FETCH_TIMEOUT_MS = 40 * 1000;
@@ -76,13 +105,19 @@ async function handler(req, res) {
     res.setHeader("Vary", "Origin");
   }
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-pass, x-sync-token");
+  res.setHeader("Cache-Control", "private, no-store, no-transform");
 
   if (req.method === "OPTIONS") {
     return res.status(204).end();
   }
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const authErr = checkSyncOrAdmin(req);
+  if (authErr) {
+    return res.status(401).json({ error: authErr });
   }
 
   // Always use the server-configured spreadsheet (ignores any browser ?url=)
@@ -130,12 +165,6 @@ async function handler(req, res) {
   res.setHeader("Content-Disposition", 'inline; filename="workbook.xlsx"');
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Sheet-Cache", cacheStatus);
-  res.setHeader(
-    "Cache-Control",
-    wantsFresh
-      ? "no-store, no-transform"
-      : "public, s-maxage=180, stale-while-revalidate=60, no-transform"
-  );
   // Let Node/Vercel frame the response automatically to avoid Content-Length mismatches
   // if an edge/proxy layer re-encodes the binary payload.
   res.status(200);
