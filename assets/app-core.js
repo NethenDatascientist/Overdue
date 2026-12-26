@@ -7528,15 +7528,28 @@
 
         const isFilterOptClick = Boolean(t && t.closest && t.closest(".custom-option, .custom-select-trigger"));
         const ageCard = t && t.closest ? t.closest("[data-age-bucket], .p1-age-card") : null;
+        const supIcon = t && t.closest ? t.closest(".mi-support-icon") : null;
         const btn = t && t.closest ? t.closest("button, [data-ai-export], [data-open-ai-modal], [data-bescom-ae], [data-ask-query], .lb-jpg-btn, .mi-ai-sug-chip") : null;
 
-        if (ageCard) {
+        if (supIcon) {
+          if (supIcon.classList.contains("is-gmail")) {
+            bumpCount(actionCounts, "Support Gmail Icon");
+            urgentFlush = true;
+          } else if (supIcon.classList.contains("is-whatsapp")) {
+            bumpCount(actionCounts, "Support WhatsApp Icon");
+            urgentFlush = true;
+          }
+        } else if (ageCard) {
           bumpCount(actionCounts, "Ageing/Chronic Card");
           urgentFlush = true;
         } else if (btn) {
           const id = btn.id || "";
           if (EXPORT_BTN_MAP[id]) {
             bumpCount(exportCounts, EXPORT_BTN_MAP[id]);
+            urgentFlush = true;
+          } else if (btn.classList.contains("mi-rrr-info-btn")) {
+            const inCompare = Boolean(btn.closest("#p3-compare-table-wrap"));
+            bumpCount(actionCounts, inCompare ? "RRR Logic Info (Compare)" : "RRR Logic Info (Progress Report)");
             urgentFlush = true;
           } else if (btn.hasAttribute("data-ai-export")) {
             bumpCount(exportCounts, btn.getAttribute("data-ai-export") === "pdf" ? "AI Chat PDF" : "AI Chat Excel");
