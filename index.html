@@ -1871,7 +1871,7 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20261225b" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261226a" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
@@ -8024,7 +8024,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261225b" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261225b&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261226a" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261226a&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
@@ -12219,7 +12219,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
           <span class="mi-rrr-badge" aria-hidden="true">i</span>
           <div>
             <div class="mi-rrr-title" id="mi-rrr-modal-title">RRR — Logic Conflict Reference</div>
-            <div class="mi-rrr-sub">2026-27 Progress Report • Abstract Column Guide</div>
+            <div class="mi-rrr-sub" id="mi-rrr-modal-sub">2026-27 Progress Report • Abstract Column Guide</div>
           </div>
         </div>
         <div class="mi-rrr-actions">
@@ -12243,7 +12243,12 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
   <script id="mi-rrr-info-js">
     (function () {
       var IMG_FILE = "logic_conflict.png";
+      var TARGET_TABLES = [
+        { id: "p4-allworks-table-wrap", label: "2026-27 Progress Report", skipCabs: true },
+        { id: "p3-compare-table-wrap", label: "Progress Compare", skipCabs: false }
+      ];
       var modal = document.getElementById("mi-rrr-info-modal");
+      var subEl = document.getElementById("mi-rrr-modal-sub");
       var bodyEl = document.getElementById("mi-rrr-body");
       var imgEl = document.getElementById("mi-rrr-info-img");
       var loadEl = document.getElementById("mi-rrr-loading");
@@ -12284,8 +12289,9 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
         imgEl.src = src;
       }
 
-      function openModal() {
+      function openModal(pageLabel) {
         if (!modal) return;
+        if (subEl && pageLabel) subEl.textContent = pageLabel + " • Abstract Column Guide";
         prevOverflow = document.body.style.overflow;
         modal.classList.add("is-open");
         modal.setAttribute("aria-hidden", "false");
@@ -12315,9 +12321,9 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
         if (e.key === "Escape" && modal && modal.classList.contains("is-open")) closeModal();
       });
 
-      function injectRrrInfoButton() {
-        if (typeof STATE !== "undefined" && STATE.awAbstractBy === "cabs") return;
-        var wrap = document.getElementById("p4-allworks-table-wrap");
+      function injectRrrInfoButtonForTarget(cfg) {
+        if (cfg.skipCabs && typeof STATE !== "undefined" && STATE.awAbstractBy === "cabs") return;
+        var wrap = document.getElementById(cfg.id);
         if (!wrap) return;
         var headers = wrap.querySelectorAll("table.aw-abstract-table thead tr:not(.aw-unit-row):not(.aw-colnum-row) th .aw-th-inner");
         for (var i = 0; i < headers.length; i++) {
@@ -12328,37 +12334,50 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "mi-rrr-info-btn";
+          btn.setAttribute("data-rrr-page", cfg.label);
           btn.setAttribute("aria-label", "Show RRR logic conflict details");
           btn.setAttribute("title", "Click to view RRR logic conflict image");
           btn.textContent = "i";
-          btn.addEventListener("click", function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            openModal();
-          });
+          btn.addEventListener("click", (function (pageLabel) {
+            return function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              openModal(pageLabel);
+            };
+          })(cfg.label));
           var hideBtn = inner.querySelector(".aw-col-hide-btn");
           if (hideBtn) inner.insertBefore(btn, hideBtn);
           else inner.appendChild(btn);
         }
       }
 
-      function bindObserver() {
-        var wrap = document.getElementById("p4-allworks-table-wrap");
-        if (!wrap || wrap.__miRrrObsBound) return;
-        wrap.__miRrrObsBound = true;
-        if (typeof MutationObserver !== "undefined") {
-          new MutationObserver(injectRrrInfoButton).observe(wrap, { childList: true });
+      function injectAll() {
+        for (var i = 0; i < TARGET_TABLES.length; i++) {
+          injectRrrInfoButtonForTarget(TARGET_TABLES[i]);
         }
-        injectRrrInfoButton();
+      }
+
+      function bindObservers() {
+        for (var i = 0; i < TARGET_TABLES.length; i++) {
+          (function (cfg) {
+            var wrap = document.getElementById(cfg.id);
+            if (!wrap || wrap.__miRrrObsBound) return;
+            wrap.__miRrrObsBound = true;
+            if (typeof MutationObserver !== "undefined") {
+              new MutationObserver(function () { injectRrrInfoButtonForTarget(cfg); }).observe(wrap, { childList: true });
+            }
+            injectRrrInfoButtonForTarget(cfg);
+          })(TARGET_TABLES[i]);
+        }
       }
 
       if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", bindObserver, { once: true });
+        document.addEventListener("DOMContentLoaded", bindObservers, { once: true });
       } else {
-        bindObserver();
+        bindObservers();
       }
-      setTimeout(bindObserver, 600);
-      setTimeout(injectRrrInfoButton, 1600);
+      setTimeout(bindObservers, 600);
+      setTimeout(injectAll, 1600);
     })();
   </script>
 </body>
