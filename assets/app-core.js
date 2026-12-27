@@ -4506,7 +4506,7 @@
 
       const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>Officer_Wise_Summary_${escPdf(STATE.todayStr || "Report")}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400&display=swap">
 <style>
   @page { size: A4 landscape; margin: 7mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -10051,7 +10051,7 @@
 
       const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>SCP_TSP_Weekly_Targets_Progress_W${wkNo}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400&display=swap">
 <style>
   @page { size: A4 landscape; margin: 5mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -14335,7 +14335,7 @@
 
         const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>SCP_TSP_Weekly_Target</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400&display=swap">
 <style>
   @page { size: A4 landscape; margin: 6mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
