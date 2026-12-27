@@ -1768,6 +1768,13 @@
 
     function enterPortal(divKn) {
       var dv = divKn ? DIV_BY_KN[divKn] : null;
+      var portalAction = dv ? ("Clicked on Map : " + dv.en) : "Clicked on Chief Engineer (Loading Screen)";
+      if (typeof window.__miTrackPortalAction === "function") {
+        window.__miTrackPortalAction(portalAction);
+      } else {
+        window.__miPendingPortalActions = window.__miPendingPortalActions || [];
+        window.__miPendingPortalActions.push(portalAction);
+      }
       showToast("Opening " + (dv ? (dv.en + " Division (" + dv.kn + ")") : "Chief Engineer (ALL DIVISION ACCESS)") + "…", 1800);
       if (typeof STATE === "undefined" || !STATE.dataReady) {
         window.__miPortalWaitingForData = true;
@@ -1871,7 +1878,7 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20261226a" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261227a" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
@@ -8024,7 +8031,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261226a" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261226a&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261227a" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261227a&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
