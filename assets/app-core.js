@@ -7775,7 +7775,9 @@
         "PC-RQTLQO": "Hn",
         "PC-JP6V8C": "Nethen",
         "PC-MD2KW8": "CE Ofc Sus",
-        "PC-FTABLG": "Nethen"
+        "PC-FTABLG": "Nethen",
+        "PC-LS5LOA": "Nethen",
+        "PC-6TBTAN": "CE ofc S"
       };
       const formatVisitorCell = (id, count) => {
         const alias = VISITOR_ALIASES[id];
