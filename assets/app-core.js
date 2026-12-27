@@ -7655,6 +7655,25 @@
       setInterval(() => {
         if (document.visibilityState === "visible") flushEngagement(false, false);
       }, 20000);
+        const recordPortalAction = (label) => {
+        if (!label) return;
+        interacted = true;
+        bumpCount(actionCounts, label);
+        setTimeout(() => {
+          captureFilters();
+          syncCurrentPage(true);
+          flushEngagement(true, false);
+        }, 120);
+      };
+      window.__miTrackPortalAction = recordPortalAction;
+      if (Array.isArray(window.__miPendingPortalActions) && window.__miPendingPortalActions.length) {
+        window.__miPendingPortalActions.splice(0).forEach((lbl) => {
+          clickCount += 1;
+          ensurePageBucket(currentPage).clicks += 1;
+          interacted = true;
+          bumpCount(actionCounts, lbl);
+        });
+      }
 
       __miSessionTracker = {
         getSnapshotData: () => buildEngagementSnapshot().data,
