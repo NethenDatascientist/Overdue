@@ -15503,6 +15503,7 @@
             <button type="button" class="mi-ai-sug-chip">Who has the highest overdue works?</button>
             <button type="button" class="mi-ai-sug-chip">Top 5 divisions by overdue works</button>
             <button type="button" class="mi-ai-sug-chip">Give me overall South Zone summary</button>
+            <button type="button" class="mi-ai-sug-chip">SCP TSP target export</button>
           </div>
         </div>
 
