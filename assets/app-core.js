@@ -4209,7 +4209,7 @@
         bordercolor: "#334155",
         align: "left",
         namelength: 0,
-        font: { color: "#FFFFFF", size: 12, family: "Inter, sans-serif" },
+        font: { color: "#FFFFFF", size: 12, family: "Inter, 'Noto Sans Kannada', sans-serif" },
       };
 
       let traces = [];
@@ -4291,7 +4291,7 @@
        bargap: 0.22,
        paper_bgcolor: document.documentElement.classList.contains("theme-warm-paper") ? "#EFECE3" : "#E8EEF5",
        plot_bgcolor: document.documentElement.classList.contains("theme-warm-paper") ? "#F7F4EC" : "#EDF2F7",
-       font: { color: "#0F172A", family: "Inter, sans-serif" },
+       font: { color: "#0F172A", family: "Inter, 'Noto Sans Kannada', sans-serif" },
        xaxis: { title: xTitle, range: [0, maxX], gridcolor: "#CBD5E1", fixedrange: true },
        yaxis: {
          fixedrange: true,
@@ -12792,7 +12792,7 @@
 <style>
   @page { size: A4 landscape; margin: 6mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { margin: 10px; font-family: "Segoe UI", "Nirmala UI", "Noto Sans Kannada", Arial, sans-serif; color: #0F172A; }
+  body { margin: 10px; font-family: "Inter", "Noto Sans Kannada", "Segoe UI", "Nirmala UI", Arial, sans-serif; color: #0F172A; }
   .topbar { display:flex; justify-content:space-between; align-items:center; background:#1E3A8A; color:#fff; padding:9px 14px; border-radius:6px; margin-bottom:8px; }
   .print-controls { display:flex; gap:8px; }
   .print-btn { background:#10B981; color:#fff; border:none; border-radius:6px; padding:7px 14px; font-weight:700; cursor:pointer; }
@@ -13125,7 +13125,7 @@
 <style>
   @page { size: A4 landscape; margin: 5mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { margin: 8px; font-family: "Segoe UI", "Nirmala UI", "Noto Sans Kannada", Arial, sans-serif; color: #0F172A; background: #FFFFFF; }
+  body { margin: 8px; font-family: "Inter", "Noto Sans Kannada", "Segoe UI", "Nirmala UI", Arial, sans-serif; color: #0F172A; background: #FFFFFF; }
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #1E3A8A; color: #FFFFFF; padding: 8px 12px; border-radius: 5px; margin-bottom: 6px; }
   .print-controls { display: flex; gap: 8px; }
   .print-btn { background: #10B981; color: #FFFFFF; border: none; border-radius: 6px; padding: 6px 13px; font-weight: 700; cursor: pointer; font-size: 12px; }
@@ -14339,7 +14339,7 @@
 <style>
   @page { size: A4 landscape; margin: 6mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { margin: 0; font-family: "Segoe UI", "Nirmala UI", "Noto Sans Kannada", Arial, sans-serif; color: #000000; background: #FFFFFF; }
+  body { margin: 0; font-family: "Inter", "Noto Sans Kannada", "Segoe UI", "Nirmala UI", Arial, sans-serif; color: #000000; background: #FFFFFF; }
   .sys-meta-bar {
     display: flex;
     justify-content: space-between;
@@ -14557,7 +14557,7 @@
 <style>
   @page { size: ${isWide28 ? "A3 landscape" : "A4 landscape"}; margin: 5mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { margin: 10px; font-family: "Segoe UI", "Nirmala UI", "Noto Sans Kannada", Arial, sans-serif; color: #0F172A; background: #FFFFFF; }
+  body { margin: 10px; font-family: "Inter", "Noto Sans Kannada", "Segoe UI", "Nirmala UI", Arial, sans-serif; color: #0F172A; background: #FFFFFF; }
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #1E3A8A; color: #FFFFFF; padding: 9px 14px; border-radius: 6px; margin-bottom: 8px; }
   .print-controls { display: flex; gap: 8px; }
   .print-btn { background: #10B981; color: #FFFFFF; border: none; border-radius: 6px; padding: 7px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
