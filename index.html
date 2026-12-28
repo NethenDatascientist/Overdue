@@ -7944,7 +7944,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
 
       // Builds the digit columns inside `el` and returns { run } (run starts the spin).
       function prepare(el, text, oldText, intro, cardDelay) {
-        if (REDUCED) { el.textContent = text; return null; }
+        if (REDUCED || rootEl.classList.contains("is-mobile-phone")) { el.textContent = text; return null; }
 
         var lh = parseFloat(getComputedStyle(el).lineHeight);
         el.style.setProperty("--odh", isFinite(lh) && lh > 0 ? lh + "px" : "1.2em");
@@ -10897,7 +10897,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       color: #0F172A !important;
     }
     html.is-mobile-phone .main-container {
-      padding: 0 12px calc(134px + env(safe-area-inset-bottom)) 12px !important;
+      padding: 0 12px calc(76px + env(safe-area-inset-bottom)) 12px !important;
       background: #F1F5F9 !important;
     }
 
@@ -11690,6 +11690,338 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       padding: 8px 10px !important;
       min-height: 0 !important;
       height: auto !important;
+      overflow: hidden !important;
+    }
+    html.is-mobile-phone .mob-st-gt-box > div,
+    html.is-mobile-phone .mob-st-gt-box span {
+      word-break: break-word !important;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip.accent {
+      background: #EFF6FF !important;
+      border: 1px solid #BFDBFE !important;
+      border-left: 1px solid #BFDBFE !important;
+    }
+    html.is-mobile-phone #scp-tsp-meta-info .st-meta-chip.accent b {
+      color: #1D4ED8 !important;
+    }
+    html.is-mobile-phone #scp-tsp-weekly-section .scp-tsp-btn,
+    html.is-mobile-phone #scp-tsp-ranks-open-btn {
+      min-height: 36px !important;
+      height: 36px !important;
+      border-radius: 10px !important;
+      border: 1px solid #E2E8F0 !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
+      font-size: 11.5px !important;
+      font-weight: 700 !important;
+      text-shadow: none !important;
+    }
+    html.is-mobile-phone #scp-tsp-dl-xlsx-btn {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+      border: none !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.28) !important;
+    }
+    html.is-mobile-phone #scp-tsp-dl-pdf-btn,
+    html.is-mobile-phone #scp-tsp-ranks-open-btn {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
+      border: none !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+    }
+
+    /* Hide unnecessary Compare badges immediately on mobile (prevents initial flash) */
+    html.is-mobile-phone #page-abstract .cmp-ro-badge,
+    html.is-mobile-phone #page-abstract .cmp-leg-inline,
+    html.is-mobile-phone #page-abstract .cmp-action-right,
+    html.is-mobile-phone #page-abstract .cmp-date-chip,
+    html.is-mobile-phone #page-abstract .cmp-mini-toggle:not(#cmp-valmode-toggle) {
+      display: none !important;
+    }
+
+    /* Unify Compare & Report segmented buttons with Page 1's exact flat style */
+    html.is-mobile-phone #page-abstract .aw-mode-toggle,
+    html.is-mobile-phone #page-allworks .aw-mode-toggle {
+      padding: 5px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+      gap: 4px !important;
+      height: auto !important;
+    }
+    html.is-mobile-phone #page-abstract .cmp-action-bar {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+      margin-bottom: 10px !important;
+    }
+    html.is-mobile-phone #page-abstract .cmp-action-left {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 7px !important;
+      width: 100% !important;
+    }
+    html.is-mobile-phone #page-abstract #cmp-valmode-toggle {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      width: 100% !important;
+      height: auto !important;
+      padding: 5px !important;
+      gap: 4px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+    }
+    html.is-mobile-phone #page-abstract .aw-mode-btn,
+    html.is-mobile-phone #page-allworks .aw-mode-btn,
+    html.is-mobile-phone .cmp-mode-btn {
+      min-height: 34px !important;
+      height: auto !important;
+      padding: 6px 5px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: #F1F5F9 !important;
+      color: #334155 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      line-height: 1.15 !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+      transform: none !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    html.is-mobile-phone #page-abstract .aw-mode-btn.active-all,
+    html.is-mobile-phone #page-allworks .aw-mode-btn.active-all,
+    html.is-mobile-phone .cmp-mode-btn.is-active {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+      text-shadow: none !important;
+    }
+    html.is-mobile-phone #page-abstract .aw-mode-btn.active-od,
+    html.is-mobile-phone #page-allworks .aw-mode-btn.active-od {
+      background: linear-gradient(135deg, #B91C1C 0%, #DC2626 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.28) !important;
+      text-shadow: none !important;
+    }
+
+    /* Clean flat mobile buttons for Compare & Report action bars (matches Page 1) */
+    html.is-mobile-phone #cmp-toggle-filters-btn,
+    html.is-mobile-phone #aw-toggle-filters-btn {
+      width: 100% !important;
+      min-height: 36px !important;
+      height: 36px !important;
+      padding: 0 12px !important;
+      border-radius: 10px !important;
+      border: none !important;
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      font-size: 11.5px !important;
+      font-weight: 700 !important;
+      justify-content: center !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.26) !important;
+      text-shadow: none !important;
+    }
+    html.is-mobile-phone #cmp-toggle-filters-btn.is-hidden-mode,
+    html.is-mobile-phone #aw-toggle-filters-btn.is-hidden-mode {
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      color: #1E3A8A !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+    }
+    html.is-mobile-phone #page-allworks #aw-preset-controls {
+      padding: 5px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+      gap: 4px !important;
+    }
+    html.is-mobile-phone #page-allworks .aw-preset-btn {
+      min-height: 34px !important;
+      height: 34px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      box-shadow: none !important;
+      font-size: 11.5px !important;
+      font-weight: 700 !important;
+      text-shadow: none !important;
+    }
+    html.is-mobile-phone #page-allworks .aw-preset-btn.is-active,
+    html.is-mobile-phone #page-allworks .aw-preset-btn[id*="save"],
+    html.is-mobile-phone #aw-preset-save-btn {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.26) !important;
+    }
+    html.is-mobile-phone #page-allworks #aw-preset-reset-btn {
+      background: #F1F5F9 !important;
+      color: #DC2626 !important;
+    }
+    html.is-mobile-phone #page-allworks #aw-history-picker-wrap {
+      border-radius: 11px !important;
+      border: 1px solid #E2E8F0 !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+      background: #FFFFFF !important;
+    }
+    html.is-mobile-phone #p4-dl-xlsx-btn,
+    html.is-mobile-phone #p4-dl-pdf-btn,
+    html.is-mobile-phone #page-allworks .mmr-ai-inline-strip {
+      min-height: 36px !important;
+      height: 36px !important;
+      border-radius: 10px !important;
+      font-size: 11.5px !important;
+      font-weight: 700 !important;
+      text-shadow: none !important;
+      border: none !important;
+    }
+    html.is-mobile-phone #p4-dl-xlsx-btn {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.26) !important;
+    }
+    html.is-mobile-phone #p4-dl-pdf-btn {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.26) !important;
+    }
+    html.is-mobile-phone #page-allworks .mmr-ai-inline-strip {
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      color: #1E3A8A !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+    }
+    html.is-mobile-phone #page-allworks #p4-dl-xlsx-btn::before,
+    html.is-mobile-phone #page-allworks #p4-dl-pdf-btn::before {
+      display: none !important;
+    }
+    html.is-mobile-phone .mob-aw-mode-bar,
+    html.is-mobile-phone .mob-cmp-mode-bar {
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+      padding: 6px 10px !important;
+    }
+
+    /* Ranks page (#page-analytics): match Page 1 flat segmented controls & fix card right-edge clipping */
+    html.is-mobile-phone #page-analytics .tab-bar {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 4px !important;
+      padding: 5px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+    }
+    html.is-mobile-phone #page-analytics .tab-btn {
+      min-height: 36px !important;
+      height: auto !important;
+      padding: 6px 6px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: #F1F5F9 !important;
+      color: #334155 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      line-height: 1.18 !important;
+      box-shadow: none !important;
+    }
+    html.is-mobile-phone #page-analytics .tab-btn.active {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      border: none !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+    }
+    html.is-mobile-phone #page-analytics .inline-radio-bar {
+      padding: 6px !important;
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+      gap: 4px !important;
+    }
+    html.is-mobile-phone #page-analytics .inline-radio-bar label:has(input[type="radio"]) {
+      min-height: 34px !important;
+      padding: 5px 6px !important;
+      border-radius: 8px !important;
+      border: none !important;
+      background: #F1F5F9 !important;
+      color: #334155 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      box-shadow: none !important;
+    }
+    html.is-mobile-phone #page-analytics .inline-radio-bar label.mob-seg-active,
+    html.is-mobile-phone #page-analytics .inline-radio-bar label:has(input[type="radio"]:checked) {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      border: none !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+    }
+    html.is-mobile-phone #page-analytics .exec-lb-panel {
+      border-radius: 16px !important;
+      border: 1px solid #E2E8F0 !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.045) !important;
+      padding: 12px !important;
+    }
+    html.is-mobile-phone #page-analytics .exec-lb-row {
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 13px !important;
+      padding: 10px 11px !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+      overflow: hidden !important;
+    }
+    html.is-mobile-phone #page-analytics .exec-lb-row-top {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    html.is-mobile-phone #page-analytics .exec-lb-officer-wrap {
+      width: 100% !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+    }
+    html.is-mobile-phone #page-analytics .exec-lb-badges {
+      width: 100% !important;
+      flex-wrap: wrap !important;
+      gap: 6px !important;
+    }
+    html.is-mobile-phone #page-analytics .lb-jpg-btn {
+      min-height: 30px !important;
+      padding: 4px 10px !important;
+      border-radius: 8px !important;
+      border: 1px solid #BFDBFE !important;
+      background: #EFF6FF !important;
+      color: #1D4ED8 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      box-shadow: none !important;
+    }
+
+    /* Eliminate double-stacked bottom padding (body had 56px + main-container had 76px) */
+    html.is-mobile-phone body {
+      padding-bottom: 0 !important;
+    }
+    /* Tighten bottom floating controls slightly closer to bottom tab bar */
+    html.is-mobile-phone #mi-ai-launcher,
+    html.is-mobile-phone #mi-mob-top-btn {
+      bottom: calc(69px + env(safe-area-inset-bottom)) !important;
+    }
+    html.is-mobile-phone #page-dashboard .ce-table-wrapper,
+    html.is-mobile-phone #p1-table-wrap,
+    html.is-mobile-phone #bescom-pending-section {
+      margin-bottom: 0 !important;
     }
 
     /* --- 13. SUPPORT MODAL NATIVE BOTTOM SHEET WITH DRAG HANDLE --- */
@@ -11942,10 +12274,17 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
         }
 
         function syncHeroAndAgeBars() {
+          var cleanVal = function (el) {
+            if (!el) return "";
+            var al = el.getAttribute("aria-label");
+            if (al) return al.trim();
+            if (el.querySelector && el.querySelector(".od-col")) return "";
+            return (el.textContent || "").trim();
+          };
           if (kpiGrid) {
             var cards = kpiGrid.querySelectorAll(".kpi-card");
             if (cards.length >= 6) {
-              var g = function (i) { var v = cards[i].querySelector(".kpi-val"); return v ? v.textContent.trim() : "-"; };
+              var g = function (i) { var v = cards[i].querySelector(".kpi-val"); return cleanVal(v) || "-"; };
               var l = function (i) { var v = cards[i].querySelector(".kpi-label"); return v ? v.textContent.trim() : ""; };
               var odRaw = g(3);
               var mOd = odRaw.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/);
@@ -11971,13 +12310,13 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
                 var odoAttr = pctEl.getAttribute("data-odo-val") || pctEl.getAttribute("aria-label") || "";
                 var cntEl = card.querySelector("div > span:last-child");
                 var totalOd = parseFloat((document.getElementById("mh-od") && document.getElementById("mh-od").textContent || "").replace(/,/g, "")) || 0;
-                var bucketVal = parseFloat((cntEl && cntEl.textContent || "").replace(/,/g, "")) || 0;
+                var bucketVal = parseFloat((cleanVal(cntEl) || "").replace(/,/g, "")) || 0;
                 if (odoAttr) {
                   pctVal = parseFloat(odoAttr) || 0;
-                } else if (totalOd > 0 && cntEl && !cntEl.querySelector(".mi-odo-col")) {
+                } else if (totalOd > 0 && cntEl && !cntEl.querySelector(".od-col")) {
                   pctVal = (bucketVal / totalOd) * 100;
                 } else {
-                  var pm = (pctEl.textContent || "").match(/(\d+(?:\.\d+)?)\s*%/);
+                  var pm = (cleanVal(pctEl) || "").match(/(\d+(?:\.\d+)?)\s*%/);
                   pctVal = pm ? parseFloat(pm[1]) : 0;
                 }
               }
