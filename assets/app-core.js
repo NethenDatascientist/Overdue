@@ -9131,10 +9131,17 @@
                   let cloudActive = Number(cloud.meta.activeWeekNo || cloud.meta.weekNo) || 1;
                   // Auto-recover if Week 1 was closed before weekHistory existed
                   if (!cloud.meta.activeWeekNo && cloudActive === 1 && hasPrevNonZero) cloudActive = 2;
-                  SCP_TSP_STATE.activeWeekNo = Math.max(1, Math.min(10, cloudActive));
+                  SCP_TSP_STATE.activeWeekNo = Math.max(1, Math.min(9, cloudActive));
                   SCP_TSP_STATE.weekNo = SCP_TSP_STATE.activeWeekNo;
-                  SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+                  SCP_TSP_STATE.scheduleWeeks = Number(cloud.meta.scheduleWeeks) || 0;
                   SCP_TSP_STATE.weekDates = (cloud.meta.weekDates && typeof cloud.meta.weekDates === "object") ? cloud.meta.weekDates : {};
+                  if (SCP_TSP_STATE.scheduleWeeks !== 9 && SCP_TSP_STATE.activeWeekNo === 1) {
+                    const todayIso = getScpTspTodayIso();
+                    SCP_TSP_STATE.weekCommencing = todayIso;
+                    SCP_TSP_STATE.weekDates["1"] = todayIso;
+                  } else {
+                    SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
+                  }
                   SCP_TSP_STATE.baselineDate = cloud.meta.baselineDate || SCP_TSP_STATE.baselineDate || "";
                 }
                 if (!SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)]) {
@@ -9453,7 +9460,8 @@
           weekNo: SCP_TSP_STATE.activeWeekNo,
           weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso(),
           weekDates: SCP_TSP_STATE.weekDates,
-          baselineDate: SCP_TSP_STATE.baselineDate
+          baselineDate: SCP_TSP_STATE.baselineDate,
+          scheduleWeeks: 9
         })
       ]);
       return true;
@@ -9466,8 +9474,8 @@
       await loadScpTspCloudState();
       await ensureScpTspBaselineInitialized(false);
 
-      const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
-      const activeIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.activeWeekNo) || 1));
+      const weekIdx = Math.max(1, Math.min(9, Number(SCP_TSP_STATE.weekNo) || 1));
+      const activeIdx = Math.max(1, Math.min(9, Number(SCP_TSP_STATE.activeWeekNo) || 1));
       const closedSnap = SCP_TSP_STATE.weekHistory?.[`w${weekIdx}`] || null;
       const isViewingClosedWeek = Boolean(weekIdx < activeIdx && closedSnap && closedSnap.cumProgress);
 
@@ -9535,24 +9543,19 @@
 
         const baseScp = r2(baseObj.scp);
         const baseTsp = r2(baseObj.tsp);
-        const wk1Scp = r2((baseScp / 10) / 2);
-        const wk1Tsp = r2((baseTsp / 10) / 2);
-        const remAfterWk1Scp = Math.max(0, r2(baseScp - wk1Scp));
-        const remAfterWk1Tsp = Math.max(0, r2(baseTsp - wk1Tsp));
 
-        const calcCumTarget = (baseVal, wk1Val, remVal, w) => {
+        const calcCumTarget = (baseVal, w) => {
           if (w <= 0) return 0;
-          if (w === 1) return wk1Val;
-          if (w >= 10) return baseVal;
-          return r2(Math.min(baseVal, wk1Val + (remVal * (w - 1)) / 9));
+          if (w >= 9) return baseVal;
+          return r2(Math.min(baseVal, (baseVal * w) / 9));
         };
 
-        const prevScpTgt = weekIdx === 1 ? 0 : calcCumTarget(baseScp, wk1Scp, remAfterWk1Scp, weekIdx - 1);
-        const prevTspTgt = weekIdx === 1 ? 0 : calcCumTarget(baseTsp, wk1Tsp, remAfterWk1Tsp, weekIdx - 1);
-        const cumScpTgt = calcCumTarget(baseScp, wk1Scp, remAfterWk1Scp, weekIdx);
-        const cumTspTgt = calcCumTarget(baseTsp, wk1Tsp, remAfterWk1Tsp, weekIdx);
-        const baseWkScp = weekIdx === 1 ? wk1Scp : r2(cumScpTgt - prevScpTgt);
-        const baseWkTsp = weekIdx === 1 ? wk1Tsp : r2(cumTspTgt - prevTspTgt);
+        const prevScpTgt = weekIdx === 1 ? 0 : calcCumTarget(baseScp, weekIdx - 1);
+        const prevTspTgt = weekIdx === 1 ? 0 : calcCumTarget(baseTsp, weekIdx - 1);
+        const cumScpTgt = calcCumTarget(baseScp, weekIdx);
+        const cumTspTgt = calcCumTarget(baseTsp, weekIdx);
+        const baseWkScp = weekIdx === 1 ? cumScpTgt : r2(cumScpTgt - prevScpTgt);
+        const baseWkTsp = weekIdx === 1 ? cumTspTgt : r2(cumTspTgt - prevTspTgt);
 
         const prevScpPrg = weekIdx === 1 ? 0 : r2(prevObj.scp);
         const prevTspPrg = weekIdx === 1 ? 0 : r2(prevObj.tsp);
@@ -10236,7 +10239,7 @@
           const isScpCol = /Scp/.test(col);
           const isTspCol = /Tsp/.test(col);
           const schemeLbl = isScpCol ? "SCP" : (isTspCol ? "TSP" : "SCP + TSP");
-          const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
+          const weekIdx = Math.max(1, Math.min(9, Number(SCP_TSP_STATE.weekNo) || 1));
           const prevWk = Math.max(1, weekIdx - 1);
           const prevLbl = prevWk === 1 ? "Week 1" : `Weeks 1–${prevWk}`;
           const bDate = SCP_TSP_STATE.baselineDate || "-";
@@ -10313,9 +10316,8 @@
 
           if (isTgtMode) {
             const buildSchedHtml = (lbl, baseVal, wkTgt, baseWk, shortfall, prevTgt, prevPrg, cumTgt) => {
-              const wk1 = r2((baseVal / 10) / 2);
-              const rem = Math.max(0, r2(baseVal - wk1));
-              const calcCum = (w) => (w <= 0 ? 0 : (w === 1 ? wk1 : (w >= 10 ? baseVal : r2(Math.min(baseVal, wk1 + (rem * (w - 1)) / 9)))));
+              const wkEach = r2(baseVal / 9);
+              const calcCum = (w) => (w <= 0 ? 0 : (w >= 9 ? baseVal : r2(Math.min(baseVal, (baseVal * w) / 9))));
               const activeHighlightWk = isPrevCol ? prevWk : weekIdx;
               const rawSum = r2(baseWk + shortfall);
               const remCap = Math.max(0, r2(baseVal - prevPrg));
@@ -10323,16 +10325,16 @@
 
               const wkRows = [];
               let prevC = 0;
-              for (let w = 1; w <= 10; w++) {
+              for (let w = 1; w <= 9; w++) {
                 const c = calcCum(w);
-                const bw = w === 1 ? wk1 : r2(c - prevC);
+                const bw = w === 1 ? c : r2(c - prevC);
                 const pct = baseVal !== 0 ? ((c / baseVal) * 100).toFixed(1) : "0.0";
                 const isRowActive = w === activeHighlightWk;
                 const rowTag = isRowActive ? (isPrevCol ? " (Previous Week)" : " (Selected)") : "";
                 const showCfInRow = isRowActive && isWkCol && weekIdx > 1 && shortfall > 0.004;
-                const ruleTxt = w === 1
-                  ? "50% × (Baseline ÷ 10)  [5.0%]"
-                  : (w === 10 ? "Final Balance to reach 100%" : "Remaining 95% ÷ 9  [10.56%]");
+                const ruleTxt = w === 9
+                  ? "Final Balance to reach 100%"
+                  : "Baseline ÷ 9  [11.11%]";
                 const wkCellHtml = showCfInRow
                   ? `<span style="color:#9A3412;font-weight:700;">${f2(bw)} + ${f2(shortfall)} c/f =</span> <b>₹${f2(wkTgt)} L</b>`
                   : `₹${f2(bw)} L`;
@@ -10358,8 +10360,8 @@
                     <b>Previous Week ${lbl} Target Proof (${prevLbl} — from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
                     • <b>Locked Baseline (${lbl}):</b> ₹${f2(baseVal)} L &nbsp;
                       <button type="button" class="st-jump-base-btn" data-jump-col="${lbl === "SCP" ? "baseScp" : "baseTsp"}" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">View Baseline Works →</button><br>
-                    • <b>Week 1 Rule (5%):</b> 50% × (₹${f2(baseVal)} L ÷ 10) = <b>₹${f2(wk1)} L</b><br>
-                    ${prevWk > 1 ? `• <b>Weeks 2–${prevWk} Rule (95% ÷ 9):</b> ₹${f2(wk1)} L + (${prevWk - 1} × ₹${f2(rem / 9)} L) = <b>₹${f2(prevTgt)} L</b><br>` : ""}
+                    • <b>Equal 9-Week Rule (11.11%/wk):</b> ₹${f2(baseVal)} L ÷ 9 = <b>₹${f2(wkEach)} L / week</b><br>
+                    ${prevWk > 1 ? `• <b>Weeks 1–${prevWk}:</b> ${prevWk} × ₹${f2(wkEach)} L ≈ <b>₹${f2(prevTgt)} L</b><br>` : ""}
                     • <b>Cumulative Target up to Previous Week (${prevLbl}):</b> <b style="color:#1E3A8A;">₹${f2(prevTgt)} L</b>
                   </div>`;
               } else {
@@ -10367,7 +10369,7 @@
                   ? `<div class="st-cf-box">
                       <b>Week ${weekIdx} Target Calculation (Scheduled + Left-out Carry-Forward):</b><br>
                       1. <b>Left-out Target from ${prevLbl}:</b> Prev. Cum. Target (<b>₹${f2(prevTgt)} L</b>) − Prev. Cum. Progress (<b>₹${f2(prevPrg)} L</b>) = <b>₹${f2(shortfall)} L</b>${shortfall <= 0.004 ? " <i>(No shortfall — previous target achieved)</i>" : ""}<br>
-                      2. <b>Scheduled Week ${weekIdx} Base Target:</b> <b>₹${f2(baseWk)} L</b> <i>(Remaining 95% ÷ 9)</i><br>
+                      2. <b>Scheduled Week ${weekIdx} Base Target:</b> <b>₹${f2(baseWk)} L</b> <i>(Baseline ÷ 9)</i><br>
                       3. <b>Final Week ${weekIdx} Target:</b> ₹${f2(baseWk)} L (Scheduled) + ₹${f2(shortfall)} L (Left-out c/f) = <b style="color:#9A3412;font-size:0.90rem;">₹${f2(wkTgt)} L</b>${isCapped ? ` <i>(capped at remaining balance ₹${f2(remCap)} L)</i>` : ""}
                     </div>`
                   : "";
@@ -10375,10 +10377,10 @@
                 topCardHtml = `
                   ${cfBoxHtml}
                   <div class="st-formula-card">
-                    <b>${lbl} 10-Week Schedule (from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
+                    <b>${lbl} 9-Week Schedule (from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
                     • <b>Locked Baseline (${lbl}):</b> ₹${f2(baseVal)} L &nbsp;
                       <button type="button" class="st-jump-base-btn" data-jump-col="${lbl === "SCP" ? "baseScp" : "baseTsp"}" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">View Baseline Works →</button><br>
-                    • <b>Week 1 Rule (5%):</b> 50% × (₹${f2(baseVal)} L ÷ 10) = <b>₹${f2(wk1)} L</b> &nbsp;|&nbsp; <b>Weeks 2–10 (95% ÷ 9):</b> ₹${f2(rem)} L ÷ 9 = <b>₹${f2(rem / 9)} L / week</b><br>
+                    • <b>Equal 9-Week Rule (11.11%/wk):</b> ₹${f2(baseVal)} L ÷ 9 = <b>₹${f2(wkEach)} L / week</b> &nbsp;|&nbsp; <b>Weeks 1–9:</b> Equal split reaching 100%<br>
                     • <b>Prev. Cum. Target (${prevLbl}):</b> ₹${f2(prevTgt)} L &nbsp;|&nbsp; <b>Week ${weekIdx} Effective Target:</b> <b>₹${f2(wkTgt)} L</b> &nbsp;|&nbsp; <b>Cum. Target (W1–W${weekIdx}):</b> <b style="color:#1E3A8A;">₹${f2(cumTgt)} L</b>
                   </div>`;
               }
@@ -10395,22 +10397,20 @@
             };
 
             if (col === "combTgt") {
-              const wk1S = r2((r.baseScp / 10) / 2), remS = Math.max(0, r2(r.baseScp - wk1S));
-              const wk1T = r2((r.baseTsp / 10) / 2), remT = Math.max(0, r2(r.baseTsp - wk1T));
-              const calcC = (b, w1, rem, w) => (w <= 0 ? 0 : (w === 1 ? w1 : (w >= 10 ? b : r2(Math.min(b, w1 + (rem * (w - 1)) / 9)))));
+              const calcC = (b, w) => (w <= 0 ? 0 : (w >= 9 ? b : r2(Math.min(b, (b * w) / 9))));
               const combBase = r2(r.baseScp + r.baseTsp);
               const fmtEq = (s, t) => `${f2(s)} ${t < -0.004 ? "− " + f2(Math.abs(t)) : "+ " + f2(t)} =`;
               const wkRows = [];
               let prevS = 0, prevT = 0;
-              for (let w = 1; w <= 10; w++) {
-                const cS = calcC(r.baseScp, wk1S, remS, w), cT = calcC(r.baseTsp, wk1T, remT, w);
-                const bwS = w === 1 ? wk1S : r2(cS - prevS), bwT = w === 1 ? wk1T : r2(cT - prevT);
+              for (let w = 1; w <= 9; w++) {
+                const cS = calcC(r.baseScp, w), cT = calcC(r.baseTsp, w);
+                const bwS = w === 1 ? cS : r2(cS - prevS), bwT = w === 1 ? cT : r2(cT - prevT);
                 const bwTot = r2(bwS + bwT), cTot = r2(cS + cT);
                 const pct = combBase !== 0 ? ((cTot / combBase) * 100).toFixed(1) : "0.0";
                 wkRows.push(`
                   <tr class="${w === weekIdx ? "st-wk-active" : ""}">
                     <td>Week ${w}${w === weekIdx ? " (Selected)" : ""}</td>
-                    <td>${w === 1 ? "50% × (Baseline ÷ 10)  [5.0%]" : (w === 10 ? "Final Balance to reach 100%" : "Remaining 95% ÷ 9  [10.56%]")}</td>
+                    <td>${w === 9 ? "Final Balance to reach 100%" : "Baseline ÷ 9  [11.11%]"}</td>
                     <td class="num"><span style="color:#475569;font-weight:600;">${fmtEq(bwS, bwT)}</span> <b>₹${f2(bwTot)} L</b></td>
                     <td class="num ans"><span style="color:#475569;font-weight:600;">${fmtEq(cS, cT)}</span> <b>₹${f2(cTot)} L</b> (${pct}%)</td>
                   </tr>`);
@@ -10428,7 +10428,7 @@
                   • <b>Locked Baseline (SCP + TSP):</b> ${fmtEq(r.baseScp, r.baseTsp)} <b>₹${f2(combBase)} L</b> &nbsp;
                     <button type="button" class="st-jump-base-btn" data-jump-col="baseScp" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">SCP Works →</button>
                     <button type="button" class="st-jump-base-btn" data-jump-col="baseTsp" style="padding:2px 8px;border-radius:6px;border:1px solid #B45309;background:#fff;color:#B45309;font-size:0.72rem;font-weight:700;cursor:pointer;">TSP Works →</button><br>
-                  • <b>Week 1 Rule (5%):</b> ${fmtEq(wk1S, wk1T)} <b>₹${f2(r2(wk1S + wk1T))} L</b> &nbsp;|&nbsp; <b>Weeks 2–10 (95% ÷ 9):</b> ${fmtEq(remS / 9, remT / 9)} <b>₹${f2(r2((remS + remT) / 9))} L / week</b><br>
+                  • <b>Equal 9-Week Rule (11.11%/wk):</b> ${fmtEq(r.baseScp / 9, r.baseTsp / 9)} <b>₹${f2(r2(combBase / 9))} L / week</b> &nbsp;|&nbsp; <b>Weeks 1–9:</b> Equal split reaching 100%<br>
                   • <b>Combined Target up to Week ${weekIdx}:</b> Cum. SCP (₹${f2(r.cumScpTgt)} L) + Cum. TSP (₹${f2(r.cumTspTgt)} L) = <b style="color:#1E3A8A;">₹${f2(r.combTgt)} L</b>
                 </div>
                 <div style="border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;">
@@ -10714,13 +10714,14 @@
           weekNo: SCP_TSP_STATE.activeWeekNo,
           weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing,
           weekDates: SCP_TSP_STATE.weekDates,
-          baselineDate: SCP_TSP_STATE.baselineDate
+          baselineDate: SCP_TSP_STATE.baselineDate,
+          scheduleWeeks: 9
         });
       });
 
       // Dropdown switches VIEW only (inspect past weeks without changing activeWeekNo in Firebase)
       document.getElementById("scp-tsp-week-no")?.addEventListener("change", (e) => {
-        SCP_TSP_STATE.weekNo = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
+        SCP_TSP_STATE.weekNo = Math.max(1, Math.min(9, parseInt(e.target.value, 10) || 1));
         renderScpTspWeeklySection();
       });
 
@@ -10730,8 +10731,8 @@
           renderScpTspWeeklySection();
           return;
         }
-        if (SCP_TSP_STATE.activeWeekNo >= 10) {
-          alert("Already at Week 10 of 10.");
+        if (SCP_TSP_STATE.activeWeekNo >= 9) {
+          alert("Already at Week 9 of 9.");
           return;
         }
         const curWk = SCP_TSP_STATE.activeWeekNo;
@@ -10773,7 +10774,8 @@
           weekNo: SCP_TSP_STATE.activeWeekNo,
           weekCommencing: nextDate,
           weekDates: SCP_TSP_STATE.weekDates,
-          baselineDate: SCP_TSP_STATE.baselineDate
+          baselineDate: SCP_TSP_STATE.baselineDate,
+          scheduleWeeks: 9
         });
         renderScpTspWeeklySection();
       });
@@ -14199,8 +14201,8 @@
           aeeCount: 0,
           baseScp: 0,
           baseTsp: 0,
-          scpWeeks: new Array(10).fill(0),
-          tspWeeks: new Array(10).fill(0)
+          scpWeeks: new Array(9).fill(0),
+          tspWeeks: new Array(9).fill(0)
         });
         const addItemToSum = (s, it) => {
           if (typeof isScpTspEmptyName === "function" ? !isScpTspEmptyName(it.ae) : (normVal(it.ae) !== "-")) {
@@ -14214,7 +14216,7 @@
           s.subLabel = s.subs.length ? s.subs.join(", ") : "-";
           s.baseScp = r2(s.baseScp + (Number(it.baseScp) || 0));
           s.baseTsp = r2(s.baseTsp + (Number(it.baseTsp) || 0));
-          for (let i = 0; i < 10; i++) {
+          for (let i = 0; i < 9; i++) {
             s.scpWeeks[i] = r2(s.scpWeeks[i] + (Number(it.scpWeeks?.[i]) || 0));
             s.tspWeeks[i] = r2(s.tspWeeks[i] + (Number(it.tspWeeks?.[i]) || 0));
           }
@@ -14263,7 +14265,7 @@
         });
         closeEe();
 
-        // rowspan="2" merges all 10 weekly date headers cleanly across both header rows
+        // rowspan="2" merges all 9 weekly date headers cleanly across both header rows
         const weekThs = weekRanges
           .map((rng) => `<th rowspan="2">${esc(rng).replace(" to ", "<br>to<br>")}<br><span class="th-unit">(₹ in Lakhs)</span></th>`)
           .join("");
@@ -14511,7 +14513,7 @@
         ${gtCombTds}
       </tr>
     </tbody>
-    <tfoot><tr class="page-close-row"><td colspan="17"></td></tr></tfoot>
+    <tfoot><tr class="page-close-row"><td colspan="16"></td></tr></tfoot>
   </table>
 </body></html>`;
 
@@ -16753,7 +16755,7 @@
           }, 180);
           return;
         }
-        // Direct Keyword Handler: "SCP TSP Target export" (PDF-only 10-week target sheet)
+        // Direct Keyword Handler: "SCP TSP Target export" (PDF-only 9-week target sheet)
         if (/\bscp[\s\-&]*tsp\s+target\s+export\b/i.test(q)) {
           const typingRow = document.createElement("div");
           typingRow.className = "mi-ai-msg-row bot";
@@ -16787,27 +16789,27 @@
               : rawGroups;
 
             const r2 = (n) => Number((Number(n) || 0).toFixed(2));
-            const w1Start = SCP_TSP_STATE?.weekDates?.["1"] || SCP_TSP_STATE?.weekCommencing || (typeof getScpTspTodayIso === "function" ? getScpTspTodayIso() : "");
+            const todayIso = typeof getScpTspTodayIso === "function" ? getScpTspTodayIso() : "";
+            const w1Start = (SCP_TSP_STATE?.scheduleWeeks === 9 && SCP_TSP_STATE?.weekDates?.["1"])
+              ? SCP_TSP_STATE.weekDates["1"]
+              : todayIso;
             const weekRanges = [];
-            for (let w = 0; w < 10; w++) {
+            for (let w = 0; w < 9; w++) {
               const sIso = typeof shiftIsoDays === "function" ? shiftIsoDays(w1Start, w * 7) : w1Start;
               const rng = typeof formatScpTspWeekRange === "function" ? formatScpTspWeekRange(sIso) : `Week ${w + 1}`;
               weekRanges.push(rng);
             }
 
-            const build10Weeks = (baseVal) => {
+            const build9Weeks = (baseVal) => {
               const base = r2(baseVal);
-              const wk1 = r2((base / 10) / 2);
-              const rem = Math.max(0, r2(base - wk1));
               const calcCum = (w) => {
                 if (w <= 0) return 0;
-                if (w === 1) return wk1;
-                if (w >= 10) return base;
-                return r2(Math.min(base, wk1 + (rem * (w - 1)) / 9));
+                if (w >= 9) return base;
+                return r2(Math.min(base, (base * w) / 9));
               };
               const arr = [];
-              for (let w = 1; w <= 10; w++) {
-                arr.push(w === 1 ? wk1 : r2(calcCum(w) - calcCum(w - 1)));
+              for (let w = 1; w <= 9; w++) {
+                arr.push(w === 1 ? calcCum(1) : r2(calcCum(w) - calcCum(w - 1)));
               }
               return arr;
             };
@@ -16826,8 +16828,8 @@
                 designation: "A.E.",
                 baseScp,
                 baseTsp,
-                scpWeeks: build10Weeks(baseScp),
-                tspWeeks: build10Weeks(baseTsp)
+                scpWeeks: build9Weeks(baseScp),
+                tspWeeks: build9Weeks(baseTsp)
               };
             }).filter((it) => Math.abs(it.baseScp) >= 0.005 || Math.abs(it.baseTsp) >= 0.005)
               .map((it, idx) => ({ ...it, sl: idx + 1 }));
