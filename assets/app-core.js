@@ -452,11 +452,8 @@
       }
     }
       function playMiAiStackEntrance() {
-      if (window._miAiStackAnimPlayed) return;
-      if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
-      const launcher = document.getElementById("mi-ai-launcher");
-      if (!launcher) return;
       window._miAiStackAnimPlayed = true;
+      return;
 
       const items = [
         {
@@ -17326,4 +17323,3 @@
         }
       });
     })();
-  
