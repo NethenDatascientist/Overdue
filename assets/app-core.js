@@ -1712,7 +1712,7 @@
       if (!fbUrl) return false;
       try {
         const packedWrapper = await packPayloadForCloud(cleanPayload);
-        const resp = await fbWrite("mi_cloud_cache_v11", "PUT", packedWrapper, { timeoutMs: 15000, adminPass });
+        const resp = await fbWrite("mi_cloud_cache_v11", "PUT", packedWrapper, { timeoutMs: 30000, adminPass });
         if (resp.status === 403 && adminPass) {
           if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
           throw new Error("Incorrect admin password. Cloud data was not overwritten.");
@@ -17323,3 +17323,4 @@
         }
       });
     })();
+  
