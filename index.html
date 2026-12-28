@@ -1878,7 +1878,7 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20261228c" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261228d" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
@@ -2026,14 +2026,14 @@
         s.onload = function () { finish(typeof window.Plotly !== "undefined"); };
         s.onerror = startMirror;
         document.head.appendChild(s);
-        failoverTimer = setTimeout(startMirror, 4000);
+        failoverTimer = setTimeout(startMirror, 1500);
         capTimer = setTimeout(function () { finish(typeof window.Plotly !== "undefined"); }, 9000);
       }
       // Wait until app-core.js finishes downloading first so Plotly never steals Incognito bandwidth
       var pWaitT0 = Date.now();
       (function waitCoreThenPlotly() {
         if (window.__miCoreLoaded || Date.now() - pWaitT0 > 4500) { beginPlotly(); return; }
-        setTimeout(waitCoreThenPlotly, 120);
+        setTimeout(waitCoreThenPlotly, 40);
       })();
     })();
   </script>
@@ -8072,7 +8072,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261228c" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261228c&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261228d" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261228d&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
