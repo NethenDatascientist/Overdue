@@ -9830,7 +9830,7 @@
 
       const aoa = [
         ["SCP & TSP — Weekly Targets and Progress (₹ in Lakhs)", ...new Array(19).fill("")],
-        ["Week commencing", wkRange, "", "", "Current Week", `Week ${wkNo} of 10`, "", "", "Amount unit", "₹ in Lakhs", ...new Array(10).fill("")],
+        ["Week commencing", wkRange, "", "", "Current Week", `Week ${wkNo} of 9`, "", "", "Amount unit", "₹ in Lakhs", ...new Array(10).fill("")],
         [
           "Sl. No.", "Division / Sub-Division & Name of AE / AEE / EE",
           `Value of balance works as on ${bDate} (₹ Lakhs)`, "",
@@ -10104,7 +10104,7 @@
     <span style="font-size:7.5pt;">Generated: ${escapeHtml(nowStr)}</span>
   </div>
   <div class="subbar">
-    <span>Week Commencing: ${escapeHtml(wkRange)} &nbsp;|&nbsp; Week ${wkNo} of 10</span>
+    <span>Week Commencing: ${escapeHtml(wkRange)} &nbsp;|&nbsp; Week ${wkNo} of 9</span>
     <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; Status: <b>All Excl. CF</b> &nbsp;|&nbsp; <b>Unit: ₹ in Lakhs</b></span>
   </div>
   <table>
