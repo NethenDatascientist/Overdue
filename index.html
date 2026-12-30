@@ -8535,6 +8535,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       gap: 0.75rem;
     }
     .ets-name-card {
+      position: relative;
+      overflow: hidden;
       appearance: none;
       text-align: left;
       width: 100%;
@@ -8549,23 +8551,49 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       justify-content: space-between;
       gap: 0.65rem;
       min-height: 102px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
       content-visibility: auto;
       contain-intrinsic-size: 102px;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.18s ease;
+      will-change: transform, box-shadow;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.2s ease,
+                  filter 0.2s ease;
+    }
+    .ets-name-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 80%);
+      transform: translate3d(-110%, 0, 0);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
     }
     .ets-name-card.ets-card-anim {
       animation: etsFadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .ets-name-card:hover {
-      transform: translate3d(0, -3px, 0);
-      border-color: #2563EB;
-      box-shadow: 0 12px 24px rgba(30, 58, 138, 0.13);
+      transform: translate3d(0, -5px, 0) scale(1.012);
+      border-color: #1D4ED8 !important;
+      filter: saturate(1.12) brightness(1.02);
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(37, 99, 235, 0.22);
+      z-index: 2;
+    }
+    .ets-name-card:hover::after {
+      transform: translate3d(110%, 0, 0);
+    }
+    .ets-name-card:hover .ets-count-badge {
+      transform: scale(1.06);
+      box-shadow: 0 4px 10px rgba(180, 83, 9, 0.22);
+    }
+    .ets-name-card:hover .ets-card-name {
+      color: #1E3A8A;
     }
     .ets-name-card:active {
       transform: translate3d(0, -1px, 0) scale(0.99);
+    }
+    .ets-count-badge {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
     }
     .ets-name-card:focus-visible {
       outline: 2.5px solid #2563EB;
@@ -8875,7 +8903,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       z-index: 2;
       padding: 0.78rem 0.85rem;
       background: #1E293B;
-      color: #FFFFFF;
+      color: #FFFFFF !important;
       font-size: 0.8rem;
       font-weight: 800;
       letter-spacing: 0.01em;
@@ -8897,30 +8925,35 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     .ets-table tbody tr:hover {
       background: #EFF6FF;
     }
-    .ets-table .col-sl {
+    .ets-table tbody td.col-sl {
       width: 66px;
       text-align: center;
       font-variant-numeric: tabular-nums;
       color: #64748B;
       font-weight: 700;
     }
-    .ets-table .col-div {
+    .ets-table tbody td.col-div {
       width: 145px;
       font-weight: 700;
       color: #1E293B;
     }
-    .ets-table .col-sub {
+    .ets-table tbody td.col-sub {
       width: 160px;
       font-weight: 600;
       color: #334155;
     }
-    .ets-table .col-hoa {
+    .ets-table tbody td.col-hoa {
       width: 175px;
     }
-    .ets-table .col-work {
+    .ets-table tbody td.col-work {
       min-width: 280px;
       color: #0F172A;
     }
+    .ets-table thead th.col-sl { width: 66px; }
+    .ets-table thead th.col-div { width: 145px; }
+    .ets-table thead th.col-sub { width: 160px; }
+    .ets-table thead th.col-hoa { width: 175px; }
+    .ets-table thead th.col-work { min-width: 280px; }
     .ets-table thead th.col-cost,
     .ets-table tbody td.col-cost,
     .ets-table tfoot td.col-cost {
