@@ -2445,7 +2445,7 @@
         const parsedCount = Array.isArray(parsed?.masterRows) ? parsed.masterRows.length : 0;
         let prevCount = Array.isArray(STATE.masterRows) ? STATE.masterRows.length : 0;
         if (!prevCount) {
-          const prevSnap = await loadFromFirebaseCache(true).catch(() => null);
+          const prevSnap = await loadFromFirebaseCache(false).catch(() => null);
           prevCount = Array.isArray(prevSnap?.masterRows) ? prevSnap.masterRows.length : 0;
         }
         if (!parsedCount || (prevCount > 0 && parsedCount < prevCount * 0.8)) {
@@ -7474,15 +7474,17 @@
 
       let lastPatchedAt = 0;
       let lastExitFlushAt = 0;
+      let lastInteractionAt = Date.now();
       const MIN_ROUTINE_FLUSH_GAP_MS = 20000;
+      const IDLE_HEARTBEAT_CUTOFF_MS = 120000;
 
       const flushEngagement = (force = false, useKeepalive = false) => {
         if (!boundFbUrl || !boundLogKey) return;
         const now = Date.now();
+        // Deduplicate back-to-back visibilitychange + pagehide + beforeunload exit events even if sec ticked
+        if (useKeepalive && (now - lastExitFlushAt) < 3000) return;
         const { sig, data } = buildEngagementSnapshot();
         if (!force && sig === lastPatchedSig) return;
-        // Deduplicate back-to-back visibilitychange + pagehide + beforeunload exit events
-        if (useKeepalive && sig === lastPatchedSig && (now - lastExitFlushAt) < 2500) return;
         // Throttle non-exit, non-forced flushes so rapid clicks don't spam /api/fb-write
         if (!force && !useKeepalive && lastPatchedAt > 0 && (now - lastPatchedAt) < MIN_ROUTINE_FLUSH_GAP_MS) {
           scheduleQuickFlush(MIN_ROUTINE_FLUSH_GAP_MS - (now - lastPatchedAt) + 500);
@@ -7507,6 +7509,7 @@
       let lastScrollCheck = 0;
       window.addEventListener("scroll", () => {
         interacted = true;
+        lastInteractionAt = Date.now();
         const now = Date.now();
         if (now - lastScrollCheck < 400) return;
         lastScrollCheck = now;
@@ -7547,13 +7550,17 @@
         "arm-dl-pdf-btn": "AI Table PDF"
       };
 
-      const markActive = () => { interacted = true; };
+      const markActive = () => {
+        interacted = true;
+        lastInteractionAt = Date.now();
+      };
 
       // CAPTURE-PHASE click listener so e.stopPropagation() on custom filter dropdowns NEVER blocks tracking
       document.addEventListener("click", (e) => {
         syncCurrentPage(false);
         clickCount++;
         interacted = true;
+        lastInteractionAt = Date.now();
         const bucket = ensurePageBucket(currentPage);
         bucket.clicks += 1;
         bucket.lastTime = getShortISTClock();
@@ -7650,6 +7657,7 @@
         const el = e.target;
         if (!el) return;
         interacted = true;
+        lastInteractionAt = Date.now();
         if (el.id === "mi-ai-file-input" && el.files && el.files.length > 0) {
           aiFileUploads += 1;
           const ext = (el.files[0].name || "").split(".").pop()?.toLowerCase() || "file";
@@ -7666,7 +7674,7 @@
         }
       }, true);
 
-      document.addEventListener("touchstart", () => { interacted = true; }, { passive: true, once: true });
+      document.addEventListener("touchstart", markActive, { passive: true });
       document.addEventListener("keydown", markActive, { passive: true });
 
       const onHideOrLeave = () => {
@@ -7684,15 +7692,18 @@
       window.addEventListener("pagehide", onHideOrLeave);
       window.addEventListener("beforeunload", onHideOrLeave);
 
-      // Periodic heartbeat while visible (90s to minimize Vercel /api/fb-write origin transfer;
-      // final accurate totals are always flushed immediately on tab hide/close via keepalive)
+      // Periodic heartbeat only while visible AND user interacted within last 2 min
+      // (final accurate totals are always flushed immediately on tab hide/close via keepalive)
       setInterval(() => {
-        if (document.visibilityState === "visible") flushEngagement(false, false);
-      }, 90000);
+        if (document.visibilityState === "visible" && (Date.now() - lastInteractionAt) < IDLE_HEARTBEAT_CUTOFF_MS) {
+          flushEngagement(false, false);
+        }
+      }, 180000);
 
       const recordPortalAction = (label) => {
         if (!label) return;
         interacted = true;
+        lastInteractionAt = Date.now();
         bumpCount(actionCounts, label);
         setTimeout(() => {
           captureFilters();
@@ -16192,10 +16203,7 @@
       let _miPlanWarmAt = 0;
 
       function warmAiPlannerBackend() {
-        const now = Date.now();
-        if (now - _miPlanWarmAt < 90000) return;
-        _miPlanWarmAt = now;
-        fetch("/api/plan", { method: "OPTIONS" }).catch(() => {});
+        // Avoid invoking /api/plan OPTIONS on every chat open to save serverless invocations
       }
       document.addEventListener("click", (e) => {
         if (e.target.closest("#mi-ai-launcher")) warmAiPlannerBackend();
