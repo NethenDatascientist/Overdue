@@ -155,10 +155,10 @@
 
   const etsState = {
     roleKey: "so_name",
-    vibhaga: "ALL",
-    upvibhaga: "ALL",
-    hoa: "ALL",
-    costRange: "ALL",
+    vibhaga: [],
+    upvibhaga: [],
+    hoa: [],
+    costRange: [],
     searchName: "",
     onlyWithEts: true,
     modalOpen: false,
@@ -235,15 +235,18 @@
     return Number.isFinite(n) ? n : NaN;
   }
 
-  function matchesCostRange(row, rangeId) {
-    if (!rangeId || rangeId === "ALL") return true;
+  function matchesCostRange(row, rangeIds) {
+    if (!Array.isArray(rangeIds) || rangeIds.length === 0) return true;
     const cost = parseCostLakhs(row.est_cost);
     if (Number.isNaN(cost)) return false;
-    if (rangeId === "0-10") return cost >= 0 && cost < 10;
-    if (rangeId === "10-100") return cost >= 10 && cost < 100;
-    if (rangeId === "100-200") return cost >= 100 && cost < 200;
-    if (rangeId === "200+") return cost >= 200;
-    return true;
+    for (let i = 0; i < rangeIds.length; i++) {
+      const id = rangeIds[i];
+      if (id === "0-10" && cost >= 0 && cost < 10) return true;
+      if (id === "10-100" && cost >= 10 && cost < 100) return true;
+      if (id === "100-200" && cost >= 100 && cost < 200) return true;
+      if (id === "200+" && cost >= 200) return true;
+    }
+    return false;
   }
 
   function isEtsRow(row) {
@@ -307,12 +310,14 @@
     return Array.from(map.values()).sort(compareAlpha);
   }
 
-  function getUniqueSubdivisions(rows, vibhaga) {
-    const wantDiv = vibhaga && vibhaga !== "ALL" ? normName(vibhaga).toLowerCase() : "";
+  function getUniqueSubdivisions(rows, vibhagas) {
+    const wantDivs = Array.isArray(vibhagas) && vibhagas.length
+      ? new Set(vibhagas.map((v) => normName(v).toLowerCase()))
+      : null;
     const map = new Map();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
+      if (wantDivs && !wantDivs.has(normName(r.division_name).toLowerCase())) continue;
       const sub = normName(r.subdivision_name);
       if (!isValidFilterValue(sub)) continue;
       const k = sub.toLowerCase();
@@ -325,8 +330,10 @@
     "8443-00-117-0-27-542 (ಮಾಲೂರು ಸ್ಥಳೀಯ ಪ್ರಾಧಿಕಾರದ ಕೆರೆ ಪುನರುಜ್ಜೀವನ ಶುಲ್ಕದ ನಿಧಿಯ ಅನುದಾನ)",
     "ಕರ್ನಾಟಕ ಕೆರೆ ಸಂರಕ್ಷಣೆ ಮತ್ತು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
     "ಗ್ರೇಟರ್ ಬೆಂಗಳೂರು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
+    "ಗ್ರೇಟರ್ ಬೆಂಗಳೂರ ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
     "ಬೆಂಗಳೂರು ಮೈಸೂರು ಇನ್ ಫ್ರಾಸ್ಟ್ರಕ್ಚರ್ ಕಾರಿಡಾರ್ ಪ್ರದೇಶ ಯೋಜನಾ ಪ್ರಾಧಿಕಾರ",
     "ಬೈಯಪ್ಪ",
+    "ಭೈಯಪ್ಪ",
     "ಮಾಗಡಿ ಪ್ರಾಧಿಕಾರ",
     "ಮಾಗಡಿ ಪ್ರಾಧಿಕಾರ (ಕೆರೆ ಸಂರಕ್ಷಣಾ ಶುಲ್ಕ)",
     "ಹೊಸಕೋಟೆ ಯೋಜನಾ ಪ್ರಾಧಿಕಾರ"
@@ -340,14 +347,18 @@
     return raw;
   }
 
-  function getUniqueHoas(rows, vibhaga, upvibhaga) {
-    const wantDiv = vibhaga && vibhaga !== "ALL" ? normName(vibhaga).toLowerCase() : "";
-    const wantSub = upvibhaga && upvibhaga !== "ALL" ? normName(upvibhaga).toLowerCase() : "";
+  function getUniqueHoas(rows, vibhagas, upvibhagas) {
+    const wantDivs = Array.isArray(vibhagas) && vibhagas.length
+      ? new Set(vibhagas.map((v) => normName(v).toLowerCase()))
+      : null;
+    const wantSubs = Array.isArray(upvibhagas) && upvibhagas.length
+      ? new Set(upvibhagas.map((v) => normName(v).toLowerCase()))
+      : null;
     const map = new Map();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
-      if (wantSub && normName(r.subdivision_name).toLowerCase() !== wantSub) continue;
+      if (wantDivs && !wantDivs.has(normName(r.division_name).toLowerCase())) continue;
+      if (wantSubs && !wantSubs.has(normName(r.subdivision_name).toLowerCase())) continue;
       const hoa = getHoaDropdownLabel(r);
       if (!isValidFilterValue(hoa)) continue;
       const k = hoa.toLowerCase();
@@ -364,21 +375,85 @@
   }
 
   function getFilteredRows(rows) {
-    const wantDiv = etsState.vibhaga !== "ALL" ? normName(etsState.vibhaga).toLowerCase() : "";
-    const wantSub = etsState.upvibhaga !== "ALL" ? normName(etsState.upvibhaga).toLowerCase() : "";
-    const wantHoa = etsState.hoa !== "ALL" ? normName(etsState.hoa).toLowerCase() : "";
-    const costId = etsState.costRange;
+    const wantDivs = etsState.vibhaga.length
+      ? new Set(etsState.vibhaga.map((v) => normName(v).toLowerCase()))
+      : null;
+    const wantSubs = etsState.upvibhaga.length
+      ? new Set(etsState.upvibhaga.map((v) => normName(v).toLowerCase()))
+      : null;
+    const wantHoas = etsState.hoa.length
+      ? new Set(etsState.hoa.map((v) => normName(v).toLowerCase()))
+      : null;
+    const costIds = etsState.costRange;
 
     const out = [];
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
-      if (wantSub && normName(r.subdivision_name).toLowerCase() !== wantSub) continue;
-      if (wantHoa && getHoaDropdownLabel(r).toLowerCase() !== wantHoa) continue;
-      if (!matchesCostRange(r, costId)) continue;
+      if (wantDivs && !wantDivs.has(normName(r.division_name).toLowerCase())) continue;
+      if (wantSubs && !wantSubs.has(normName(r.subdivision_name).toLowerCase())) continue;
+      if (wantHoas && !wantHoas.has(getHoaDropdownLabel(r).toLowerCase())) continue;
+      if (!matchesCostRange(r, costIds)) continue;
       out.push(r);
     }
     return out;
+  }
+
+  function formatSelectionText(selected, allLabel, totalCount, labelMap) {
+    if (!Array.isArray(selected) || selected.length === 0) {
+      return totalCount !== undefined ? `${allLabel} (${totalCount})` : allLabel;
+    }
+    const getLbl = (v) => (labelMap && labelMap[v]) ? labelMap[v] : v;
+    if (selected.length === 1) return getLbl(selected[0]);
+    return `${selected.length} selected`;
+  }
+
+  function getCostLabelMap() {
+    const m = {};
+    COST_RANGES.forEach((c) => { m[c.id] = c.label; });
+    return m;
+  }
+
+  function renderMultiSelect(id, options, selectedArr, allLabel) {
+    const root = document.getElementById(id);
+    if (!root) return;
+    const trigger = root.querySelector(".ets-ms-trigger");
+    const menu = root.querySelector(".ets-ms-menu");
+    if (!trigger || !menu) return;
+
+    const labelMap = {};
+    options.forEach((o) => { labelMap[o.value] = o.label; });
+
+    trigger.querySelector(".ets-ms-text").textContent =
+      formatSelectionText(selectedArr, allLabel, options.length, labelMap);
+
+    const selSet = new Set(selectedArr);
+    const allChecked = selectedArr.length === 0;
+    menu.innerHTML =
+      `<label class="ets-ms-opt is-all">` +
+        `<input type="checkbox" data-ms-all="1"${allChecked ? " checked" : ""} />` +
+        `<span>${esc(allLabel)} (${options.length})</span>` +
+      `</label>` +
+      options.map((opt) => {
+        const checked = selSet.has(opt.value);
+        return (
+          `<label class="ets-ms-opt">` +
+            `<input type="checkbox" value="${esc(opt.value)}"${checked ? " checked" : ""} />` +
+            `<span>${esc(opt.label)}</span>` +
+          `</label>`
+        );
+      }).join("");
+  }
+
+  function buildMultiSelectShell(id, allLabel) {
+    return (
+      `<div class="ets-ms" id="${id}">` +
+        `<button type="button" class="ets-ms-trigger" aria-haspopup="listbox" aria-expanded="false">` +
+          `<span class="ets-ms-text">${esc(allLabel)}</span>` +
+          `<span class="ets-ms-caret" aria-hidden="true">▾</span>` +
+        `</button>` +
+        `<div class="ets-ms-menu" role="listbox"></div>` +
+      `</div>`
+    );
   }
 
   function buildRoleSummary(filteredRows, roleKey) {
@@ -496,20 +571,20 @@
 
         `<div class="ets-filter-bar">` +
           `<div class="ets-filter-field">` +
-            `<label for="ets-f-div">ವಿಭಾಗ (Division)</label>` +
-            `<select id="ets-f-div" class="ets-select"><option value="ALL">All Division</option></select>` +
+            `<label>ವಿಭಾಗ (Division)</label>` +
+            buildMultiSelectShell("ets-ms-div", "All Division") +
           `</div>` +
           `<div class="ets-filter-field">` +
-            `<label for="ets-f-subdiv">ಉಪವಿಭಾಗ (Sub-Division)</label>` +
-            `<select id="ets-f-subdiv" class="ets-select"><option value="ALL">All Sub-Division</option></select>` +
+            `<label>ಉಪವಿಭಾಗ (Sub-Division)</label>` +
+            buildMultiSelectShell("ets-ms-subdiv", "All Sub-Division") +
           `</div>` +
           `<div class="ets-filter-field">` +
-            `<label for="ets-f-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.)</label>` +
-            `<select id="ets-f-hoa" class="ets-select"><option value="ALL">All H.O.A</option></select>` +
+            `<label>ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.)</label>` +
+            buildMultiSelectShell("ets-ms-hoa", "All H.O.A") +
           `</div>` +
           `<div class="ets-filter-field">` +
-            `<label for="ets-f-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Estimated Cost)</label>` +
-            `<select id="ets-f-cost" class="ets-select">${costOptionsHtml}</select>` +
+            `<label>ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Estimated Cost)</label>` +
+            buildMultiSelectShell("ets-ms-cost", "All Amounts") +
           `</div>` +
           `<div class="ets-filter-field ets-filter-search">` +
             `<label for="ets-f-search">ಹೆಸರು ಹುಡುಕಿ (Search Name)</label>` +
@@ -547,26 +622,62 @@
       renderNamesSection(true);
     });
 
-    document.getElementById("ets-f-div").addEventListener("change", (e) => {
-      etsState.vibhaga = e.target.value || "ALL";
+    function bindMultiSelect(id, stateKey, onChange) {
+      const root = document.getElementById(id);
+      if (!root) return;
+      const trigger = root.querySelector(".ets-ms-trigger");
+      const menu = root.querySelector(".ets-ms-menu");
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !root.classList.contains("is-open");
+        document.querySelectorAll(".ets-ms.is-open").forEach((el) => {
+          el.classList.remove("is-open");
+          el.querySelector(".ets-ms-trigger")?.setAttribute("aria-expanded", "false");
+        });
+        if (willOpen) {
+          root.classList.add("is-open");
+          trigger.setAttribute("aria-expanded", "true");
+        }
+      });
+      menu.addEventListener("change", (e) => {
+        const chk = e.target;
+        if (!chk || chk.tagName !== "INPUT") return;
+        if (chk.hasAttribute("data-ms-all")) {
+          etsState[stateKey] = [];
+        } else {
+          const val = chk.value;
+          const set = new Set(etsState[stateKey]);
+          if (chk.checked) set.add(val);
+          else set.delete(val);
+          etsState[stateKey] = Array.from(set);
+        }
+        onChange();
+      });
+      menu.addEventListener("click", (e) => e.stopPropagation());
+    }
+
+    bindMultiSelect("ets-ms-div", "vibhaga", () => {
+      syncDivisionOptions();
+      renderNamesSection(true);
+    });
+    bindMultiSelect("ets-ms-subdiv", "upvibhaga", () => {
       syncSubdivisionOptions();
       renderNamesSection(true);
     });
-
-    document.getElementById("ets-f-subdiv").addEventListener("change", (e) => {
-      etsState.upvibhaga = e.target.value || "ALL";
+    bindMultiSelect("ets-ms-hoa", "hoa", () => {
       syncHoaOptions();
       renderNamesSection(true);
     });
-
-    document.getElementById("ets-f-hoa").addEventListener("change", (e) => {
-      etsState.hoa = e.target.value || "ALL";
+    bindMultiSelect("ets-ms-cost", "costRange", () => {
+      syncCostOptions();
       renderNamesSection(true);
     });
 
-    document.getElementById("ets-f-cost").addEventListener("change", (e) => {
-      etsState.costRange = e.target.value || "ALL";
-      renderNamesSection(true);
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".ets-ms.is-open").forEach((el) => {
+        el.classList.remove("is-open");
+        el.querySelector(".ets-ms-trigger")?.setAttribute("aria-expanded", "false");
+      });
     });
 
     let searchTimer = 0;
@@ -585,21 +696,18 @@
     });
 
     document.getElementById("ets-reset-btn").addEventListener("click", () => {
-      etsState.vibhaga = "ALL";
-      etsState.upvibhaga = "ALL";
-      etsState.hoa = "ALL";
-      etsState.costRange = "ALL";
+      etsState.vibhaga = [];
+      etsState.upvibhaga = [];
+      etsState.hoa = [];
+      etsState.costRange = [];
       etsState.searchName = "";
       etsState.onlyWithEts = true;
-      const divEl = document.getElementById("ets-f-div");
-      const costEl = document.getElementById("ets-f-cost");
       const searchEl = document.getElementById("ets-f-search");
       const chkEl = document.getElementById("ets-only-ets-chk");
-      if (divEl) divEl.value = "ALL";
-      if (costEl) costEl.value = "ALL";
       if (searchEl) searchEl.value = "";
       if (chkEl) chkEl.checked = true;
-      syncSubdivisionOptions();
+      syncDivisionOptions();
+      syncCostOptions();
       renderNamesSection(true);
     });
 
@@ -615,53 +723,50 @@
   }
 
   function syncDivisionOptions() {
-    const divEl = document.getElementById("ets-f-div");
-    if (!divEl) return;
     const rows = getMasterRows();
     const divs = getUniqueDivisions(rows);
-    const current = etsState.vibhaga;
-
-    divEl.innerHTML =
-      `<option value="ALL">All Division (${divs.length})</option>` +
-      divs.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
-
-    const stillExists = current === "ALL" || divs.some((d) => d === current);
-    etsState.vibhaga = stillExists ? current : "ALL";
-    divEl.value = etsState.vibhaga;
+    const validSet = new Set(divs);
+    etsState.vibhaga = etsState.vibhaga.filter((d) => validSet.has(d));
+    renderMultiSelect(
+      "ets-ms-div",
+      divs.map((d) => ({ value: d, label: d })),
+      etsState.vibhaga,
+      "All Division"
+    );
     syncSubdivisionOptions();
+    syncCostOptions();
   }
 
   function syncSubdivisionOptions() {
-    const subEl = document.getElementById("ets-f-subdiv");
-    if (!subEl) return;
     const rows = getMasterRows();
     const subs = getUniqueSubdivisions(rows, etsState.vibhaga);
-    const current = etsState.upvibhaga;
-
-    subEl.innerHTML =
-      `<option value="ALL">All Sub-Division (${subs.length})</option>` +
-      subs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
-
-    const stillExists = current === "ALL" || subs.some((s) => s === current);
-    etsState.upvibhaga = stillExists ? current : "ALL";
-    subEl.value = etsState.upvibhaga;
+    const validSet = new Set(subs);
+    etsState.upvibhaga = etsState.upvibhaga.filter((s) => validSet.has(s));
+    renderMultiSelect(
+      "ets-ms-subdiv",
+      subs.map((s) => ({ value: s, label: s })),
+      etsState.upvibhaga,
+      "All Sub-Division"
+    );
     syncHoaOptions();
   }
 
   function syncHoaOptions() {
-    const hoaEl = document.getElementById("ets-f-hoa");
-    if (!hoaEl) return;
     const rows = getMasterRows();
     const hoas = getUniqueHoas(rows, etsState.vibhaga, etsState.upvibhaga);
-    const current = etsState.hoa;
+    const validSet = new Set(hoas);
+    etsState.hoa = etsState.hoa.filter((h) => validSet.has(h));
+    renderMultiSelect(
+      "ets-ms-hoa",
+      hoas.map((h) => ({ value: h, label: h })),
+      etsState.hoa,
+      "All H.O.A"
+    );
+  }
 
-    hoaEl.innerHTML =
-      `<option value="ALL">All H.O.A (${hoas.length})</option>` +
-      hoas.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("");
-
-    const stillExists = current === "ALL" || hoas.some((h) => h === current);
-    etsState.hoa = stillExists ? current : "ALL";
-    hoaEl.value = etsState.hoa;
+  function syncCostOptions() {
+    const opts = COST_RANGES.filter((c) => c.id !== "ALL").map((c) => ({ value: c.id, label: c.label }));
+    renderMultiSelect("ets-ms-cost", opts, etsState.costRange, "All Amounts");
   }
 
   function renderNamesSection(animateCards) {
@@ -729,12 +834,12 @@
     if (kpiWorksEl) kpiWorksEl.textContent = totalEtsWorks.toLocaleString("en-IN");
     if (kpiAmtEl) kpiAmtEl.textContent = `₹ ${fmtLakhs(totalEtsAmt)}L`;
 
-    const costMeta = COST_RANGES.find((c) => c.id === etsState.costRange) || COST_RANGES[0];
+    const costMap = getCostLabelMap();
     const parts = [`${totalNames} name${totalNames === 1 ? "" : "s"}`];
-    if (etsState.vibhaga !== "ALL") parts.push(etsState.vibhaga);
-    if (etsState.upvibhaga !== "ALL") parts.push(etsState.upvibhaga);
-    if (etsState.hoa !== "ALL") parts.push(etsState.hoa);
-    if (etsState.costRange !== "ALL") parts.push(costMeta.label);
+    if (etsState.vibhaga.length) parts.push(etsState.vibhaga.join(", "));
+    if (etsState.upvibhaga.length) parts.push(etsState.upvibhaga.join(", "));
+    if (etsState.hoa.length) parts.push(etsState.hoa.join(", "));
+    if (etsState.costRange.length) parts.push(etsState.costRange.map((id) => costMap[id] || id).join(", "));
     if (metaEl) metaEl.textContent = parts.join(" • ");
 
     if (!list.length) {
@@ -894,13 +999,13 @@
     document.getElementById("ets-modal-role-pill").textContent = roleMeta.label;
     document.getElementById("ets-modal-title").textContent = clickedName;
 
-    const costMeta = COST_RANGES.find((c) => c.id === etsState.costRange) || COST_RANGES[0];
+    const costMap = getCostLabelMap();
     const chips = [
       `Status: ETS Only`,
-      `Vibhaga: ${etsState.vibhaga === "ALL" ? "All" : etsState.vibhaga}`,
-      `Upvibhaga: ${etsState.upvibhaga === "ALL" ? "All" : etsState.upvibhaga}`,
-      `Lekkashirshike: ${etsState.hoa === "ALL" ? "All" : etsState.hoa}`,
-      `Amount: ${costMeta.label}`
+      `Division: ${etsState.vibhaga.length ? etsState.vibhaga.join(", ") : "All"}`,
+      `Sub-Division: ${etsState.upvibhaga.length ? etsState.upvibhaga.join(", ") : "All"}`,
+      `H.O.A.: ${etsState.hoa.length ? etsState.hoa.join(", ") : "All"}`,
+      `Amount: ${etsState.costRange.length ? etsState.costRange.map((id) => costMap[id] || id).join(", ") : "All"}`
     ];
     document.getElementById("ets-modal-filters").innerHTML = chips
       .map((c) => `<span class="ets-filter-pill">${esc(c)}</span>`)
@@ -1021,7 +1126,7 @@
     const rows = etsState.modalFilteredRows || [];
     if (!rows.length) return;
     const roleMeta = getRoleMeta(etsState.modalRoleKey);
-    const costMeta = COST_RANGES.find((c) => c.id === etsState.costRange) || COST_RANGES[0];
+    const costMap = getCostLabelMap();
 
     let grandTotal = 0;
     const tbodyHtml = rows.map((r, idx) => {
@@ -1055,10 +1160,10 @@
 
     const filterChips = [
       `Status: ETS Only`,
-      `Vibhaga: ${etsState.vibhaga === "ALL" ? "All" : etsState.vibhaga}`,
-      `Upvibhaga: ${etsState.upvibhaga === "ALL" ? "All" : etsState.upvibhaga}`,
-      `Lekkashirshike: ${etsState.hoa === "ALL" ? "All" : etsState.hoa}`,
-      `Amount: ${costMeta.label}`
+      `Division: ${etsState.vibhaga.length ? etsState.vibhaga.join(", ") : "All"}`,
+      `Sub-Division: ${etsState.upvibhaga.length ? etsState.upvibhaga.join(", ") : "All"}`,
+      `H.O.A.: ${etsState.hoa.length ? etsState.hoa.join(", ") : "All"}`,
+      `Amount: ${etsState.costRange.length ? etsState.costRange.map((id) => costMap[id] || id).join(", ") : "All"}`
     ].map((c) => `<span class="chip">${esc(c)}</span>`).join("");
 
     const safeFileName = `ETS_Report_${String(etsState.modalName || "Officer").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 50)}`;
