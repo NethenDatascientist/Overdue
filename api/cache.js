@@ -11,8 +11,8 @@ const ALLOWED_ORIGINS = new Set([
 
 // Short-lived in-memory + Vercel Edge CDN cache (pinned to sin1 next to Firebase asia-southeast1)
 // so cold/incognito office Wi-Fi visits load in ~100-300ms and are never blocked by 3rd-party rules.
-const CACHE_TTL_MS = 60 * 1000;
-const FRESH_MIN_GAP_MS = 5 * 1000;
+const CACHE_TTL_MS = 30 * 60 * 1000;
+const FRESH_MIN_GAP_MS = 15 * 1000;
 const FETCH_TIMEOUT_MS = 10000;
 
 let cached = { buf: null, at: 0 };
@@ -89,7 +89,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("X-Snapshot-Cache", cacheStatus);
   res.setHeader(
     "Cache-Control",
-    wantsFresh ? "no-store" : "public, s-maxage=60, stale-while-revalidate=86400"
+    wantsFresh ? "no-store" : "public, s-maxage=3600, stale-while-revalidate=86400"
   );
   res.status(200);
   return res.end(buffer);
