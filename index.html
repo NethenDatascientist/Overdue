@@ -1878,7 +1878,7 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20261230a" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261230b" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
@@ -1888,10 +1888,10 @@
     (function () {
       var DEFAULT_FB = "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app";
 
-      function fetchJsonAbortable(url, ms) {
+      function fetchJsonAbortable(url, ms, cacheMode) {
         var ctrl = window.AbortController ? new AbortController() : null;
         var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : 0;
-        var promise = fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+        var promise = fetch(url, { cache: cacheMode || "no-store", signal: ctrl ? ctrl.signal : undefined })
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; })
           .finally(function () { if (timer) clearTimeout(timer); });
@@ -1939,7 +1939,11 @@
             if (settled || cacheStarted) return;
             cacheStarted = true;
             pending += 1;
-            cacheReq = fetchJsonAbortable(forceFresh ? "/api/cache?fresh=1" : "/api/cache", 9000);
+            cacheReq = fetchJsonAbortable(
+              forceFresh ? "/api/cache?fresh=1" : "/api/cache",
+              9000,
+              forceFresh ? "no-store" : "default"
+            );
             cacheReq.promise.then(function (w) {
               if (w && w.data) { finish(w); return; }
               pending -= 1;
@@ -1947,7 +1951,7 @@
             });
           }
 
-          fallbackTimer = setTimeout(startApiCacheFallback, 3500);
+          fallbackTimer = setTimeout(startApiCacheFallback, 8000);
 
           fbReq.promise.then(function (w) {
             if (w && w.data) { finish(w); return; }
@@ -8072,7 +8076,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261230a" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261230a&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261230b" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261230b&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
