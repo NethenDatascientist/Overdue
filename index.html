@@ -1878,11 +1878,12 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20261230a" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261230c" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261230a" as="script" />
 
   <script>
     (function () {
@@ -7299,6 +7300,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
         </div>
         <h1 class="main-title" id="page-main-title">Overdue Works Dashboard</h1>
         <div class="header-right-actions">
+          <button type="button" id="ets-switch-btn" class="btn-primary" style="width:auto;white-space:nowrap;padding:0.48rem 0.85rem;">ETS Report</button>
           <button type="button" id="scptsp-switch-btn" class="btn-primary" style="width:auto;white-space:nowrap;padding:0.48rem 0.9rem;">SCP TSP Prog. & Tgt.</button>
           <button type="button" id="page-switch-btn" class="btn-primary" style="width:auto;min-width:155px;">OD Wise Ranks →</button>
         </div>
@@ -7737,6 +7739,10 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
           <div id="scp-tsp-table-wrap"></div>
         </div>
       </section>
+      <!-- =====================================================================
+           PAGE 6: ETS REPORT (ROLE & OFFICE WISE ETS WORKS)
+           ===================================================================== -->
+      <section id="page-ets" style="display:none;"></section>
     </main>
     <!-- =========================================================================
        OFFICER BAR CLICK POP-UP MODAL
@@ -8072,7 +8078,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261230a" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261230a&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261230c" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261230c&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
@@ -8087,6 +8093,890 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
        SCP & TSP WEEKLY — LIVE OFFICER WISE RANKS MODAL (TOP 5 / TOP 10 + JPG)
        ========================================================================= -->
   <script defer src="assets/app-part4.js?v=20261221c"></script>
+  <!-- =========================================================================
+       ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
+       ========================================================================= -->
+  <script defer src="assets/app-ets.js?v=20261230a"></script>
+  <style id="mi-ets-report-css">
+    /* GPU-composited entrance & hover animations, smooth for Chrome */
+    @keyframes etsFadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+    @keyframes etsPageReveal {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    #page-ets {
+      font-family: 'Inter', 'MI Portal KN', 'Noto Sans Kannada', 'Nirmala UI', system-ui, sans-serif;
+      color: #0F172A;
+    }
+    .ets-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 0.2rem 0 2.5rem 0;
+      animation: etsPageReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Hero Banner */
+    .ets-hero {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      padding: 1.35rem 1.55rem;
+      border-radius: 16px;
+      background: linear-gradient(125deg, #0F172A 0%, #1E3A8A 58%, #1D4ED8 100%);
+      color: #FFFFFF;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+    }
+    .ets-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 88% 18%, rgba(96, 165, 250, 0.28), transparent 45%),
+                  radial-gradient(circle at 15% 110%, rgba(251, 191, 36, 0.14), transparent 42%);
+      pointer-events: none;
+    }
+    .ets-hero-copy {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+    }
+    .ets-eyebrow {
+      display: inline-block;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #DBEAFE;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      margin-bottom: 0.45rem;
+    }
+    .ets-hero-title {
+      margin: 0 0 0.3rem 0;
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      font-size: clamp(1.22rem, 2.2vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+    .ets-hero-sub {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.48;
+      color: #E2E8F0;
+    }
+    .ets-hero-kpis {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+    .ets-kpi-chip {
+      min-width: 118px;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+    .ets-kpi-chip.is-amber {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.42);
+    }
+    .ets-kpi-chip.is-emerald {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+    .ets-kpi-lbl {
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .ets-kpi-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #FFFFFF;
+      line-height: 1.15;
+    }
+
+    /* Section Headings */
+    .ets-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0 0.15rem;
+    }
+    .ets-section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #334155;
+    }
+    .ets-section-hint {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #1D4ED8;
+    }
+
+    /* 12 Role Selector Grid */
+    .ets-role-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+    @media (max-width: 1200px) {
+      .ets-role-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .ets-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .ets-role-grid { grid-template-columns: 1fr; }
+    }
+    .ets-role-card {
+      appearance: none;
+      text-align: left;
+      width: 100%;
+      padding: 0.72rem 0.85rem;
+      border-radius: 12px;
+      border: 1.5px solid #E2E8F0;
+      background: #FFFFFF;
+      color: #0F172A;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.18s ease,
+                  background-color 0.18s ease;
+    }
+    .ets-role-card:hover {
+      transform: translate3d(0, -2px, 0);
+      border-color: #93C5FD;
+      box-shadow: 0 8px 18px rgba(30, 58, 138, 0.1);
+    }
+    .ets-role-card:focus-visible {
+      outline: 2.5px solid #2563EB;
+      outline-offset: 2px;
+    }
+    .ets-role-card.is-active {
+      background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%);
+      border-color: #1E3A8A;
+      color: #FFFFFF;
+      box-shadow: 0 10px 22px rgba(29, 78, 216, 0.28);
+      transform: translate3d(0, -1px, 0);
+    }
+    .ets-role-tier {
+      align-self: flex-start;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+    .ets-role-card.is-active .ets-role-tier {
+      background: rgba(255, 255, 255, 0.18);
+      color: #EFF6FF;
+    }
+    .ets-role-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+    }
+    .ets-role-icon {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: #F1F5F9;
+      color: #1E3A8A;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    .ets-role-card.is-active .ets-role-icon {
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+    }
+    .ets-role-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+      min-width: 0;
+    }
+    .ets-role-title {
+      font-size: 0.81rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: inherit;
+    }
+    .ets-role-sub {
+      font-size: 0.69rem;
+      line-height: 1.28;
+      color: #64748B;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ets-role-card.is-active .ets-role-sub {
+      color: rgba(219, 234, 254, 0.92);
+    }
+
+    /* Filter Toolbar */
+    .ets-filter-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(160px, 1fr)) minmax(200px, 1.35fr) auto;
+      gap: 0.75rem;
+      align-items: end;
+      padding: 0.95rem 1.05rem;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    @media (max-width: 1120px) {
+      .ets-filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ets-filter-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+      }
+    }
+    @media (max-width: 560px) {
+      .ets-filter-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+    .ets-filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      min-width: 0;
+    }
+    .ets-filter-field label {
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+    }
+    .ets-select,
+    .ets-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 0.7rem;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .ets-select:hover,
+    .ets-input:hover {
+      border-color: #94A3B8;
+    }
+    .ets-select:focus,
+    .ets-input:focus {
+      outline: none;
+      border-color: #1D4ED8;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .ets-filter-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      justify-content: flex-end;
+    }
+    .ets-toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      height: 38px;
+      padding: 0 0.75rem;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .ets-toggle-chip:hover {
+      border-color: #2563EB;
+      background: #EFF6FF;
+    }
+    .ets-toggle-chip input {
+      accent-color: #1D4ED8;
+      width: 14px;
+      height: 14px;
+      margin: 0;
+    }
+    .ets-reset-btn {
+      height: 38px;
+      padding: 0 0.9rem;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .ets-reset-btn:hover {
+      background: #F1F5F9;
+      border-color: #64748B;
+      color: #0F172A;
+    }
+
+    /* Info Banner (missing column in cached snapshot) */
+    .ets-info-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.75rem 1rem;
+      border-radius: 11px;
+      background: #FFFBEB;
+      border: 1px solid #FCD34D;
+      color: #92400E;
+      font-size: 0.83rem;
+      line-height: 1.42;
+      animation: etsPageReveal 0.24s ease both;
+    }
+    .ets-info-banner svg { flex-shrink: 0; color: #D97706; }
+
+    /* Results Head */
+    .ets-results-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.15rem 0.15rem 0 0.15rem;
+    }
+    .ets-results-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .ets-results-heading {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0F172A;
+    }
+    .ets-results-meta {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #64748B;
+    }
+    .ets-click-tip {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #1D4ED8;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    /* Clickable Names Grid */
+    .ets-names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 0.75rem;
+    }
+    .ets-name-card {
+      appearance: none;
+      text-align: left;
+      width: 100%;
+      padding: 0.92rem 1rem;
+      border-radius: 13px;
+      border: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      color: #0F172A;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+      min-height: 102px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      content-visibility: auto;
+      contain-intrinsic-size: 102px;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.18s ease;
+    }
+    .ets-name-card.ets-card-anim {
+      animation: etsFadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ets-name-card:hover {
+      transform: translate3d(0, -3px, 0);
+      border-color: #2563EB;
+      box-shadow: 0 12px 24px rgba(30, 58, 138, 0.13);
+    }
+    .ets-name-card:active {
+      transform: translate3d(0, -1px, 0) scale(0.99);
+    }
+    .ets-name-card:focus-visible {
+      outline: 2.5px solid #2563EB;
+      outline-offset: 2px;
+    }
+    .ets-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.55rem;
+    }
+    .ets-card-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #0F172A;
+      word-break: break-word;
+    }
+    .ets-count-badge {
+      flex-shrink: 0;
+      padding: 0.2rem 0.56rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .ets-count-badge.is-hot {
+      background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+      color: #92400E;
+      border: 1px solid #F59E0B;
+    }
+    .ets-count-badge.is-zero {
+      background: #F1F5F9;
+      color: #64748B;
+      border: 1px solid #CBD5E1;
+    }
+    .ets-card-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-top: 1px dashed #E2E8F0;
+      padding-top: 0.52rem;
+    }
+    .ets-card-sub {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+    .ets-card-div {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ets-card-total {
+      font-size: 0.68rem;
+      color: #94A3B8;
+      font-weight: 600;
+    }
+    .ets-card-amt {
+      flex-shrink: 0;
+      font-size: 0.84rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #047857;
+      white-space: nowrap;
+    }
+    .ets-card-amt.is-muted {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #94A3B8;
+    }
+
+    /* Empty State */
+    .ets-empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 2.6rem 1.25rem;
+      border-radius: 14px;
+      border: 1.5px dashed #CBD5E1;
+      background: #F8FAFC;
+      color: #475569;
+    }
+    .ets-empty-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1E293B;
+      margin-bottom: 0.35rem;
+    }
+    .ets-empty-state p {
+      margin: 0;
+      font-size: 0.85rem;
+    }
+
+    /* Full-Size Modal Popup */
+    .ets-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(0.6rem, 2vw, 1.4rem);
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+      font-family: 'Inter', 'MI Portal KN', 'Noto Sans Kannada', 'Nirmala UI', system-ui, sans-serif;
+    }
+    .ets-modal-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .ets-modal-dialog {
+      width: min(1480px, 97vw);
+      height: min(920px, 94vh);
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      background: #FFFFFF;
+      box-shadow: 0 28px 65px rgba(15, 23, 42, 0.38);
+      overflow: hidden;
+      transform: translate3d(0, 18px, 0) scale(0.97);
+      opacity: 0;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    .ets-modal-overlay.is-open .ets-modal-dialog {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+    .ets-modal-overlay.is-closing .ets-modal-dialog {
+      transform: translate3d(0, 12px, 0) scale(0.98);
+      opacity: 0;
+    }
+    .ets-modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.05rem 1.3rem;
+      background: linear-gradient(125deg, #0F172A 0%, #1E3A8A 65%, #1D4ED8 100%);
+      color: #FFFFFF;
+    }
+    .ets-modal-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      min-width: 0;
+    }
+    .ets-modal-role-pill {
+      align-self: flex-start;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(255, 255, 255, 0.16);
+      color: #DBEAFE;
+    }
+    .ets-modal-title {
+      margin: 0;
+      font-size: clamp(1.12rem, 2vw, 1.48rem);
+      font-weight: 800;
+      line-height: 1.25;
+      color: #FFFFFF;
+      word-break: break-word;
+    }
+    .ets-modal-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .ets-filter-pill {
+      padding: 0.16rem 0.56rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #F1F5F9;
+    }
+    .ets-modal-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+    .ets-modal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      height: 36px;
+      padding: 0 0.8rem;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease;
+    }
+    .ets-modal-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.26);
+    }
+    .ets-modal-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .ets-modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.16s ease;
+    }
+    .ets-modal-close:hover {
+      background: #EF4444;
+      border-color: #EF4444;
+      transform: scale(1.04);
+    }
+    .ets-modal-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.75rem 1.25rem;
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .ets-modal-stat-chips {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .ets-stat-chip {
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E3A8A;
+      font-variant-numeric: tabular-nums;
+    }
+    .ets-stat-chip.is-emerald {
+      background: #ECFDF5;
+      border-color: #6EE7B7;
+      color: #065F46;
+    }
+    .ets-modal-search {
+      width: min(320px, 100%);
+      height: 36px;
+      padding: 0 0.75rem;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+    .ets-modal-search:focus {
+      outline: none;
+      border-color: #1D4ED8;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .ets-modal-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+    }
+    .ets-table-wrap {
+      flex: 1;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ets-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.85rem;
+      color: #0F172A;
+    }
+    .ets-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 0.78rem 0.85rem;
+      background: #1E293B;
+      color: #FFFFFF;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      text-align: left;
+      border-bottom: 2px solid #0F172A;
+      white-space: nowrap;
+    }
+    .ets-table tbody td {
+      padding: 0.7rem 0.85rem;
+      border-bottom: 1px solid #E2E8F0;
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    .ets-table tbody tr:nth-child(even) {
+      background: #F8FAFC;
+    }
+    .ets-table tbody tr:hover {
+      background: #EFF6FF;
+    }
+    .ets-table .col-sl {
+      width: 66px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: #64748B;
+      font-weight: 700;
+    }
+    .ets-table .col-div {
+      width: 145px;
+      font-weight: 700;
+      color: #1E293B;
+    }
+    .ets-table .col-sub {
+      width: 160px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .ets-table .col-hoa {
+      width: 175px;
+    }
+    .ets-table .col-work {
+      min-width: 280px;
+      color: #0F172A;
+    }
+    .ets-table thead th.col-cost,
+    .ets-table tbody td.col-cost,
+    .ets-table tfoot td.col-cost {
+      width: 195px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .ets-table thead th.col-sl { text-align: center; }
+    .ets-hoa-chip {
+      display: inline-block;
+      padding: 0.16rem 0.5rem;
+      border-radius: 6px;
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E40AF;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .ets-table-empty {
+      text-align: center !important;
+      padding: 2.8rem 1rem !important;
+      color: #64748B;
+      font-weight: 600;
+    }
+    .ets-table tfoot .ets-grand-total-row td {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      padding: 0.85rem 0.85rem;
+      background: linear-gradient(90deg, #0F172A 0%, #1E3A8A 100%);
+      color: #FFFFFF;
+      font-size: 0.92rem;
+      font-weight: 800;
+      border-top: 2px solid #F59E0B;
+      letter-spacing: 0.01em;
+    }
+    .ets-table tfoot .ets-grand-total-row td.col-cost {
+      color: #FDE68A;
+      font-size: 0.98rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ets-shell,
+      .ets-name-card.ets-card-anim,
+      .ets-info-banner {
+        animation: none !important;
+      }
+      .ets-role-card,
+      .ets-name-card,
+      .ets-modal-overlay,
+      .ets-modal-dialog {
+        transition: none !important;
+      }
+    }
+  </style>
   <!-- =========================================================================
        MOBILE APP UX OVERHAUL v2 (PHONES ONLY — html.is-mobile-phone | PC UNTOUCHED)
        ========================================================================= -->
