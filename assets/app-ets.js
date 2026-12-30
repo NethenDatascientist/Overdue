@@ -114,10 +114,10 @@
 
   const COST_RANGES = [
     { id: "ALL", label: "All Amounts" },
-    { id: "0-10", label: "0 – 10 Lakhs" },
-    { id: "10-100", label: "10L – 1 Cr" },
-    { id: "100-200", label: "1 Cr – 2 Cr" },
-    { id: "200+", label: "2 Cr & Above" }
+    { id: "0-10", label: "0 to <10 L" },
+    { id: "10-100", label: ">=10 L to < 1 Cr." },
+    { id: "100-200", label: ">=1 Cr. to < 2 Cr." },
+    { id: "200+", label: ">= 2 Cr. and above" }
   ];
 
   const HEADER_NOISE = new Set([
@@ -478,11 +478,11 @@
         `<div class="ets-filter-bar">` +
           `<div class="ets-filter-field">` +
             `<label for="ets-f-div">ವಿಭಾಗ (Division)</label>` +
-            `<select id="ets-f-div" class="ets-select"><option value="ALL">All Vibhagas</option></select>` +
+            `<select id="ets-f-div" class="ets-select"><option value="ALL">All Division</option></select>` +
           `</div>` +
           `<div class="ets-filter-field">` +
             `<label for="ets-f-subdiv">ಉಪವಿಭಾಗ (Sub-Division)</label>` +
-            `<select id="ets-f-subdiv" class="ets-select"><option value="ALL">All Upvibhagas</option></select>` +
+            `<select id="ets-f-subdiv" class="ets-select"><option value="ALL">All Sub-Division</option></select>` +
           `</div>` +
           `<div class="ets-filter-field">` +
             `<label for="ets-f-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.)</label>` +
@@ -603,7 +603,7 @@
     const current = etsState.vibhaga;
 
     divEl.innerHTML =
-      `<option value="ALL">All Vibhagas (${divs.length})</option>` +
+      `<option value="ALL">All Division (${divs.length})</option>` +
       divs.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
 
     const stillExists = current === "ALL" || divs.some((d) => d === current);
@@ -620,7 +620,7 @@
     const current = etsState.upvibhaga;
 
     subEl.innerHTML =
-      `<option value="ALL">All Upvibhagas (${subs.length})</option>` +
+      `<option value="ALL">All Sub-Division (${subs.length})</option>` +
       subs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
 
     const stillExists = current === "ALL" || subs.some((s) => s === current);
