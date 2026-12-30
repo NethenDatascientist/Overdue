@@ -1,0 +1,999 @@
+/* ==========================================================================
+   ETS REPORT MODULE (assets/app-ets.js)
+   Independent page & full-size animated modal for inspecting ETS works
+   across all 12 standardized officer / office columns.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  const ETS_ROLES = [
+    {
+      key: "so_name",
+      tier: "Sub-Division",
+      label: "Sub-Division Assistant Engineer",
+      shortLabel: "Sub-Div. A.E.",
+      sourceHint: "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು",
+      icon: "user"
+    },
+    {
+      key: "aee_name",
+      tier: "Sub-Division",
+      label: "Sub-Division Assistant Executive Engineer",
+      shortLabel: "Sub-Div. A.E.E.",
+      sourceHint: "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು",
+      icon: "users"
+    },
+    {
+      key: "ta_name",
+      tier: "Division",
+      label: "Division Technical Assistant",
+      shortLabel: "Div. T.A.",
+      sourceHint: "Technical Assistant",
+      icon: "clipboard"
+    },
+    {
+      key: "as_name",
+      tier: "Division",
+      label: "Division Account Superintendent",
+      shortLabel: "Div. A.S.",
+      sourceHint: "Account Superintendent",
+      icon: "ledger"
+    },
+    {
+      key: "ee_name",
+      tier: "Division",
+      label: "Division Executive Engineer",
+      shortLabel: "Div. E.E.",
+      sourceHint: "Executive Engineer",
+      icon: "shield"
+    },
+    {
+      key: "div_ae_name",
+      tier: "Division",
+      label: "Division Assistant Engineer",
+      shortLabel: "Div. A.E.",
+      sourceHint: "DIV A.E.",
+      icon: "user",
+      isNewCol: true
+    },
+    {
+      key: "se_name",
+      tier: "S.E. Office",
+      label: "Superintending Engineer",
+      shortLabel: "S.E.",
+      sourceHint: "S.E.",
+      icon: "award",
+      isNewCol: true
+    },
+    {
+      key: "se_ae_name",
+      tier: "S.E. Office",
+      label: "S.E. Office Assistant Engineer",
+      shortLabel: "S.E. Office A.E.",
+      sourceHint: "S.E. A.E.",
+      icon: "user",
+      isNewCol: true
+    },
+    {
+      key: "se_ta_name",
+      tier: "S.E. Office",
+      label: "S.E. Office Technical Assistant",
+      shortLabel: "S.E. Office T.A.",
+      sourceHint: "S.E. T.A.",
+      icon: "clipboard",
+      isNewCol: true
+    },
+    {
+      key: "ce_ae_name",
+      tier: "C.E. Office",
+      label: "C.E. Office Assistant Engineer",
+      shortLabel: "C.E. Office A.E.",
+      sourceHint: "C.E. A.E.",
+      icon: "building",
+      isNewCol: true
+    },
+    {
+      key: "ce_ta_name",
+      tier: "C.E. Office",
+      label: "C.E. Office Technical Assistant",
+      shortLabel: "C.E. Office T.A.",
+      sourceHint: "C.E. T.A.",
+      icon: "clipboard",
+      isNewCol: true
+    },
+    {
+      key: "office_pending",
+      tier: "Pending Office",
+      label: "Office Concerned (Pending)",
+      shortLabel: "Pending Office",
+      sourceHint: "Office Concerned (Pending)",
+      icon: "flag",
+      isNewCol: true
+    }
+  ];
+
+  const COST_RANGES = [
+    { id: "ALL", label: "All Amounts" },
+    { id: "0-10", label: "0 – 10 Lakhs" },
+    { id: "10-100", label: "10L – 1 Cr" },
+    { id: "100-200", label: "1 Cr – 2 Cr" },
+    { id: "200+", label: "2 Cr & Above" }
+  ];
+
+  const HEADER_NOISE = new Set([
+    "",
+    "-",
+    "--",
+    "---",
+    "NAN",
+    "NONE",
+    "NIL",
+    "NA",
+    "N/A",
+    "0",
+    "ಇಲ್ಲ",
+    "ಖಾಲಿ",
+    "DIV A.E.",
+    "DIV AE",
+    "S.E. A.E.",
+    "SE AE",
+    "S.E. T.A.",
+    "SE TA",
+    "C.E. A.E.",
+    "CE AE",
+    "C.E. T.A.",
+    "CE TA",
+    "OFFICE CONCERNED (PENDING)",
+    "OFFICE CONCERNED",
+    "EXECUTIVE ENGINEER",
+    "TECHNICAL ASSISTANT",
+    "ACCOUNT SUPERINTENDENT",
+    "ACCOUNTS SUPERINTENDENT",
+    "NOT SPECIFIED (EMPTY)",
+    "UNASSIGNED (EMPTY)"
+  ]);
+
+  const etsState = {
+    roleKey: "so_name",
+    vibhaga: "ALL",
+    upvibhaga: "ALL",
+    costRange: "ALL",
+    searchName: "",
+    onlyWithEts: false,
+    modalOpen: false,
+    modalRoleKey: "",
+    modalName: "",
+    modalRows: [],
+    modalFilteredRows: [],
+    modalSearch: "",
+    shellBuilt: false
+  };
+
+  let modalEl = null;
+  let lastTriggerEl = null;
+  let prevBodyOverflow = "";
+
+  function getRoleMeta(key) {
+    return ETS_ROLES.find((r) => r.key === key) || ETS_ROLES[0];
+  }
+
+  function esc(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function normName(val) {
+    return String(val ?? "")
+      .normalize("NFC")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function isValidDisplayValue(val, roleKey) {
+    const cleaned = normName(val);
+    if (!cleaned) return false;
+    const upper = cleaned.toUpperCase();
+    if (HEADER_NOISE.has(upper)) return false;
+    if (typeof UNSPECIFIED_LABEL === "string" && upper === UNSPECIFIED_LABEL.toUpperCase()) return false;
+    if (typeof UNASSIGNED_LABEL === "string" && upper === UNASSIGNED_LABEL.toUpperCase()) return false;
+    // Block header self-label "S.E." on S.E. name column, while allowing "S.E." in Office Concerned (Pending)
+    if (roleKey !== "office_pending" && (upper === "S.E." || upper === "SE")) return false;
+    return true;
+  }
+
+  function isValidFilterValue(val) {
+    const cleaned = normName(val);
+    if (!cleaned) return false;
+    const upper = cleaned.toUpperCase();
+    if (upper === "-" || upper === "--" || upper === "---" || upper === "NA" || upper === "N/A" || upper === "NIL") return false;
+    if (typeof UNSPECIFIED_LABEL === "string" && upper === UNSPECIFIED_LABEL.toUpperCase()) return false;
+    if (typeof UNASSIGNED_LABEL === "string" && upper === UNASSIGNED_LABEL.toUpperCase()) return false;
+    return true;
+  }
+
+  function parseCostLakhs(val) {
+    if (val === null || val === undefined) return NaN;
+    const raw = String(val).replace(/,/g, "").replace(/[^\d.\-]/g, "").trim();
+    if (!raw || raw === "-" || raw === ".") return NaN;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function matchesCostRange(row, rangeId) {
+    if (!rangeId || rangeId === "ALL") return true;
+    const cost = parseCostLakhs(row.est_cost);
+    if (Number.isNaN(cost)) return false;
+    if (rangeId === "0-10") return cost >= 0 && cost < 10;
+    if (rangeId === "10-100") return cost >= 10 && cost < 100;
+    if (rangeId === "100-200") return cost >= 100 && cost < 200;
+    if (rangeId === "200+") return cost >= 200;
+    return true;
+  }
+
+  function isEtsRow(row) {
+    if (!row) return false;
+    if (row.is_status_ets === 1 || row.is_status_ets === true) return true;
+    return String(row.status_raw ?? "").trim().toUpperCase() === "ETS";
+  }
+
+  function fmtLakhs(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return "0.00";
+    return n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtLakhsCell(val) {
+    const n = parseCostLakhs(val);
+    if (Number.isNaN(n)) return "—";
+    return fmtLakhs(n);
+  }
+
+  function getMasterRows() {
+    if (typeof STATE !== "undefined" && STATE && Array.isArray(STATE.masterRows)) {
+      return STATE.masterRows;
+    }
+    return [];
+  }
+
+  function iconSvg(kind) {
+    switch (kind) {
+      case "users":
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+      case "clipboard":
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>';
+      case "ledger":
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h4"/></svg>';
+      case "shield":
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+      case "award":
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
+      case "building":
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/></svg>';
+      case "flag":
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
+      default:
+        return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+    }
+  }
+
+  function compareAlpha(a, b) {
+    return a.localeCompare(b, "kn", { sensitivity: "base", numeric: true });
+  }
+
+  function getUniqueDivisions(rows) {
+    const map = new Map();
+    for (let i = 0; i < rows.length; i++) {
+      const div = normName(rows[i].division_name);
+      if (!isValidFilterValue(div)) continue;
+      const k = div.toLowerCase();
+      if (!map.has(k)) map.set(k, div);
+    }
+    return Array.from(map.values()).sort(compareAlpha);
+  }
+
+  function getUniqueSubdivisions(rows, vibhaga) {
+    const wantDiv = vibhaga && vibhaga !== "ALL" ? normName(vibhaga).toLowerCase() : "";
+    const map = new Map();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
+      const sub = normName(r.subdivision_name);
+      if (!isValidFilterValue(sub)) continue;
+      const k = sub.toLowerCase();
+      if (!map.has(k)) map.set(k, sub);
+    }
+    return Array.from(map.values()).sort(compareAlpha);
+  }
+
+  function roleHasAnyDataInSnapshot(rows, roleKey) {
+    for (let i = 0; i < rows.length; i++) {
+      if (isValidDisplayValue(rows[i][roleKey], roleKey)) return true;
+    }
+    return false;
+  }
+
+  function getFilteredRows(rows) {
+    const wantDiv = etsState.vibhaga !== "ALL" ? normName(etsState.vibhaga).toLowerCase() : "";
+    const wantSub = etsState.upvibhaga !== "ALL" ? normName(etsState.upvibhaga).toLowerCase() : "";
+    const costId = etsState.costRange;
+
+    const out = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
+      if (wantSub && normName(r.subdivision_name).toLowerCase() !== wantSub) continue;
+      if (!matchesCostRange(r, costId)) continue;
+      out.push(r);
+    }
+    return out;
+  }
+
+  function buildRoleSummary(filteredRows, roleKey) {
+    const groups = new Map();
+    let totalEtsWorks = 0;
+    let totalEtsAmt = 0;
+
+    for (let i = 0; i < filteredRows.length; i++) {
+      const r = filteredRows[i];
+      const rawName = r[roleKey];
+      if (!isValidDisplayValue(rawName, roleKey)) continue;
+      const displayName = normName(rawName);
+      const mapKey = displayName.toLowerCase();
+
+      let entry = groups.get(mapKey);
+      if (!entry) {
+        entry = {
+          key: mapKey,
+          name: displayName,
+          totalWorks: 0,
+          etsCount: 0,
+          etsAmt: 0,
+          divisions: new Set()
+        };
+        groups.set(mapKey, entry);
+      }
+
+      entry.totalWorks += 1;
+      const div = normName(r.division_name);
+      if (isValidFilterValue(div)) entry.divisions.add(div);
+
+      if (isEtsRow(r)) {
+        entry.etsCount += 1;
+        const c = parseCostLakhs(r.est_cost);
+        if (!Number.isNaN(c)) entry.etsAmt += c;
+      }
+    }
+
+    const searchQ = normName(etsState.searchName).toLowerCase();
+    const list = [];
+    groups.forEach((entry) => {
+      if (etsState.onlyWithEts && entry.etsCount === 0) return;
+      if (searchQ && !entry.name.toLowerCase().includes(searchQ)) {
+        let divMatch = false;
+        entry.divisions.forEach((d) => {
+          if (d.toLowerCase().includes(searchQ)) divMatch = true;
+        });
+        if (!divMatch) return;
+      }
+      totalEtsWorks += entry.etsCount;
+      totalEtsAmt += entry.etsAmt;
+      list.push(entry);
+    });
+
+    list.sort((a, b) => {
+      if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
+      if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
+      return compareAlpha(a.name, b.name);
+    });
+
+    return { list, totalNames: list.length, totalEtsWorks, totalEtsAmt };
+  }
+
+  function ensureShell(container) {
+    if (etsState.shellBuilt && document.getElementById("ets-role-grid")) return;
+
+    const roleButtonsHtml = ETS_ROLES.map((role) => {
+      return (
+        `<button type="button" class="ets-role-card" data-ets-role="${esc(role.key)}" aria-pressed="false">` +
+          `<span class="ets-role-tier">${esc(role.tier)}</span>` +
+          `<span class="ets-role-main">` +
+            `<span class="ets-role-icon">${iconSvg(role.icon)}</span>` +
+            `<span class="ets-role-text">` +
+              `<span class="ets-role-title">${esc(role.label)}</span>` +
+              `<span class="ets-role-sub">${esc(role.sourceHint)}</span>` +
+            `</span>` +
+          `</span>` +
+        `</button>`
+      );
+    }).join("");
+
+    const costOptionsHtml = COST_RANGES.map(
+      (c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`
+    ).join("");
+
+    container.innerHTML =
+      `<div class="ets-shell">` +
+        `<div class="ets-hero">` +
+          `<div class="ets-hero-copy">` +
+            `<span class="ets-eyebrow">ETS Tracking Hub</span>` +
+            `<h2 class="ets-hero-title">Estimate To Be Submitted (ETS) Report</h2>` +
+            `<p class="ets-hero-sub">Select an office role below to list all names under the active filters. Click any name to open its full-screen ETS works statement with Grand Total.</p>` +
+          `</div>` +
+          `<div class="ets-hero-kpis">` +
+            `<div class="ets-kpi-chip">` +
+              `<span class="ets-kpi-lbl">Listed Names</span>` +
+              `<span class="ets-kpi-val" id="ets-kpi-names">0</span>` +
+            `</div>` +
+            `<div class="ets-kpi-chip is-amber">` +
+              `<span class="ets-kpi-lbl">ETS Works</span>` +
+              `<span class="ets-kpi-val" id="ets-kpi-works">0</span>` +
+            `</div>` +
+            `<div class="ets-kpi-chip is-emerald">` +
+              `<span class="ets-kpi-lbl">ETS Est. Cost</span>` +
+              `<span class="ets-kpi-val" id="ets-kpi-amt">₹ 0.00L</span>` +
+            `</div>` +
+          `</div>` +
+        `</div>` +
+
+        `<div class="ets-section-head">` +
+          `<span class="ets-section-title">Select Role / Office Column</span>` +
+          `<span class="ets-section-hint" id="ets-active-role-hint"></span>` +
+        `</div>` +
+        `<div class="ets-role-grid" id="ets-role-grid">${roleButtonsHtml}</div>` +
+
+        `<div class="ets-filter-bar">` +
+          `<div class="ets-filter-field">` +
+            `<label for="ets-f-div">Vibhaga</label>` +
+            `<select id="ets-f-div" class="ets-select"><option value="ALL">All Vibhagas</option></select>` +
+          `</div>` +
+          `<div class="ets-filter-field">` +
+            `<label for="ets-f-subdiv">Upvibhaga</label>` +
+            `<select id="ets-f-subdiv" class="ets-select"><option value="ALL">All Upvibhagas</option></select>` +
+          `</div>` +
+          `<div class="ets-filter-field">` +
+            `<label for="ets-f-cost">Moola Andaju Mottha</label>` +
+            `<select id="ets-f-cost" class="ets-select">${costOptionsHtml}</select>` +
+          `</div>` +
+          `<div class="ets-filter-field ets-filter-search">` +
+            `<label for="ets-f-search">Search Name</label>` +
+            `<input type="search" id="ets-f-search" class="ets-input" placeholder="Type officer or office name…" autocomplete="off" />` +
+          `</div>` +
+          `<div class="ets-filter-actions">` +
+            `<label class="ets-toggle-chip" title="Show only entries that have at least 1 ETS work">` +
+              `<input type="checkbox" id="ets-only-ets-chk" />` +
+              `<span>Only ETS &gt; 0</span>` +
+            `</label>` +
+            `<button type="button" id="ets-reset-btn" class="ets-reset-btn">Reset</button>` +
+          `</div>` +
+        `</div>` +
+
+        `<div id="ets-banner-slot"></div>` +
+
+        `<div class="ets-results-head">` +
+          `<div class="ets-results-title-wrap">` +
+            `<h3 id="ets-results-heading" class="ets-results-heading"></h3>` +
+            `<span id="ets-results-meta" class="ets-results-meta"></span>` +
+          `</div>` +
+          `<span class="ets-click-tip">Click any card to view ETS works</span>` +
+        `</div>` +
+
+        `<div id="ets-names-grid" class="ets-names-grid"></div>` +
+      `</div>`;
+
+    // Bind events once
+    document.getElementById("ets-role-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ets-role]");
+      if (!btn) return;
+      const roleKey = btn.getAttribute("data-ets-role");
+      if (!roleKey || roleKey === etsState.roleKey) return;
+      etsState.roleKey = roleKey;
+      renderNamesSection(true);
+    });
+
+    document.getElementById("ets-f-div").addEventListener("change", (e) => {
+      etsState.vibhaga = e.target.value || "ALL";
+      syncSubdivisionOptions();
+      renderNamesSection(true);
+    });
+
+    document.getElementById("ets-f-subdiv").addEventListener("change", (e) => {
+      etsState.upvibhaga = e.target.value || "ALL";
+      renderNamesSection(true);
+    });
+
+    document.getElementById("ets-f-cost").addEventListener("change", (e) => {
+      etsState.costRange = e.target.value || "ALL";
+      renderNamesSection(true);
+    });
+
+    let searchTimer = 0;
+    document.getElementById("ets-f-search").addEventListener("input", (e) => {
+      const val = e.target.value || "";
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        etsState.searchName = val;
+        renderNamesSection(false);
+      }, 90);
+    });
+
+    document.getElementById("ets-only-ets-chk").addEventListener("change", (e) => {
+      etsState.onlyWithEts = !!e.target.checked;
+      renderNamesSection(true);
+    });
+
+    document.getElementById("ets-reset-btn").addEventListener("click", () => {
+      etsState.vibhaga = "ALL";
+      etsState.upvibhaga = "ALL";
+      etsState.costRange = "ALL";
+      etsState.searchName = "";
+      etsState.onlyWithEts = false;
+      const divEl = document.getElementById("ets-f-div");
+      const costEl = document.getElementById("ets-f-cost");
+      const searchEl = document.getElementById("ets-f-search");
+      const chkEl = document.getElementById("ets-only-ets-chk");
+      if (divEl) divEl.value = "ALL";
+      if (costEl) costEl.value = "ALL";
+      if (searchEl) searchEl.value = "";
+      if (chkEl) chkEl.checked = false;
+      syncSubdivisionOptions();
+      renderNamesSection(true);
+    });
+
+    document.getElementById("ets-names-grid").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-ets-name]");
+      if (!card) return;
+      lastTriggerEl = card;
+      const clickedName = card.getAttribute("data-ets-name") || "";
+      openEtsModal(etsState.roleKey, clickedName);
+    });
+
+    etsState.shellBuilt = true;
+  }
+
+  function syncDivisionOptions() {
+    const divEl = document.getElementById("ets-f-div");
+    if (!divEl) return;
+    const rows = getMasterRows();
+    const divs = getUniqueDivisions(rows);
+    const current = etsState.vibhaga;
+
+    divEl.innerHTML =
+      `<option value="ALL">All Vibhagas (${divs.length})</option>` +
+      divs.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+
+    const stillExists = current === "ALL" || divs.some((d) => d === current);
+    etsState.vibhaga = stillExists ? current : "ALL";
+    divEl.value = etsState.vibhaga;
+    syncSubdivisionOptions();
+  }
+
+  function syncSubdivisionOptions() {
+    const subEl = document.getElementById("ets-f-subdiv");
+    if (!subEl) return;
+    const rows = getMasterRows();
+    const subs = getUniqueSubdivisions(rows, etsState.vibhaga);
+    const current = etsState.upvibhaga;
+
+    subEl.innerHTML =
+      `<option value="ALL">All Upvibhagas (${subs.length})</option>` +
+      subs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+
+    const stillExists = current === "ALL" || subs.some((s) => s === current);
+    etsState.upvibhaga = stillExists ? current : "ALL";
+    subEl.value = etsState.upvibhaga;
+  }
+
+  function renderNamesSection(animateCards) {
+    const rows = getMasterRows();
+    const roleMeta = getRoleMeta(etsState.roleKey);
+
+    // Highlight active role button
+    const roleBtns = document.querySelectorAll("#ets-role-grid [data-ets-role]");
+    roleBtns.forEach((btn) => {
+      const active = btn.getAttribute("data-ets-role") === roleMeta.key;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+
+    const roleHintEl = document.getElementById("ets-active-role-hint");
+    if (roleHintEl) {
+      roleHintEl.textContent = `Active: ${roleMeta.label}`;
+    }
+
+    const headingEl = document.getElementById("ets-results-heading");
+    if (headingEl) {
+      headingEl.textContent = roleMeta.label;
+    }
+
+    const bannerSlot = document.getElementById("ets-banner-slot");
+    const gridEl = document.getElementById("ets-names-grid");
+    const metaEl = document.getElementById("ets-results-meta");
+    const kpiNamesEl = document.getElementById("ets-kpi-names");
+    const kpiWorksEl = document.getElementById("ets-kpi-works");
+    const kpiAmtEl = document.getElementById("ets-kpi-amt");
+
+    if (!gridEl) return;
+
+    if (!rows.length) {
+      if (bannerSlot) bannerSlot.innerHTML = "";
+      if (kpiNamesEl) kpiNamesEl.textContent = "0";
+      if (kpiWorksEl) kpiWorksEl.textContent = "0";
+      if (kpiAmtEl) kpiAmtEl.textContent = "₹ 0.00L";
+      if (metaEl) metaEl.textContent = "Loading dataset…";
+      gridEl.innerHTML =
+        `<div class="ets-empty-state">` +
+          `<div class="ets-empty-title">Data is still loading</div>` +
+          `<p>Please wait a moment while the latest works data loads from the server.</p>` +
+        `</div>`;
+      return;
+    }
+
+    const hasSnapshotColData = roleHasAnyDataInSnapshot(rows, roleMeta.key);
+    if (bannerSlot) {
+      if (!hasSnapshotColData && roleMeta.isNewCol) {
+        bannerSlot.innerHTML =
+          `<div class="ets-info-banner" role="status">` +
+            `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` +
+            `<span>This newly added sheet column has no entries in the current cached snapshot yet. Click <strong>Force Sync</strong> in the top bar (or wait a couple of minutes for auto-sync) to pull the latest data.</span>` +
+          `</div>`;
+      } else {
+        bannerSlot.innerHTML = "";
+      }
+    }
+
+    const filteredRows = getFilteredRows(rows);
+    const { list, totalNames, totalEtsWorks, totalEtsAmt } = buildRoleSummary(filteredRows, roleMeta.key);
+
+    if (kpiNamesEl) kpiNamesEl.textContent = totalNames.toLocaleString("en-IN");
+    if (kpiWorksEl) kpiWorksEl.textContent = totalEtsWorks.toLocaleString("en-IN");
+    if (kpiAmtEl) kpiAmtEl.textContent = `₹ ${fmtLakhs(totalEtsAmt)}L`;
+
+    const costMeta = COST_RANGES.find((c) => c.id === etsState.costRange) || COST_RANGES[0];
+    const parts = [`${totalNames} name${totalNames === 1 ? "" : "s"}`];
+    if (etsState.vibhaga !== "ALL") parts.push(etsState.vibhaga);
+    if (etsState.upvibhaga !== "ALL") parts.push(etsState.upvibhaga);
+    if (etsState.costRange !== "ALL") parts.push(costMeta.label);
+    if (metaEl) metaEl.textContent = parts.join(" • ");
+
+    if (!list.length) {
+      gridEl.innerHTML =
+        `<div class="ets-empty-state">` +
+          `<div class="ets-empty-title">No matching names found</div>` +
+          `<p>${hasSnapshotColData ? "Try clearing or adjusting the Vibhaga, Upvibhaga, Moola Andaju Mottha, or search filters." : "Run Force Sync to load this column from the live Google Sheet."}</p>` +
+        `</div>`;
+      return;
+    }
+
+    const animClass = animateCards ? " ets-card-anim" : "";
+    gridEl.innerHTML = list.map((entry, idx) => {
+      const delayMs = animateCards ? Math.min(idx, 18) * 20 : 0;
+      const divList = Array.from(entry.divisions);
+      const divSummary = divList.length === 0
+        ? ""
+        : divList.length <= 2
+          ? divList.join(", ")
+          : `${divList.slice(0, 2).join(", ")} +${divList.length - 2}`;
+
+      const badgeClass = entry.etsCount > 0 ? "is-hot" : "is-zero";
+      const amtLine = entry.etsCount > 0
+        ? `<span class="ets-card-amt">₹ ${fmtLakhs(entry.etsAmt)} L</span>`
+        : `<span class="ets-card-amt is-muted">No ETS works</span>`;
+
+      return (
+        `<button type="button" class="ets-name-card${animClass}" data-ets-name="${esc(entry.name)}" style="animation-delay:${delayMs}ms;">` +
+          `<div class="ets-card-top">` +
+            `<span class="ets-card-name">${esc(entry.name)}</span>` +
+            `<span class="ets-count-badge ${badgeClass}">${entry.etsCount} ETS</span>` +
+          `</div>` +
+          `<div class="ets-card-bottom">` +
+            `<div class="ets-card-sub">` +
+              (divSummary ? `<span class="ets-card-div" title="${esc(divList.join(", "))}">${esc(divSummary)}</span>` : "") +
+              `<span class="ets-card-total">${entry.totalWorks} total work${entry.totalWorks === 1 ? "" : "s"}</span>` +
+            `</div>` +
+            `${amtLine}` +
+          `</div>` +
+        `</button>`
+      );
+    }).join("");
+  }
+
+  function ensureModal() {
+    if (modalEl && document.body.contains(modalEl)) return modalEl;
+
+    modalEl = document.createElement("div");
+    modalEl.id = "ets-detail-modal";
+    modalEl.className = "ets-modal-overlay";
+    modalEl.setAttribute("aria-hidden", "true");
+    modalEl.innerHTML =
+      `<div class="ets-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="ets-modal-title">` +
+        `<div class="ets-modal-header">` +
+          `<div class="ets-modal-title-group">` +
+            `<span class="ets-modal-role-pill" id="ets-modal-role-pill"></span>` +
+            `<h2 class="ets-modal-title" id="ets-modal-title"></h2>` +
+            `<div class="ets-modal-filters" id="ets-modal-filters"></div>` +
+          `</div>` +
+          `<div class="ets-modal-actions">` +
+            `<button type="button" class="ets-modal-btn" id="ets-modal-export-btn" title="Download this ETS table as CSV">` +
+              `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>` +
+              `<span>CSV</span>` +
+            `</button>` +
+            `<button type="button" class="ets-modal-close" id="ets-modal-close-btn" aria-label="Close popup" title="Close (Esc)">✕</button>` +
+          `</div>` +
+        `</div>` +
+
+        `<div class="ets-modal-subbar">` +
+          `<div class="ets-modal-stat-chips">` +
+            `<span class="ets-stat-chip">ETS Works: <strong id="ets-modal-count">0</strong></span>` +
+            `<span class="ets-stat-chip is-emerald">Grand Total Moola Andaju Mottha: <strong id="ets-modal-total">₹ 0.00 Lakhs</strong></span>` +
+          `</div>` +
+          `<input type="search" id="ets-modal-search" class="ets-modal-search" placeholder="Filter works inside popup…" autocomplete="off" />` +
+        `</div>` +
+
+        `<div class="ets-modal-body">` +
+          `<div class="ets-table-wrap">` +
+            `<table class="ets-table">` +
+              `<thead>` +
+                `<tr>` +
+                  `<th class="col-sl">Sl. No.</th>` +
+                  `<th class="col-div">Vibhaga</th>` +
+                  `<th class="col-sub">Upavibhaga</th>` +
+                  `<th class="col-hoa">Lekkashirshike</th>` +
+                  `<th class="col-work">Kaamagariya Hesaru</th>` +
+                  `<th class="col-cost">Moola Andaju Mottha (₹ Lakhs)</th>` +
+                `</tr>` +
+              `</thead>` +
+              `<tbody id="ets-modal-tbody"></tbody>` +
+              `<tfoot id="ets-modal-tfoot"></tfoot>` +
+            `</table>` +
+          `</div>` +
+        `</div>` +
+      `</div>`;
+
+    document.body.appendChild(modalEl);
+
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) closeEtsModal();
+    });
+    document.getElementById("ets-modal-close-btn").addEventListener("click", closeEtsModal);
+    document.getElementById("ets-modal-export-btn").addEventListener("click", exportModalCsv);
+
+    let modalSearchTimer = 0;
+    document.getElementById("ets-modal-search").addEventListener("input", (e) => {
+      const q = e.target.value || "";
+      clearTimeout(modalSearchTimer);
+      modalSearchTimer = setTimeout(() => {
+        etsState.modalSearch = q;
+        renderModalRows();
+      }, 80);
+    });
+
+    return modalEl;
+  }
+
+  function openEtsModal(roleKey, clickedName) {
+    const overlay = ensureModal();
+    const roleMeta = getRoleMeta(roleKey);
+    const wantKey = normName(clickedName).toLowerCase();
+
+    const baseRows = getFilteredRows(getMasterRows());
+    const etsMatches = [];
+    for (let i = 0; i < baseRows.length; i++) {
+      const r = baseRows[i];
+      if (!isEtsRow(r)) continue;
+      if (normName(r[roleKey]).toLowerCase() !== wantKey) continue;
+      etsMatches.push(r);
+    }
+
+    etsMatches.sort((a, b) => {
+      const dCmp = compareAlpha(normName(a.division_name), normName(b.division_name));
+      if (dCmp !== 0) return dCmp;
+      const sCmp = compareAlpha(normName(a.subdivision_name), normName(b.subdivision_name));
+      if (sCmp !== 0) return sCmp;
+      const hCmp = compareAlpha(normName(a.hoa), normName(b.hoa));
+      if (hCmp !== 0) return hCmp;
+      const ca = parseCostLakhs(a.est_cost);
+      const cb = parseCostLakhs(b.est_cost);
+      return (Number.isNaN(cb) ? -1 : cb) - (Number.isNaN(ca) ? -1 : ca);
+    });
+
+    etsState.modalOpen = true;
+    etsState.modalRoleKey = roleKey;
+    etsState.modalName = clickedName;
+    etsState.modalRows = etsMatches;
+    etsState.modalSearch = "";
+
+    document.getElementById("ets-modal-role-pill").textContent = roleMeta.label;
+    document.getElementById("ets-modal-title").textContent = clickedName;
+
+    const costMeta = COST_RANGES.find((c) => c.id === etsState.costRange) || COST_RANGES[0];
+    const chips = [
+      `Status: ETS Only`,
+      `Vibhaga: ${etsState.vibhaga === "ALL" ? "All" : etsState.vibhaga}`,
+      `Upvibhaga: ${etsState.upvibhaga === "ALL" ? "All" : etsState.upvibhaga}`,
+      `Amount: ${costMeta.label}`
+    ];
+    document.getElementById("ets-modal-filters").innerHTML = chips
+      .map((c) => `<span class="ets-filter-pill">${esc(c)}</span>`)
+      .join("");
+
+    const searchInput = document.getElementById("ets-modal-search");
+    if (searchInput) searchInput.value = "";
+
+    renderModalRows();
+
+    prevBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    overlay.setAttribute("aria-hidden", "false");
+    overlay.classList.remove("is-closing");
+    // Trigger reflow before adding .is-open so Chrome always animates smoothly
+    void overlay.offsetWidth;
+    overlay.classList.add("is-open");
+
+    const closeBtn = document.getElementById("ets-modal-close-btn");
+    if (closeBtn) {
+      setTimeout(() => {
+        try { closeBtn.focus({ preventScroll: true }); } catch (_) {}
+      }, 60);
+    }
+  }
+
+  function renderModalRows() {
+    const tbody = document.getElementById("ets-modal-tbody");
+    const tfoot = document.getElementById("ets-modal-tfoot");
+    const countEl = document.getElementById("ets-modal-count");
+    const totalEl = document.getElementById("ets-modal-total");
+    const exportBtn = document.getElementById("ets-modal-export-btn");
+    if (!tbody || !tfoot) return;
+
+    const q = normName(etsState.modalSearch).toLowerCase();
+    const visible = q
+      ? etsState.modalRows.filter((r) => {
+          return (
+            normName(r.division_name).toLowerCase().includes(q) ||
+            normName(r.subdivision_name).toLowerCase().includes(q) ||
+            normName(r.hoa).toLowerCase().includes(q) ||
+            normName(r.work_name).toLowerCase().includes(q)
+          );
+        })
+      : etsState.modalRows;
+
+    etsState.modalFilteredRows = visible;
+
+    let grandTotal = 0;
+    for (let i = 0; i < visible.length; i++) {
+      const n = parseCostLakhs(visible[i].est_cost);
+      if (!Number.isNaN(n)) grandTotal += n;
+    }
+
+    if (countEl) countEl.textContent = visible.length.toLocaleString("en-IN");
+    if (totalEl) totalEl.textContent = `₹ ${fmtLakhs(grandTotal)} Lakhs`;
+    if (exportBtn) exportBtn.disabled = visible.length === 0;
+
+    if (!visible.length) {
+      tbody.innerHTML =
+        `<tr><td colspan="6" class="ets-table-empty">` +
+          (q
+            ? "No ETS works match your search text."
+            : "No ETS works (Progress Status = ETS) found for this name under the selected filters.") +
+        `</td></tr>`;
+      tfoot.innerHTML =
+        `<tr class="ets-grand-total-row">` +
+          `<td colspan="5">Grand Total (0 ETS Works)</td>` +
+          `<td class="col-cost">0.00</td>` +
+        `</tr>`;
+      return;
+    }
+
+    tbody.innerHTML = visible.map((r, idx) => {
+      const div = normName(r.division_name) || "—";
+      const subRaw = normName(r.subdivision_name);
+      const sub = isValidFilterValue(subRaw) ? subRaw : "—";
+      const hoa = normName(r.hoa || r.sheet_name) || "—";
+      const work = normName(r.work_name) || "—";
+      return (
+        `<tr>` +
+          `<td class="col-sl">${idx + 1}</td>` +
+          `<td class="col-div">${esc(div)}</td>` +
+          `<td class="col-sub">${esc(sub)}</td>` +
+          `<td class="col-hoa"><span class="ets-hoa-chip">${esc(hoa)}</span></td>` +
+          `<td class="col-work">${esc(work)}</td>` +
+          `<td class="col-cost">${fmtLakhsCell(r.est_cost)}</td>` +
+        `</tr>`
+      );
+    }).join("");
+
+    tfoot.innerHTML =
+      `<tr class="ets-grand-total-row">` +
+        `<td colspan="5">Grand Total (${visible.length.toLocaleString("en-IN")} ETS Work${visible.length === 1 ? "" : "s"})</td>` +
+        `<td class="col-cost">${fmtLakhs(grandTotal)}</td>` +
+      `</tr>`;
+  }
+
+  function closeEtsModal() {
+    if (!modalEl || !etsState.modalOpen) return;
+    etsState.modalOpen = false;
+    modalEl.classList.remove("is-open");
+    modalEl.classList.add("is-closing");
+    modalEl.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = prevBodyOverflow || "";
+    const restoreEl = lastTriggerEl;
+    setTimeout(() => {
+      if (modalEl && !etsState.modalOpen) {
+        modalEl.classList.remove("is-closing");
+      }
+      if (restoreEl && typeof restoreEl.focus === "function") {
+        try { restoreEl.focus({ preventScroll: true }); } catch (_) {}
+      }
+    }, 220);
+  }
+
+  function csvCell(val) {
+    const s = String(val ?? "").replace(/\r?\n/g, " ");
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+
+  function exportModalCsv() {
+    const rows = etsState.modalFilteredRows || [];
+    if (!rows.length) return;
+    let grandTotal = 0;
+    const lines = [
+      ["Sl. No.", "Vibhaga", "Upavibhaga", "Lekkashirshike", "Kaamagariya Hesaru", "Moola Andaju Mottha (Lakhs)"]
+        .map(csvCell)
+        .join(",")
+    ];
+    rows.forEach((r, idx) => {
+      const n = parseCostLakhs(r.est_cost);
+      if (!Number.isNaN(n)) grandTotal += n;
+      const subRaw = normName(r.subdivision_name);
+      lines.push([
+        idx + 1,
+        normName(r.division_name),
+        isValidFilterValue(subRaw) ? subRaw : "",
+        normName(r.hoa || r.sheet_name),
+        normName(r.work_name),
+        Number.isNaN(n) ? "" : n.toFixed(2)
+      ].map(csvCell).join(","));
+    });
+    lines.push(["", "", "", "", `Grand Total (${rows.length} ETS Works)`, grandTotal.toFixed(2)].map(csvCell).join(","));
+
+    const bom = "\uFEFF";
+    const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const safeName = String(etsState.modalName || "Officer").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 50);
+    const filename = `ETS_Report_${safeName}.csv`;
+
+    if (typeof miDownloadBlob === "function") {
+      miDownloadBlob(blob, filename);
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 10000);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && etsState.modalOpen) {
+      e.stopPropagation();
+      closeEtsModal();
+    }
+  }, true);
+
+  window.renderEtsReportPage = function renderEtsReportPage() {
+    const container = document.getElementById("page-ets");
+    if (!container) return;
+    ensureShell(container);
+    syncDivisionOptions();
+    renderNamesSection(true);
+  };
+})();
