@@ -683,11 +683,12 @@
     gridEl.innerHTML = list.map((entry, idx) => {
       const delayMs = animateCards ? Math.min(idx, 18) * 20 : 0;
       const ratio = totalCards <= 1 ? 0 : idx / (totalCards - 1);
-      const hue = Math.round(6 + ratio * 134); // 6° (soft red) -> 73° (warm yellow) -> 140° (soft green)
+      const hue = Math.round(4 + ratio * 138); // 4° (red) -> 73° (amber) -> 142° (green)
       const cardStyle =
         `animation-delay:${delayMs}ms;` +
-        `background:linear-gradient(135deg, hsl(${hue}, 82%, 97%) 0%, hsl(${hue}, 70%, 94%) 100%);` +
-        `border-color:hsl(${hue}, 58%, 85%);`;
+        `background:linear-gradient(135deg, hsl(${hue}, 88%, 93%) 0%, hsl(${hue}, 76%, 86%) 100%);` +
+        `border-color:hsl(${hue}, 66%, 72%);` +
+        `border-left:4px solid hsl(${hue}, 72%, 52%);`;
       const divList = Array.from(entry.divisions);
       const divSummary = divList.length === 0
         ? ""
