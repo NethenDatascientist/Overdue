@@ -649,7 +649,7 @@
         bannerSlot.innerHTML =
           `<div class="ets-info-banner" role="status">` +
             `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` +
-            `<span>This newly added sheet column has no entries in the current cached snapshot yet. Click <strong>Force Sync</strong> in the top bar (or wait a couple of minutes for auto-sync) to pull the latest data.</span>` +
+            `<span>No data has been entered for this column in the spreadsheet.</span>` +
           `</div>`;
       } else {
         bannerSlot.innerHTML = "";
