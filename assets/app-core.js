@@ -839,11 +839,19 @@
         const norm = cleanKnHdr(col);
         const upper = norm.toUpperCase();
         const compact = norm.replace(/[\s\-_]+/g, "");
+        const dotClean = upper.replace(/[\s.\-_()\/]+/g, "");
         if ((norm === "ವಿಭಾಗ" || norm === "ವಿಭಾಗದ ಹೆಸರು") && map.division === undefined) map.division = idx;
         else if ((compact === "ಉಪವಿಭಾಗ" || compact === "ಉಪವಿಭಾಗದಹೆಸರು") && map.subdivision === undefined) map.subdivision = idx;
         else if (upper === "EXECUTIVE ENGINEER" && map.ee === undefined) map.ee = idx;
         else if (upper === "TECHNICAL ASSISTANT" && map.ta === undefined) map.ta = idx;
         else if ((upper === "ACCOUNT SUPERINTENDENT" || upper === "ACCOUNTS SUPERINTENDENT") && map.as_off === undefined) map.as_off = idx;
+        else if ((dotClean === "DIVAE" || dotClean === "DIVISIONAE" || dotClean === "DIVNASSISTANTENGINEER") && map.div_ae === undefined) map.div_ae = idx;
+        else if ((dotClean === "SEAE" || dotClean === "SEOFFICEAE" || dotClean === "SUPERINTENDINGENGINEERAE") && map.se_ae === undefined) map.se_ae = idx;
+        else if ((dotClean === "SETA" || dotClean === "SEOFFICETA" || dotClean === "SUPERINTENDINGENGINEERTA") && map.se_ta === undefined) map.se_ta = idx;
+        else if ((dotClean === "CEAE" || dotClean === "CEOFFICEAE" || dotClean === "CHIEFENGINEERAE") && map.ce_ae === undefined) map.ce_ae = idx;
+        else if ((dotClean === "CETA" || dotClean === "CEOFFICETA" || dotClean === "CHIEFENGINEERTA") && map.ce_ta === undefined) map.ce_ta = idx;
+        else if ((dotClean === "SE" || dotClean === "SUPERINTENDINGENGINEER") && map.se === undefined) map.se = idx;
+        else if ((dotClean.startsWith("OFFICECONCERNED") || upper.includes("OFFICE CONCERNED")) && map.office_pending === undefined) map.office_pending = idx;
         else if (["ಕಾಮಗಾರಿ ಹೆಸರು", "ಕಾಮಗಾರಿಯ ಹೆಸರು", "ಕಾಮಗಾರಿಗಳ ಹೆಸರು", "WORK NAME", "NAME OF WORK"].includes(norm) && map.work_name === undefined) map.work_name = idx;
         else if ((compact === "ಲೆಕ್ಕಶೀರ್ಷಿಕೆ" || compact === "ಲೆಕ್ಕಶೀರ್ಷಿಕೆಹೆಸರು") && map.hoa === undefined) map.hoa = idx;
         else if ((norm === "ಜಿಲ್ಲೆ" || norm === "ಜಿಲ್ಲೆಯ ಹೆಸರು" || upper === "DISTRICT") && map.district === undefined) map.district = idx;
@@ -1127,6 +1135,21 @@
           const eeMapped = mapOptionalField(colMap.ee !== undefined ? normalizeText(r[colMap.ee]) : "");
           const taMapped = mapOptionalField(colMap.ta !== undefined ? normalizeText(r[colMap.ta]) : "");
           const asMapped = mapOptionalField(colMap.as_off !== undefined ? normalizeText(r[colMap.as_off]) : "");
+          const mapNewOfficerField = (val, allowSe) => {
+            const mapped = mapOptionalField(val);
+            if (mapped === UNSPECIFIED_LABEL) return mapped;
+            const u = mapped.toUpperCase().replace(/\s+/g, " ").trim();
+            const blocked = ["DIV A.E.", "DIV AE", "S.E. A.E.", "SE AE", "S.E. T.A.", "SE TA", "C.E. A.E.", "CE AE", "C.E. T.A.", "CE TA", "OFFICE CONCERNED (PENDING)", "OFFICE CONCERNED"];
+            if (blocked.includes(u) || (!allowSe && (u === "S.E." || u === "SE"))) return UNSPECIFIED_LABEL;
+            return mapped;
+          };
+          const divAeMapped = mapNewOfficerField(colMap.div_ae !== undefined ? normalizeText(r[colMap.div_ae]) : "", false);
+          const seMapped = mapNewOfficerField(colMap.se !== undefined ? normalizeText(r[colMap.se]) : "", false);
+          const seAeMapped = mapNewOfficerField(colMap.se_ae !== undefined ? normalizeText(r[colMap.se_ae]) : "", false);
+          const seTaMapped = mapNewOfficerField(colMap.se_ta !== undefined ? normalizeText(r[colMap.se_ta]) : "", false);
+          const ceAeMapped = mapNewOfficerField(colMap.ce_ae !== undefined ? normalizeText(r[colMap.ce_ae]) : "", false);
+          const ceTaMapped = mapNewOfficerField(colMap.ce_ta !== undefined ? normalizeText(r[colMap.ce_ta]) : "", false);
+          const officePendingMapped = mapNewOfficerField(colMap.office_pending !== undefined ? normalizeText(r[colMap.office_pending]) : "", true);
           const workName = colMap.work_name !== undefined ? normalizeText(r[colMap.work_name]) : "";
           const startDateStr = colMap.start_date !== undefined ? (formatDateObj(parseIndianDate(r[colMap.start_date])) || normalizeText(r[colMap.start_date])) : "";
           const hoaRaw = colMap.hoa !== undefined ? normalizeText(r[colMap.hoa]) : "";
@@ -1219,6 +1242,13 @@
             ee_name: eeMapped,
             ta_name: taMapped,
             as_name: asMapped,
+            div_ae_name: divAeMapped,
+            se_name: seMapped,
+            se_ae_name: seAeMapped,
+            se_ta_name: seTaMapped,
+            ce_ae_name: ceAeMapped,
+            ce_ta_name: ceTaMapped,
+            office_pending: officePendingMapped,
             so_name: soMapped,
             aee_name: aeeMapped,
             status_raw: statusRaw,
@@ -1475,7 +1505,14 @@
         getStrId(row.wo_date_str),
         getStrId(row.approved_year),
         row.is_rrr ? 1 : 0,
-     getStrId(row.actual_date)
+     getStrId(row.actual_date),
+        getStrId(row.div_ae_name),
+        getStrId(row.se_name),
+        getStrId(row.se_ae_name),
+        getStrId(row.se_ta_name),
+        getStrId(row.ce_ae_name),
+        getStrId(row.ce_ta_name),
+        getStrId(row.office_pending)
       ]);
 
       const rawJson = JSON.stringify({
@@ -1552,7 +1589,14 @@
           wo_date_str: arr[42] !== undefined ? (s[arr[42]] || "") : "",
           approved_year: arr[43] !== undefined ? (s[arr[43]] || "") : "",
           is_rrr: arr[44] ? 1 : 0,
-          actual_date: arr[45] !== undefined ? (s[arr[45]] || "") : ""
+          actual_date: arr[45] !== undefined ? (s[arr[45]] || "") : "",
+          div_ae_name: arr[46] !== undefined ? (s[arr[46]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
+          se_name: arr[47] !== undefined ? (s[arr[47]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
+          se_ae_name: arr[48] !== undefined ? (s[arr[48]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
+          se_ta_name: arr[49] !== undefined ? (s[arr[49]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
+          ce_ae_name: arr[50] !== undefined ? (s[arr[50]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
+          ce_ta_name: arr[51] !== undefined ? (s[arr[51]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
+          office_pending: arr[52] !== undefined ? (s[arr[52]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL
         };
         if (!rowObj.od_period && rowObj.is_overdue) {
           rowObj.od_period = deriveOverduePeriodFromRow(rowObj, todayDt);
@@ -6319,27 +6363,30 @@
       const absSec = document.getElementById("page-abstract");
       const awSec = document.getElementById("page-allworks");
       const scpSec = document.getElementById("page-scptsp-weekly");
+      const etsSec = document.getElementById("page-ets");
       const titleEl = document.getElementById("page-main-title");
       const switchBtn = document.getElementById("page-switch-btn");
       const absBtn = document.getElementById("abstract-switch-btn");
       const awBtn = document.getElementById("allworks-switch-btn");
       const scpBtn = document.getElementById("scptsp-switch-btn");
+      const etsBtn = document.getElementById("ets-switch-btn");
 
       if (dashSec) dashSec.style.display = "none";
       if (anSec) anSec.style.display = "none";
       if (absSec) absSec.style.display = "none";
       if (awSec) awSec.style.display = "none";
       if (scpSec) scpSec.style.display = "none";
+      if (etsSec) etsSec.style.display = "none";
       const globalFilterBar = document.getElementById("f-div")?.closest(".filter-grid-5");
       if (globalFilterBar) {
-        globalFilterBar.style.display = (STATE.activePage === "analytics" || STATE.activePage === "allworks" || STATE.activePage === "scptsp" || STATE.activePage === "abstract") ? "none" : "";
+        globalFilterBar.style.display = (STATE.activePage === "analytics" || STATE.activePage === "allworks" || STATE.activePage === "scptsp" || STATE.activePage === "abstract" || STATE.activePage === "ets") ? "none" : "";
       }
 
       // Progress Report page: no blue scroll ruler (native thin scrollbar instead)
       {
         const rootEl = document.documentElement;
         const hadNoHud = rootEl.classList.contains("mi-no-hud");
-        const wantNoHud = STATE.activePage === "allworks" || STATE.activePage === "abstract";
+        const wantNoHud = STATE.activePage === "allworks" || STATE.activePage === "abstract" || STATE.activePage === "ets";
         document.body.classList.toggle("mi-compare-readonly", STATE.activePage === "abstract");
         rootEl.classList.toggle("mi-no-hud", wantNoHud);
         if (hadNoHud && !wantNoHud && typeof window.__miHudResync === "function") {
@@ -6354,6 +6401,7 @@
         if (absBtn) absBtn.textContent = "Progress Compare";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
+        if (etsBtn) etsBtn.textContent = "ETS Report";
         renderDashboardPage();
       } else if (STATE.activePage === "analytics") {
         if (anSec) anSec.style.display = "block";
@@ -6362,6 +6410,7 @@
         if (absBtn) absBtn.textContent = "Progress Compare";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
+        if (etsBtn) etsBtn.textContent = "ETS Report";
         renderAnalyticsPage();
       } else if (STATE.activePage === "abstract") {
         if (absSec) absSec.style.display = "block";
@@ -6370,6 +6419,7 @@
         if (absBtn) absBtn.textContent = "← Main Dashboard";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
+        if (etsBtn) etsBtn.textContent = "ETS Report";
         renderAbstractPage();
       } else if (STATE.activePage === "allworks") {
         if (awSec) awSec.style.display = "block";
@@ -6378,6 +6428,7 @@
         if (absBtn) absBtn.textContent = "Progress Compare";
         if (awBtn) awBtn.textContent = "← Main Dashboard";
         if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
+        if (etsBtn) etsBtn.textContent = "ETS Report";
         renderAllWorksPage();
       } else if (STATE.activePage === "scptsp") {
         if (scpSec) scpSec.style.display = "block";
@@ -6386,7 +6437,17 @@
         if (absBtn) absBtn.textContent = "Progress Compare";
         if (awBtn) awBtn.textContent = "2026-27 Progress Report";
         if (scpBtn) scpBtn.textContent = "← Main Dashboard";
+        if (etsBtn) etsBtn.textContent = "ETS Report";
         if (typeof renderScpTspWeeklySection === "function") window.__miScpPending = renderScpTspWeeklySection();
+      } else if (STATE.activePage === "ets") {
+        if (etsSec) etsSec.style.display = "block";
+        if (titleEl) titleEl.textContent = "ETS Report";
+        if (switchBtn) switchBtn.textContent = "OD Wise Ranks";
+        if (absBtn) absBtn.textContent = "Progress Compare";
+        if (awBtn) awBtn.textContent = "2026-27 Progress Report";
+        if (scpBtn) scpBtn.textContent = "SCP TSP Prog. & Tgt.";
+        if (etsBtn) etsBtn.textContent = "← Main Dashboard";
+        if (typeof window.renderEtsReportPage === "function") window.renderEtsReportPage();
       }
     }
 
@@ -6605,6 +6666,11 @@
    } else {
      apply();
    }
+ });
+
+ document.getElementById("ets-switch-btn")?.addEventListener("click", () => {
+   STATE.activePage = STATE.activePage === "ets" ? "dashboard" : "ets";
+   renderActivePage();
  });
 
 
@@ -11224,7 +11290,7 @@
         });
       }, { passive: true });
 
-      ["page-switch-btn", "abstract-switch-btn", "allworks-switch-btn", "scptsp-switch-btn"].forEach((id) => {
+      ["page-switch-btn", "abstract-switch-btn", "allworks-switch-btn", "scptsp-switch-btn", "ets-switch-btn"].forEach((id) => {
         document.getElementById(id)?.addEventListener("click", () => {
           setTimeout(() => updateOnScroll(false), 120);
         });
@@ -17178,7 +17244,7 @@
 
           if (/dl-xlsx|dl-pdf|dl-csv/.test(id) || /download|excel|pdf|jpg/.test(txt) || btn.hasAttribute("data-ai-export")) {
             wakeAndReact("bot-star", 2000, 8500);
-          } else if (["page-switch-btn", "allworks-switch-btn", "abstract-switch-btn", "scptsp-switch-btn"].includes(id) || /analytics|complete abstract|scp tsp weekly/.test(txt)) {
+          } else if (["page-switch-btn", "allworks-switch-btn", "abstract-switch-btn", "scptsp-switch-btn", "ets-switch-btn"].includes(id) || /analytics|complete abstract|scp tsp weekly|ets report/.test(txt)) {
             wakeAndReact("bot-cool", 2100, 8500);
           } else if (/chronic|overdue/.test(txt)) {
             wakeAndReact("bot-alert", 1800, 8000);
