@@ -1883,7 +1883,7 @@
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
-  <link rel="preload" href="assets/app-ets.js?v=20261230c" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261230d" as="script" />
 
   <script>
     (function () {
@@ -8096,7 +8096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
        ========================================================================= -->
-  <script defer src="assets/app-ets.js?v=20261230c"></script>
+  <script defer src="assets/app-ets.js?v=20261230d"></script>
   <style id="mi-ets-report-css">
     /* GPU-composited entrance & hover animations, smooth for Chrome */
     @keyframes etsFadeSlideUp {
@@ -8876,18 +8876,19 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       padding: 0.78rem 0.85rem;
       background: #1E293B;
       color: #FFFFFF;
-      font-size: 0.76rem;
+      font-size: 0.8rem;
       font-weight: 800;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      text-align: left;
+      letter-spacing: 0.01em;
+      text-align: center;
+      vertical-align: middle;
       border-bottom: 2px solid #0F172A;
       white-space: nowrap;
     }
     .ets-table tbody td {
       padding: 0.7rem 0.85rem;
       border-bottom: 1px solid #E2E8F0;
-      vertical-align: top;
+      text-align: center;
+      vertical-align: middle;
       line-height: 1.45;
     }
     .ets-table tbody tr:nth-child(even) {
@@ -8923,8 +8924,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     .ets-table thead th.col-cost,
     .ets-table tbody td.col-cost,
     .ets-table tfoot td.col-cost {
-      width: 195px;
-      text-align: right;
+      width: 215px;
+      text-align: center;
       font-variant-numeric: tabular-nums;
       font-weight: 800;
       white-space: nowrap;
@@ -8955,6 +8956,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       color: #FFFFFF;
       font-size: 0.92rem;
       font-weight: 800;
+      text-align: center;
+      vertical-align: middle;
       border-top: 2px solid #F59E0B;
       letter-spacing: 0.01em;
     }
