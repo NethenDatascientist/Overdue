@@ -157,6 +157,7 @@
     roleKey: "so_name",
     vibhaga: "ALL",
     upvibhaga: "ALL",
+    hoa: "ALL",
     costRange: "ALL",
     searchName: "",
     onlyWithEts: true,
@@ -320,6 +321,22 @@
     return Array.from(map.values()).sort(compareAlpha);
   }
 
+  function getUniqueHoas(rows, vibhaga, upvibhaga) {
+    const wantDiv = vibhaga && vibhaga !== "ALL" ? normName(vibhaga).toLowerCase() : "";
+    const wantSub = upvibhaga && upvibhaga !== "ALL" ? normName(upvibhaga).toLowerCase() : "";
+    const map = new Map();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
+      if (wantSub && normName(r.subdivision_name).toLowerCase() !== wantSub) continue;
+      const hoa = normName(r.hoa || r.sheet_name);
+      if (!isValidFilterValue(hoa)) continue;
+      const k = hoa.toLowerCase();
+      if (!map.has(k)) map.set(k, hoa);
+    }
+    return Array.from(map.values()).sort(compareAlpha);
+  }
+
   function roleHasAnyDataInSnapshot(rows, roleKey) {
     for (let i = 0; i < rows.length; i++) {
       if (isValidDisplayValue(rows[i][roleKey], roleKey)) return true;
@@ -330,6 +347,7 @@
   function getFilteredRows(rows) {
     const wantDiv = etsState.vibhaga !== "ALL" ? normName(etsState.vibhaga).toLowerCase() : "";
     const wantSub = etsState.upvibhaga !== "ALL" ? normName(etsState.upvibhaga).toLowerCase() : "";
+    const wantHoa = etsState.hoa !== "ALL" ? normName(etsState.hoa).toLowerCase() : "";
     const costId = etsState.costRange;
 
     const out = [];
@@ -337,6 +355,7 @@
       const r = rows[i];
       if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
       if (wantSub && normName(r.subdivision_name).toLowerCase() !== wantSub) continue;
+      if (wantHoa && normName(r.hoa || r.sheet_name).toLowerCase() !== wantHoa) continue;
       if (!matchesCostRange(r, costId)) continue;
       out.push(r);
     }
@@ -466,6 +485,10 @@
             `<select id="ets-f-subdiv" class="ets-select"><option value="ALL">All Upvibhagas</option></select>` +
           `</div>` +
           `<div class="ets-filter-field">` +
+            `<label for="ets-f-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.)</label>` +
+            `<select id="ets-f-hoa" class="ets-select"><option value="ALL">All Lekkashirshikes</option></select>` +
+          `</div>` +
+          `<div class="ets-filter-field">` +
             `<label for="ets-f-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Estimated Cost)</label>` +
             `<select id="ets-f-cost" class="ets-select">${costOptionsHtml}</select>` +
           `</div>` +
@@ -513,6 +536,12 @@
 
     document.getElementById("ets-f-subdiv").addEventListener("change", (e) => {
       etsState.upvibhaga = e.target.value || "ALL";
+      syncHoaOptions();
+      renderNamesSection(true);
+    });
+
+    document.getElementById("ets-f-hoa").addEventListener("change", (e) => {
+      etsState.hoa = e.target.value || "ALL";
       renderNamesSection(true);
     });
 
@@ -539,6 +568,7 @@
     document.getElementById("ets-reset-btn").addEventListener("click", () => {
       etsState.vibhaga = "ALL";
       etsState.upvibhaga = "ALL";
+      etsState.hoa = "ALL";
       etsState.costRange = "ALL";
       etsState.searchName = "";
       etsState.onlyWithEts = true;
@@ -596,6 +626,23 @@
     const stillExists = current === "ALL" || subs.some((s) => s === current);
     etsState.upvibhaga = stillExists ? current : "ALL";
     subEl.value = etsState.upvibhaga;
+    syncHoaOptions();
+  }
+
+  function syncHoaOptions() {
+    const hoaEl = document.getElementById("ets-f-hoa");
+    if (!hoaEl) return;
+    const rows = getMasterRows();
+    const hoas = getUniqueHoas(rows, etsState.vibhaga, etsState.upvibhaga);
+    const current = etsState.hoa;
+
+    hoaEl.innerHTML =
+      `<option value="ALL">All Lekkashirshikes (${hoas.length})</option>` +
+      hoas.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("");
+
+    const stillExists = current === "ALL" || hoas.some((h) => h === current);
+    etsState.hoa = stillExists ? current : "ALL";
+    hoaEl.value = etsState.hoa;
   }
 
   function renderNamesSection(animateCards) {
@@ -667,6 +714,7 @@
     const parts = [`${totalNames} name${totalNames === 1 ? "" : "s"}`];
     if (etsState.vibhaga !== "ALL") parts.push(etsState.vibhaga);
     if (etsState.upvibhaga !== "ALL") parts.push(etsState.upvibhaga);
+    if (etsState.hoa !== "ALL") parts.push(etsState.hoa);
     if (etsState.costRange !== "ALL") parts.push(costMeta.label);
     if (metaEl) metaEl.textContent = parts.join(" • ");
 
@@ -832,6 +880,7 @@
       `Status: ETS Only`,
       `Vibhaga: ${etsState.vibhaga === "ALL" ? "All" : etsState.vibhaga}`,
       `Upvibhaga: ${etsState.upvibhaga === "ALL" ? "All" : etsState.upvibhaga}`,
+      `Lekkashirshike: ${etsState.hoa === "ALL" ? "All" : etsState.hoa}`,
       `Amount: ${costMeta.label}`
     ];
     document.getElementById("ets-modal-filters").innerHTML = chips
@@ -989,6 +1038,7 @@
       `Status: ETS Only`,
       `Vibhaga: ${etsState.vibhaga === "ALL" ? "All" : etsState.vibhaga}`,
       `Upvibhaga: ${etsState.upvibhaga === "ALL" ? "All" : etsState.upvibhaga}`,
+      `Lekkashirshike: ${etsState.hoa === "ALL" ? "All" : etsState.hoa}`,
       `Amount: ${costMeta.label}`
     ].map((c) => `<span class="chip">${esc(c)}</span>`).join("");
 
