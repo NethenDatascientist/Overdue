@@ -321,6 +321,25 @@
     return Array.from(map.values()).sort(compareAlpha);
   }
 
+  const OTHER_DEPT_HOAS = [
+    "8443-00-117-0-27-542 (ಮಾಲೂರು ಸ್ಥಳೀಯ ಪ್ರಾಧಿಕಾರದ ಕೆರೆ ಪುನರುಜ್ಜೀವನ ಶುಲ್ಕದ ನಿಧಿಯ ಅನುದಾನ)",
+    "ಕರ್ನಾಟಕ ಕೆರೆ ಸಂರಕ್ಷಣೆ ಮತ್ತು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
+    "ಗ್ರೇಟರ್ ಬೆಂಗಳೂರು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
+    "ಬೆಂಗಳೂರು ಮೈಸೂರು ಇನ್ ಫ್ರಾಸ್ಟ್ರಕ್ಚರ್ ಕಾರಿಡಾರ್ ಪ್ರದೇಶ ಯೋಜನಾ ಪ್ರಾಧಿಕಾರ",
+    "ಬೈಯಪ್ಪ",
+    "ಮಾಗಡಿ ಪ್ರಾಧಿಕಾರ",
+    "ಮಾಗಡಿ ಪ್ರಾಧಿಕಾರ (ಕೆರೆ ಸಂರಕ್ಷಣಾ ಶುಲ್ಕ)",
+    "ಹೊಸಕೋಟೆ ಯೋಜನಾ ಪ್ರಾಧಿಕಾರ"
+  ];
+  const OTHER_DEPT_HOA_KEYS = new Set(OTHER_DEPT_HOAS.map((h) => normName(h).toLowerCase()));
+
+  function getHoaDropdownLabel(row) {
+    const raw = normName(row.hoa || row.sheet_name);
+    if (!raw) return "";
+    if (OTHER_DEPT_HOA_KEYS.has(raw.toLowerCase())) return "Other Dept. Funds";
+    return raw;
+  }
+
   function getUniqueHoas(rows, vibhaga, upvibhaga) {
     const wantDiv = vibhaga && vibhaga !== "ALL" ? normName(vibhaga).toLowerCase() : "";
     const wantSub = upvibhaga && upvibhaga !== "ALL" ? normName(upvibhaga).toLowerCase() : "";
@@ -329,7 +348,7 @@
       const r = rows[i];
       if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
       if (wantSub && normName(r.subdivision_name).toLowerCase() !== wantSub) continue;
-      const hoa = normName(r.hoa || r.sheet_name);
+      const hoa = getHoaDropdownLabel(r);
       if (!isValidFilterValue(hoa)) continue;
       const k = hoa.toLowerCase();
       if (!map.has(k)) map.set(k, hoa);
@@ -355,7 +374,7 @@
       const r = rows[i];
       if (wantDiv && normName(r.division_name).toLowerCase() !== wantDiv) continue;
       if (wantSub && normName(r.subdivision_name).toLowerCase() !== wantSub) continue;
-      if (wantHoa && normName(r.hoa || r.sheet_name).toLowerCase() !== wantHoa) continue;
+      if (wantHoa && getHoaDropdownLabel(r).toLowerCase() !== wantHoa) continue;
       if (!matchesCostRange(r, costId)) continue;
       out.push(r);
     }
@@ -486,7 +505,7 @@
           `</div>` +
           `<div class="ets-filter-field">` +
             `<label for="ets-f-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ (H.O.A.)</label>` +
-            `<select id="ets-f-hoa" class="ets-select"><option value="ALL">All Lekkashirshikes</option></select>` +
+            `<select id="ets-f-hoa" class="ets-select"><option value="ALL">All H.O.A</option></select>` +
           `</div>` +
           `<div class="ets-filter-field">` +
             `<label for="ets-f-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Estimated Cost)</label>` +
@@ -637,7 +656,7 @@
     const current = etsState.hoa;
 
     hoaEl.innerHTML =
-      `<option value="ALL">All Lekkashirshikes (${hoas.length})</option>` +
+      `<option value="ALL">All H.O.A (${hoas.length})</option>` +
       hoas.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("");
 
     const stillExists = current === "ALL" || hoas.some((h) => h === current);
