@@ -194,6 +194,15 @@
       .trim();
   }
 
+  const NAME_ALIASES = {
+    "ದೀಪಾ ಡಿ.ಬಿ": "ದೀಪಾ ಡಿ.ಬಿ."
+  };
+
+  function canonicalName(val) {
+    const cleaned = normName(val);
+    return NAME_ALIASES[cleaned] || cleaned;
+  }
+
   function isValidDisplayValue(val, roleKey) {
     const cleaned = normName(val);
     if (!cleaned) return false;
@@ -342,7 +351,7 @@
       const r = filteredRows[i];
       const rawName = r[roleKey];
       if (!isValidDisplayValue(rawName, roleKey)) continue;
-      const displayName = normName(rawName);
+      const displayName = canonicalName(rawName);
       const mapKey = displayName.toLowerCase();
 
       let entry = groups.get(mapKey);
@@ -778,14 +787,14 @@
   function openEtsModal(roleKey, clickedName) {
     const overlay = ensureModal();
     const roleMeta = getRoleMeta(roleKey);
-    const wantKey = normName(clickedName).toLowerCase();
+    const wantKey = canonicalName(clickedName).toLowerCase();
 
     const baseRows = getFilteredRows(getMasterRows());
     const etsMatches = [];
     for (let i = 0; i < baseRows.length; i++) {
       const r = baseRows[i];
       if (!isEtsRow(r)) continue;
-      if (normName(r[roleKey]).toLowerCase() !== wantKey) continue;
+      if (canonicalName(r[roleKey]).toLowerCase() !== wantKey) continue;
       etsMatches.push(r);
     }
 
