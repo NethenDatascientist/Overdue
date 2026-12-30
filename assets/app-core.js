@@ -452,8 +452,11 @@
       }
     }
       function playMiAiStackEntrance() {
+      if (window._miAiStackAnimPlayed) return;
+      if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
+      const launcher = document.getElementById("mi-ai-launcher");
+      if (!launcher) return;
       window._miAiStackAnimPlayed = true;
-      return;
 
       const items = [
         {
@@ -1712,7 +1715,7 @@
       if (!fbUrl) return false;
       try {
         const packedWrapper = await packPayloadForCloud(cleanPayload);
-        const resp = await fbWrite("mi_cloud_cache_v11", "PUT", packedWrapper, { timeoutMs: 30000, adminPass });
+        const resp = await fbWrite("mi_cloud_cache_v11", "PUT", packedWrapper, { timeoutMs: 15000, adminPass });
         if (resp.status === 403 && adminPass) {
           if (typeof window.clearMiAdminPass === "function") window.clearMiAdminPass();
           throw new Error("Incorrect admin password. Cloud data was not overwritten.");
@@ -7469,18 +7472,32 @@
         return { sig, data };
       };
 
+      let lastPatchedAt = 0;
+      let lastExitFlushAt = 0;
+      const MIN_ROUTINE_FLUSH_GAP_MS = 20000;
+
       const flushEngagement = (force = false, useKeepalive = false) => {
         if (!boundFbUrl || !boundLogKey) return;
+        const now = Date.now();
         const { sig, data } = buildEngagementSnapshot();
         if (!force && sig === lastPatchedSig) return;
+        // Deduplicate back-to-back visibilitychange + pagehide + beforeunload exit events
+        if (useKeepalive && sig === lastPatchedSig && (now - lastExitFlushAt) < 2500) return;
+        // Throttle non-exit, non-forced flushes so rapid clicks don't spam /api/fb-write
+        if (!force && !useKeepalive && lastPatchedAt > 0 && (now - lastPatchedAt) < MIN_ROUTINE_FLUSH_GAP_MS) {
+          scheduleQuickFlush(MIN_ROUTINE_FLUSH_GAP_MS - (now - lastPatchedAt) + 500);
+          return;
+        }
         lastPatchedSig = sig;
+        lastPatchedAt = now;
+        if (useKeepalive) lastExitFlushAt = now;
 
         try {
           fbWrite(`mi_visit_logs/${boundLogKey}`, "PATCH", data, { keepalive: Boolean(useKeepalive) }).catch(() => {});
         } catch (_) {}
       };
 
-      const scheduleQuickFlush = (delayMs = 600) => {
+      const scheduleQuickFlush = (delayMs = 15000) => {
         clearTimeout(flushDebounceTimer);
         flushDebounceTimer = setTimeout(() => {
           flushEngagement(false, false);
@@ -7510,7 +7527,7 @@
           nextBucket.lastTime = getShortISTClock();
           pushTrail(currentPage.label);
           setTimeout(measureScrollPct, 250);
-          if (flushOnSwitch) flushEngagement(true, false);
+          if (flushOnSwitch) scheduleQuickFlush(12000);
         }
       };
 
@@ -7611,9 +7628,9 @@
         setTimeout(() => {
           captureFilters();
           syncCurrentPage(true);
-          if (urgentFlush) flushEngagement(true, false);
-          else if (isFilterOptClick) scheduleQuickFlush(450);
-          else scheduleQuickFlush(1200);
+          if (urgentFlush) scheduleQuickFlush(2500);
+          else if (isFilterOptClick) scheduleQuickFlush(12000);
+          else scheduleQuickFlush(15000);
         }, 110);
       }, { capture: true, passive: true });
 
@@ -7623,7 +7640,7 @@
           const typed = document.getElementById("mi-ai-input")?.value || "";
           if (recordAiPrompt(typed)) {
             interacted = true;
-            setTimeout(() => flushEngagement(true, false), 120);
+            scheduleQuickFlush(2000);
           }
         }
       }, true);
@@ -7644,7 +7661,7 @@
         } else {
           setTimeout(() => {
             captureFilters();
-            scheduleQuickFlush(450);
+            scheduleQuickFlush(12000);
           }, 80);
         }
       }, true);
@@ -7667,12 +7684,11 @@
       window.addEventListener("pagehide", onHideOrLeave);
       window.addEventListener("beforeunload", onHideOrLeave);
 
-      // Periodic heartbeats while visible
-      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false, false); }, 5000);
-      setTimeout(() => { if (document.visibilityState === "visible") flushEngagement(false, false); }, 15000);
+      // Periodic heartbeat while visible (90s to minimize Vercel /api/fb-write origin transfer;
+      // final accurate totals are always flushed immediately on tab hide/close via keepalive)
       setInterval(() => {
         if (document.visibilityState === "visible") flushEngagement(false, false);
-      }, 20000);
+      }, 90000);
 
       const recordPortalAction = (label) => {
         if (!label) return;
@@ -7681,7 +7697,7 @@
         setTimeout(() => {
           captureFilters();
           syncCurrentPage(true);
-          flushEngagement(true, false);
+          scheduleQuickFlush(8000);
         }, 120);
       };
       window.__miTrackPortalAction = recordPortalAction;
@@ -7695,12 +7711,17 @@
       }
 
       __miSessionTracker = {
-        getSnapshotData: () => buildEngagementSnapshot().data,
+        getSnapshotData: () => {
+          const snap = buildEngagementSnapshot();
+          lastPatchedSig = snap.sig;
+          lastPatchedAt = Date.now();
+          return snap.data;
+        },
         bindLogTarget: (fbUrl, logKey) => {
           boundFbUrl = fbUrl;
           boundLogKey = logKey;
-          // Immediately sync anything captured before Firebase returned logKey
-          setTimeout(() => flushEngagement(true, false), 250);
+          // Only patch early activity if something changed after the initial POST
+          setTimeout(() => flushEngagement(false, false), 3000);
         }
       };
       return __miSessionTracker;
@@ -7771,7 +7792,7 @@
       } catch (_) {}
     }
 
-    async function openPrivateLogsViewer(errorMsg = "") {
+    async function openPrivateLogsViewer(errorMsg = "", loadAll = false) {
       const esc = (v) => String(v ?? "-").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
       const VISITOR_ALIASES = {
         "PC-AZGHYI": "Nethen",
@@ -7915,6 +7936,7 @@
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button id="vlog-refresh-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#2563EB;color:#fff;">↻ Refresh</button>
+            ${loadAll ? "" : `<button id="vlog-loadall-btn" style="padding:7px 12px;border-radius:8px;border:1px solid #38BDF8;font-weight:700;cursor:pointer;background:#0F172A;color:#38BDF8;">Load All</button>`}
             <button id="vlog-xlsx-btn" class="btn-primary" style="width:auto;padding:7px 12px;">Download Excel</button>
             <button id="vlog-clear-btn" style="padding:7px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;background:#DC2626;color:#fff;">Clear Logs</button>
             <button id="vlog-close-btn" style="padding:7px 12px;border-radius:8px;border:1px solid #64748B;font-weight:700;cursor:pointer;background:transparent;color:#fff;">✕ Back to Dashboard</button>
@@ -7925,7 +7947,7 @@
 
       let logsList = [];
       try {
-        const resp = await fetch("/api/logs", {
+        const resp = await fetch(loadAll ? "/api/logs?all=1" : "/api/logs?limit=300", {
           method: "GET",
           headers: { "x-admin-pass": adminPass },
           cache: "no-store"
@@ -7947,7 +7969,7 @@
       const uniquePCs = new Set(logsList.map((r) => r.visitorId)).size;
       const uniqueIPs = new Set(logsList.map((r) => r.ip)).size;
       document.getElementById("vlog-meta").textContent =
-        `Total Visits: ${logsList.length} | Unique Devices: ${uniquePCs} | Unique IPs: ${uniqueIPs}`;
+        `${loadAll ? "All Visits" : "Latest Visits (cap 300)"}: ${logsList.length} | Unique Devices: ${uniquePCs} | Unique IPs: ${uniqueIPs}`;
 
       const box = document.getElementById("vlog-table-box");
       if (!logsList.length) {
@@ -7987,7 +8009,9 @@
         </table>`;
       }
 
-      document.getElementById("vlog-refresh-btn").onclick = () => openPrivateLogsViewer();
+      document.getElementById("vlog-refresh-btn").onclick = () => openPrivateLogsViewer("", loadAll);
+      const loadAllBtn = document.getElementById("vlog-loadall-btn");
+      if (loadAllBtn) loadAllBtn.onclick = () => openPrivateLogsViewer("", true);
       document.getElementById("vlog-close-btn").onclick = () => {
         window.history.replaceState({}, "", window.location.pathname);
         overlay.remove();
@@ -9131,17 +9155,10 @@
                   let cloudActive = Number(cloud.meta.activeWeekNo || cloud.meta.weekNo) || 1;
                   // Auto-recover if Week 1 was closed before weekHistory existed
                   if (!cloud.meta.activeWeekNo && cloudActive === 1 && hasPrevNonZero) cloudActive = 2;
-                  SCP_TSP_STATE.activeWeekNo = Math.max(1, Math.min(9, cloudActive));
+                  SCP_TSP_STATE.activeWeekNo = Math.max(1, Math.min(10, cloudActive));
                   SCP_TSP_STATE.weekNo = SCP_TSP_STATE.activeWeekNo;
-                  SCP_TSP_STATE.scheduleWeeks = Number(cloud.meta.scheduleWeeks) || 0;
+                  SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
                   SCP_TSP_STATE.weekDates = (cloud.meta.weekDates && typeof cloud.meta.weekDates === "object") ? cloud.meta.weekDates : {};
-                  if (SCP_TSP_STATE.scheduleWeeks !== 9 && SCP_TSP_STATE.activeWeekNo === 1) {
-                    const todayIso = getScpTspTodayIso();
-                    SCP_TSP_STATE.weekCommencing = todayIso;
-                    SCP_TSP_STATE.weekDates["1"] = todayIso;
-                  } else {
-                    SCP_TSP_STATE.weekCommencing = cloud.meta.weekCommencing || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso();
-                  }
                   SCP_TSP_STATE.baselineDate = cloud.meta.baselineDate || SCP_TSP_STATE.baselineDate || "";
                 }
                 if (!SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)]) {
@@ -9460,8 +9477,7 @@
           weekNo: SCP_TSP_STATE.activeWeekNo,
           weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing || getScpTspTodayIso(),
           weekDates: SCP_TSP_STATE.weekDates,
-          baselineDate: SCP_TSP_STATE.baselineDate,
-          scheduleWeeks: 9
+          baselineDate: SCP_TSP_STATE.baselineDate
         })
       ]);
       return true;
@@ -9474,8 +9490,8 @@
       await loadScpTspCloudState();
       await ensureScpTspBaselineInitialized(false);
 
-      const weekIdx = Math.max(1, Math.min(9, Number(SCP_TSP_STATE.weekNo) || 1));
-      const activeIdx = Math.max(1, Math.min(9, Number(SCP_TSP_STATE.activeWeekNo) || 1));
+      const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
+      const activeIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.activeWeekNo) || 1));
       const closedSnap = SCP_TSP_STATE.weekHistory?.[`w${weekIdx}`] || null;
       const isViewingClosedWeek = Boolean(weekIdx < activeIdx && closedSnap && closedSnap.cumProgress);
 
@@ -9543,19 +9559,24 @@
 
         const baseScp = r2(baseObj.scp);
         const baseTsp = r2(baseObj.tsp);
+        const wk1Scp = r2((baseScp / 10) / 2);
+        const wk1Tsp = r2((baseTsp / 10) / 2);
+        const remAfterWk1Scp = Math.max(0, r2(baseScp - wk1Scp));
+        const remAfterWk1Tsp = Math.max(0, r2(baseTsp - wk1Tsp));
 
-        const calcCumTarget = (baseVal, w) => {
+        const calcCumTarget = (baseVal, wk1Val, remVal, w) => {
           if (w <= 0) return 0;
-          if (w >= 9) return baseVal;
-          return r2(Math.min(baseVal, (baseVal * w) / 9));
+          if (w === 1) return wk1Val;
+          if (w >= 10) return baseVal;
+          return r2(Math.min(baseVal, wk1Val + (remVal * (w - 1)) / 9));
         };
 
-        const prevScpTgt = weekIdx === 1 ? 0 : calcCumTarget(baseScp, weekIdx - 1);
-        const prevTspTgt = weekIdx === 1 ? 0 : calcCumTarget(baseTsp, weekIdx - 1);
-        const cumScpTgt = calcCumTarget(baseScp, weekIdx);
-        const cumTspTgt = calcCumTarget(baseTsp, weekIdx);
-        const baseWkScp = weekIdx === 1 ? cumScpTgt : r2(cumScpTgt - prevScpTgt);
-        const baseWkTsp = weekIdx === 1 ? cumTspTgt : r2(cumTspTgt - prevTspTgt);
+        const prevScpTgt = weekIdx === 1 ? 0 : calcCumTarget(baseScp, wk1Scp, remAfterWk1Scp, weekIdx - 1);
+        const prevTspTgt = weekIdx === 1 ? 0 : calcCumTarget(baseTsp, wk1Tsp, remAfterWk1Tsp, weekIdx - 1);
+        const cumScpTgt = calcCumTarget(baseScp, wk1Scp, remAfterWk1Scp, weekIdx);
+        const cumTspTgt = calcCumTarget(baseTsp, wk1Tsp, remAfterWk1Tsp, weekIdx);
+        const baseWkScp = weekIdx === 1 ? wk1Scp : r2(cumScpTgt - prevScpTgt);
+        const baseWkTsp = weekIdx === 1 ? wk1Tsp : r2(cumTspTgt - prevTspTgt);
 
         const prevScpPrg = weekIdx === 1 ? 0 : r2(prevObj.scp);
         const prevTspPrg = weekIdx === 1 ? 0 : r2(prevObj.tsp);
@@ -9830,7 +9851,7 @@
 
       const aoa = [
         ["SCP & TSP — Weekly Targets and Progress (₹ in Lakhs)", ...new Array(19).fill("")],
-        ["Week commencing", wkRange, "", "", "Current Week", `Week ${wkNo} of 9`, "", "", "Amount unit", "₹ in Lakhs", ...new Array(10).fill("")],
+        ["Week commencing", wkRange, "", "", "Current Week", `Week ${wkNo} of 10`, "", "", "Amount unit", "₹ in Lakhs", ...new Array(10).fill("")],
         [
           "Sl. No.", "Division / Sub-Division & Name of AE / AEE / EE",
           `Value of balance works as on ${bDate} (₹ Lakhs)`, "",
@@ -10104,7 +10125,7 @@
     <span style="font-size:7.5pt;">Generated: ${escapeHtml(nowStr)}</span>
   </div>
   <div class="subbar">
-    <span>Week Commencing: ${escapeHtml(wkRange)} &nbsp;|&nbsp; Week ${wkNo} of 9</span>
+    <span>Week Commencing: ${escapeHtml(wkRange)} &nbsp;|&nbsp; Week ${wkNo} of 10</span>
     <span>Baseline As On: ${escapeHtml(bDate)} &nbsp;|&nbsp; Status: <b>All Excl. CF</b> &nbsp;|&nbsp; <b>Unit: ₹ in Lakhs</b></span>
   </div>
   <table>
@@ -10158,9 +10179,10 @@
       const pass = window.getMiAdminPass(actionLabel);
       if (!pass) return false;
       try {
-        const resp = await fetch("/api/logs", {
+        const resp = await fetch("/api/logs?verify=1", {
           method: "GET",
-          headers: { "x-admin-pass": pass }
+          headers: { "x-admin-pass": pass },
+          cache: "no-store"
         });
         if (resp.ok) return true;
         window.clearMiAdminPass();
@@ -10239,7 +10261,7 @@
           const isScpCol = /Scp/.test(col);
           const isTspCol = /Tsp/.test(col);
           const schemeLbl = isScpCol ? "SCP" : (isTspCol ? "TSP" : "SCP + TSP");
-          const weekIdx = Math.max(1, Math.min(9, Number(SCP_TSP_STATE.weekNo) || 1));
+          const weekIdx = Math.max(1, Math.min(10, Number(SCP_TSP_STATE.weekNo) || 1));
           const prevWk = Math.max(1, weekIdx - 1);
           const prevLbl = prevWk === 1 ? "Week 1" : `Weeks 1–${prevWk}`;
           const bDate = SCP_TSP_STATE.baselineDate || "-";
@@ -10316,8 +10338,9 @@
 
           if (isTgtMode) {
             const buildSchedHtml = (lbl, baseVal, wkTgt, baseWk, shortfall, prevTgt, prevPrg, cumTgt) => {
-              const wkEach = r2(baseVal / 9);
-              const calcCum = (w) => (w <= 0 ? 0 : (w >= 9 ? baseVal : r2(Math.min(baseVal, (baseVal * w) / 9))));
+              const wk1 = r2((baseVal / 10) / 2);
+              const rem = Math.max(0, r2(baseVal - wk1));
+              const calcCum = (w) => (w <= 0 ? 0 : (w === 1 ? wk1 : (w >= 10 ? baseVal : r2(Math.min(baseVal, wk1 + (rem * (w - 1)) / 9)))));
               const activeHighlightWk = isPrevCol ? prevWk : weekIdx;
               const rawSum = r2(baseWk + shortfall);
               const remCap = Math.max(0, r2(baseVal - prevPrg));
@@ -10325,16 +10348,16 @@
 
               const wkRows = [];
               let prevC = 0;
-              for (let w = 1; w <= 9; w++) {
+              for (let w = 1; w <= 10; w++) {
                 const c = calcCum(w);
-                const bw = w === 1 ? c : r2(c - prevC);
+                const bw = w === 1 ? wk1 : r2(c - prevC);
                 const pct = baseVal !== 0 ? ((c / baseVal) * 100).toFixed(1) : "0.0";
                 const isRowActive = w === activeHighlightWk;
                 const rowTag = isRowActive ? (isPrevCol ? " (Previous Week)" : " (Selected)") : "";
                 const showCfInRow = isRowActive && isWkCol && weekIdx > 1 && shortfall > 0.004;
-                const ruleTxt = w === 9
-                  ? "Final Balance to reach 100%"
-                  : "Baseline ÷ 9  [11.11%]";
+                const ruleTxt = w === 1
+                  ? "50% × (Baseline ÷ 10)  [5.0%]"
+                  : (w === 10 ? "Final Balance to reach 100%" : "Remaining 95% ÷ 9  [10.56%]");
                 const wkCellHtml = showCfInRow
                   ? `<span style="color:#9A3412;font-weight:700;">${f2(bw)} + ${f2(shortfall)} c/f =</span> <b>₹${f2(wkTgt)} L</b>`
                   : `₹${f2(bw)} L`;
@@ -10360,8 +10383,8 @@
                     <b>Previous Week ${lbl} Target Proof (${prevLbl} — from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
                     • <b>Locked Baseline (${lbl}):</b> ₹${f2(baseVal)} L &nbsp;
                       <button type="button" class="st-jump-base-btn" data-jump-col="${lbl === "SCP" ? "baseScp" : "baseTsp"}" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">View Baseline Works →</button><br>
-                    • <b>Equal 9-Week Rule (11.11%/wk):</b> ₹${f2(baseVal)} L ÷ 9 = <b>₹${f2(wkEach)} L / week</b><br>
-                    ${prevWk > 1 ? `• <b>Weeks 1–${prevWk}:</b> ${prevWk} × ₹${f2(wkEach)} L ≈ <b>₹${f2(prevTgt)} L</b><br>` : ""}
+                    • <b>Week 1 Rule (5%):</b> 50% × (₹${f2(baseVal)} L ÷ 10) = <b>₹${f2(wk1)} L</b><br>
+                    ${prevWk > 1 ? `• <b>Weeks 2–${prevWk} Rule (95% ÷ 9):</b> ₹${f2(wk1)} L + (${prevWk - 1} × ₹${f2(rem / 9)} L) = <b>₹${f2(prevTgt)} L</b><br>` : ""}
                     • <b>Cumulative Target up to Previous Week (${prevLbl}):</b> <b style="color:#1E3A8A;">₹${f2(prevTgt)} L</b>
                   </div>`;
               } else {
@@ -10369,7 +10392,7 @@
                   ? `<div class="st-cf-box">
                       <b>Week ${weekIdx} Target Calculation (Scheduled + Left-out Carry-Forward):</b><br>
                       1. <b>Left-out Target from ${prevLbl}:</b> Prev. Cum. Target (<b>₹${f2(prevTgt)} L</b>) − Prev. Cum. Progress (<b>₹${f2(prevPrg)} L</b>) = <b>₹${f2(shortfall)} L</b>${shortfall <= 0.004 ? " <i>(No shortfall — previous target achieved)</i>" : ""}<br>
-                      2. <b>Scheduled Week ${weekIdx} Base Target:</b> <b>₹${f2(baseWk)} L</b> <i>(Baseline ÷ 9)</i><br>
+                      2. <b>Scheduled Week ${weekIdx} Base Target:</b> <b>₹${f2(baseWk)} L</b> <i>(Remaining 95% ÷ 9)</i><br>
                       3. <b>Final Week ${weekIdx} Target:</b> ₹${f2(baseWk)} L (Scheduled) + ₹${f2(shortfall)} L (Left-out c/f) = <b style="color:#9A3412;font-size:0.90rem;">₹${f2(wkTgt)} L</b>${isCapped ? ` <i>(capped at remaining balance ₹${f2(remCap)} L)</i>` : ""}
                     </div>`
                   : "";
@@ -10377,10 +10400,10 @@
                 topCardHtml = `
                   ${cfBoxHtml}
                   <div class="st-formula-card">
-                    <b>${lbl} 9-Week Schedule (from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
+                    <b>${lbl} 10-Week Schedule (from Locked Baseline on ${escapeHtml(bDate)}):</b><br>
                     • <b>Locked Baseline (${lbl}):</b> ₹${f2(baseVal)} L &nbsp;
                       <button type="button" class="st-jump-base-btn" data-jump-col="${lbl === "SCP" ? "baseScp" : "baseTsp"}" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">View Baseline Works →</button><br>
-                    • <b>Equal 9-Week Rule (11.11%/wk):</b> ₹${f2(baseVal)} L ÷ 9 = <b>₹${f2(wkEach)} L / week</b> &nbsp;|&nbsp; <b>Weeks 1–9:</b> Equal split reaching 100%<br>
+                    • <b>Week 1 Rule (5%):</b> 50% × (₹${f2(baseVal)} L ÷ 10) = <b>₹${f2(wk1)} L</b> &nbsp;|&nbsp; <b>Weeks 2–10 (95% ÷ 9):</b> ₹${f2(rem)} L ÷ 9 = <b>₹${f2(rem / 9)} L / week</b><br>
                     • <b>Prev. Cum. Target (${prevLbl}):</b> ₹${f2(prevTgt)} L &nbsp;|&nbsp; <b>Week ${weekIdx} Effective Target:</b> <b>₹${f2(wkTgt)} L</b> &nbsp;|&nbsp; <b>Cum. Target (W1–W${weekIdx}):</b> <b style="color:#1E3A8A;">₹${f2(cumTgt)} L</b>
                   </div>`;
               }
@@ -10397,20 +10420,22 @@
             };
 
             if (col === "combTgt") {
-              const calcC = (b, w) => (w <= 0 ? 0 : (w >= 9 ? b : r2(Math.min(b, (b * w) / 9))));
+              const wk1S = r2((r.baseScp / 10) / 2), remS = Math.max(0, r2(r.baseScp - wk1S));
+              const wk1T = r2((r.baseTsp / 10) / 2), remT = Math.max(0, r2(r.baseTsp - wk1T));
+              const calcC = (b, w1, rem, w) => (w <= 0 ? 0 : (w === 1 ? w1 : (w >= 10 ? b : r2(Math.min(b, w1 + (rem * (w - 1)) / 9)))));
               const combBase = r2(r.baseScp + r.baseTsp);
               const fmtEq = (s, t) => `${f2(s)} ${t < -0.004 ? "− " + f2(Math.abs(t)) : "+ " + f2(t)} =`;
               const wkRows = [];
               let prevS = 0, prevT = 0;
-              for (let w = 1; w <= 9; w++) {
-                const cS = calcC(r.baseScp, w), cT = calcC(r.baseTsp, w);
-                const bwS = w === 1 ? cS : r2(cS - prevS), bwT = w === 1 ? cT : r2(cT - prevT);
+              for (let w = 1; w <= 10; w++) {
+                const cS = calcC(r.baseScp, wk1S, remS, w), cT = calcC(r.baseTsp, wk1T, remT, w);
+                const bwS = w === 1 ? wk1S : r2(cS - prevS), bwT = w === 1 ? wk1T : r2(cT - prevT);
                 const bwTot = r2(bwS + bwT), cTot = r2(cS + cT);
                 const pct = combBase !== 0 ? ((cTot / combBase) * 100).toFixed(1) : "0.0";
                 wkRows.push(`
                   <tr class="${w === weekIdx ? "st-wk-active" : ""}">
                     <td>Week ${w}${w === weekIdx ? " (Selected)" : ""}</td>
-                    <td>${w === 9 ? "Final Balance to reach 100%" : "Baseline ÷ 9  [11.11%]"}</td>
+                    <td>${w === 1 ? "50% × (Baseline ÷ 10)  [5.0%]" : (w === 10 ? "Final Balance to reach 100%" : "Remaining 95% ÷ 9  [10.56%]")}</td>
                     <td class="num"><span style="color:#475569;font-weight:600;">${fmtEq(bwS, bwT)}</span> <b>₹${f2(bwTot)} L</b></td>
                     <td class="num ans"><span style="color:#475569;font-weight:600;">${fmtEq(cS, cT)}</span> <b>₹${f2(cTot)} L</b> (${pct}%)</td>
                   </tr>`);
@@ -10428,7 +10453,7 @@
                   • <b>Locked Baseline (SCP + TSP):</b> ${fmtEq(r.baseScp, r.baseTsp)} <b>₹${f2(combBase)} L</b> &nbsp;
                     <button type="button" class="st-jump-base-btn" data-jump-col="baseScp" style="padding:2px 8px;border-radius:6px;border:1px solid #2563EB;background:#fff;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">SCP Works →</button>
                     <button type="button" class="st-jump-base-btn" data-jump-col="baseTsp" style="padding:2px 8px;border-radius:6px;border:1px solid #B45309;background:#fff;color:#B45309;font-size:0.72rem;font-weight:700;cursor:pointer;">TSP Works →</button><br>
-                  • <b>Equal 9-Week Rule (11.11%/wk):</b> ${fmtEq(r.baseScp / 9, r.baseTsp / 9)} <b>₹${f2(r2(combBase / 9))} L / week</b> &nbsp;|&nbsp; <b>Weeks 1–9:</b> Equal split reaching 100%<br>
+                  • <b>Week 1 Rule (5%):</b> ${fmtEq(wk1S, wk1T)} <b>₹${f2(r2(wk1S + wk1T))} L</b> &nbsp;|&nbsp; <b>Weeks 2–10 (95% ÷ 9):</b> ${fmtEq(remS / 9, remT / 9)} <b>₹${f2(r2((remS + remT) / 9))} L / week</b><br>
                   • <b>Combined Target up to Week ${weekIdx}:</b> Cum. SCP (₹${f2(r.cumScpTgt)} L) + Cum. TSP (₹${f2(r.cumTspTgt)} L) = <b style="color:#1E3A8A;">₹${f2(r.combTgt)} L</b>
                 </div>
                 <div style="border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;">
@@ -10714,14 +10739,13 @@
           weekNo: SCP_TSP_STATE.activeWeekNo,
           weekCommencing: SCP_TSP_STATE.weekDates[String(SCP_TSP_STATE.activeWeekNo)] || SCP_TSP_STATE.weekCommencing,
           weekDates: SCP_TSP_STATE.weekDates,
-          baselineDate: SCP_TSP_STATE.baselineDate,
-          scheduleWeeks: 9
+          baselineDate: SCP_TSP_STATE.baselineDate
         });
       });
 
       // Dropdown switches VIEW only (inspect past weeks without changing activeWeekNo in Firebase)
       document.getElementById("scp-tsp-week-no")?.addEventListener("change", (e) => {
-        SCP_TSP_STATE.weekNo = Math.max(1, Math.min(9, parseInt(e.target.value, 10) || 1));
+        SCP_TSP_STATE.weekNo = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
         renderScpTspWeeklySection();
       });
 
@@ -10731,8 +10755,8 @@
           renderScpTspWeeklySection();
           return;
         }
-        if (SCP_TSP_STATE.activeWeekNo >= 9) {
-          alert("Already at Week 9 of 9.");
+        if (SCP_TSP_STATE.activeWeekNo >= 10) {
+          alert("Already at Week 10 of 10.");
           return;
         }
         const curWk = SCP_TSP_STATE.activeWeekNo;
@@ -10774,8 +10798,7 @@
           weekNo: SCP_TSP_STATE.activeWeekNo,
           weekCommencing: nextDate,
           weekDates: SCP_TSP_STATE.weekDates,
-          baselineDate: SCP_TSP_STATE.baselineDate,
-          scheduleWeeks: 9
+          baselineDate: SCP_TSP_STATE.baselineDate
         });
         renderScpTspWeeklySection();
       });
@@ -14201,8 +14224,8 @@
           aeeCount: 0,
           baseScp: 0,
           baseTsp: 0,
-          scpWeeks: new Array(9).fill(0),
-          tspWeeks: new Array(9).fill(0)
+          scpWeeks: new Array(10).fill(0),
+          tspWeeks: new Array(10).fill(0)
         });
         const addItemToSum = (s, it) => {
           if (typeof isScpTspEmptyName === "function" ? !isScpTspEmptyName(it.ae) : (normVal(it.ae) !== "-")) {
@@ -14216,7 +14239,7 @@
           s.subLabel = s.subs.length ? s.subs.join(", ") : "-";
           s.baseScp = r2(s.baseScp + (Number(it.baseScp) || 0));
           s.baseTsp = r2(s.baseTsp + (Number(it.baseTsp) || 0));
-          for (let i = 0; i < 9; i++) {
+          for (let i = 0; i < 10; i++) {
             s.scpWeeks[i] = r2(s.scpWeeks[i] + (Number(it.scpWeeks?.[i]) || 0));
             s.tspWeeks[i] = r2(s.tspWeeks[i] + (Number(it.tspWeeks?.[i]) || 0));
           }
@@ -14265,7 +14288,7 @@
         });
         closeEe();
 
-        // rowspan="2" merges all 9 weekly date headers cleanly across both header rows
+        // rowspan="2" merges all 10 weekly date headers cleanly across both header rows
         const weekThs = weekRanges
           .map((rng) => `<th rowspan="2">${esc(rng).replace(" to ", "<br>to<br>")}<br><span class="th-unit">(₹ in Lakhs)</span></th>`)
           .join("");
@@ -14513,7 +14536,7 @@
         ${gtCombTds}
       </tr>
     </tbody>
-    <tfoot><tr class="page-close-row"><td colspan="16"></td></tr></tfoot>
+    <tfoot><tr class="page-close-row"><td colspan="17"></td></tr></tfoot>
   </table>
 </body></html>`;
 
@@ -16755,7 +16778,7 @@
           }, 180);
           return;
         }
-        // Direct Keyword Handler: "SCP TSP Target export" (PDF-only 9-week target sheet)
+        // Direct Keyword Handler: "SCP TSP Target export" (PDF-only 10-week target sheet)
         if (/\bscp[\s\-&]*tsp\s+target\s+export\b/i.test(q)) {
           const typingRow = document.createElement("div");
           typingRow.className = "mi-ai-msg-row bot";
@@ -16789,27 +16812,27 @@
               : rawGroups;
 
             const r2 = (n) => Number((Number(n) || 0).toFixed(2));
-            const todayIso = typeof getScpTspTodayIso === "function" ? getScpTspTodayIso() : "";
-            const w1Start = (SCP_TSP_STATE?.scheduleWeeks === 9 && SCP_TSP_STATE?.weekDates?.["1"])
-              ? SCP_TSP_STATE.weekDates["1"]
-              : todayIso;
+            const w1Start = SCP_TSP_STATE?.weekDates?.["1"] || SCP_TSP_STATE?.weekCommencing || (typeof getScpTspTodayIso === "function" ? getScpTspTodayIso() : "");
             const weekRanges = [];
-            for (let w = 0; w < 9; w++) {
+            for (let w = 0; w < 10; w++) {
               const sIso = typeof shiftIsoDays === "function" ? shiftIsoDays(w1Start, w * 7) : w1Start;
               const rng = typeof formatScpTspWeekRange === "function" ? formatScpTspWeekRange(sIso) : `Week ${w + 1}`;
               weekRanges.push(rng);
             }
 
-            const build9Weeks = (baseVal) => {
+            const build10Weeks = (baseVal) => {
               const base = r2(baseVal);
+              const wk1 = r2((base / 10) / 2);
+              const rem = Math.max(0, r2(base - wk1));
               const calcCum = (w) => {
                 if (w <= 0) return 0;
-                if (w >= 9) return base;
-                return r2(Math.min(base, (base * w) / 9));
+                if (w === 1) return wk1;
+                if (w >= 10) return base;
+                return r2(Math.min(base, wk1 + (rem * (w - 1)) / 9));
               };
               const arr = [];
-              for (let w = 1; w <= 9; w++) {
-                arr.push(w === 1 ? calcCum(1) : r2(calcCum(w) - calcCum(w - 1)));
+              for (let w = 1; w <= 10; w++) {
+                arr.push(w === 1 ? wk1 : r2(calcCum(w) - calcCum(w - 1)));
               }
               return arr;
             };
@@ -16828,8 +16851,8 @@
                 designation: "A.E.",
                 baseScp,
                 baseTsp,
-                scpWeeks: build9Weeks(baseScp),
-                tspWeeks: build9Weeks(baseTsp)
+                scpWeeks: build10Weeks(baseScp),
+                tspWeeks: build10Weeks(baseTsp)
               };
             }).filter((it) => Math.abs(it.baseScp) >= 0.005 || Math.abs(it.baseTsp) >= 0.005)
               .map((it, idx) => ({ ...it, sl: idx + 1 }));
@@ -17325,4 +17348,3 @@
         }
       });
     })();
-  
