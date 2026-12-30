@@ -6387,7 +6387,7 @@
       {
         const rootEl = document.documentElement;
         const hadNoHud = rootEl.classList.contains("mi-no-hud");
-        const wantNoHud = STATE.activePage === "allworks" || STATE.activePage === "abstract" || STATE.activePage === "ets";
+        const wantNoHud = STATE.activePage === "allworks" || STATE.activePage === "abstract";
         document.body.classList.toggle("mi-compare-readonly", STATE.activePage === "abstract");
         rootEl.classList.toggle("mi-no-hud", wantNoHud);
         if (hadNoHud && !wantNoHud && typeof window.__miHudResync === "function") {
