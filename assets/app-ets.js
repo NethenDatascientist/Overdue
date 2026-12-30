@@ -457,19 +457,19 @@
 
         `<div class="ets-filter-bar">` +
           `<div class="ets-filter-field">` +
-            `<label for="ets-f-div">Vibhaga</label>` +
+            `<label for="ets-f-div">ವಿಭಾಗ (Division)</label>` +
             `<select id="ets-f-div" class="ets-select"><option value="ALL">All Vibhagas</option></select>` +
           `</div>` +
           `<div class="ets-filter-field">` +
-            `<label for="ets-f-subdiv">Upvibhaga</label>` +
+            `<label for="ets-f-subdiv">ಉಪವಿಭಾಗ (Sub-Division)</label>` +
             `<select id="ets-f-subdiv" class="ets-select"><option value="ALL">All Upvibhagas</option></select>` +
           `</div>` +
           `<div class="ets-filter-field">` +
-            `<label for="ets-f-cost">Moola Andaju Mottha</label>` +
+            `<label for="ets-f-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (Estimated Cost)</label>` +
             `<select id="ets-f-cost" class="ets-select">${costOptionsHtml}</select>` +
           `</div>` +
           `<div class="ets-filter-field ets-filter-search">` +
-            `<label for="ets-f-search">Search Name</label>` +
+            `<label for="ets-f-search">ಹೆಸರು ಹುಡುಕಿ (Search Name)</label>` +
             `<input type="search" id="ets-f-search" class="ets-input" placeholder="Type officer or office name…" autocomplete="off" />` +
           `</div>` +
           `<div class="ets-filter-actions">` +
