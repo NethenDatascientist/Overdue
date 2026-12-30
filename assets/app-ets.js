@@ -159,7 +159,7 @@
     upvibhaga: "ALL",
     costRange: "ALL",
     searchName: "",
-    onlyWithEts: false,
+    onlyWithEts: true,
     modalOpen: false,
     modalRoleKey: "",
     modalName: "",
@@ -474,7 +474,7 @@
           `</div>` +
           `<div class="ets-filter-actions">` +
             `<label class="ets-toggle-chip" title="Show only entries that have at least 1 ETS work">` +
-              `<input type="checkbox" id="ets-only-ets-chk" />` +
+              `<input type="checkbox" id="ets-only-ets-chk" checked />` +
               `<span>Only ETS &gt; 0</span>` +
             `</label>` +
             `<button type="button" id="ets-reset-btn" class="ets-reset-btn">Reset</button>` +
@@ -540,7 +540,7 @@
       etsState.upvibhaga = "ALL";
       etsState.costRange = "ALL";
       etsState.searchName = "";
-      etsState.onlyWithEts = false;
+      etsState.onlyWithEts = true;
       const divEl = document.getElementById("ets-f-div");
       const costEl = document.getElementById("ets-f-cost");
       const searchEl = document.getElementById("ets-f-search");
@@ -548,7 +548,7 @@
       if (divEl) divEl.value = "ALL";
       if (costEl) costEl.value = "ALL";
       if (searchEl) searchEl.value = "";
-      if (chkEl) chkEl.checked = false;
+      if (chkEl) chkEl.checked = true;
       syncSubdivisionOptions();
       renderNamesSection(true);
     });
