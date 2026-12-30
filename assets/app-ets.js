@@ -748,12 +748,12 @@
             `<table class="ets-table">` +
               `<thead>` +
                 `<tr>` +
-                  `<th class="col-sl">Sl. No.</th>` +
-                  `<th class="col-div">Vibhaga</th>` +
-                  `<th class="col-sub">Upavibhaga</th>` +
-                  `<th class="col-hoa">Lekkashirshike</th>` +
-                  `<th class="col-work">Kaamagariya Hesaru</th>` +
-                  `<th class="col-cost">Moola Andaju Mottha (₹ Lakhs)</th>` +
+                  `<th class="col-sl">ಕ್ರ.ಸಂ.</th>` +
+                  `<th class="col-div">ವಿಭಾಗ</th>` +
+                  `<th class="col-sub">ಉಪವಿಭಾಗ</th>` +
+                  `<th class="col-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ</th>` +
+                  `<th class="col-work">ಕಾಮಗಾರಿಯ ಹೆಸರು</th>` +
+                  `<th class="col-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)</th>` +
                 `</tr>` +
               `</thead>` +
               `<tbody id="ets-modal-tbody"></tbody>` +
@@ -951,7 +951,7 @@
     if (!rows.length) return;
     let grandTotal = 0;
     const lines = [
-      ["Sl. No.", "Vibhaga", "Upavibhaga", "Lekkashirshike", "Kaamagariya Hesaru", "Moola Andaju Mottha (Lakhs)"]
+      ["ಕ್ರ.ಸಂ.", "ವಿಭಾಗ", "ಉಪವಿಭಾಗ", "ಲೆಕ್ಕಶೀರ್ಷಿಕೆ", "ಕಾಮಗಾರಿಯ ಹೆಸರು", "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)"]
         .map(csvCell)
         .join(",")
     ];
