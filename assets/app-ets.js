@@ -195,7 +195,8 @@
   }
 
   const NAME_ALIASES = {
-    "ದೀಪಾ ಡಿ.ಬಿ": "ದೀಪಾ ಡಿ.ಬಿ."
+    "ದೀಪಾ ಡಿ.ಬಿ": "ದೀಪಾ",
+    "ದೀಪಾ ಡಿ.ಬಿ.": "ದೀಪಾ"
   };
 
   function canonicalName(val) {
