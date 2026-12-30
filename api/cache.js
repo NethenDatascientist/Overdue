@@ -89,7 +89,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("X-Snapshot-Cache", cacheStatus);
   res.setHeader(
     "Cache-Control",
-    wantsFresh ? "no-store" : "public, s-maxage=3600, stale-while-revalidate=86400"
+    wantsFresh ? "no-store" : "public, max-age=120, s-maxage=3600, stale-while-revalidate=86400"
   );
   res.status(200);
   return res.end(buffer);
