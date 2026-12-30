@@ -679,8 +679,15 @@
     }
 
     const animClass = animateCards ? " ets-card-anim" : "";
+    const totalCards = list.length;
     gridEl.innerHTML = list.map((entry, idx) => {
       const delayMs = animateCards ? Math.min(idx, 18) * 20 : 0;
+      const ratio = totalCards <= 1 ? 0 : idx / (totalCards - 1);
+      const hue = Math.round(6 + ratio * 134); // 6° (soft red) -> 73° (warm yellow) -> 140° (soft green)
+      const cardStyle =
+        `animation-delay:${delayMs}ms;` +
+        `background:linear-gradient(135deg, hsl(${hue}, 82%, 97%) 0%, hsl(${hue}, 70%, 94%) 100%);` +
+        `border-color:hsl(${hue}, 58%, 85%);`;
       const divList = Array.from(entry.divisions);
       const divSummary = divList.length === 0
         ? ""
@@ -694,7 +701,7 @@
         : `<span class="ets-card-amt is-muted">No ETS works</span>`;
 
       return (
-        `<button type="button" class="ets-name-card${animClass}" data-ets-name="${esc(entry.name)}" style="animation-delay:${delayMs}ms;">` +
+        `<button type="button" class="ets-name-card${animClass}" data-ets-name="${esc(entry.name)}" style="${cardStyle}">` +
           `<div class="ets-card-top">` +
             `<span class="ets-card-name">${esc(entry.name)}</span>` +
             `<span class="ets-count-badge ${badgeClass}">${entry.etsCount} ETS</span>` +
