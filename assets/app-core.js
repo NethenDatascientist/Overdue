@@ -250,7 +250,6 @@
             }, 500);
           }
           setTimeout(() => {
-            playMiAiStackEntrance();
             if (window.miOdoRelease) window.miOdoRelease();
           }, 260);
           (function waitForChartThenPreload(t0) {
@@ -452,6 +451,8 @@
       }
     }
       function playMiAiStackEntrance() {
+      // Tech-stack flying-into-bot animation disabled per request
+      return;
       if (window._miAiStackAnimPlayed) return;
       if (new URLSearchParams(window.location.search).get("autosync") === "1") return;
       const launcher = document.getElementById("mi-ai-launcher");
