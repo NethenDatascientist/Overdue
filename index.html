@@ -1883,7 +1883,7 @@
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
-  <link rel="preload" href="assets/app-ets.js?v=20261230g" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261230h" as="script" />
 
   <script>
     (function () {
@@ -8096,7 +8096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
        ========================================================================= -->
-  <script defer src="assets/app-ets.js?v=20261230g"></script>
+  <script defer src="assets/app-ets.js?v=20261230h"></script>
   <style id="mi-ets-report-css">
     /* GPU-composited entrance & hover animations, smooth for Chrome */
     @keyframes etsFadeSlideUp {
@@ -8535,8 +8535,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       gap: 0.75rem;
     }
     .ets-name-card {
-      position: relative;
-      overflow: hidden;
       appearance: none;
       text-align: left;
       width: 100%;
@@ -8551,49 +8549,44 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       justify-content: space-between;
       gap: 0.65rem;
       min-height: 102px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
       content-visibility: auto;
       contain-intrinsic-size: 102px;
-      will-change: transform, box-shadow;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.2s ease,
-                  filter 0.2s ease;
-    }
-    .ets-name-card::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(120deg, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 80%);
-      transform: translate3d(-110%, 0, 0);
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.16s ease,
+                  background 0.12s ease,
+                  color 0.12s ease;
     }
     .ets-name-card.ets-card-anim {
       animation: etsFadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .ets-name-card:hover {
-      transform: translate3d(0, -5px, 0) scale(1.012);
-      border-color: #1D4ED8 !important;
-      filter: saturate(1.12) brightness(1.02);
-      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(37, 99, 235, 0.22);
+      transform: scale(1.035);
+      border-color: #2563EB !important;
+      box-shadow: 0 10px 22px rgba(30, 58, 138, 0.12);
       z-index: 2;
     }
-    .ets-name-card:hover::after {
-      transform: translate3d(110%, 0, 0);
-    }
-    .ets-name-card:hover .ets-count-badge {
-      transform: scale(1.06);
-      box-shadow: 0 4px 10px rgba(180, 83, 9, 0.22);
-    }
-    .ets-name-card:hover .ets-card-name {
-      color: #1E3A8A;
-    }
     .ets-name-card:active {
-      transform: translate3d(0, -1px, 0) scale(0.99);
+      transform: scale(1.015);
+      background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%) !important;
+      border-color: #1E3A8A !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.32);
     }
-    .ets-count-badge {
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    .ets-name-card:active .ets-card-name,
+    .ets-name-card:active .ets-card-div,
+    .ets-name-card:active .ets-card-total,
+    .ets-name-card:active .ets-card-amt {
+      color: #FFFFFF !important;
+    }
+    .ets-name-card:active .ets-card-bottom {
+      border-top-color: rgba(255, 255, 255, 0.28);
+    }
+    .ets-name-card:active .ets-count-badge {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.4);
+      color: #FFFFFF;
     }
     .ets-name-card:focus-visible {
       outline: 2.5px solid #2563EB;
@@ -8717,7 +8710,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     .ets-modal-dialog {
       width: min(1480px, 97vw);
-      height: min(920px, 94vh);
+      height: auto;
+      max-height: min(920px, 94vh);
       display: flex;
       flex-direction: column;
       border-radius: 18px;
