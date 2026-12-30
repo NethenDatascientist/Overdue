@@ -36,8 +36,8 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@400;600;700;800&display=block">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@400;600;700;800&display=block" rel="stylesheet"></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@400&display=block">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@400&display=block" rel="stylesheet"></noscript>
   <!-- Safety net: if the browser blocks site storage (strict incognito / private modes), fall back to in-memory
        storage so no later localStorage/sessionStorage call can crash the page. Also a helper that runs
        non-urgent work only after the dashboard is on screen (keeps first load fast). -->
@@ -1858,7 +1858,7 @@
       var l = document.createElement("link");
       l.id = "mi-gfonts-sheet";
       l.rel = "stylesheet";
-      l.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@400;600;700;800&display=block";
+      l.href = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Noto+Sans+Kannada:wght@400&display=block";
       document.head.appendChild(l);
     })();
     var tries = 0, hookTimer = setInterval(function () {
@@ -8586,7 +8586,8 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     .ets-card-name {
       font-size: 0.94rem;
-      font-weight: 600;
+      font-weight: 400;
+      -webkit-text-stroke: 0.32px currentColor;
       line-height: 1.35;
       color: #0F172A;
       word-break: break-word;
@@ -8991,6 +8992,39 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       .ets-modal-dialog {
         transition: none !important;
       }
+    }
+  </style>
+  <style id="mi-kannada-font-policy">
+    /* Strictly Noto Sans Kannada Regular (400, no synthetic bold) on Progress Report, Progress Compare & main dropdowns */
+    body,
+    #page-allworks,
+    #page-allworks *,
+    #page-abstract,
+    #page-abstract *,
+    .filter-grid-5,
+    .filter-grid-5 *,
+    .custom-select-trigger,
+    .custom-select-options,
+    .custom-option,
+    select,
+    option {
+      font-synthesis-weight: none;
+    }
+    #page-allworks,
+    #page-abstract,
+    .filter-grid-5,
+    .custom-select-trigger,
+    .custom-select-options,
+    .custom-option,
+    select,
+    option {
+      font-family: 'Inter', 'Noto Sans Kannada', 'Nirmala UI', system-ui, sans-serif;
+    }
+    #page-allworks table th,
+    #page-allworks table td,
+    #page-abstract table th,
+    #page-abstract table td {
+      font-family: 'Inter', 'Noto Sans Kannada', 'Nirmala UI', system-ui, sans-serif;
     }
   </style>
   <!-- =========================================================================
