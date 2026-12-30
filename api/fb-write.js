@@ -255,16 +255,25 @@ async function handler(req, res) {
       fbOpts.body = JSON.stringify(data);
     }
 
-    const fbResp = await fetch(`${FIREBASE_DB_URL}/${path}.json?${authQuery}`, fbOpts);
-    const respText = await fbResp.text();
+    const silent = fbOpts.method !== "POST";
+    const fbResp = await fetch(
+      `${FIREBASE_DB_URL}/${path}.json?${authQuery}${silent ? "&print=silent" : ""}`,
+      fbOpts
+    );
 
     if (!fbResp.ok) {
+      const errText = await fbResp.text().catch(() => "");
       return res.status(fbResp.status).json({
         error: "Firebase write failed",
-        detail: respText.slice(0, 200)
+        detail: errText.slice(0, 200)
       });
     }
 
+    if (silent) {
+      return res.status(200).json({ ok: true });
+    }
+
+    const respText = await fbResp.text();
     res.setHeader("Content-Type", "application/json");
     return res.status(200).send(respText || "null");
   } catch (err) {
