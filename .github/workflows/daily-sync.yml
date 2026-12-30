@@ -8,7 +8,7 @@ on:
     - cron: '47 8 * * *'
     # 15:45 UTC = 9:15 PM IST (Nightly 1-Year Deduplicated Archive Snapshot)
     - cron: '45 15 * * *'
-    # 16:15 UTC = 9:45 PM IST (Backup Nightly Archive if GitHub fails at 9:15 PM)
+    # 16:15 UTC = 9:45 PM IST (Backup Nightly Archive — skipped automatically if 9:15 PM succeeded)
     - cron: '15 16 * * *'
   workflow_dispatch:
     inputs:
@@ -30,6 +30,9 @@ jobs:
       - name: Sync Google Sheets to Firebase (+ Nightly Archive)
         env:
           DASHBOARD_URL: "https://ae-aee-overdue.vercel.app/?autosync=1"
+          FIREBASE_DB_URL: "https://ae-aee-overdue-default-rtdb.asia-southeast1.firebasedatabase.app"
+          MI_SHEET_URL: "https://docs.google.com/spreadsheets/d/13W04z-fdU3RhuVJ5vQFRpK4BBSQRJWfscPqpr7Oj2Y8/edit?usp=sharing"
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
           FORCE_ARCHIVE: ${{ inputs.force_archive || 'false' }}
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
         run: |
@@ -39,26 +42,115 @@ jobs:
           CHROME_PATH="$CHROME_PATH" node << 'EOF'
           const puppeteer = require("puppeteer-core");
 
+          function getTodayISTIso() {
+            const parts = new Intl.DateTimeFormat("en-CA", {
+              timeZone: "Asia/Kolkata",
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit"
+            }).formatToParts(new Date());
+            const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+            return `${map.year}-${map.month}-${map.day}`;
+          }
+
+          async function shouldSkipBackupRun() {
+            if (process.env.EVENT_SCHEDULE !== "15 16 * * *") return false;
+            try {
+              const todayIso = getTodayISTIso();
+              const resp = await fetch(`${process.env.FIREBASE_DB_URL}/mi_history_v1/index.json`, {
+                signal: AbortSignal.timeout(8000)
+              });
+              if (!resp.ok) return false;
+              const idx = await resp.json();
+              if (!idx || typeof idx !== "object") return false;
+              const alreadyCovered = Object.keys(idx).some((k) => {
+                const entry = idx[k];
+                return k === todayIso || (entry && entry.to === todayIso);
+              });
+              if (alreadyCovered) {
+                console.log(`9:45 PM backup skipped: ${todayIso} archive already saved at 9:15 PM.`);
+                return true;
+              }
+            } catch (err) {
+              console.warn("Backup pre-check failed (will run sync normally):", err.message);
+            }
+            return false;
+          }
+
+          // Download Google Sheet directly on the GitHub runner (0 MB Vercel Fast Origin Transfer)
+          let cachedSheetBuf = null;
+          async function downloadWorkbookDirect() {
+            if (cachedSheetBuf) return cachedSheetBuf;
+            const match = String(process.env.MI_SHEET_URL || "").match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            if (!match || !match[1]) return null;
+            const sheetId = match[1];
+            const urls = [
+              `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx&t=${Date.now()}`,
+              `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx&id=${sheetId}&t=${Date.now()}`
+            ];
+            for (const url of urls) {
+              try {
+                const r = await fetch(url, {
+                  method: "GET",
+                  redirect: "follow",
+                  headers: {
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+                    Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*"
+                  },
+                  signal: AbortSignal.timeout(40000)
+                });
+                if (!r.ok) continue;
+                const buf = Buffer.from(await r.arrayBuffer());
+                if (buf.length >= 1000 && buf[0] === 0x50 && buf[1] === 0x4b) {
+                  cachedSheetBuf = buf;
+                  console.log(`Direct Google Sheet download succeeded (${(buf.length / 1024 / 1024).toFixed(2)} MB — 0 MB Vercel transfer)`);
+                  return buf;
+                }
+              } catch (err) {
+                console.warn("Direct Google Sheet download attempt failed:", err.message);
+              }
+            }
+            return null;
+          }
+
           async function runOnce(browser, attempt) {
             const page = await browser.newPage();
             page.on("console", (msg) => console.log(`[PAGE #${attempt}]`, msg.text()));
             page.on("pageerror", (err) => console.error(`[PAGE ERR #${attempt}]`, err.message));
 
             await page.setRequestInterception(true);
-            page.on("request", (request) => {
-              if (
-                (
-                  request.url().startsWith("https://ae-aee-overdue.vercel.app/api/fb-write") ||
-                  request.url().startsWith("https://ae-aee-overdue.vercel.app/api/sheet")
-                ) &&
-                process.env.SYNC_SECRET
-              ) {
-                const headers = Object.assign({}, request.headers(), {
-                  "x-sync-token": process.env.SYNC_SECRET
-                });
-                request.continue({ headers });
-              } else {
-                request.continue();
+            page.on("request", async (request) => {
+              const url = request.url();
+              try {
+                if (url.startsWith("https://ae-aee-overdue.vercel.app/api/sheet")) {
+                  const directBuf = await downloadWorkbookDirect();
+                  if (directBuf) {
+                    await request.respond({
+                      status: 200,
+                      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                      headers: { "X-Sheet-Cache": "GITHUB-DIRECT" },
+                      body: directBuf
+                    });
+                    return;
+                  }
+                }
+
+                if (
+                  (
+                    url.startsWith("https://ae-aee-overdue.vercel.app/api/fb-write") ||
+                    url.startsWith("https://ae-aee-overdue.vercel.app/api/sheet")
+                  ) &&
+                  process.env.SYNC_SECRET
+                ) {
+                  const headers = Object.assign({}, request.headers(), {
+                    "x-sync-token": process.env.SYNC_SECRET
+                  });
+                  await request.continue({ headers });
+                  return;
+                }
+                await request.continue();
+              } catch (_) {
+                try { await request.continue(); } catch (__) {}
               }
             });
 
@@ -97,6 +189,7 @@ jobs:
           }
 
           (async () => {
+            if (await shouldSkipBackupRun()) return;
             const browser = await puppeteer.launch({
               executablePath: process.env.CHROME_PATH,
               headless: "new",
