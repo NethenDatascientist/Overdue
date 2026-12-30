@@ -734,9 +734,9 @@
             `<div class="ets-modal-filters" id="ets-modal-filters"></div>` +
           `</div>` +
           `<div class="ets-modal-actions">` +
-            `<button type="button" class="ets-modal-btn" id="ets-modal-export-btn" title="Download this ETS table as CSV">` +
-              `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>` +
-              `<span>CSV</span>` +
+            `<button type="button" class="ets-modal-btn" id="ets-modal-export-btn" title="Download this ETS statement as a formatted PDF">` +
+              `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>` +
+              `<span>PDF</span>` +
             `</button>` +
             `<button type="button" class="ets-modal-close" id="ets-modal-close-btn" aria-label="Close popup" title="Close (Esc)">✕</button>` +
           `</div>` +
@@ -776,7 +776,7 @@
       if (e.target === modalEl) closeEtsModal();
     });
     document.getElementById("ets-modal-close-btn").addEventListener("click", closeEtsModal);
-    document.getElementById("ets-modal-export-btn").addEventListener("click", exportModalCsv);
+    document.getElementById("ets-modal-export-btn").addEventListener("click", exportModalPdf);
 
     let modalSearchTimer = 0;
     document.getElementById("ets-modal-search").addEventListener("input", (e) => {
@@ -948,54 +948,223 @@
     }, 220);
   }
 
-  function csvCell(val) {
-    const s = String(val ?? "").replace(/\r?\n/g, " ");
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-
-  function exportModalCsv() {
+  function exportModalPdf() {
     const rows = etsState.modalFilteredRows || [];
     if (!rows.length) return;
+    const roleMeta = getRoleMeta(etsState.modalRoleKey);
+    const costMeta = COST_RANGES.find((c) => c.id === etsState.costRange) || COST_RANGES[0];
+
     let grandTotal = 0;
-    const lines = [
-      ["ಕ್ರ.ಸಂ.", "ವಿಭಾಗ", "ಉಪವಿಭಾಗ", "ಲೆಕ್ಕಶೀರ್ಷಿಕೆ", "ಕಾಮಗಾರಿಯ ಹೆಸರು", "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)"]
-        .map(csvCell)
-        .join(",")
-    ];
-    rows.forEach((r, idx) => {
+    const tbodyHtml = rows.map((r, idx) => {
       const n = parseCostLakhs(r.est_cost);
       if (!Number.isNaN(n)) grandTotal += n;
+      const div = normName(r.division_name) || "—";
       const subRaw = normName(r.subdivision_name);
-      lines.push([
-        idx + 1,
-        normName(r.division_name),
-        isValidFilterValue(subRaw) ? subRaw : "",
-        normName(r.hoa || r.sheet_name),
-        normName(r.work_name),
-        Number.isNaN(n) ? "" : n.toFixed(2)
-      ].map(csvCell).join(","));
+      const sub = isValidFilterValue(subRaw) ? subRaw : "—";
+      const hoa = normName(r.hoa || r.sheet_name) || "—";
+      const work = normName(r.work_name) || "—";
+      return (
+        `<tr>` +
+          `<td class="c-sl">${idx + 1}</td>` +
+          `<td class="c-div">${esc(div)}</td>` +
+          `<td class="c-sub">${esc(sub)}</td>` +
+          `<td class="c-hoa">${esc(hoa)}</td>` +
+          `<td class="c-work">${esc(work)}</td>` +
+          `<td class="c-cost">${Number.isNaN(n) ? "—" : fmtLakhs(n)}</td>` +
+        `</tr>`
+      );
+    }).join("");
+
+    const generatedAt = new Date().toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
     });
-    lines.push(["", "", "", "", `Grand Total (${rows.length} ETS Works)`, grandTotal.toFixed(2)].map(csvCell).join(","));
 
-    const bom = "\uFEFF";
-    const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-    const safeName = String(etsState.modalName || "Officer").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 50);
-    const filename = `ETS_Report_${safeName}.csv`;
+    const filterChips = [
+      `Status: ETS Only`,
+      `Vibhaga: ${etsState.vibhaga === "ALL" ? "All" : etsState.vibhaga}`,
+      `Upvibhaga: ${etsState.upvibhaga === "ALL" ? "All" : etsState.upvibhaga}`,
+      `Amount: ${costMeta.label}`
+    ].map((c) => `<span class="chip">${esc(c)}</span>`).join("");
 
-    if (typeof miDownloadBlob === "function") {
-      miDownloadBlob(blob, filename);
+    const safeFileName = `ETS_Report_${String(etsState.modalName || "Officer").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 50)}`;
+
+    const printDocHtml =
+`<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="UTF-8" />
+<title>${esc(safeFileName)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+Kannada:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body {
+    margin: 0;
+    font-family: 'Noto Sans Kannada', 'Inter', 'Nirmala UI', sans-serif;
+    color: #0F172A;
+    font-size: 9pt;
+    line-height: 1.38;
+  }
+  .hdr {
+    background: linear-gradient(125deg, #0F172A 0%, #1E3A8A 65%, #1D4ED8 100%);
+    color: #FFFFFF;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+  .eyebrow {
+    font-size: 7.2pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #DBEAFE;
+    margin-bottom: 2px;
+  }
+  h1 { margin: 0 0 3px 0; font-size: 14pt; font-weight: 800; color: #FFFFFF; }
+  .role { font-size: 8.5pt; font-weight: 600; color: #E2E8F0; margin-bottom: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 7.2pt;
+    font-weight: 600;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #FFFFFF;
+  }
+  .kpis { text-align: right; flex-shrink: 0; }
+  .kpi-box {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+    text-align: center;
+  }
+  .kpi-lbl { font-size: 6.5pt; text-transform: uppercase; letter-spacing: 0.05em; color: #DBEAFE; }
+  .kpi-val { font-size: 11pt; font-weight: 800; color: #FDE68A; }
+  .meta-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.5pt;
+    color: #475569;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 8.2pt;
+  }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  th {
+    background: #1E293B;
+    color: #FFFFFF;
+    font-weight: 700;
+    padding: 7px 6px;
+    border: 1px solid #0F172A;
+    text-align: center;
+    vertical-align: middle;
+  }
+  td {
+    padding: 6px 6px;
+    border: 1px solid #CBD5E1;
+    text-align: center;
+    vertical-align: middle;
+    word-wrap: break-word;
+  }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
+  .c-sl { width: 6%; }
+  .c-div { width: 13%; font-weight: 600; }
+  .c-sub { width: 14%; }
+  .c-hoa { width: 14%; font-weight: 700; color: #1E40AF; }
+  .c-work { width: 39%; }
+  .c-cost { width: 14%; font-weight: 700; font-variant-numeric: tabular-nums; }
+  tfoot td {
+    background: #0F172A;
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 9pt;
+    padding: 8px 6px;
+    border: 1px solid #0F172A;
+  }
+  tfoot td.c-cost { color: #FDE68A; font-size: 9.6pt; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div class="eyebrow">Estimate To Be Submitted (ETS) Report</div>
+      <h1>${esc(etsState.modalName)}</h1>
+      <div class="role">${esc(roleMeta.label)}</div>
+      <div class="chips">${filterChips}</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi-box">
+        <div class="kpi-lbl">ETS Works</div>
+        <div class="kpi-val">${rows.length.toLocaleString("en-IN")}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-lbl">Grand Total (₹ L)</div>
+        <div class="kpi-val">${fmtLakhs(grandTotal)}</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-line">
+    <span>ETS Works Statement (${rows.length.toLocaleString("en-IN")} works)</span>
+    <span>Generated: ${esc(generatedAt)} IST</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="c-sl">ಕ್ರ.ಸಂ.</th>
+        <th class="c-div">ವಿಭಾಗ</th>
+        <th class="c-sub">ಉಪವಿಭಾಗ</th>
+        <th class="c-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ</th>
+        <th class="c-work">ಕಾಮಗಾರಿಯ ಹೆಸರು</th>
+        <th class="c-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)</th>
+      </tr>
+    </thead>
+    <tbody>${tbodyHtml}</tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5">Grand Total (${rows.length.toLocaleString("en-IN")} ETS Work${rows.length === 1 ? "" : "s"})</td>
+        <td class="c-cost">${fmtLakhs(grandTotal)}</td>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>`;
+
+    if (typeof miPrintHtmlAsPdf === "function") {
+      miPrintHtmlAsPdf(printDocHtml, safeFileName, "ets-pdf-print-frame");
       return;
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      if (a.parentNode) a.parentNode.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 10000);
+    const w = window.open("", "_blank");
+    if (w) {
+      w.document.open();
+      w.document.write(printDocHtml);
+      w.document.close();
+      setTimeout(() => {
+        try { w.focus(); w.print(); } catch (_) {}
+      }, 450);
+    }
   }
 
   window.addEventListener("keydown", (e) => {
