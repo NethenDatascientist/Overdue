@@ -1883,7 +1883,7 @@
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
-  <link rel="preload" href="assets/app-ets.js?v=20261230n" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261230o" as="script" />
 
   <script>
     (function () {
@@ -8096,7 +8096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
        ========================================================================= -->
-  <script defer src="assets/app-ets.js?v=20261230n"></script>
+  <script defer src="assets/app-ets.js?v=20261230o"></script>
   <style id="mi-ets-report-css">
     /* GPU-composited entrance & hover animations, smooth for Chrome */
     @keyframes etsFadeSlideUp {
@@ -8432,6 +8432,105 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       border-color: #1D4ED8;
       background: #FFFFFF;
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    /* Custom multi-select dropdowns for ETS Report */
+    .ets-ms {
+      position: relative;
+      width: 100%;
+    }
+    .ets-ms-trigger {
+      width: 100%;
+      height: 38px;
+      padding: 0 0.7rem;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #F8FAFC;
+      color: #0F172A;
+      font-family: 'Noto Sans Kannada', 'Inter', 'Nirmala UI', system-ui, sans-serif;
+      font-size: 0.84rem;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    .ets-ms-trigger:hover {
+      border-color: #94A3B8;
+    }
+    .ets-ms.is-open .ets-ms-trigger {
+      border-color: #1D4ED8;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .ets-ms-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .ets-ms-caret {
+      flex-shrink: 0;
+      color: #475569;
+      font-size: 0.78rem;
+      transition: transform 0.16s ease;
+    }
+    .ets-ms.is-open .ets-ms-caret {
+      transform: rotate(180deg);
+    }
+    .ets-ms-menu {
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      min-width: 220px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 0.35rem;
+      border-radius: 11px;
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      font-family: 'Noto Sans Kannada', 'Inter', 'Nirmala UI', system-ui, sans-serif;
+    }
+    .ets-ms.is-open .ets-ms-menu {
+      display: flex;
+    }
+    .ets-ms-opt {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 0.55rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: #0F172A;
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.3;
+    }
+    .ets-ms-opt:hover {
+      background: #EFF6FF;
+    }
+    .ets-ms-opt.is-all {
+      border-bottom: 1px solid #E2E8F0;
+      border-radius: 7px 7px 0 0;
+      margin-bottom: 2px;
+      padding-bottom: 0.5rem;
+    }
+    .ets-ms-opt input[type="checkbox"] {
+      flex-shrink: 0;
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: #1D4ED8;
+      cursor: pointer;
     }
     .ets-filter-actions {
       display: flex;
