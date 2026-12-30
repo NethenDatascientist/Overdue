@@ -90,14 +90,52 @@ module.exports = async function handler(req, res) {
     return res.status(401).json({ error: "Incorrect admin password" });
   }
 
+  // Fast password verification (used by SCP-TSP Admin actions) without downloading logs
+  if (req.query && String(req.query.verify || "") === "1") {
+    return res.status(200).json({ ok: true });
+  }
+
+  const wantsAll = req.query && String(req.query.all || "") === "1";
+  const reqLimit = Number(req.query && req.query.limit);
+  const limit = wantsAll
+    ? 0
+    : Math.min(2000, Math.max(1, Number.isFinite(reqLimit) && reqLimit > 0 ? Math.floor(reqLimit) : 300));
+
   try {
     const authQuery = await getFirebaseAuthQuery();
-    const fbResp = await fetch(`${FIREBASE_DB_URL}/mi_visit_logs.json?${authQuery}`, { signal: AbortSignal.timeout(8000) });
-    const respText = await fbResp.text();
+    const querySuffix = limit > 0
+      ? `orderBy=${encodeURIComponent('"$key"')}&limitToLast=${limit}&${authQuery}`
+      : authQuery;
+
+    let fbResp = await fetch(`${FIREBASE_DB_URL}/mi_visit_logs.json?${querySuffix}`, {
+      signal: AbortSignal.timeout(8000)
+    });
+    let respText = await fbResp.text();
+
+    // Fallback if Firebase rejects ordered query for any reason: fetch and slice server-side
+    if (!fbResp.ok && limit > 0 && fbResp.status === 400) {
+      fbResp = await fetch(`${FIREBASE_DB_URL}/mi_visit_logs.json?${authQuery}`, {
+        signal: AbortSignal.timeout(8000)
+      });
+      respText = await fbResp.text();
+      if (fbResp.ok && respText && respText !== "null") {
+        try {
+          const parsed = JSON.parse(respText);
+          if (parsed && typeof parsed === "object") {
+            const keys = Object.keys(parsed).sort().slice(-limit);
+            const sliced = {};
+            for (const k of keys) sliced[k] = parsed[k];
+            respText = JSON.stringify(sliced);
+          }
+        } catch (_) {}
+      }
+    }
+
     if (!fbResp.ok) {
       return res.status(fbResp.status).json({ error: "Failed to read logs" });
     }
     res.setHeader("Content-Type", "application/json");
+    res.setHeader("X-Logs-Limit", limit > 0 ? String(limit) : "all");
     return res.status(200).send(respText || "{}");
   } catch (err) {
     console.error("logs api error:", err);
