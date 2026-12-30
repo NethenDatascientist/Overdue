@@ -528,7 +528,7 @@
             `<span class="ets-role-icon">${iconSvg(role.icon)}</span>` +
             `<span class="ets-role-text">` +
               `<span class="ets-role-title">${esc(role.label)}</span>` +
-              `<span class="ets-role-sub">${esc(role.sourceHint)} (Gsheet col name)</span>` +
+              `<span class="ets-role-sub">${esc(role.sourceHint)} (Gsheet col. name)</span>` +
             `</span>` +
           `</span>` +
         `</button>`
