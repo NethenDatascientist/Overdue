@@ -7080,8 +7080,6 @@
       dragZone.addEventListener("pointercancel", stopDrag);
 
       window.addEventListener("scroll", kickHud, { passive: true });
-      document.addEventListener("scroll", kickHud, { passive: true });
-      document.body?.addEventListener("scroll", kickHud, { passive: true });
       window.addEventListener("resize", onHudLayoutChange, { passive: true });
 
       if (typeof ResizeObserver !== "undefined") {
@@ -17284,26 +17282,32 @@
         let scrollWakeCooldown = 0;
         let lastScrollY = window.scrollY || 0;
         let lastScrollTs = 0;
+        let botScrollRaf = false;
         window.addEventListener("scroll", () => {
-          const now = Date.now();
-          const curY = window.scrollY || 0;
-          const dt = Math.max(16, now - lastScrollTs);
-          const speed = Math.abs(curY - lastScrollY) / dt;
-          lastScrollY = curY;
-          lastScrollTs = now;
+          if (botScrollRaf) return;
+          botScrollRaf = true;
+          requestAnimationFrame(() => {
+            botScrollRaf = false;
+            const now = Date.now();
+            const curY = window.scrollY || 0;
+            const dt = Math.max(16, now - lastScrollTs);
+            const speed = Math.abs(curY - lastScrollY) / dt;
+            lastScrollY = curY;
+            lastScrollTs = now;
 
-          if (speed > 4.2 && now - scrollWakeCooldown > 3500 && currentMood !== "bot-scan") {
+            if (speed > 4.2 && now - scrollWakeCooldown > 3500 && currentMood !== "bot-scan") {
+              scrollWakeCooldown = now;
+              wakeAndReact("bot-dizzy", 1600, 7000);
+              return;
+            }
+            if (now - scrollWakeCooldown < 4200) return;
             scrollWakeCooldown = now;
-            wakeAndReact("bot-dizzy", 1600, 7000);
-            return;
-          }
-          if (now - scrollWakeCooldown < 4200) return;
-          scrollWakeCooldown = now;
-          if (currentMood === "bot-sleep" || currentMood === "bot-yawn") {
-            setMood("bot-normal");
-            if (trackEl) trackEl.style.transform = "translate3d(0, -1.5px, 0)";
-            scheduleSleep(5500);
-          }
+            if (currentMood === "bot-sleep" || currentMood === "bot-yawn") {
+              setMood("bot-normal");
+              if (trackEl) trackEl.style.transform = "translate3d(0, -1.5px, 0)";
+              scheduleSleep(5500);
+            }
+          });
         }, { passive: true });
 
         // 6. Syncs with MI AI Chat Replies (Laser Scan while extracting -> Star/Happy on reply)
