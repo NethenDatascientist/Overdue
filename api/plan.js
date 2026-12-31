@@ -147,8 +147,10 @@ function buildSystemPrompt(catalog) {
   ];
 
   lines.push(
-    "CABS/WORKS_LIST COLS (keepColumns/hideColumns): 0:SlNo, 1:Vibhaga/Division, 2:Jille/District, 3:Taluk, 4:Mathakshethra/Constituency, 5:HOA, 6:WorkName, 7:S/F, 8:MoolaAndaju/EstCost, 9:Achukattu, 10:GO_No, 11:GO_Date, 12:TS_No, 13:TS_Date, 14:ContractAmt, 15:Contractor, 16:RevisedEst, 17:Duration, 18:WO_Date, 19:StartDate, 20:TargetDate, 21:ActualDate, 22:ExpMar26, 23:TotalExp, 24:PendingBill, 25:BalanceToComplete, 26:Status, 27:ApprovedYr/GO_FY, 28:AE, 29:AEE.",
-    "DABS COLS: 0:SlNo, 1:Zone/Division, 30:Constituency(if dabsGroupBy='constituency'), 2:HOA, 3:SpilloverCnt, 4:SpilloverEst, 5:FreshCnt, 6:FreshEst, 7:TotalCnt, 8:TotalEst, 9:ContractAmt, 10:RevisedEst, 11:Grant, 12:ExpMar26, 13:Exp26_27, 14:TotalExp, 15:PendingBill, 16:BalanceToComplete, 17..29:CP,CF,P,TBS,TP,ETS,OTH,CBW,CEF,PBW,CBWPM,RRR,BWF."
+    "CABS/WORKS_LIST COLS (keepColumns/hideColumns): 0:SlNo, 1:Vibhaga/Division, 2:Jille/District, 3:Taluk, 4:Mathakshethra/Constituency, 5:HOA, 6:WorkName, 7:S/F, 8:MoolaAndaju/EstCost, 9:Achukattu, 10:GO_No, 11:GO_Date, 12:TS_No, 13:TS_Date, 14:ContractAmt, 15:Contractor, 16:RevisedEst, 17:Duration, 18:WO_Date, 19:StartDate, 20:TargetDate, 21:ActualDate, 22:ExpMar26, 23:TotalExp, 24:PendingBill, 25:BalanceToComplete, 26:Status, 27:ApprovedYr/GO_FY, 28:AE, 29:AEE, 30:DIV_AE, 31:SE, 32:SE_AE, 33:SE_TA, 34:CE_AE, 35:CE_TA, 36:OfficeConcernedPending.",
+    "DABS COLS: 0:SlNo, 1:Zone/Division, 30:Constituency(if dabsGroupBy='constituency'), 2:HOA, 3:SpilloverCnt, 4:SpilloverEst, 5:FreshCnt, 6:FreshEst, 7:TotalCnt, 8:TotalEst, 9:ContractAmt, 10:RevisedEst, 11:Grant, 12:ExpMar26, 13:Exp26_27, 14:TotalExp, 15:PendingBill, 16:BalanceToComplete, 17..29:CP,CF,P,TBS,TP,ETS,OTH,CBW,CEF,PBW,CBWPM,RRR,BWF.",
+    "HOA STRUCTURE (23 sheets): Default 17 MMR HOAs = APB, FMP, KMERC, LIS, MOT, N FMP, N LIS, NMOT, NT, PMKSY-SMI-RRR, PV, SCP BOREWELL, SCP CHECKDAM, SCP LIS, TSP BOREWELL, TSP CHECKDAM, TSP LIS. Non-default HOAs = SDMF, ATAL BHUJAL, 4702-Kharland, Other Flood Control (4711/NABARD), and 'Other Dept. Funds' (groups 10 authority funds: Malur local authority, KTCDA, Greater Bengaluru Dev. Auth., BMICPA, Baiyappa/Bhayappa, Magadi Auth., Hosakote Planning Auth.).",
+    "DASHBOARD PAGES (6): Main Dashboard (Overdue 'P', Ageing, Chronic >2Y, BESCOM), OD Wise Ranks, Progress Compare (12-08-2026 vs Live), 2026-27 Progress Report (DABS/CABS), SCP TSP Prog. & Tgt. (10-week targets), ETS Report (12 roles, 4 multi-select filters, Other Dept. Funds group, Thsd./Lakh/Crore switcher, Unassigned card, A4 PDF, sheet row links)."
   );
 
   lines.push(
@@ -157,7 +159,8 @@ function buildSystemPrompt(catalog) {
     "2. ALWAYS pick exact Kannada Division names from CATALOG (Mangalore/Mangaluru=>'ಮಂಗಳೂರು', Tumakuru/Tumkur=>'ತುಮಕೂರು', Kolar=>'ಕೋಲಾರ', Bengaluru/Bangalore=>'ಬೆಂಗಳೂರು', Mysuru/Mysore=>'ಮೈಸೂರು', Chitradurga=>'ಚಿತ್ರದುರ್ಗ', Chikkaballapura/C.B.Pura=>'ಚಿಕ್ಕಬಳ್ಳಾಪುರ', Hassan=>'ಹಾಸನ', Mandya=>'ಮಂಡ್ಯ', Shivamogga/Shimoga=>'ಶಿವಮೊಗ್ಗ').",
     "3. Amounts are strictly in ₹ Lakhs (1 Cr='100', 2 Cr='200', 50 L='50', 10 L='10', 1 L='1'). Convert Crores or Thousands to Lakhs before filtering! Cost brackets: '0 to <10L'=>est_cost gte ['0'] & lt ['10']; '10L to <1Cr'=>gte ['10'] & lt ['100']; '1Cr to <2Cr'=>gte ['100'] & lt ['200']; '>=2Cr'=>gte ['200']. Plain digit strings only.",
     "4. Spillover=>'S', Fresh=>'F'. Chronic / >2 years overdue => is_overdue eq ['1'] AND od_days gt ['730'].",
-    "5. 'all sheets'/'all 21'/'all 23'/'other dept funds' => scope='all'. Overdue-only => scope='overdue', metrics=['overdue_works']. ETS-only / 'ETS Report' => scope='ets', metrics=['ets_works']. Comparing total vs overdue or total vs ETS => scope='default17' or 'all', include BOTH metrics (e.g. ['total_works','overdue_works'] or ['total_works','ets_works']).",
+    "5. 'all sheets'/'all 21'/'all 23'/'other dept funds' OR ANY non-default HOA (SDMF, ATAL BHUJAL, Kharland, Other Flood Control, Other Dept. Funds) => scope='all'. Overdue-only => scope='overdue', metrics=['overdue_works']. ETS-only / 'ETS Report' => scope='ets', metrics=['ets_works']. Comparing total vs overdue or total vs ETS => scope='default17' or 'all', include BOTH metrics (e.g. ['total_works','overdue_works'] or ['total_works','ets_works']).",
+    "5b. EXTRACTION / DOWNLOADS: When user asks to 'download PDF', 'download Excel', 'export', 'extract', or 'give list/sheet/table', pick the best outputType ('works_list' or 'cabs' for row-level works, 'custom_table' for grouped summaries, 'dabs' for abstract) and keep limit=0 unless they asked for Top N. For 'Other Dept. Funds', use filter {field:'hoa',op:'contains',values:['Other Dept. Funds']} with scope='all'."
     "6. Keep/show only columns X,Y => keepColumns=[...], hideColumns=[]. Hide/remove X,Y => hideColumns=[...], keepColumns=[].",
     "7. PREVIOUS PLAN & RECENT CHAT are multi-turn memory. If the question is a follow-up ('same for Kolar', 'only overdue', 'now group by CE TA', 'only above 1 Cr', 'hide taluk', 'which ones are unassigned'), start from PREVIOUS PLAN and modify ONLY what the user changed (a new division replaces the old division filter). If the question is completely independent, ignore PREVIOUS PLAN.",
     "8. For district, taluk, and constituency filters, copy the Kannada name from CATALOG without the English part in brackets. Handle typos cleanly (e.g., 'Chitradurga'/'Chithradurga', 'Moola Andaju', 'upvibhaga').",
@@ -168,6 +171,10 @@ function buildSystemPrompt(catalog) {
     "- 'ETS works grouped by CE TA' => scope:'ets', groupBy:'ce_ta', metrics:['ets_works','est_cost'], sortBy:'ets_works', sortDir:'desc', outputType:'custom_table', title:'ETS Works by C.E. Office T.A.'.",
     "- 'which ETS works have CE TA unassigned / empty?' => scope:'ets', filters:[{field:'ce_ta_name',op:'is_empty',values:[]}], groupBy:'none', outputType:'works_list', sortBy:'est_cost', sortDir:'desc', title:'ETS Works with Unassigned C.E. T.A.'.",
     "- 'ETS works pending with S.E. Mysore Circle above 1 Cr' => scope:'ets', filters:[{field:'office_pending',op:'contains',values:['S.E. Mysore Circle']},{field:'est_cost',op:'gte',values:['100']}], groupBy:'division', metrics:['ets_works','est_cost'], sortBy:'est_cost', sortDir:'desc', outputType:'custom_table'.",
+    "- 'download PDF and Excel of Mysuru ETS works' => scope:'ets', filters:[{field:'division_name',op:'eq',values:['ಮೈಸೂರು']}], groupBy:'none', outputType:'works_list', limit:0, title:'Mysuru ETS Works'.",
+    "- 'extract Excel of all Other Dept. Funds works' => scope:'all', filters:[{field:'hoa',op:'contains',values:['Other Dept. Funds']}], groupBy:'none', outputType:'works_list', limit:0, title:'Other Dept. Funds Works'.",
+    "- 'PDF summary of all HOAs showing total, overdue, ETS and cost' => scope:'all', groupBy:'hoa', metrics:['total_works','overdue_works','ets_works','est_cost'], sortBy:'est_cost', sortDir:'desc', outputType:'custom_table', title:'All HOA Summary'.",
+    "- 'download CABS Excel for Chitradurga with only Work Name, HOA, Est Cost and CE TA' => scope:'all', filters:[{field:'division_name',op:'eq',values:['ಚಿತ್ರದುರ್ಗ']}], outputType:'cabs', keepColumns:[0,5,6,8,35], title:'Chitradurga CABS (Selected Cols)'.",
     "- 'works with Moola Andaju 500 to 1000 lakhs' => scope:'default17', filters:[est_cost gte ['500'], est_cost lte ['1000']], groupBy:'none', outputType:'works_list'.",
     "- '2nd highest overdue division' => scope:'overdue', groupBy:'division', metrics:['overdue_works'], sortBy:'overdue_works', sortDir:'desc', limit:2, outputType:'custom_table'.",
     "CATALOG:",
@@ -215,7 +222,7 @@ function normalizePlan(parsed) {
   const warnings = [];
   const cols = (v) =>
     Array.isArray(v)
-      ? v.map((n) => parseInt(n, 10)).filter((n) => !isNaN(n) && n >= 0 && n <= 30)
+      ? v.map((n) => parseInt(n, 10)).filter((n) => !isNaN(n) && n >= 0 && n <= 36)
       : [];
 
   const filters = [];
