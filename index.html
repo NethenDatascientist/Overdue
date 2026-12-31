@@ -9395,6 +9395,254 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       transform: translate3d(0, -2px, 0) scale(1.04);
     }
 
+    /* Mobile-friendly layout & full-screen ETS modal */
+    html.is-mobile-phone .ets-scroll-top {
+      display: none !important;
+    }
+    @media (max-width: 640px) {
+      .ets-shell {
+        gap: 0.72rem;
+        padding: 0 0 1.4rem 0;
+      }
+      .ets-hero {
+        padding: 0.95rem 0.95rem;
+        border-radius: 14px;
+        gap: 0.85rem;
+      }
+      .ets-hero-title {
+        font-size: 1.15rem;
+        line-height: 1.24;
+      }
+      .ets-hero-sub {
+        font-size: 0.78rem;
+        line-height: 1.4;
+      }
+      .ets-hero-right {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.65rem;
+      }
+      .ets-unit-wrap {
+        align-items: stretch;
+      }
+      .ets-unit-lbl {
+        text-align: left;
+      }
+      .ets-unit-switch {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+      .ets-unit-btn {
+        padding: 0.38rem 0.4rem;
+        text-align: center;
+        font-size: 0.76rem;
+      }
+      .ets-hero-kpis {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        width: 100%;
+      }
+      .ets-kpi-chip {
+        min-width: 0;
+        padding: 0.55rem 0.7rem;
+        border-radius: 10px;
+      }
+      .ets-kpi-chip.is-emerald {
+        min-width: 0;
+        grid-column: 1 / -1;
+      }
+      .ets-kpi-val {
+        font-size: 1.05rem;
+      }
+      .ets-section-head {
+        gap: 0.25rem;
+      }
+      .ets-section-title {
+        font-size: 0.74rem;
+      }
+      .ets-section-hint {
+        font-size: 0.72rem;
+      }
+      .ets-role-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.5rem;
+      }
+      .ets-role-card {
+        padding: 0.58rem 0.62rem;
+        border-radius: 10px;
+        gap: 0.3rem;
+      }
+      .ets-role-tier {
+        font-size: 0.56rem;
+        padding: 0.1rem 0.4rem;
+      }
+      .ets-role-main {
+        gap: 0.42rem;
+        align-items: center;
+      }
+      .ets-role-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+      }
+      .ets-role-icon svg {
+        width: 14px;
+        height: 14px;
+      }
+      .ets-role-title {
+        font-size: 0.73rem;
+        line-height: 1.22;
+      }
+      .ets-role-sub {
+        font-size: 0.62rem;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .ets-filter-bar {
+        grid-template-columns: 1fr !important;
+        gap: 0.55rem;
+        padding: 0.78rem 0.8rem;
+        border-radius: 12px;
+      }
+      .ets-filter-actions {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .ets-toggle-chip {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 0 0.55rem;
+        font-size: 0.74rem;
+      }
+      .ets-reset-btn {
+        flex: 0 0 auto;
+        padding: 0 0.85rem;
+      }
+      .ets-ms-menu {
+        min-width: 0;
+        width: 100%;
+        max-height: 230px;
+      }
+      .ets-results-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.45rem;
+      }
+      .ets-results-heading {
+        font-size: 0.94rem;
+      }
+      .ets-results-meta {
+        font-size: 0.73rem;
+      }
+      .ets-results-controls {
+        justify-content: space-between;
+        gap: 0.45rem;
+      }
+      .ets-click-tip {
+        font-size: 0.68rem;
+        padding: 0.16rem 0.5rem;
+      }
+      .ets-names-grid {
+        grid-template-columns: 1fr;
+        gap: 0.55rem;
+      }
+      .ets-name-card {
+        padding: 0.78rem 0.85rem 0.92rem 0.85rem;
+        min-height: 92px;
+        border-radius: 12px;
+      }
+      .ets-name-card:hover {
+        transform: none;
+      }
+      .ets-name-card:active {
+        transform: scale(0.985);
+      }
+      .ets-card-name {
+        font-size: 0.88rem;
+      }
+      .ets-card-amt {
+        font-size: 0.8rem;
+      }
+      .ets-modal-overlay {
+        padding: 0 !important;
+        align-items: stretch;
+      }
+      .ets-modal-dialog {
+        width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+      }
+      .ets-modal-header {
+        padding: calc(0.75rem + env(safe-area-inset-top)) 0.85rem 0.75rem 0.85rem;
+        gap: 0.55rem;
+      }
+      .ets-modal-title {
+        font-size: 1.02rem;
+      }
+      .ets-modal-filters {
+        gap: 0.28rem;
+      }
+      .ets-filter-pill {
+        font-size: 0.63rem;
+        padding: 0.13rem 0.45rem;
+      }
+      .ets-modal-filters .ets-filter-pill:last-child {
+        display: none;
+      }
+      .ets-modal-btn {
+        height: 32px;
+        padding: 0 0.6rem;
+        font-size: 0.72rem;
+      }
+      .ets-modal-close {
+        width: 32px;
+        height: 32px;
+      }
+      .ets-modal-subbar {
+        padding: 0.55rem 0.75rem;
+        gap: 0.45rem;
+      }
+      .ets-modal-filters-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.4rem;
+      }
+      .ets-modal-search {
+        width: 100%;
+        height: 34px;
+        font-size: 0.78rem;
+      }
+      .ets-table {
+        min-width: 680px;
+        font-size: 0.76rem;
+      }
+      .ets-table thead th,
+      .ets-table tbody td {
+        padding: 0.52rem 0.55rem;
+      }
+      .ets-table tfoot .ets-grand-total-row td {
+        padding: 0.65rem 0.55rem calc(0.65rem + env(safe-area-inset-bottom)) 0.55rem;
+        font-size: 0.8rem;
+      }
+      .ets-table tfoot .ets-grand-total-row td.col-cost {
+        font-size: 0.84rem;
+      }
+      .ets-sheet-link {
+        margin-left: 0;
+        margin-top: 0.28rem;
+        font-size: 0.63rem;
+        padding: 0.14rem 0.42rem;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .ets-shell,
       .ets-hero::before,
@@ -11528,7 +11776,7 @@ html.is-mobile-phone .header-left-actions #gsheet-btn { width: auto !important; 
 #top-sync-btn:active:not(.is-syncing) svg { transform: rotate(180deg); }
 
 /* ---------- other light UI motion ---------- */
-#page-dashboard, #page-analytics, #page-abstract, #page-allworks, #page-scptsp-weekly {
+#page-dashboard, #page-analytics, #page-abstract, #page-allworks, #page-scptsp-weekly, #page-ets {
   animation: fxPageIn .26s ease-out;                 /* opacity only */
 }
 @keyframes fxPageIn { from { opacity: 0; } to { opacity: 1; } }
@@ -11580,12 +11828,12 @@ html.is-mobile-phone .header-left-actions #gsheet-btn { width: auto !important; 
 @media (prefers-reduced-motion: reduce) {
   .main-title.fx-title-in { animation: none; }
   #gsheet-btn, .aw-mode-btn { transition: none !important; }
-  #page-dashboard, #page-analytics, #page-abstract, #page-allworks, #page-scptsp-weekly,
+  #page-dashboard, #page-analytics, #page-abstract, #page-allworks, #page-scptsp-weekly, #page-ets,
   .scp-tsp-save-pill.fx-pop { animation: none; }
   .btn-primary, .scp-tsp-btn, #top-sync-btn, #how-it-works-btn { transition: none !important; }
 }
 html.mi-soft-gpu #page-dashboard, html.mi-soft-gpu #page-analytics, html.mi-soft-gpu #page-abstract,
-html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animation: none; }
+html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-soft-gpu #page-ets { animation: none; }
 </style>
 <script id="mi-fx-buttons-js">
 (function () {
@@ -11633,8 +11881,9 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
   html.is-mobile-phone #abstract-switch-btn  { order: 2 !important; }
   html.is-mobile-phone #allworks-switch-btn  { order: 3 !important; }
   html.is-mobile-phone #scptsp-switch-btn    { order: 4 !important; }
-  html.is-mobile-phone #page-switch-btn      { order: 5 !important; }
-  html.is-mobile-phone #gsheet-btn           { order: 6 !important; grid-column: 1 / -1 !important; }
+  html.is-mobile-phone #ets-switch-btn       { order: 5 !important; }
+  html.is-mobile-phone #page-switch-btn      { order: 6 !important; }
+  html.is-mobile-phone #gsheet-btn           { order: 7 !important; grid-column: 1 / -1 !important; }
   html.is-mobile-phone .top-header-row .btn-primary {
     width: 100% !important; min-width: 0 !important; min-height: 42px !important;
     padding: 8px 6px !important; font-size: 0.78rem !important; line-height: 1.2 !important;
@@ -12139,10 +12388,11 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       display: none !important;
     }
 
-    /* Hide raw un-iconed page switch buttons on phones (5-tab bottom bar drives them) */
+    /* Hide raw un-iconed page switch buttons on phones (6-tab bottom bar drives them) */
     html.is-mobile-phone #abstract-switch-btn,
     html.is-mobile-phone #allworks-switch-btn,
     html.is-mobile-phone #scptsp-switch-btn,
+    html.is-mobile-phone #ets-switch-btn,
     html.is-mobile-phone #page-switch-btn {
       position: fixed !important;
       left: -9999px !important;
@@ -12359,7 +12609,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       display: none !important;
     }
 
-    /* --- 4. TRUE NATIVE 5-TAB FROSTED BOTTOM NAVIGATION BAR --- */
+    /* --- 4. TRUE NATIVE 6-TAB FROSTED BOTTOM NAVIGATION BAR --- */
     #mi-mob-tabbar {
       display: none;
     }
@@ -12370,9 +12620,9 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       bottom: 0 !important;
       z-index: 975 !important;
       display: grid !important;
-      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
       align-items: center !important;
-      padding: 6px 4px calc(7px + env(safe-area-inset-bottom)) 4px !important;
+      padding: 6px 2px calc(7px + env(safe-area-inset-bottom)) 2px !important;
       background: rgba(255, 255, 255, 0.96) !important;
       backdrop-filter: blur(6px) !important;
       -webkit-backdrop-filter: blur(6px) !important;
@@ -12387,13 +12637,14 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       gap: 2px;
       background: transparent;
       border: none;
-      padding: 4px 2px;
+      padding: 4px 1px;
       border-radius: 12px;
       color: #64748B;
       font-family: inherit;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: color 0.14s ease, transform 0.1s ease;
@@ -12405,8 +12656,8 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 42px;
-      height: 26px;
+      width: 36px;
+      height: 25px;
       border-radius: 999px;
       background: transparent;
       transition: background-color 0.16s ease, color 0.16s ease;
@@ -13142,17 +13393,18 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
         }
         ensureTitleSub();
 
-        /* 3. Build 5-tab native frosted bottom navigation bar */
+        /* 3. Build 6-tab native frosted bottom navigation bar */
         if (!document.getElementById("mi-mob-tabbar")) {
           var nav = document.createElement("nav");
           nav.id = "mi-mob-tabbar";
           nav.setAttribute("aria-label", "Primary navigation");
           var tabs = [
-            { id: "home",    lbl: "Home",    ico: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>' },
-            { id: "compare", lbl: "Compare", ico: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0-3 3m3-3 3 3"/><path d="M17 8v12m0 0 3-3m-3 3-3-3"/></svg>' },
-            { id: "report",  lbl: "Report",  ico: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>' },
-            { id: "scptsp",  lbl: "SCP/TSP", ico: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' },
-            { id: "ranks",   lbl: "Ranks",   ico: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>' }
+            { id: "home",    lbl: "Home",    ico: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>' },
+            { id: "compare", lbl: "Compare", ico: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0-3 3m3-3 3 3"/><path d="M17 8v12m0 0 3-3m-3 3-3-3"/></svg>' },
+            { id: "report",  lbl: "Report",  ico: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>' },
+            { id: "scptsp",  lbl: "SCP/TSP", ico: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' },
+            { id: "ets",     lbl: "ETS",     ico: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>' },
+            { id: "ranks",   lbl: "Ranks",   ico: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>' }
           ];
           nav.innerHTML = tabs.map(function (t) {
             return '<button type="button" class="mi-mtab" data-mtab="' + t.id + '"><span class="mi-mtab-ico">' + t.ico + '</span><span>' + t.lbl + '</span></button>';
@@ -13164,6 +13416,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
             if (vis("page-abstract")) return "compare";
             if (vis("page-allworks")) return "report";
             if (vis("page-scptsp-weekly")) return "scptsp";
+            if (vis("page-ets")) return "ets";
             if (vis("page-analytics")) return "ranks";
             return "home";
           }
@@ -13192,6 +13445,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly { animatio
               compare: "abstract-switch-btn",
               report: "allworks-switch-btn",
               scptsp: "scptsp-switch-btn",
+              ets: "ets-switch-btn",
               ranks: "page-switch-btn"
             };
             if (targetId === "home") {
