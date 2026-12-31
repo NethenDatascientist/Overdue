@@ -1234,6 +1234,7 @@
 
           masterRows.push({
             sheet_name: target,
+            sheet_row: rIdx + 1,
             work_name: workName,
             division_name: divRaw,
             subdivision_name: subdivMapped,
@@ -1513,7 +1514,8 @@
         getStrId(row.se_ta_name),
         getStrId(row.ce_ae_name),
         getStrId(row.ce_ta_name),
-        getStrId(row.office_pending)
+        getStrId(row.office_pending),
+        Number(row.sheet_row) || 0
       ]);
 
       const rawJson = JSON.stringify({
@@ -1597,7 +1599,8 @@
           se_ta_name: arr[49] !== undefined ? (s[arr[49]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           ce_ae_name: arr[50] !== undefined ? (s[arr[50]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           ce_ta_name: arr[51] !== undefined ? (s[arr[51]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
-          office_pending: arr[52] !== undefined ? (s[arr[52]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL
+          office_pending: arr[52] !== undefined ? (s[arr[52]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
+          sheet_row: arr[53] !== undefined ? (Number(arr[53]) || 0) : 0
         };
         if (!rowObj.od_period && rowObj.is_overdue) {
           rowObj.od_period = deriveOverduePeriodFromRow(rowObj, todayDt);
