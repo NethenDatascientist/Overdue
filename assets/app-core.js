@@ -12460,6 +12460,13 @@
         ee:           { key: "ee",           label: "Executive Engineer (E.E.)",               short: "EE",           get: (r) => cleanAiCell(r.ee_name),           rx: /\b(?:e\.?e\.?|executive\s+engineers?)\b/i },
         ta:           { key: "ta",           label: "Technical Assistant (T.A.)",              short: "TA",           get: (r) => cleanAiCell(r.ta_name),           rx: /\b(?:t\.?a\.?|technical\s+assistants?)\b/i },
         as:           { key: "as",           label: "Account Superintendent (A.S.)",           short: "AS",           get: (r) => cleanAiCell(r.as_name),           rx: /\b(?:a\.?s\.?|accounts?\s+superintendents?)\b/i },
+        div_ae:       { key: "div_ae",       label: "Division A.E. (DIV A.E.)",                short: "Div A.E.",     get: (r) => cleanAiCell(r.div_ae_name),       rx: /\b(?:div(?:ision)?\.?\s*a\.?e\.?)\b/i },
+        se:           { key: "se",           label: "Superintending Engineer (S.E.)",          short: "S.E.",         get: (r) => cleanAiCell(r.se_name),           rx: /\b(?:s\.?e\.?|superintending\s+engineers?)\b/i },
+        se_ae:        { key: "se_ae",        label: "S.E. Office A.E. (S.E. A.E.)",            short: "S.E. A.E.",    get: (r) => cleanAiCell(r.se_ae_name),        rx: /\b(?:s\.?e\.?\s*(?:office\s*)?a\.?e\.?)\b/i },
+        se_ta:        { key: "se_ta",        label: "S.E. Office T.A. (S.E. T.A.)",            short: "S.E. T.A.",    get: (r) => cleanAiCell(r.se_ta_name),        rx: /\b(?:s\.?e\.?\s*(?:office\s*)?t\.?a\.?)\b/i },
+        ce_ae:        { key: "ce_ae",        label: "C.E. Office A.E. (C.E. A.E.)",            short: "C.E. A.E.",    get: (r) => cleanAiCell(r.ce_ae_name),        rx: /\b(?:c\.?e\.?\s*(?:office\s*)?a\.?e\.?)\b/i },
+        ce_ta:        { key: "ce_ta",        label: "C.E. Office T.A. (C.E. T.A.)",            short: "C.E. T.A.",    get: (r) => cleanAiCell(r.ce_ta_name),        rx: /\b(?:c\.?e\.?\s*(?:office\s*)?t\.?a\.?)\b/i },
+        office_pending: { key: "office_pending", label: "Office Concerned (Pending)",          short: "Pending Office", get: (r) => cleanAiCell(r.office_pending),  rx: /\b(?:office\s+concerned|pending\s+office|pending\s+at|pending\s+with)\b/i },
         contractor:   { key: "contractor",   label: "ಗುತ್ತಿಗೆದಾರರ ಹೆಸರು (Contractor)",         short: "Contractor",   get: (r) => cleanAiCell(r.contractor_name),   rx: /\b(?:contractors?|agenc(?:y|ies)|gutt?igedara)\b|ಗುತ್ತಿಗೆದಾರ/i },
         status:       { key: "status",       label: "Progress Status",                         short: "Status",       get: (r) => cleanAiCell(r.status_raw),        rx: /\b(?:progress\s+status|status(?:es)?)\b/i },
         go_fy:        { key: "go_fy",        label: "Govt. Order FY (ಅನುಮೋದನೆಯಾದ ವರ್ಷ)",       short: "GO FY",        get: (r) => cleanAiCell(r.go_fy || r.approved_year), rx: /\b(?:g\.?o\.?\s*fy|approved\s*year|sanction\s*year|financial\s*year)\b|ಅನುಮೋದನೆಯಾದ\s*ವರ್ಷ/i }
@@ -16246,7 +16253,8 @@
           taluks: (ds.taluks || []).map((d) => `${d.raw} (${d.enName || d.raw})`),
           constituencies: (ds.constituencies || []).map((d) => `${d.raw} (${d.enName || d.raw})`),
           statuses: uniq((ds.rows || []).map((r) => r._statusUp), 25),
-          fys: uniq((ds.rows || []).map((r) => r.go_fy), 20)
+          fys: uniq((ds.rows || []).map((r) => r.go_fy), 20),
+          officePending: uniq((ds.rows || []).map((r) => r.office_pending), 20)
         };
       }
 
@@ -16279,12 +16287,12 @@
           return cached.res;
         }
 
-        const compactHistory = (recentHistory || []).slice(-2).map((m) => ({
+        const compactHistory = (recentHistory || []).slice(-6).map((m) => ({
           role: m.role,
-          text: String(m.text || "").slice(0, 220)
+          text: String(m.text || "").slice(0, 320)
         }));
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 15500);
+        const timer = setTimeout(() => ctrl.abort(), 40000);
         try {
           const resp = await fetch("/api/plan", {
             method: "POST",
@@ -16345,8 +16353,9 @@
 
         const normCmp = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
      const FUZZY_NAME_FIELDS = new Set([
-       "so_name", "aee_name", "ee_name", "ta_name", "as_name", "contractor_name",
-       "division_name", "subdivision_name", "district_name", "taluk_name", "constituency_name"
+       "so_name", "aee_name", "ee_name", "ta_name", "as_name",
+       "div_ae_name", "se_name", "se_ae_name", "se_ta_name", "ce_ae_name", "ce_ta_name", "office_pending",
+       "contractor_name", "division_name", "subdivision_name", "district_name", "taluk_name", "constituency_name"
      ]);
      const fuzzyNameMatches = (cFold, tFold) => {
        if (!cFold || !tFold) return false;
@@ -16444,12 +16453,32 @@
         const filterSummaryParts = [];
         if (effectiveScope && effectiveScope !== "all") filterSummaryParts.push(`Scope: ${effectiveScope}`);
 
+        const isEmptyCellVal = (raw) => {
+          const s = String(raw ?? "").trim();
+          if (!s) return true;
+          const up = s.toUpperCase();
+          return up === "-" || up === "--" || up === "---" || up === "NA" || up === "N/A" || up === "NIL" ||
+            (typeof UNSPECIFIED_LABEL === "string" && up === UNSPECIFIED_LABEL.toUpperCase()) ||
+            (typeof UNASSIGNED_LABEL === "string" && up === UNASSIGNED_LABEL.toUpperCase());
+        };
+
         const filtered = pool.filter((r) => {
           for (const flt of filters) {
             const field = flt?.field;
             const op = flt?.op;
+            if (!field || !op) continue;
+
+            if (op === "is_empty") {
+              if (!isEmptyCellVal(getFieldVal(r, field))) return false;
+              continue;
+            }
+            if (op === "is_not_empty") {
+              if (isEmptyCellVal(getFieldVal(r, field))) return false;
+              continue;
+            }
+
             const vals = Array.isArray(flt?.values) ? flt.values.filter((v) => v !== null && v !== undefined && String(v).trim() !== "") : [];
-            if (!field || !op || !vals.length) continue;
+            if (!vals.length) continue;
 
             if (NUM_FIELDS.has(field)) {
               const numVal = Number(getFieldVal(r, field)) || 0;
@@ -16477,7 +16506,10 @@
         });
 
         filters.forEach((flt) => {
-          if (flt?.field && Array.isArray(flt.values) && flt.values.length) {
+          if (!flt?.field) return;
+          if (flt.op === "is_empty" || flt.op === "is_not_empty") {
+            filterSummaryParts.push(`${flt.field} ${flt.op}`);
+          } else if (Array.isArray(flt.values) && flt.values.length) {
             filterSummaryParts.push(`${flt.field} ${flt.op} ${flt.values.join(", ")}`);
           }
         });
@@ -16983,9 +17015,9 @@
         bodyEl.scrollTop = bodyEl.scrollHeight;
 
         const ds = getAiDataset();
-        const recentHistory = chatHistory.slice(-4).map((m) => ({
+        const recentHistory = chatHistory.slice(-8).map((m) => ({
           role: m.role,
-          text: String(m.text || "").slice(0, 500)
+          text: String(m.text || "").slice(0, 600)
         }));
 
         // Instant reply ONLY for plain greetings ("hi", "hello", "thanks")
@@ -17031,7 +17063,7 @@
             : (plannedResult ? plannedResult.context : buildLiveContextForGemini(q, mmr));
 
           const aiAbort = new AbortController();
-          const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 19000 : 14500);
+          const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 42000 : 37000);
           let resp;
           try {
             resp = await fetch("/api/chat", {
