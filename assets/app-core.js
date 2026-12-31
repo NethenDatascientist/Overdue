@@ -17075,7 +17075,6 @@
             <div class="mi-ai-prog-head">
               <span class="mi-ai-prog-dot" aria-hidden="true"></span>
               <span class="mi-ai-prog-label"></span>
-              <span class="mi-ai-prog-time">0.0s</span>
             </div>
             <div class="mi-ai-prog-track" aria-hidden="true"><div class="mi-ai-prog-bar"></div></div>
             <div class="mi-ai-prog-steps"></div>
@@ -17085,9 +17084,7 @@
         bodyEl.scrollTop = bodyEl.scrollHeight;
 
         const progLabelEl = typingRow.querySelector(".mi-ai-prog-label");
-        const progTimeEl = typingRow.querySelector(".mi-ai-prog-time");
         const progStepsEl = typingRow.querySelector(".mi-ai-prog-steps");
-        const progStartAt = performance.now();
         const doneSteps = [];
         let curStageText = "";
         const subStageTimers = [];
@@ -17110,13 +17107,7 @@
           renderProgress();
         };
 
-        const progTick = setInterval(() => {
-          if (!progTimeEl || !typingRow.isConnected) return;
-          progTimeEl.textContent = ((performance.now() - progStartAt) / 1000).toFixed(1) + "s";
-        }, 200);
-
         const stopProgress = () => {
-          clearInterval(progTick);
           while (subStageTimers.length) clearTimeout(subStageTimers.pop());
           typingRow.remove();
         };
