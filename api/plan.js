@@ -1,17 +1,24 @@
-export const maxDuration = 20;
+export const maxDuration = 45;
 
-// /api/plan.js — Fast, Clean MI AI Extraction Planner
+// /api/plan.js — Smart Reasoning MI AI Query Planner (Vercel serverless function)
 // Drop-in compatible: POST { question, history, catalog, previousPlan } -> { ok, model, plan }
 
-const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
-const TOTAL_BUDGET_MS = 14000;
-const PER_MODEL_MS = 6000;
-const MAX_QUESTION_CHARS = 800;
+const MODEL_FALLBACKS = [
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite"
+];
+const TOTAL_BUDGET_MS = 38000;
+const PER_MODEL_MS = 16000;
+const MAX_QUESTION_CHARS = 1000;
 const RATE_LIMIT_PER_MIN = 20;
 
 const TEXT_FIELDS = [
   "division_name", "subdivision_name", "district_name", "taluk_name", "constituency_name",
-  "hoa", "status_raw", "so_name", "aee_name", "ee_name", "ta_name", "as_name",
+  "hoa", "status_raw",
+  "so_name", "aee_name", "ee_name", "ta_name", "as_name",
+  "div_ae_name", "se_name", "se_ae_name", "se_ta_name", "ce_ae_name", "ce_ta_name", "office_pending",
   "contractor_name", "work_name", "go_fy", "wo_fy", "work_type", "tree_bucket"
 ];
 const NUM_FIELDS = [
@@ -19,11 +26,16 @@ const NUM_FIELDS = [
   "pending_bill", "bal_to_complete", "od_days", "is_overdue", "is_status_ets", "is_rrr"
 ];
 const ALL_FIELDS = [...TEXT_FIELDS, ...NUM_FIELDS];
-const OPS = ["eq", "neq", "in", "not_in", "contains", "not_contains", "gt", "gte", "lt", "lte"];
+const OPS = [
+  "eq", "neq", "in", "not_in", "contains", "not_contains",
+  "gt", "gte", "lt", "lte", "is_empty", "is_not_empty"
+];
 const SCOPES = ["default17", "all", "overdue", "ets", "bescom"];
 const GROUP_BYS = [
   "none", "division", "subdivision", "district", "taluk", "constituency", "hoa",
-  "ae", "aee", "ee", "ta", "as", "contractor", "status", "go_fy"
+  "ae", "aee", "ee", "ta", "as",
+  "div_ae", "se", "se_ae", "se_ta", "ce_ae", "ce_ta", "office_pending",
+  "contractor", "status", "go_fy"
 ];
 const METRICS = [
   "total_works", "overdue_works", "ets_works", "spillover_works", "fresh_works", "est_cost",
@@ -35,12 +47,33 @@ const SORT_BYS = [
 ];
 const OUTPUT_TYPES = ["summary", "custom_table", "works_list", "dabs", "cabs"];
 
-// Names the model is likely to use that differ from the dashboard's field names
 const FIELD_ALIASES = {
-  ae_name: "so_name", ae: "so_name", aee: "aee_name", ee: "ee_name", ta: "ta_name", as: "as_name",
-  division: "division_name", subdivision: "subdivision_name", district: "district_name",
-  taluk: "taluk_name", constituency: "constituency_name", contractor: "contractor_name",
-  status: "status_raw"
+  ae_name: "so_name", ae: "so_name", sub_div_ae: "so_name", shakhadhikari: "so_name",
+  aee: "aee_name", sub_div_aee: "aee_name",
+  ee: "ee_name", executive_engineer: "ee_name",
+  ta: "ta_name", technical_assistant: "ta_name",
+  as: "as_name", account_superintendent: "as_name", accounts_superintendent: "as_name",
+  div_ae: "div_ae_name", division_ae: "div_ae_name",
+  se: "se_name", superintending_engineer: "se_name",
+  se_ae: "se_ae_name", se_office_ae: "se_ae_name",
+  se_ta: "se_ta_name", se_office_ta: "se_ta_name",
+  ce_ae: "ce_ae_name", ce_office_ae: "ce_ae_name",
+  ce_ta: "ce_ta_name", ce_office_ta: "ce_ta_name",
+  office_concerned: "office_pending", pending_office: "office_pending",
+  division: "division_name", vibhaga: "division_name",
+  subdivision: "subdivision_name", upavibhaga: "subdivision_name", upvibhaga: "subdivision_name",
+  district: "district_name", jille: "district_name",
+  taluk: "taluk_name", taluka: "taluk_name",
+  constituency: "constituency_name", mathakshethra: "constituency_name",
+  contractor: "contractor_name", agency: "contractor_name",
+  status: "status_raw", progress_status: "status_raw",
+  moola_andaju: "est_cost", orig_est: "est_cost",
+  lekkashirshike: "hoa", head_of_account: "hoa"
+};
+
+const OP_ALIASES = {
+  empty: "is_empty", blank: "is_empty", unassigned: "is_empty", null: "is_empty",
+  not_empty: "is_not_empty", assigned: "is_not_empty", non_empty: "is_not_empty", not_blank: "is_not_empty"
 };
 
 const hits = new Map();
@@ -84,18 +117,33 @@ function sanitizeCatalog(c) {
     taluks: cleanList(c.taluks, 150, 60),
     constituencies: cleanList(c.constituencies, 150, 60),
     statuses: cleanList(c.statuses, 40, 40),
-    fys: cleanList(c.fys, 30, 20)
+    fys: cleanList(c.fys, 30, 20),
+    officePending: cleanList(c.officePending, 25, 60)
   };
 }
 
 function buildSystemPrompt(catalog) {
   const lines = [
-    "Strict JSON Query Planner for Karnataka Minor Irrigation (South Zone) MMR Dashboard. Output ONLY ONE valid JSON object:",
-    '{"usePlanner":true,"scope":"default17"|"all"|"overdue"|"ets"|"bescom","filters":[{"field":"<FIELD>","op":"eq"|"neq"|"in"|"not_in"|"contains"|"not_contains"|"gt"|"gte"|"lt"|"lte","values":["..."]}],"groupBy":"none"|"division"|"subdivision"|"district"|"taluk"|"constituency"|"hoa"|"ae"|"aee"|"ee"|"ta"|"as"|"contractor"|"status"|"go_fy","companions":[],"metrics":["total_works"],"sortBy":"total_works"|"overdue_works"|"ets_works"|"est_cost"|"contract_amt"|"revised_est"|"exp_mar26"|"exp_2627"|"total_exp"|"pending_bill"|"bal_to_complete"|"od_days"|"name","sortDir":"desc"|"asc","limit":0,"outputType":"summary"|"custom_table"|"works_list"|"dabs"|"cabs","dabsGroupBy":"division"|"constituency","keepColumns":[],"hideColumns":[],"title":"Short title"}',
-    "TEXT FIELDS: " + TEXT_FIELDS.join(", ") + " (work_type:'S'|'F').",
-    "OFFICERS: AE is field so_name (groupBy 'ae'), AEE is aee_name, EE is ee_name.",
-    "NUM FIELDS (Lakhs/Days/Flags): " + NUM_FIELDS.join(", ") + " (flags:'1'|'0').",
-    "METRICS: " + METRICS.join(", ") + "."
+    "You are a precision JSON Query Planner for the Karnataka Minor Irrigation (South Zone) Dashboard.",
+    "Think step-by-step internally to map Kannada/English names, spelling typos, officer roles, cost units, follow-ups, and implicit filters accurately. Output ONLY ONE valid JSON object (no markdown fences, no commentary):",
+    '{"usePlanner":true,"scope":"default17"|"all"|"overdue"|"ets"|"bescom","filters":[{"field":"<FIELD>","op":"eq"|"neq"|"in"|"not_in"|"contains"|"not_contains"|"gt"|"gte"|"lt"|"lte"|"is_empty"|"is_not_empty","values":["..."]}],"groupBy":"none"|"division"|"subdivision"|"district"|"taluk"|"constituency"|"hoa"|"ae"|"aee"|"ee"|"ta"|"as"|"div_ae"|"se"|"se_ae"|"se_ta"|"ce_ae"|"ce_ta"|"office_pending"|"contractor"|"status"|"go_fy","companions":[],"metrics":["total_works"],"sortBy":"total_works"|"overdue_works"|"ets_works"|"est_cost"|"contract_amt"|"revised_est"|"exp_mar26"|"exp_2627"|"total_exp"|"pending_bill"|"bal_to_complete"|"od_days"|"name","sortDir":"desc"|"asc","limit":0,"outputType":"summary"|"custom_table"|"works_list"|"dabs"|"cabs","dabsGroupBy":"division"|"constituency","keepColumns":[],"hideColumns":[],"title":"Short title"}',
+    "TEXT FIELDS: " + TEXT_FIELDS.join(", ") + " (work_type: 'S'=Spillover | 'F'=Fresh).",
+    "OFFICER / OFFICE FIELDS & GROUP_BYS:",
+    "- Sub-Division A.E. (ಶಾಖಾಧಿಕಾರಿ): field so_name, groupBy 'ae'",
+    "- Sub-Division A.E.E.: field aee_name, groupBy 'aee'",
+    "- Executive Engineer (E.E.): field ee_name, groupBy 'ee'",
+    "- Technical Assistant (T.A.): field ta_name, groupBy 'ta'",
+    "- Account Superintendent (A.S.): field as_name, groupBy 'as'",
+    "- Division A.E. (DIV A.E.): field div_ae_name, groupBy 'div_ae'",
+    "- Superintending Engineer (S.E.): field se_name, groupBy 'se'",
+    "- S.E. Office A.E. (S.E. A.E.): field se_ae_name, groupBy 'se_ae'",
+    "- S.E. Office T.A. (S.E. T.A.): field se_ta_name, groupBy 'se_ta'",
+    "- C.E. Office A.E. (C.E. A.E.): field ce_ae_name, groupBy 'ce_ae'",
+    "- C.E. Office T.A. (C.E. T.A.): field ce_ta_name, groupBy 'ce_ta'",
+    "- Office Concerned (Pending): field office_pending, groupBy 'office_pending' (e.g. 'A.E.E.', 'E.E.', 'S.E. Bangalore Circle', 'S.E. Mysore Circle', 'C.E.')",
+    "NUM FIELDS (₹ Lakhs / Days / Flags): " + NUM_FIELDS.join(", ") + " (flags: '1'|'0').",
+    "METRICS: " + METRICS.join(", ") + ".",
+    "EMPTY/UNASSIGNED OPS: For 'unassigned', 'empty', 'blank', 'missing', or 'not entered' queries on ANY text field, use op 'is_empty' with values: []. For 'assigned'/'filled', use op 'is_not_empty' with values: []."
   ];
 
   lines.push(
@@ -105,15 +153,21 @@ function buildSystemPrompt(catalog) {
 
   lines.push(
     "RULES:",
-    "1. usePlanner=false ONLY for greetings or general non-data questions.",
-    "2. ALWAYS pick exact Kannada Division names from CATALOG (Mangalore=>'ಮಂಗಳೂರು', Tumakuru=>'ತುಮಕೂರು', Kolar=>'ಕೋಲಾರ', Bengaluru=>'ಬೆಂಗಳೂರು', Mysuru=>'ಮೈಸೂರು').",
-    "3. Amounts are in ₹ Lakhs (1 Cr='100', 50 Lakhs='50'). Plain digit strings only. Spillover=>'S', Fresh=>'F'. Chronic/2+ yrs overdue => is_overdue eq ['1'] AND od_days gt ['730'].",
-    "4. 'all 21 sheets'/'other dept funds' => scope='all'. Overdue-only => scope='overdue', metrics=['overdue_works']. Comparing total vs overdue => scope='default17' or 'all', metrics=['total_works','overdue_works'].",
-    "5. Keep/show only columns X,Y => keepColumns=[...], hideColumns=[]. Hide/remove X,Y => hideColumns=[...], keepColumns=[].",
-    "6. PREVIOUS PLAN is context only. If the question depends on it ('same for Kolar', 'only overdue', 'hide taluk'), start from it and change only what was asked (a new division replaces the old one). If the question stands on its own, ignore it.",
-    "7. For district, taluk and constituency filters, copy the Kannada name from CATALOG without the English part in brackets.",
+    "1. usePlanner=false ONLY for greetings, casual chitchat, or non-data general questions.",
+    "2. ALWAYS pick exact Kannada Division names from CATALOG (Mangalore/Mangaluru=>'ಮಂಗಳೂರು', Tumakuru/Tumkur=>'ತುಮಕೂರು', Kolar=>'ಕೋಲಾರ', Bengaluru/Bangalore=>'ಬೆಂಗಳೂರು', Mysuru/Mysore=>'ಮೈಸೂರು', Chitradurga=>'ಚಿತ್ರದುರ್ಗ', Chikkaballapura/C.B.Pura=>'ಚಿಕ್ಕಬಳ್ಳಾಪುರ', Hassan=>'ಹಾಸನ', Mandya=>'ಮಂಡ್ಯ', Shivamogga/Shimoga=>'ಶಿವಮೊಗ್ಗ').",
+    "3. Amounts are strictly in ₹ Lakhs (1 Cr='100', 2 Cr='200', 50 L='50', 10 L='10', 1 L='1'). Convert Crores or Thousands to Lakhs before filtering! Cost brackets: '0 to <10L'=>est_cost gte ['0'] & lt ['10']; '10L to <1Cr'=>gte ['10'] & lt ['100']; '1Cr to <2Cr'=>gte ['100'] & lt ['200']; '>=2Cr'=>gte ['200']. Plain digit strings only.",
+    "4. Spillover=>'S', Fresh=>'F'. Chronic / >2 years overdue => is_overdue eq ['1'] AND od_days gt ['730'].",
+    "5. 'all sheets'/'all 21'/'all 23'/'other dept funds' => scope='all'. Overdue-only => scope='overdue', metrics=['overdue_works']. ETS-only / 'ETS Report' => scope='ets', metrics=['ets_works']. Comparing total vs overdue or total vs ETS => scope='default17' or 'all', include BOTH metrics (e.g. ['total_works','overdue_works'] or ['total_works','ets_works']).",
+    "6. Keep/show only columns X,Y => keepColumns=[...], hideColumns=[]. Hide/remove X,Y => hideColumns=[...], keepColumns=[].",
+    "7. PREVIOUS PLAN & RECENT CHAT are multi-turn memory. If the question is a follow-up ('same for Kolar', 'only overdue', 'now group by CE TA', 'only above 1 Cr', 'hide taluk', 'which ones are unassigned'), start from PREVIOUS PLAN and modify ONLY what the user changed (a new division replaces the old division filter). If the question is completely independent, ignore PREVIOUS PLAN.",
+    "8. For district, taluk, and constituency filters, copy the Kannada name from CATALOG without the English part in brackets. Handle typos cleanly (e.g., 'Chitradurga'/'Chithradurga', 'Moola Andaju', 'upvibhaga').",
+    "9. For comparisons/rankings ('highest', 'top 5', '2nd highest', 'worst', 'least', 'who has most ETS'), set appropriate groupBy, sortBy, sortDir ('desc' or 'asc'), and limit. For 'who has most X' across a role, default limit=10 so the summary gives full context.",
+    "10. For ETS officer/office questions (e.g. 'ETS by CE TA', 'pending at S.E. Mysore Circle'), prefer scope='all' or 'ets' with is_status_ets eq ['1'] — note ETS Report spans ALL sheets including Other Dept. Funds, so use scope='ets'!",
     "EXAMPLES:",
     "- 'top 5 taluks in Tumakuru by pending bill excluding SCP' => scope:'default17', filters:[division_name eq ['ತುಮಕೂರು'], hoa not_contains ['SCP']], groupBy:'taluk', metrics:['total_works','pending_bill'], sortBy:'pending_bill', sortDir:'desc', limit:5, outputType:'custom_table'.",
+    "- 'ETS works grouped by CE TA' => scope:'ets', groupBy:'ce_ta', metrics:['ets_works','est_cost'], sortBy:'ets_works', sortDir:'desc', outputType:'custom_table', title:'ETS Works by C.E. Office T.A.'.",
+    "- 'which ETS works have CE TA unassigned / empty?' => scope:'ets', filters:[{field:'ce_ta_name',op:'is_empty',values:[]}], groupBy:'none', outputType:'works_list', sortBy:'est_cost', sortDir:'desc', title:'ETS Works with Unassigned C.E. T.A.'.",
+    "- 'ETS works pending with S.E. Mysore Circle above 1 Cr' => scope:'ets', filters:[{field:'office_pending',op:'contains',values:['S.E. Mysore Circle']},{field:'est_cost',op:'gte',values:['100']}], groupBy:'division', metrics:['ets_works','est_cost'], sortBy:'est_cost', sortDir:'desc', outputType:'custom_table'.",
     "- 'works with Moola Andaju 500 to 1000 lakhs' => scope:'default17', filters:[est_cost gte ['500'], est_cost lte ['1000']], groupBy:'none', outputType:'works_list'.",
     "- '2nd highest overdue division' => scope:'overdue', groupBy:'division', metrics:['overdue_works'], sortBy:'overdue_works', sortDir:'desc', limit:2, outputType:'custom_table'.",
     "CATALOG:",
@@ -123,7 +177,8 @@ function buildSystemPrompt(catalog) {
     "Taluks: " + JSON.stringify(catalog.taluks),
     "Constituencies: " + JSON.stringify(catalog.constituencies),
     "Statuses: " + JSON.stringify(catalog.statuses),
-    "FYs: " + JSON.stringify(catalog.fys)
+    "FYs: " + JSON.stringify(catalog.fys),
+    "OfficePending: " + JSON.stringify(catalog.officePending)
   );
   return lines.join("\n");
 }
@@ -131,13 +186,14 @@ function buildSystemPrompt(catalog) {
 function buildGenConfig(model, includeThinking) {
   const cfg = {
     responseMimeType: "application/json",
-    maxOutputTokens: 1024
+    maxOutputTokens: 2048
   };
   if (!includeThinking) return cfg;
   if (model.startsWith("gemini-2.5")) {
-    cfg.thinkingConfig = { thinkingBudget: 0 };
-  } else if (model.includes("flash-lite") || model.includes("3.6-flash")) {
-    cfg.thinkingConfig = { thinkingLevel: "minimal", includeThoughts: false };
+    cfg.thinkingConfig = { thinkingBudget: 1024 };
+  } else if (model.startsWith("gemini-4") || model.includes("3.8-flash")) {
+    // Note: gemini-3.8-flash rejects "minimal"; "medium" gives strong reasoning for JSON planning
+    cfg.thinkingConfig = { thinkingLevel: "medium", includeThoughts: false };
   } else {
     cfg.thinkingConfig = { thinkingLevel: "low", includeThoughts: false };
   }
@@ -164,16 +220,25 @@ function normalizePlan(parsed) {
 
   const filters = [];
   (Array.isArray(parsed.filters) ? parsed.filters : []).forEach((f) => {
-    const rawField = String(f?.field || "");
-    const field = Object.hasOwn(FIELD_ALIASES, rawField) ? FIELD_ALIASES[rawField] : rawField;
-    const op = String(f?.op || "");
+    const rawField = String(f?.field || "").trim();
+    const rawFieldLower = rawField.toLowerCase();
+    const field = Object.hasOwn(FIELD_ALIASES, rawFieldLower) ? FIELD_ALIASES[rawFieldLower] : rawField;
+    const rawOp = String(f?.op || "").trim().toLowerCase();
+    const op = Object.hasOwn(OP_ALIASES, rawOp) ? OP_ALIASES[rawOp] : rawOp;
+
+    if (!ALL_FIELDS.includes(field)) { warnings.push(`Ignored unknown filter "${field}"`); return; }
+    if (!OPS.includes(op)) { warnings.push(`Ignored unknown op "${op}"`); return; }
+
+    if (op === "is_empty" || op === "is_not_empty") {
+      filters.push({ field, op, values: [] });
+      return;
+    }
+
     const values = (Array.isArray(f?.values) ? f.values : [f?.values])
       .map((v) => String(v ?? "").trim())
       .map((v) => (NUM_FIELDS.includes(field) ? v.replace(/,/g, "") : v))
       .filter(Boolean)
       .slice(0, 50);
-    if (!ALL_FIELDS.includes(field)) { warnings.push(`Ignored unknown filter "${field}"`); return; }
-    if (!OPS.includes(op)) { warnings.push(`Ignored unknown op "${op}"`); return; }
     if (!values.length) return;
     filters.push({ field, op, values });
   });
@@ -218,7 +283,13 @@ function normalizePlan(parsed) {
   };
 
   const parts = [`Scope: ${plan.scope}`];
-  if (plan.filters.length) parts.push(plan.filters.map((f) => `${f.field} ${f.op} ${f.values.join("/")}`).join(", "));
+  if (plan.filters.length) {
+    parts.push(
+      plan.filters
+        .map((f) => (f.op === "is_empty" || f.op === "is_not_empty") ? `${f.field} ${f.op}` : `${f.field} ${f.op} ${f.values.join("/")}`)
+        .join(", ")
+    );
+  }
   if (plan.groupBy !== "none") parts.push(`By: ${plan.groupBy}`);
   if (plan.limit) parts.push(`Top ${plan.limit}`);
   if (warnings.length) parts.push(`NOT APPLIED: ${warnings.join("; ")}`);
@@ -229,7 +300,6 @@ function normalizePlan(parsed) {
 
 async function callGemini(model, apiKey, payload, ms) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
-  // AbortSignal.timeout also bounds reading the response body
   return fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -258,13 +328,13 @@ export default async function handler(req, res) {
     const systemPrompt = buildSystemPrompt(catalog);
 
     const history = (Array.isArray(body.history) ? body.history : [])
-      .slice(-2)
-      .map((m) => (/^(assistant|bot|model|ai)$/i.test(m?.role) ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 160))
+      .slice(-6)
+      .map((m) => (/^(assistant|bot|model|ai)$/i.test(m?.role) ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 320))
       .join("\n");
 
     let previousPlan = "";
     if (body.previousPlan && typeof body.previousPlan === "object") {
-      try { previousPlan = JSON.stringify(body.previousPlan).slice(0, 2000); } catch (_) {}
+      try { previousPlan = JSON.stringify(body.previousPlan).slice(0, 3500); } catch (_) {}
     }
 
     const userPrompt = [
@@ -286,7 +356,7 @@ export default async function handler(req, res) {
 
     for (const model of models) {
       const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-      if (remaining < 1600) break;
+      if (remaining < 1800) break;
       const ms = Math.min(PER_MODEL_MS, remaining);
 
       let resp;
@@ -294,7 +364,7 @@ export default async function handler(req, res) {
         resp = await callGemini(model, apiKey, { ...commonBody, generationConfig: buildGenConfig(model, true) }, ms);
         if (resp.status === 400) {
           const left = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-          if (left > 1600) {
+          if (left > 1800) {
             resp = await callGemini(model, apiKey, { ...commonBody, generationConfig: buildGenConfig(model, false) }, Math.min(PER_MODEL_MS, left));
           }
         }
