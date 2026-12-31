@@ -189,6 +189,25 @@
       return DEFAULT_AW_HOAS_NORM.has(norm);
     }
 
+    const OTHER_DEPT_HOAS_NORM = new Set([
+      "8443-00-117-0-27-542 (ಮಾಲೂರು ಸ್ಥಳೀಯ ಪ್ರಾಧಿಕಾರದ ಕೆರೆ ಪುನರುಜ್ಜೀವನ ಶುಲ್ಕದ ನಿಧಿಯ ಅನುದಾನ)",
+      "ಕರ್ನಾಟಕ ಕೆರೆ ಸಂರಕ್ಷಣೆ ಮತ್ತು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
+      "ಗ್ರೇಟರ್ ಬೆಂಗಳೂರು ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
+      "ಗ್ರೇಟರ್ ಬೆಂಗಳೂರ ಅಭಿವೃದ್ಧಿ ಪ್ರಾಧಿಕಾರ",
+      "ಬೆಂಗಳೂರು ಮೈಸೂರು ಇನ್ ಫ್ರಾಸ್ಟ್ರಕ್ಚರ್ ಕಾರಿಡಾರ್ ಪ್ರದೇಶ ಯೋಜನಾ ಪ್ರಾಧಿಕಾರ",
+      "ಬೈಯಪ್ಪ",
+      "ಭೈಯಪ್ಪ",
+      "ಮಾಗಡಿ ಪ್ರಾಧಿಕಾರ",
+      "ಮಾಗಡಿ ಪ್ರಾಧಿಕಾರ (ಕೆರೆ ಸಂರಕ್ಷಣಾ ಶುಲ್ಕ)",
+      "ಹೊಸಕೋಟೆ ಯೋಜನಾ ಪ್ರಾಧಿಕಾರ"
+    ].map((h) => h.normalize("NFC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/g, " ").trim().toLowerCase()));
+
+    function isOtherDeptHoa(hoaVal, sheetName = "") {
+      const norm = String(hoaVal || "").normalize("NFC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (OTHER_DEPT_HOAS_NORM.has(norm)) return true;
+      return String(sheetName || "").toLowerCase().includes("other dept");
+    }
+
     const AW_STATIC_PERIODS = ["<2 Years", "2-5 Years", "5-10 Years", "More than 10 years"];
     const AW_STATIC_FYS = [
       "2015-2016", "2016-2017", "2017-2018", "2018-2019", "2019-2020",
@@ -13665,7 +13684,14 @@
         "Progress status (cp/cf/p)",
         "ಅನುಮೋದನೆಯಾದ ವರ್ಷ",
         "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು",
-        "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು"
+        "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು",
+        "DIV A.E.",
+        "S.E.",
+        "S.E. A.E.",
+        "S.E. T.A.",
+        "C.E. A.E.",
+        "C.E. T.A.",
+        "Office Concerned (Pending)"
       ];
 
       function cleanAiCell(v) {
@@ -14182,7 +14208,14 @@
             "Progress status (cp/cf/p)": cleanAiCell(r.status_raw),
             "ಅನುಮೋದನೆಯಾದ ವರ್ಷ": cleanAiCell(r.approved_year || r.go_fy),
             "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು": cleanAiCell(r.so_name),
-            "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು": cleanAiCell(r.aee_name)
+            "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು": cleanAiCell(r.aee_name),
+            "DIV A.E.": cleanAiCell(r.div_ae_name),
+            "S.E.": cleanAiCell(r.se_name),
+            "S.E. A.E.": cleanAiCell(r.se_ae_name),
+            "S.E. T.A.": cleanAiCell(r.se_ta_name),
+            "C.E. A.E.": cleanAiCell(r.ce_ae_name),
+            "C.E. T.A.": cleanAiCell(r.ce_ta_name),
+            "Office Concerned (Pending)": cleanAiCell(r.office_pending)
           };
           const { vis: visCols } = getOrderedVisibleKeys(AI_KN_COLUMNS.map((_, idx) => idx), colOrder, hiddenCabsCols);
        const out = {};
@@ -14759,7 +14792,8 @@
 
         const sections = [
           `TODAY: ${STATE.todayStr || "-"}`,
-          `SOUTH ZONE TOTALS: Unique Works (after package grouping)=${tot}, Raw Rows across 21 Sheets=${ds.rawRows.length}, Overdue Works (Status 'P')=${odRows.length}, Estimation To be Sanctioned (ETS)=${etsCnt}, Chronic Overdue (2+ Yrs)=${y2}, (3+ Yrs)=${y3}, (4+ Yrs)=${y4}, BESCOM RR Pending (SCP/TSP Borewell)=${ds.bescomRows.length}`
+          `DASHBOARD PAGES (6): (1) Main Dashboard (Overdue 'P', Ageing <6M to 4+Y, Chronic >2Y, BESCOM RR No. pending, AE/AEE ranks); (2) OD Wise Ranks (Overdue-wise officer rankings); (3) Progress Compare (12-08-2026 vs Live delta); (4) 2026-27 Progress Report (Division/Mathakshethra/SCP-TSP Abstract & CABS Excel/PDF); (5) SCP TSP Prog. & Tgt. (10-week targets & officer ranks JPG/PDF); (6) ETS Report (12 roles incl. DIV A.E., S.E., S.E./C.E. A.E. & T.A., Office Concerned (Pending), Unassigned (Empty) card, 4 multi-select filters, Other Dept. Funds group, Thsd./Lakh/Crore switcher, A4 PDF, exact Google Sheet row links).`,
+          `SOUTH ZONE TOTALS: Unique Works (after package grouping)=${tot}, Raw Rows across All Sheets=${ds.rawRows.length}, Overdue Works (Status 'P')=${odRows.length}, Estimation To be Sanctioned (ETS)=${etsCnt}, Chronic Overdue (2+ Yrs)=${y2}, (3+ Yrs)=${y3}, (4+ Yrs)=${y4}, BESCOM RR Pending (SCP/TSP Borewell)=${ds.bescomRows.length}`
         ];
 
         if (mmr && mmr.customExtract) {
@@ -14938,9 +14972,15 @@
           );
         }
 
-        // H.O.A. & Division summaries
+        // H.O.A. & Division summaries (ALL HOAs in spreadsheet with Est. Cost)
         const hoaSummaryLines = ds.hoas
-          .map((h) => `${h.raw} => Tot=${h.rows.length}, OD=${h.rows.filter((r) => r.is_overdue).length}, ETS=${h.rows.filter((r) => r.is_status_ets).length}`)
+          .map((h) => {
+            const hOd = h.rows.filter((r) => r.is_overdue).length;
+            const hEts = h.rows.filter((r) => r.is_status_ets).length;
+            const hCost = h.rows.reduce((s, r) => s + (r._hasCost ? r._costNum : (parseFloat(r.est_cost) || 0)), 0).toFixed(1);
+            const tag = isOtherDeptHoa(h.raw) ? " [Other Dept. Funds]" : (isDefaultAwHoa(h.raw) ? "" : " [Non-default17]");
+            return `${h.raw}${tag} => Tot=${h.rows.length}, OD=${hOd}, ETS=${hEts}, EstLakhs=${hCost}`;
+          })
           .sort();
         const divLines = ds.divisions.map((d) => {
           const od = d.rows.filter((r) => r.is_overdue).length;
@@ -16439,6 +16479,16 @@
           filters = filters.filter((f) => !(f?.field === "is_status_ets" && f?.op === "eq" && (f?.values || []).map(String).includes("1")));
         }
 
+        const explicitlyWantsDefault17 = /\b(default\s*17|only\s*17|17\s*h\.?o\.?a)\b/i.test(qText);
+        const NEW_OFFICE_FIELDS = new Set(["div_ae_name", "se_name", "se_ae_name", "se_ta_name", "ce_ae_name", "ce_ta_name", "office_pending"]);
+        const filtersNonDefaultOrOffice = filters.some((f) =>
+          f?.field === "hoa" || NEW_OFFICE_FIELDS.has(f?.field)
+        );
+        const mentionsNonDefaultHoa = /\b(sdmf|atal\s*bhujal|kharland|flood\s*control|other\s*dept|bairappa|bhayappa|magadi|hosakote|bmcic|greater\s*bengaluru)\b|ಅಟಲ್|ಖಾರ್ಲ್ಯಾಂಡ್|ಪ್ರಾಧಿಕಾರ|ಭೈಯಪ್ಪ|ಬೈಯಪ್ಪ/i.test(qText);
+        if (effectiveScope === "default17" && !explicitlyWantsDefault17 && (filtersNonDefaultOrOffice || mentionsNonDefaultHoa)) {
+          effectiveScope = "all";
+        }
+
         const isOverdueOnlyPool = effectiveScope === "overdue" || filters.some((f) => f?.field === "is_overdue" && f?.op === "eq" && (f?.values || []).map(String).includes("1"));
         const isEtsOnlyPool = effectiveScope === "ets" || filters.some((f) => f?.field === "is_status_ets" && f?.op === "eq" && (f?.values || []).map(String).includes("1"));
 
@@ -16494,12 +16544,18 @@
               if (op === "not_in" && vals.some((v) => parseFloat(v) === numVal)) return false;
             } else {
               const cellStr = String(getFieldVal(r, field) || "");
-              if (op === "eq" && !vals.some((v) => textMatches(cellStr, v, "eq", field))) return false;
-           if (op === "neq" && vals.some((v) => textMatches(cellStr, v, "eq", field))) return false;
-           if (op === "in" && !vals.some((v) => textMatches(cellStr, v, "eq", field) || textMatches(cellStr, v, "contains", field))) return false;
-           if (op === "not_in" && vals.some((v) => textMatches(cellStr, v, "eq", field) || textMatches(cellStr, v, "contains", field))) return false;
-           if (op === "contains" && !vals.some((v) => textMatches(cellStr, v, "contains", field))) return false;
-           if (op === "not_contains" && vals.some((v) => textMatches(cellStr, v, "contains", field))) return false;
+              const isOtherDeptMatch = (v) =>
+                field === "hoa" &&
+                /other\s*dept/i.test(String(v || "")) &&
+                isOtherDeptHoa(r.hoa, r.sheet_name);
+              const matchEq = (v) => isOtherDeptMatch(v) || textMatches(cellStr, v, "eq", field);
+              const matchContains = (v) => isOtherDeptMatch(v) || textMatches(cellStr, v, "contains", field);
+              if (op === "eq" && !vals.some(matchEq)) return false;
+              if (op === "neq" && vals.some(matchEq)) return false;
+              if (op === "in" && !vals.some((v) => matchEq(v) || matchContains(v))) return false;
+              if (op === "not_in" && vals.some((v) => matchEq(v) || matchContains(v))) return false;
+              if (op === "contains" && !vals.some(matchContains)) return false;
+              if (op === "not_contains" && vals.some(matchContains)) return false;
             }
           }
           return true;
@@ -16811,16 +16867,22 @@
         );
 
         const hasCustomCabsCols = validKeepCabs.length > 0 || hiddenCabsCols.length > 0;
+        const exportStatusLine = shownWorks.length === 0
+          ? "DOWNLOADS: None (0 matching works)."
+          : (shownWorks.length <= 600
+              ? `DOWNLOADS READY: Table Popup, Download PDF (${shownWorks.length} works), and Download Excel (${shownWorks.length} works).`
+              : `DOWNLOADS READY: Table Popup and Download Excel (${shownWorks.length} works). PDF is capped at 600 rows for raw lists — ask to filter by Division/HOA or ask for a grouped summary PDF.`);
         const context = [
           `TODAY: ${STATE.todayStr || "-"}`,
           `AI QUERY PLAN EXECUTED (100% EXACT LOCAL JS MATH):`,
           `REPORT TITLE: ${reportTitle}`,
           `APPLIED FILTERS: ${filterDesc}`,
           ...(hasCustomCabsCols ? [`COLUMNS INCLUDED IN POPUP/EXCEL/PDF (${keptColNames.length}): ${keptColNames.join(" | ")}`] : []),
+          exportStatusLine,
           `TOTAL MATCHING WORKS: ${totals.works} (Overdue=${totals.overdue}, ETS=${totals.ets})`,
           `EXACT FINANCIAL TOTALS (₹ Lakhs): Original Est=₹${totals.est_cost}L | Contract=₹${totals.contract_amt}L | Revised Est=₹${totals.revised_est}L | Mar-26 Exp=₹${totals.exp_mar26}L | 2026-27 Exp=₹${totals.exp_2627}L | Total Exp=₹${totals.total_exp}L | Pending Bill=₹${totals.pending_bill}L | Balance=₹${totals.bal_to_complete}L`,
           `SAMPLE WORKS (showing ${sampleLines.length} of ${shownWorks.length}):\n${sampleLines.length ? sampleLines.join("\n") : "No matching works."}`,
-          `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY these exact numbers.${hasCustomCabsCols ? " Confirm the selected columns listed above." : ""} Point them to the Table Popup / Excel / PDF buttons below.`
+          `INSTRUCTION: Answer the user's question directly in the same language they used (English or Kannada) using ONLY these exact numbers.${hasCustomCabsCols ? " Confirm the selected columns listed above." : ""} Accurately point them to the download buttons listed in DOWNLOADS READY above.`
         ].join("\n");
 
         const colLineHtml = hasCustomCabsCols
