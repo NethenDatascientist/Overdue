@@ -161,14 +161,71 @@
     costRange: [],
     searchName: "",
     onlyWithEts: true,
+    sortBy: "ets_desc",
     modalOpen: false,
     modalRoleKey: "",
     modalName: "",
     modalRows: [],
     modalFilteredRows: [],
     modalSearch: "",
-    shellBuilt: false
+    shellBuilt: false,
+    rolesAnimated: false
   };
+
+  const kpiAnimHandles = {};
+  const lastKpiValues = {
+    names: 0,
+    works: 0,
+    amt: 0,
+    modalCount: 0,
+    modalTotal: 0
+  };
+  let scrollTopBtnEl = null;
+
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function animateValue(el, key, targetVal, formatFn, durationMs = 460) {
+    if (!el) return;
+    if (kpiAnimHandles[key]) {
+      cancelAnimationFrame(kpiAnimHandles[key]);
+      kpiAnimHandles[key] = 0;
+    }
+    const startVal = Number.isFinite(lastKpiValues[key]) ? lastKpiValues[key] : 0;
+    lastKpiValues[key] = targetVal;
+
+    const chip = el.closest(".ets-kpi-chip, .ets-stat-chip");
+    if (chip && startVal !== targetVal && !prefersReducedMotion()) {
+      chip.classList.remove("is-pop");
+      void chip.offsetWidth;
+      chip.classList.add("is-pop");
+    }
+
+    if (prefersReducedMotion() || Math.abs(targetVal - startVal) < 0.001) {
+      el.textContent = formatFn(targetVal);
+      return;
+    }
+
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 4); // easeOutQuart
+      const cur = startVal + (targetVal - startVal) * eased;
+      el.textContent = formatFn(cur);
+      if (p < 1) {
+        kpiAnimHandles[key] = requestAnimationFrame(step);
+      } else {
+        el.textContent = formatFn(targetVal);
+        kpiAnimHandles[key] = 0;
+      }
+    };
+    kpiAnimHandles[key] = requestAnimationFrame(step);
+  }
 
   let modalEl = null;
   let lastTriggerEl = null;
@@ -509,6 +566,14 @@
     });
 
     list.sort((a, b) => {
+      if (etsState.sortBy === "amt_desc") {
+        if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
+        if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
+        return compareAlpha(a.name, b.name);
+      }
+      if (etsState.sortBy === "name_asc") {
+        return compareAlpha(a.name, b.name);
+      }
       if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
       if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
       return compareAlpha(a.name, b.name);
@@ -520,9 +585,10 @@
   function ensureShell(container) {
     if (etsState.shellBuilt && document.getElementById("ets-role-grid")) return;
 
-    const roleButtonsHtml = ETS_ROLES.map((role) => {
+    const roleButtonsHtml = ETS_ROLES.map((role, rIdx) => {
+      const rDelay = Math.min(rIdx, 11) * 28;
       return (
-        `<button type="button" class="ets-role-card" data-ets-role="${esc(role.key)}" aria-pressed="false">` +
+        `<button type="button" class="ets-role-card ets-role-enter" data-ets-role="${esc(role.key)}" aria-pressed="false" style="animation-delay:${rDelay}ms;">` +
           `<span class="ets-role-tier">${esc(role.tier)}</span>` +
           `<span class="ets-role-main">` +
             `<span class="ets-role-icon">${iconSvg(role.icon)}</span>` +
@@ -599,6 +665,8 @@
           `</div>` +
         `</div>` +
 
+        `<div id="ets-active-chips" class="ets-active-chips" style="display:none;"></div>` +
+
         `<div id="ets-banner-slot"></div>` +
 
         `<div class="ets-results-head">` +
@@ -606,7 +674,14 @@
             `<h3 id="ets-results-heading" class="ets-results-heading"></h3>` +
             `<span id="ets-results-meta" class="ets-results-meta"></span>` +
           `</div>` +
-          `<span class="ets-click-tip">Click any card to view ETS works</span>` +
+          `<div class="ets-results-controls">` +
+            `<div class="ets-sort-pills" role="group" aria-label="Sort cards">` +
+              `<button type="button" class="ets-sort-btn is-active" data-ets-sort="ets_desc">ETS ↓</button>` +
+              `<button type="button" class="ets-sort-btn" data-ets-sort="amt_desc">Cost ↓</button>` +
+              `<button type="button" class="ets-sort-btn" data-ets-sort="name_asc">A–Z</button>` +
+            `</div>` +
+            `<span class="ets-click-tip">Click any card to view ETS works</span>` +
+          `</div>` +
         `</div>` +
 
         `<div id="ets-names-grid" class="ets-names-grid"></div>` +
@@ -719,6 +794,74 @@
       openEtsModal(etsState.roleKey, clickedName);
     });
 
+    const sortGroup = container.querySelector(".ets-sort-pills");
+    if (sortGroup) {
+      sortGroup.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ets-sort]");
+        if (!btn) return;
+        const sortKey = btn.getAttribute("data-ets-sort");
+        if (!sortKey || sortKey === etsState.sortBy) return;
+        etsState.sortBy = sortKey;
+        sortGroup.querySelectorAll(".ets-sort-btn").forEach((b) => {
+          b.classList.toggle("is-active", b.getAttribute("data-ets-sort") === sortKey);
+        });
+        renderNamesSection(true);
+      });
+    }
+
+    const activeChipsEl = document.getElementById("ets-active-chips");
+    if (activeChipsEl) {
+      activeChipsEl.addEventListener("click", (e) => {
+        if (e.target.closest("[data-ets-clear-all]")) {
+          document.getElementById("ets-reset-btn")?.click();
+          return;
+        }
+        const rmBtn = e.target.closest("[data-ets-rm-type]");
+        if (!rmBtn) return;
+        const type = rmBtn.getAttribute("data-ets-rm-type");
+        const val = rmBtn.getAttribute("data-ets-rm-val") || "";
+        if (type === "search") {
+          etsState.searchName = "";
+          const sEl = document.getElementById("ets-f-search");
+          if (sEl) sEl.value = "";
+        } else if (Array.isArray(etsState[type])) {
+          etsState[type] = etsState[type].filter((item) => item !== val);
+        }
+        syncDivisionOptions();
+        renderNamesSection(true);
+      });
+    }
+
+    if (!scrollTopBtnEl) {
+      scrollTopBtnEl = document.createElement("button");
+      scrollTopBtnEl.type = "button";
+      scrollTopBtnEl.id = "ets-scroll-top";
+      scrollTopBtnEl.className = "ets-scroll-top";
+      scrollTopBtnEl.setAttribute("aria-label", "Back to top");
+      scrollTopBtnEl.title = "Back to top";
+      scrollTopBtnEl.innerHTML =
+        `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>` +
+        `<span>Top</span>`;
+      scrollTopBtnEl.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      });
+      document.body.appendChild(scrollTopBtnEl);
+
+      let scrollTick = false;
+      window.addEventListener("scroll", () => {
+        if (scrollTick) return;
+        scrollTick = true;
+        requestAnimationFrame(() => {
+          scrollTick = false;
+          const pageEl = document.getElementById("page-ets");
+          const onEts = pageEl && pageEl.style.display !== "none";
+          if (scrollTopBtnEl) {
+            scrollTopBtnEl.classList.toggle("is-visible", !!(onEts && window.scrollY > 420));
+          }
+        });
+      }, { passive: true });
+    }
+
     etsState.shellBuilt = true;
   }
 
@@ -769,9 +912,51 @@
     renderMultiSelect("ets-ms-cost", opts, etsState.costRange, "All Amounts");
   }
 
+  function renderActiveFilterChips() {
+    const slot = document.getElementById("ets-active-chips");
+    if (!slot) return;
+    const costMap = getCostLabelMap();
+    const pills = [];
+
+    etsState.vibhaga.forEach((v) => {
+      pills.push({ type: "vibhaga", val: v, label: `Division: ${v}` });
+    });
+    etsState.upvibhaga.forEach((v) => {
+      pills.push({ type: "upvibhaga", val: v, label: `Sub-Division: ${v}` });
+    });
+    etsState.hoa.forEach((v) => {
+      pills.push({ type: "hoa", val: v, label: `H.O.A.: ${v}` });
+    });
+    etsState.costRange.forEach((v) => {
+      pills.push({ type: "costRange", val: v, label: `Cost: ${costMap[v] || v}` });
+    });
+    const q = normName(etsState.searchName);
+    if (q) {
+      pills.push({ type: "search", val: q, label: `Search: "${q}"` });
+    }
+
+    if (!pills.length) {
+      slot.style.display = "none";
+      slot.innerHTML = "";
+      return;
+    }
+
+    slot.style.display = "flex";
+    slot.innerHTML =
+      pills.map((p) =>
+        `<span class="ets-active-chip">` +
+          `<span>${esc(p.label)}</span>` +
+          `<button type="button" class="ets-chip-x" data-ets-rm-type="${esc(p.type)}" data-ets-rm-val="${esc(p.val)}" aria-label="Remove ${esc(p.label)}">×</button>` +
+        `</span>`
+      ).join("") +
+      (pills.length > 1 ? `<button type="button" class="ets-clear-all-link" data-ets-clear-all="1">Clear all</button>` : "");
+  }
+
   function renderNamesSection(animateCards) {
     const rows = getMasterRows();
     const roleMeta = getRoleMeta(etsState.roleKey);
+
+    renderActiveFilterChips();
 
     // Highlight active role button
     const roleBtns = document.querySelectorAll("#ets-role-grid [data-ets-role]");
@@ -830,9 +1015,9 @@
     const filteredRows = getFilteredRows(rows);
     const { list, totalNames, totalEtsWorks, totalEtsAmt } = buildRoleSummary(filteredRows, roleMeta.key);
 
-    if (kpiNamesEl) kpiNamesEl.textContent = totalNames.toLocaleString("en-IN");
-    if (kpiWorksEl) kpiWorksEl.textContent = totalEtsWorks.toLocaleString("en-IN");
-    if (kpiAmtEl) kpiAmtEl.textContent = `₹ ${fmtLakhs(totalEtsAmt)}L`;
+    animateValue(kpiNamesEl, "names", totalNames, (v) => Math.round(v).toLocaleString("en-IN"), 420);
+    animateValue(kpiWorksEl, "works", totalEtsWorks, (v) => Math.round(v).toLocaleString("en-IN"), 460);
+    animateValue(kpiAmtEl, "amt", totalEtsAmt, (v) => `₹ ${fmtLakhs(v)}L`, 520);
 
     const costMap = getCostLabelMap();
     const parts = [`${totalNames} name${totalNames === 1 ? "" : "s"}`];
@@ -851,16 +1036,43 @@
       return;
     }
 
+    const maxMetric = list.reduce((m, e) => {
+      const v = etsState.sortBy === "amt_desc" ? e.etsAmt : e.etsCount;
+      return v > m ? v : m;
+    }, 0);
+
+    // Subtle color gradient strictly aligned to ETS count order (highest -> red, lowest -> green)
+    const sortedByEts = list.slice().sort((a, b) => {
+      if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
+      if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
+      return compareAlpha(a.name, b.name);
+    });
+    const etsPosMap = new Map();
+    sortedByEts.forEach((e, i) => etsPosMap.set(e.key, i));
+
+    if (animateCards && !prefersReducedMotion()) {
+      gridEl.classList.remove("ets-grid-swap");
+      void gridEl.offsetWidth;
+      gridEl.classList.add("ets-grid-swap");
+    }
+
     const animClass = animateCards ? " ets-card-anim" : "";
     const totalCards = list.length;
     gridEl.innerHTML = list.map((entry, idx) => {
-      const delayMs = animateCards ? Math.min(idx, 18) * 20 : 0;
-      const ratio = totalCards <= 1 ? 0 : idx / (totalCards - 1);
+      const delayMs = animateCards ? Math.min(idx, 18) * 18 : 0;
+      const etsRankIdx = etsPosMap.has(entry.key) ? etsPosMap.get(entry.key) : idx;
+      const ratio = totalCards <= 1 ? 0 : etsRankIdx / (totalCards - 1);
       const hue = Math.round(6 + ratio * 134); // 6° (soft red) -> 73° (warm yellow) -> 140° (soft green)
+      const metricVal = etsState.sortBy === "amt_desc" ? entry.etsAmt : entry.etsCount;
+      const barPct = maxMetric > 0 && metricVal > 0 ? Math.max(6, Math.round((metricVal / maxMetric) * 100)) : 0;
       const cardStyle =
         `animation-delay:${delayMs}ms;` +
         `background:linear-gradient(135deg, hsl(${hue}, 82%, 97%) 0%, hsl(${hue}, 70%, 94%) 100%);` +
         `border-color:hsl(${hue}, 58%, 85%);`;
+      const barStyle =
+        `transform:scaleX(${(barPct / 100).toFixed(3)});` +
+        `background:hsl(${hue}, 65%, 62%);` +
+        `animation-delay:${delayMs + 100}ms;`;
       const divList = Array.from(entry.divisions);
       const divSummary = divList.length === 0
         ? ""
@@ -886,6 +1098,7 @@
             `</div>` +
             `${amtLine}` +
           `</div>` +
+          (barPct > 0 ? `<span class="ets-card-meter" aria-hidden="true"><span class="ets-card-meter-fill${animateCards ? " is-anim" : ""}" style="${barStyle}"></span></span>` : "") +
         `</button>`
       );
     }).join("");
@@ -1060,8 +1273,8 @@
       if (!Number.isNaN(n)) grandTotal += n;
     }
 
-    if (countEl) countEl.textContent = visible.length.toLocaleString("en-IN");
-    if (totalEl) totalEl.textContent = `₹ ${fmtLakhs(grandTotal)} Lakhs`;
+    animateValue(countEl, "modalCount", visible.length, (v) => Math.round(v).toLocaleString("en-IN"), 320);
+    animateValue(totalEl, "modalTotal", grandTotal, (v) => `₹ ${fmtLakhs(v)} Lakhs`, 380);
     if (exportBtn) exportBtn.disabled = visible.length === 0;
 
     if (!visible.length) {
@@ -1085,8 +1298,9 @@
       const sub = isValidFilterValue(subRaw) ? subRaw : "—";
       const hoa = normName(r.hoa || r.sheet_name) || "—";
       const work = normName(r.work_name) || "—";
+      const rowAnim = idx < 14 ? ` class="ets-row-anim" style="animation-delay:${idx * 18}ms;"` : "";
       return (
-        `<tr>` +
+        `<tr${rowAnim}>` +
           `<td class="col-sl">${idx + 1}</td>` +
           `<td class="col-div">${esc(div)}</td>` +
           `<td class="col-sub">${esc(sub)}</td>` +
