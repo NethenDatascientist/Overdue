@@ -194,41 +194,14 @@
     }
   }
 
-  function animateValue(el, key, targetVal, formatFn, durationMs = 460) {
+  function animateValue(el, key, targetVal, formatFn) {
     if (!el) return;
     if (kpiAnimHandles[key]) {
       cancelAnimationFrame(kpiAnimHandles[key]);
       kpiAnimHandles[key] = 0;
     }
-    const startVal = Number.isFinite(lastKpiValues[key]) ? lastKpiValues[key] : 0;
     lastKpiValues[key] = targetVal;
-
-    const chip = el.closest(".ets-kpi-chip, .ets-stat-chip");
-    if (chip && startVal !== targetVal && !prefersReducedMotion()) {
-      chip.classList.remove("is-pop");
-      void chip.offsetWidth;
-      chip.classList.add("is-pop");
-    }
-
-    if (prefersReducedMotion() || Math.abs(targetVal - startVal) < 0.001) {
-      el.textContent = formatFn(targetVal);
-      return;
-    }
-
-    const t0 = performance.now();
-    const step = (now) => {
-      const p = Math.min(1, (now - t0) / durationMs);
-      const eased = 1 - Math.pow(1 - p, 4); // easeOutQuart
-      const cur = startVal + (targetVal - startVal) * eased;
-      el.textContent = formatFn(cur);
-      if (p < 1) {
-        kpiAnimHandles[key] = requestAnimationFrame(step);
-      } else {
-        el.textContent = formatFn(targetVal);
-        kpiAnimHandles[key] = 0;
-      }
-    };
-    kpiAnimHandles[key] = requestAnimationFrame(step);
+    el.textContent = formatFn(targetVal);
   }
 
   let modalEl = null;
@@ -586,10 +559,9 @@
   function ensureShell(container) {
     if (etsState.shellBuilt && document.getElementById("ets-role-grid")) return;
 
-    const roleButtonsHtml = ETS_ROLES.map((role, rIdx) => {
-      const rDelay = Math.min(rIdx, 11) * 28;
+    const roleButtonsHtml = ETS_ROLES.map((role) => {
       return (
-        `<button type="button" class="ets-role-card ets-role-enter" data-ets-role="${esc(role.key)}" aria-pressed="false" style="animation-delay:${rDelay}ms;">` +
+        `<button type="button" class="ets-role-card" data-ets-role="${esc(role.key)}" aria-pressed="false">` +
           `<span class="ets-role-tier">${esc(role.tier)}</span>` +
           `<span class="ets-role-main">` +
             `<span class="ets-role-icon">${iconSvg(role.icon)}</span>` +
@@ -1050,29 +1022,19 @@
     const etsPosMap = new Map();
     sortedByEts.forEach((e, i) => etsPosMap.set(e.key, i));
 
-    if (animateCards && !prefersReducedMotion()) {
-      gridEl.classList.remove("ets-grid-swap");
-      void gridEl.offsetWidth;
-      gridEl.classList.add("ets-grid-swap");
-    }
-
-    const animClass = animateCards ? " ets-card-anim" : "";
     const totalCards = list.length;
     gridEl.innerHTML = list.map((entry, idx) => {
-      const delayMs = animateCards ? Math.min(idx, 18) * 18 : 0;
       const etsRankIdx = etsPosMap.has(entry.key) ? etsPosMap.get(entry.key) : idx;
       const ratio = totalCards <= 1 ? 0 : etsRankIdx / (totalCards - 1);
       const hue = Math.round(6 + ratio * 134); // 6° (soft red) -> 73° (warm yellow) -> 140° (soft green)
       const metricVal = etsState.sortBy === "amt_desc" ? entry.etsAmt : entry.etsCount;
       const barPct = maxMetric > 0 && metricVal > 0 ? Math.max(6, Math.round((metricVal / maxMetric) * 100)) : 0;
       const cardStyle =
-        `animation-delay:${delayMs}ms;` +
         `background:linear-gradient(135deg, hsl(${hue}, 82%, 97%) 0%, hsl(${hue}, 70%, 94%) 100%);` +
         `border-color:hsl(${hue}, 58%, 85%);`;
       const barStyle =
         `transform:scaleX(${(barPct / 100).toFixed(3)});` +
-        `background:hsl(${hue}, 78%, 42%);` +
-        `animation-delay:${delayMs + 100}ms;`;
+        `background:hsl(${hue}, 78%, 42%);`;
       const divList = Array.from(entry.divisions);
       const divSummary = divList.length === 0
         ? ""
@@ -1086,7 +1048,7 @@
         : `<span class="ets-card-amt is-muted">No ETS works</span>`;
 
       return (
-        `<button type="button" class="ets-name-card${animClass}" data-ets-name="${esc(entry.name)}" style="${cardStyle}">` +
+        `<button type="button" class="ets-name-card" data-ets-name="${esc(entry.name)}" style="${cardStyle}">` +
           `<div class="ets-card-top">` +
             `<span class="ets-card-name">${esc(entry.name)}</span>` +
             `<span class="ets-count-badge ${badgeClass}">${entry.etsCount} ETS</span>` +
@@ -1098,7 +1060,7 @@
             `</div>` +
             `${amtLine}` +
           `</div>` +
-          (barPct > 0 ? `<span class="ets-card-meter" aria-hidden="true"><span class="ets-card-meter-fill${animateCards ? " is-anim" : ""}" style="${barStyle}"></span></span>` : "") +
+          (barPct > 0 ? `<span class="ets-card-meter" aria-hidden="true"><span class="ets-card-meter-fill" style="${barStyle}"></span></span>` : "") +
         `</button>`
       );
     }).join("");
@@ -1452,9 +1414,8 @@
       const sheetBtn = sheetUrl
         ? ` <a class="ets-sheet-link" href="${esc(sheetUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(sheetTitle)}">Show exact work/row in spreadsheet ↗</a>`
         : "";
-      const rowAnim = idx < 14 ? ` class="ets-row-anim" style="animation-delay:${idx * 18}ms;"` : "";
       return (
-        `<tr${rowAnim}>` +
+        `<tr>` +
           `<td class="col-sl">${idx + 1}</td>` +
           `<td class="col-div">${esc(div)}</td>` +
           `<td class="col-sub">${esc(sub)}</td>` +
