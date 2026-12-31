@@ -1877,7 +1877,7 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20261231e" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261231f" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
@@ -8074,7 +8074,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261231e" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261231e&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261231f" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261231f&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
@@ -9393,6 +9393,88 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
     }
     .ets-scroll-top:hover {
       transform: translate3d(0, -2px, 0) scale(1.04);
+    }
+
+    /* Live step-by-step progress inside MI AI Bot bubble */
+    .mi-ai-progress {
+      min-width: 228px;
+      max-width: 310px;
+      padding: 0.62rem 0.78rem !important;
+      display: flex;
+      flex-direction: column;
+      gap: 0.38rem;
+      background: #F8FAFC !important;
+      border: 1px solid #DBEAFE !important;
+    }
+    .mi-ai-prog-head {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.28;
+    }
+    .mi-ai-prog-dot {
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2563EB;
+      animation: miAiProgPulse 1.1s ease-in-out infinite;
+    }
+    .mi-ai-prog-label {
+      flex: 1;
+      min-width: 0;
+    }
+    .mi-ai-prog-time {
+      flex-shrink: 0;
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: #64748B;
+      font-variant-numeric: tabular-nums;
+    }
+    .mi-ai-prog-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      overflow: hidden;
+    }
+    .mi-ai-prog-bar {
+      width: 42%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563EB 0%, #38BDF8 100%);
+      animation: miAiProgSlide 1.25s ease-in-out infinite;
+    }
+    .mi-ai-prog-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.14rem;
+    }
+    .mi-ai-prog-done {
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: #047857;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @keyframes miAiProgPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+    @keyframes miAiProgSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mi-ai-prog-dot,
+      .mi-ai-prog-bar {
+        animation: none !important;
+      }
     }
 
     /* Mobile-friendly layout & full-screen ETS modal */
