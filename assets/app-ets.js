@@ -162,6 +162,7 @@
     searchName: "",
     onlyWithEts: true,
     sortBy: "ets_desc",
+    unit: "L", // "K" (Thousands), "L" (Lakhs), "Cr" (Crores)
     modalOpen: false,
     modalRoleKey: "",
     modalName: "",
@@ -194,14 +195,31 @@
     }
   }
 
-  function animateValue(el, key, targetVal, formatFn) {
+  function animateValue(el, key, targetVal, formatFn, durationMs = 420) {
     if (!el) return;
     if (kpiAnimHandles[key]) {
       cancelAnimationFrame(kpiAnimHandles[key]);
       kpiAnimHandles[key] = 0;
     }
+    const startVal = Number.isFinite(lastKpiValues[key]) ? lastKpiValues[key] : 0;
     lastKpiValues[key] = targetVal;
-    el.textContent = formatFn(targetVal);
+    if (prefersReducedMotion() || Math.abs(targetVal - startVal) < 0.001) {
+      el.textContent = formatFn(targetVal);
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 4);
+      el.textContent = formatFn(startVal + (targetVal - startVal) * eased);
+      if (p < 1) {
+        kpiAnimHandles[key] = requestAnimationFrame(step);
+      } else {
+        el.textContent = formatFn(targetVal);
+        kpiAnimHandles[key] = 0;
+      }
+    };
+    kpiAnimHandles[key] = requestAnimationFrame(step);
   }
 
   let modalEl = null;
@@ -293,6 +311,36 @@
     const n = Number(num);
     if (!Number.isFinite(n)) return "0.00";
     return n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function convertFromLakhs(lakhsVal, unit) {
+    const n = Number(lakhsVal);
+    if (!Number.isFinite(n)) return 0;
+    if (unit === "K") return n * 100;
+    if (unit === "Cr") return n / 100;
+    return n;
+  }
+
+  function unitSuffix(unit) {
+    if (unit === "K") return "K";
+    if (unit === "Cr") return "Cr.";
+    return "L";
+  }
+
+  function unitKannadaHeader(unit) {
+    if (unit === "K") return "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಸಾವಿರಗಳಲ್ಲಿ)";
+    if (unit === "Cr") return "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಕೋಟಿಗಳಲ್ಲಿ)";
+    return "ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)";
+  }
+
+  function fmtMoney(lakhsVal, unit = etsState.unit) {
+    return fmtLakhs(convertFromLakhs(lakhsVal, unit));
+  }
+
+  function fmtMoneyCell(rawLakhsVal, unit = etsState.unit) {
+    const n = parseCostLakhs(rawLakhsVal);
+    if (Number.isNaN(n)) return "—";
+    return fmtMoney(n, unit);
   }
 
   function fmtLakhsCell(val) {
@@ -586,18 +634,25 @@
             `<h2 class="ets-hero-title">Estimate To Be Submitted (ETS) Report</h2>` +
             `<p class="ets-hero-sub">Select an office role below to list all names under the active filters. Click any name to open its full-screen ETS works statement with Grand Total.</p>` +
           `</div>` +
-          `<div class="ets-hero-kpis">` +
-            `<div class="ets-kpi-chip">` +
-              `<span class="ets-kpi-lbl">Listed Names</span>` +
-              `<span class="ets-kpi-val" id="ets-kpi-names">0</span>` +
+          `<div class="ets-hero-right">` +
+            `<div class="ets-unit-switch" role="group" aria-label="Currency display unit">` +
+              `<button type="button" class="ets-unit-btn" data-ets-unit="K" aria-pressed="false" title="Show values in Thousands (₹ K)">K</button>` +
+              `<button type="button" class="ets-unit-btn is-active" data-ets-unit="L" aria-pressed="true" title="Show values in Lakhs (₹ L)">L</button>` +
+              `<button type="button" class="ets-unit-btn" data-ets-unit="Cr" aria-pressed="false" title="Show values in Crores (₹ Cr.)">Cr.</button>` +
             `</div>` +
-            `<div class="ets-kpi-chip is-amber">` +
-              `<span class="ets-kpi-lbl">ETS Works</span>` +
-              `<span class="ets-kpi-val" id="ets-kpi-works">0</span>` +
-            `</div>` +
-            `<div class="ets-kpi-chip is-emerald">` +
-              `<span class="ets-kpi-lbl">ETS Est. Cost</span>` +
-              `<span class="ets-kpi-val" id="ets-kpi-amt">₹ 0.00L</span>` +
+            `<div class="ets-hero-kpis">` +
+              `<div class="ets-kpi-chip">` +
+                `<span class="ets-kpi-lbl">Listed Names</span>` +
+                `<span class="ets-kpi-val" id="ets-kpi-names">0</span>` +
+              `</div>` +
+              `<div class="ets-kpi-chip is-amber">` +
+                `<span class="ets-kpi-lbl">ETS Works</span>` +
+                `<span class="ets-kpi-val" id="ets-kpi-works">0</span>` +
+              `</div>` +
+              `<div class="ets-kpi-chip is-emerald">` +
+                `<span class="ets-kpi-lbl">ETS Est. Cost</span>` +
+                `<span class="ets-kpi-val" id="ets-kpi-amt">₹ 0.00L</span>` +
+              `</div>` +
             `</div>` +
           `</div>` +
         `</div>` +
@@ -765,6 +820,24 @@
       const clickedName = card.getAttribute("data-ets-name") || "";
       openEtsModal(etsState.roleKey, clickedName);
     });
+
+    const unitSwitch = container.querySelector(".ets-unit-switch");
+    if (unitSwitch) {
+      unitSwitch.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ets-unit]");
+        if (!btn) return;
+        const u = btn.getAttribute("data-ets-unit");
+        if (!u || u === etsState.unit) return;
+        etsState.unit = u;
+        unitSwitch.querySelectorAll(".ets-unit-btn").forEach((b) => {
+          const active = b.getAttribute("data-ets-unit") === u;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        renderNamesSection(false);
+        if (etsState.modalOpen) renderModalRows();
+      });
+    }
 
     const sortGroup = container.querySelector(".ets-sort-pills");
     if (sortGroup) {
@@ -987,9 +1060,11 @@
     const filteredRows = getFilteredRows(rows);
     const { list, totalNames, totalEtsWorks, totalEtsAmt } = buildRoleSummary(filteredRows, roleMeta.key);
 
-    animateValue(kpiNamesEl, "names", totalNames, (v) => Math.round(v).toLocaleString("en-IN"), 420);
-    animateValue(kpiWorksEl, "works", totalEtsWorks, (v) => Math.round(v).toLocaleString("en-IN"), 460);
-    animateValue(kpiAmtEl, "amt", totalEtsAmt, (v) => `₹ ${fmtLakhs(v)}L`, 520);
+    const curUnit = etsState.unit;
+    const curSfx = unitSuffix(curUnit);
+    animateValue(kpiNamesEl, "names", totalNames, (v) => Math.round(v).toLocaleString("en-IN"), 400);
+    animateValue(kpiWorksEl, "works", totalEtsWorks, (v) => Math.round(v).toLocaleString("en-IN"), 420);
+    animateValue(kpiAmtEl, "amt", convertFromLakhs(totalEtsAmt, curUnit), (v) => `₹ ${fmtLakhs(v)} ${curSfx}`, 460);
 
     const costMap = getCostLabelMap();
     const parts = [`${totalNames} name${totalNames === 1 ? "" : "s"}`];
@@ -1044,7 +1119,7 @@
 
       const badgeClass = entry.etsCount > 0 ? "is-hot" : "is-zero";
       const amtLine = entry.etsCount > 0
-        ? `<span class="ets-card-amt">₹ ${fmtLakhs(entry.etsAmt)} L</span>`
+        ? `<span class="ets-card-amt">₹ ${fmtMoney(entry.etsAmt, curUnit)} ${curSfx}</span>`
         : `<span class="ets-card-amt is-muted">No ETS works</span>`;
 
       return (
@@ -1110,7 +1185,7 @@
                   `<th class="col-sub">ಉಪವಿಭಾಗ</th>` +
                   `<th class="col-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ</th>` +
                   `<th class="col-work">ಕಾಮಗಾರಿಯ ಹೆಸರು</th>` +
-                  `<th class="col-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)</th>` +
+                  `<th class="col-cost" id="ets-modal-cost-th">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)</th>` +
                 `</tr>` +
               `</thead>` +
               `<tbody id="ets-modal-tbody"></tbody>` +
@@ -1379,6 +1454,9 @@
 
     etsState.modalFilteredRows = visible;
 
+    const costTh = document.getElementById("ets-modal-cost-th");
+    if (costTh) costTh.textContent = unitKannadaHeader(etsState.unit);
+
     let grandTotal = 0;
     for (let i = 0; i < visible.length; i++) {
       const n = parseCostLakhs(visible[i].est_cost);
@@ -1412,7 +1490,7 @@
       const rowNo = Number(r.sheet_row) || 0;
       const sheetTitle = rowNo > 0 ? `Open row ${rowNo} in Google Sheets (${normName(r.sheet_name)})` : `Open sheet tab (${normName(r.sheet_name)})`;
       const sheetBtn = sheetUrl
-        ? ` <a class="ets-sheet-link" href="${esc(sheetUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(sheetTitle)}">Show exact work/row in spreadsheet ↗</a>`
+        ? ` <a class="ets-sheet-link" href="${esc(sheetUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(sheetTitle)}">SHOW EXACT WORK ROW IN SPREADSHEET ↗</a>`
         : "";
       return (
         `<tr>` +
@@ -1421,7 +1499,7 @@
           `<td class="col-sub">${esc(sub)}</td>` +
           `<td class="col-hoa"><span class="ets-hoa-chip">${esc(hoa)}</span></td>` +
           `<td class="col-work">${esc(work)}${sheetBtn}</td>` +
-          `<td class="col-cost">${fmtLakhsCell(r.est_cost)}</td>` +
+          `<td class="col-cost">${fmtMoneyCell(r.est_cost, etsState.unit)}</td>` +
         `</tr>`
       );
     }).join("");
@@ -1429,7 +1507,7 @@
     tfoot.innerHTML =
       `<tr class="ets-grand-total-row">` +
         `<td colspan="5">Grand Total (${visible.length.toLocaleString("en-IN")} ETS Work${visible.length === 1 ? "" : "s"})</td>` +
-        `<td class="col-cost">${fmtLakhs(grandTotal)}</td>` +
+        `<td class="col-cost">${fmtMoney(grandTotal, etsState.unit)}</td>` +
       `</tr>`;
   }
 
@@ -1457,6 +1535,10 @@
     const roleMeta = getRoleMeta(etsState.modalRoleKey);
     const costMap = getCostLabelMap();
 
+    const pdfUnit = etsState.unit;
+    const pdfSfx = unitSuffix(pdfUnit);
+    const pdfCostHdr = unitKannadaHeader(pdfUnit);
+
     let grandTotal = 0;
     const tbodyHtml = rows.map((r, idx) => {
       const n = parseCostLakhs(r.est_cost);
@@ -1473,7 +1555,7 @@
           `<td class="c-sub">${esc(sub)}</td>` +
           `<td class="c-hoa">${esc(hoa)}</td>` +
           `<td class="c-work">${esc(work)}</td>` +
-          `<td class="c-cost">${Number.isNaN(n) ? "—" : fmtLakhs(n)}</td>` +
+          `<td class="c-cost">${Number.isNaN(n) ? "—" : fmtMoney(n, pdfUnit)}</td>` +
         `</tr>`
       );
     }).join("");
@@ -1625,8 +1707,8 @@
         <div class="kpi-val">${rows.length.toLocaleString("en-IN")}</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-lbl">Grand Total (₹ L)</div>
-        <div class="kpi-val">${fmtLakhs(grandTotal)}</div>
+        <div class="kpi-lbl">Grand Total (₹ ${esc(pdfSfx)})</div>
+        <div class="kpi-val">${fmtMoney(grandTotal, pdfUnit)}</div>
       </div>
     </div>
   </div>
@@ -1642,14 +1724,14 @@
         <th class="c-sub">ಉಪವಿಭಾಗ</th>
         <th class="c-hoa">ಲೆಕ್ಕಶೀರ್ಷಿಕೆ</th>
         <th class="c-work">ಕಾಮಗಾರಿಯ ಹೆಸರು</th>
-        <th class="c-cost">ಮೂಲ ಅಂದಾಜು ಮೊತ್ತ (₹ ಲಕ್ಷಗಳಲ್ಲಿ)</th>
+        <th class="c-cost">${esc(pdfCostHdr)}</th>
       </tr>
     </thead>
     <tbody>${tbodyHtml}</tbody>
     <tfoot>
       <tr>
         <td colspan="5">Grand Total (${rows.length.toLocaleString("en-IN")} ETS Work${rows.length === 1 ? "" : "s"})</td>
-        <td class="c-cost">${fmtLakhs(grandTotal)}</td>
+        <td class="c-cost">${fmtMoney(grandTotal, pdfUnit)}</td>
       </tr>
     </tfoot>
   </table>
