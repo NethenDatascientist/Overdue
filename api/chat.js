@@ -1,24 +1,28 @@
-export const maxDuration = 20;
+export const maxDuration = 45;
 
-// /api/chat.js — Fast, Short & Clean MI AI Chat (Vercel serverless function)
+// /api/chat.js — Smart Reasoning MI AI Chat (Vercel serverless function)
 // Drop-in compatible: POST { question, history, context } -> { reply }
 
-const MODEL_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"];
-const MAX_OUTPUT_TOKENS = 900;        // Short, clean replies for dashboard queries
-const UPLOAD_OUTPUT_TOKENS = 1400;    // Slightly more room for uploaded Excel/Word files
-const TOTAL_BUDGET_MS = 13000;
-const UPLOAD_BUDGET_MS = 17500;
-const PER_MODEL_MS = 6500;
-const UPLOAD_PER_MODEL_MS = 10000;
-const MAX_QUESTION_CHARS = 1200;
-const MAX_CONTEXT_CHARS = 24000;      // Lean context = faster replies
-const UPLOAD_CONTEXT_CHARS = 38000;
+const MODEL_FALLBACKS = [
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite"
+];
+const MAX_OUTPUT_TOKENS = 1400;
+const UPLOAD_OUTPUT_TOKENS = 2200;
+const TOTAL_BUDGET_MS = 35000;
+const UPLOAD_BUDGET_MS = 40000;
+const PER_MODEL_MS = 14000;
+const UPLOAD_PER_MODEL_MS = 18000;
+const MAX_QUESTION_CHARS = 1500;
+const MAX_CONTEXT_CHARS = 32000;
+const UPLOAD_CONTEXT_CHARS = 55000;
 const RATE_LIMIT_PER_MIN = 15;
 
 // Rejects stray Bengali, Telugu, Hindi/Devanagari, Tamil, Malayalam, Gujarati, Oriya, Gurmukhi
 const FOREIGN_INDIC_RX = /[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F\u0A80-\u0AFF\u0B00-\u0B7F\u0B80-\u0BFF\u0C00-\u0C7F\u0D00-\u0D7F]/;
-// A word counts as Kannada or English by its script, so one Kannada name
-// inside an English question does not switch the reply language.
+
 function wantsKannadaReply(q) {
   if (/\bin\s+english\b/i.test(q)) return false;
   if (/\b(?:in\s+kannada|kannada\s+(?:reply|answer|language|summary))\b/i.test(q)) return true;
@@ -27,7 +31,6 @@ function wantsKannadaReply(q) {
   return kannada > english;
 }
 
-// Other Indian scripts are allowed only if the user or the data already uses them
 function hasStrayScript(reply, source) {
   const all = new RegExp(FOREIGN_INDIC_RX.source, "g");
   return (reply.match(all) || []).some((ch) => !source.includes(ch));
@@ -68,7 +71,6 @@ function fitContext(raw, isUpload) {
   if (s.length <= maxLen) return s;
   const note = "\n...[DATA TRIMMED: some rows are missing here. Do not count or total rows from this text.]...\n";
   const room = maxLen - note.length;
-  // Cut on line breaks so the model never sees half a row
   let head = s.slice(0, Math.floor(room * 0.68));
   let tail = s.slice(-(room - head.length));
   const headCut = head.lastIndexOf("\n");
@@ -80,8 +82,8 @@ function fitContext(raw, isUpload) {
 
 function formatHistoryText(history) {
   return (Array.isArray(history) ? history : [])
-    .slice(-4)
-    .map((m) => (/^(assistant|bot|model|ai)$/i.test(m?.role) ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 400))
+    .slice(-8)
+    .map((m) => (/^(assistant|bot|model|ai)$/i.test(m?.role) ? "Bot: " : "User: ") + String(m?.text || "").slice(0, 500))
     .join("\n");
 }
 
@@ -89,32 +91,36 @@ function buildGenConfig(model, isUpload, includeThinking) {
   const cfg = { maxOutputTokens: isUpload ? UPLOAD_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS };
   if (!includeThinking) return cfg;
   if (model.startsWith("gemini-2.5")) {
-    cfg.thinkingConfig = { thinkingBudget: 0 };
-  } else if (model.includes("flash-lite") || model.includes("3.6-flash")) {
-    cfg.thinkingConfig = { thinkingLevel: "minimal", includeThoughts: false };
+    cfg.thinkingConfig = { thinkingBudget: isUpload ? 1024 : 512 };
+  } else if (model.startsWith("gemini-4") || model.includes("3.8-flash")) {
+    // Note: gemini-3.8-flash does not support "minimal"
+    cfg.thinkingConfig = { thinkingLevel: isUpload ? "medium" : "low", includeThoughts: false };
   } else {
-    cfg.thinkingConfig = { thinkingLevel: "low", includeThoughts: false };
+    cfg.thinkingConfig = { thinkingLevel: "minimal", includeThoughts: false };
   }
   return cfg;
 }
 
 const SYSTEM_INSTRUCTION = [
-  "You are the Minor Irrigation (South Zone, Karnataka) Dashboard Assistant.",
-  "BREVITY (CRITICAL): Give a VERY SHORT, clean answer — one line for a single count or fact, otherwise 2 to 5 compact bullet points (under 75 words total for dashboard queries). Skip long intros like 'Based on the live dashboard data...'.",
-  "ACCURACY: Use ONLY numbers, dates, and names from LIVE DATA. Never invent or recalculate figures. If 0 matching works, state 0 clearly.",
-  "EXTRACTION BUTTONS: Real Popup, View All Works, Excel, and PDF buttons appear automatically below your reply. NEVER list all column names or 10 sample works in text; end with one short line pointing to the buttons below. Never draw fake '[Download]' buttons or print internal headers like 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT'.",
+  "You are the Senior Data Assistant for the Karnataka Minor Irrigation (South Zone) Dashboard.",
+  "SMART & CONCISE: Give a direct, insightful answer — one crisp sentence for a single lookup, or 2 to 6 tight bullet points for comparisons/rankings/analysis (typically under 110 words for dashboard queries; longer only when analyzing an uploaded file or explicitly asked for detail). When comparing items, point out the top standout or share (%) ONLY if directly computable from LIVE DATA. Skip filler intros like 'Based on the live dashboard data...'.",
+  "ACCURACY (STRICT): Trust and quote ONLY numbers, dates, names, and totals from LIVE DATA (which are exact JS-computed figures). NEVER invent, guess, or recount rows if the context says DATA TRIMMED. If matching works = 0, state 0 clearly.",
+  "EXTRACTION BUTTONS: Interactive Popup, View All Works, Excel, and PDF buttons appear automatically below your reply. NEVER dump 10 sample works or list every column name in text; end with one short line pointing to the buttons below. Never draw fake '[Download]' buttons or print internal headers like 'AI QUERY PLAN EXECUTED' or 'LIVE FILTERED QUERY RESULT'.",
   "LANGUAGE & SCRIPT PURITY:",
-  "- English question (even with 'Moola Andaju', 'Vibhaga', 'Taluk', 'Mathakshethra') => Reply in pure English ONLY (quote original Kannada names only if helpful).",
-  "- Kannada question => Reply in pure Kannada Unicode (U+0C80–U+0CFF) + digits/English terms ONLY. NEVER output Bengali, Telugu, Hindi/Devanagari, Tamil, or Malayalam characters.",
+  "- English question (even with 'Moola Andaju', 'Vibhaga', 'Upvibhaga', 'Taluk', 'Mathakshethra', 'Lekkashirshike') => Reply in pure English ONLY (keep Kannada proper nouns/names only where helpful).",
+  "- Kannada question => Reply in pure Kannada Unicode (U+0C80–U+0CFF) + digits/English acronyms ONLY. NEVER output Bengali, Telugu, Hindi/Devanagari, Tamil, or Malayalam characters.",
   "- Use official spellings: Mysuru, Bengaluru, Mangaluru, Tumakuru, Kolar, Hassan, Chikkamagaluru, Chikkaballapura, Chitradurga, Mandya, Shivamogga, Ramanagara, Chamarajanagara, Kodagu, Udupi.",
   "- Convert Kannada initials cleanly (ಎ.ಹೆಚ್.ಉಮೇಶ್ -> A.H. Umesh).",
-  "TERMS: ETS = Estimation To be Sanctioned. P = In Progress. CP = Completed Physically. CF = Completed Financially. S = Spillover. F = Fresh. Overdue rankings are AE/AEE-wise unless TA/AS/EE is asked. BESCOM RR No. pending applies only to SCP/TSP Borewell non-overdue CF/CP works.",
-  "UPLOADED FILES: If data starts with 'UPLOADED FILE FOR DATA ANALYSIS', answer strictly from that file in concise bullet points. When a 'DETECTED MI PROGRESS REPORT WORKBOOK SUMMARY' block is present, trust its exact JS-computed division and HOA totals (and remind the user they can ask to create a Progress Report Abstract popup from the uploaded dataset if they want full interactive filtering and PDF export)."
+  "DOMAIN KNOWLEDGE:",
+  "- Status codes: ETS = Estimate To be Submitted/Sanctioned. P = In Progress (Overdue when past target date). CP = Completed Physically. CF = Completed Financially. S = Spillover. F = Fresh.",
+  "- Hierarchy & ETS Report roles: Sub-Division A.E. (ಶಾಖಾಧಿಕಾರಿ) -> Sub-Division A.E.E. -> T.A. -> A.S. -> E.E. -> Division A.E. (DIV A.E.) -> S.E. -> S.E. Office A.E. -> S.E. Office T.A. -> C.E. Office A.E. -> C.E. Office T.A., plus Office Concerned (Pending) values ('A.E.E.', 'E.E.', 'S.E. Bangalore Circle', 'S.E. Mysore Circle', 'C.E.').",
+  "- Blank/empty role cells appear as 'Unassigned (Empty)' in the ETS Report. Cost brackets are 0 to <10 L, >=10 L to <1 Cr., >=1 Cr. to <2 Cr., and >=2 Cr. and above (1 Cr = 100 Lakhs).",
+  "- BESCOM RR No. pending applies only to SCP/TSP Borewell non-overdue CF/CP works. Overdue rankings are AE/AEE-wise unless TA/AS/EE/SE/etc. is asked.",
+  "UPLOADED FILES: If data starts with 'UPLOADED FILE FOR DATA ANALYSIS', answer strictly from that file in clean bullet points. When a 'DETECTED MI PROGRESS REPORT WORKBOOK SUMMARY' block is present, trust its exact JS-computed division and HOA totals (and remind the user they can ask to create a Progress Report Abstract popup from the uploaded dataset for full interactive filtering and PDF export)."
 ].join("\n");
 
 async function callGemini(model, apiKey, payload, ms) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
-  // AbortSignal.timeout also bounds reading the response body
   return fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -151,12 +157,11 @@ export default async function handler(req, res) {
       : "REPLY LANGUAGE: Pure English ONLY (do NOT write Kannada sentences).";
 
     const histText = formatHistoryText(body.history);
-    // Single-turn contents avoids Gemini 3 multi-turn thought-signature 400 errors with thinkingLevel: "minimal"
     const userPrompt = [
       "LIVE DATA:\n" + context,
       histText ? "RECENT CHAT:\n" + histText : "",
       langDirective,
-      "STYLE: Ultra-short, clean reply (1 line or 2-5 bullets, no filler).",
+      "STYLE: Crisp, analytical, accurate reply (1 line or 2-6 tight bullets, no filler).",
       "USER QUESTION: " + question
     ].filter(Boolean).join("\n\n");
 
@@ -174,7 +179,7 @@ export default async function handler(req, res) {
 
     for (const model of models) {
       const remaining = budget - (Date.now() - startedAt);
-      if (remaining < 1600) break;
+      if (remaining < 1800) break;
       const ms = Math.min(perModelCap, remaining);
 
       let resp;
@@ -182,7 +187,7 @@ export default async function handler(req, res) {
         resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, isUpload, true) }, ms);
         if (resp.status === 400) {
           const left = budget - (Date.now() - startedAt);
-          if (left > 1600) {
+          if (left > 1800) {
             resp = await callGemini(model, apiKey, { ...commonPayload, generationConfig: buildGenConfig(model, isUpload, false) }, Math.min(perModelCap, left));
           }
         }
@@ -217,7 +222,6 @@ export default async function handler(req, res) {
         continue;
       }
 
-      // Block mixed Bengali/Telugu/Hindi/Tamil/Malayalam script pollution
       if (hasStrayScript(reply, question + context)) {
         lastStatus = 502;
         lastError = "Mixed script detected; retrying.";
