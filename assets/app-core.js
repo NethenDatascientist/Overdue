@@ -7231,6 +7231,7 @@
       if (page === "analytics") return { key: "analytics", label: "OD Wise Ranks" };
       if (page === "abstract") return { key: "progress_compare", label: "Progress Compare (12-08-2026 vs Live)" };
       if (page === "scptsp") return { key: "scptsp_weekly", label: "SCP TSP Weekly" };
+      if (page === "ets") return { key: "ets_report", label: "ETS Report" };
       if (page === "allworks") {
         const sub = (typeof STATE !== "undefined" && STATE.awAbstractBy) ? STATE.awAbstractBy : "division";
         if (sub === "scptsp") return { key: "mmr_scptsp", label: "MMR Abstract (SCP-TSP)" };
