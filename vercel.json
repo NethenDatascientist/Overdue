@@ -8,6 +8,12 @@
     },
     "api/cache.js": {
       "maxDuration": 15
+    },
+    "api/plan.js": {
+      "maxDuration": 45
+    },
+    "api/chat.js": {
+      "maxDuration": 45
     }
   },
   "headers": [
