@@ -12516,6 +12516,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
     html.is-mobile-phone body {
       background: #F1F5F9 !important;
       color: #0F172A !important;
+      overflow-x: clip !important;
     }
     html.is-mobile-phone .main-container {
       padding: 0 12px calc(134px + env(safe-area-inset-bottom)) 12px !important;
@@ -12589,6 +12590,10 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
       line-height: 1.2 !important;
       margin-top: 1px !important;
       letter-spacing: 0.01em !important;
+      max-width: 100% !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
     html.is-mobile-phone .top-header-row #gsheet-btn {
       flex: 0 0 36px !important;
@@ -12760,6 +12765,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
       display: flex !important;
       align-items: center !important;
       justify-content: flex-start !important;
+      flex-wrap: nowrap !important;
       gap: 7px !important;
       border-left: none !important;
       border-right: none !important;
@@ -12768,6 +12774,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
       margin-top: 2px !important;
       font-size: 11px !important;
       color: #475569 !important;
+      white-space: nowrap !important;
     }
     html.is-mobile-phone .mi-status-bar .mi-support-icon.is-gmail {
       margin-left: auto !important;
@@ -12926,6 +12933,7 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
       font-weight: 900;
       letter-spacing: -0.03em;
       line-height: 1.05;
+      min-height: 2.2rem;
       color: #FFFFFF;
       font-variant-numeric: tabular-nums;
     }
@@ -12970,6 +12978,13 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
     }
     .mi-hk-stat.is-tap {
       cursor: pointer;
+      border-radius: 10px;
+      transition: background-color 0.14s ease, transform 0.1s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mi-hk-stat.is-tap:active {
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(0.96);
     }
     .mi-hk-sval {
       font-size: 1.05rem;
@@ -13570,21 +13585,34 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
           if (kpiGrid) {
             var cards = kpiGrid.querySelectorAll(".kpi-card");
             if (cards.length >= 6) {
-              var g = function (i) { var v = cards[i].querySelector(".kpi-val"); return v ? v.textContent.trim() : "-"; };
+              // Read aria-label first so we get the real value instead of spinning odometer strip digits
+              var readClean = function (el) {
+                if (!el) return "-";
+                var al = el.getAttribute("aria-label");
+                if (al && al.trim()) return al.trim();
+                if (el.querySelector(".od-col, .mi-odo-col")) return "";
+                return (el.textContent || "").trim();
+              };
+              var g = function (i) { var v = cards[i].querySelector(".kpi-val"); return readClean(v); };
               var l = function (i) { var v = cards[i].querySelector(".kpi-label"); return v ? v.textContent.trim() : ""; };
               var odRaw = g(3);
-              var mOd = odRaw.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/);
+              var mOd = odRaw ? odRaw.match(/^([^(]+?)(?:\s*\(([^)]+)\))?$/) : null;
               var odNum = mOd ? mOd[1].trim() : odRaw;
               var odPct = mOd && mOd[2] ? mOd[2].trim() : "";
-              document.getElementById("mh-date").textContent = g(0);
-              document.getElementById("mh-ae").textContent = g(1);
+              var dtVal = g(0);
+              var aeVal = g(1);
+              var totVal = g(2);
+              var chrVal = g(4);
+              var etsVal = g(5);
+              if (dtVal) document.getElementById("mh-date").textContent = dtVal;
+              if (aeVal) document.getElementById("mh-ae").textContent = aeVal;
               var aeLbl = l(1).replace(/Assistant Engineers/i, "AEs").replace(/Assistant Executive Engineers/i, "AEEs");
               document.getElementById("mh-aelbl").textContent = aeLbl || "Officers (OD)";
-              document.getElementById("mh-tot").textContent = "of " + g(2) + " total";
-              document.getElementById("mh-od").textContent = odNum;
-              document.getElementById("mh-pct").textContent = odPct || "0%";
-              document.getElementById("mh-chr").textContent = g(4);
-              document.getElementById("mh-ets").textContent = g(5);
+              if (totVal) document.getElementById("mh-tot").textContent = totVal === "-" ? "" : "of " + totVal + " total";
+              if (odNum) document.getElementById("mh-od").textContent = odNum;
+              if (odNum) document.getElementById("mh-pct").textContent = odPct || "0%";
+              if (chrVal) document.getElementById("mh-chr").textContent = chrVal;
+              if (etsVal) document.getElementById("mh-ets").textContent = etsVal;
             }
           }
           var ageTree = document.getElementById("p1-ageing-tree");
@@ -13595,11 +13623,12 @@ html.mi-soft-gpu #page-allworks, html.mi-soft-gpu #page-scptsp-weekly, html.mi-s
               if (pctEl) {
                 var odoAttr = pctEl.getAttribute("data-odo-val") || pctEl.getAttribute("aria-label") || "";
                 var cntEl = card.querySelector("div > span:last-child");
+                var cntRaw = cntEl ? (cntEl.getAttribute("aria-label") || (!cntEl.querySelector(".od-col, .mi-odo-col") ? cntEl.textContent : "")) : "";
                 var totalOd = parseFloat((document.getElementById("mh-od") && document.getElementById("mh-od").textContent || "").replace(/,/g, "")) || 0;
-                var bucketVal = parseFloat((cntEl && cntEl.textContent || "").replace(/,/g, "")) || 0;
+                var bucketVal = parseFloat((cntRaw || "").replace(/,/g, "")) || 0;
                 if (odoAttr) {
                   pctVal = parseFloat(odoAttr) || 0;
-                } else if (totalOd > 0 && cntEl && !cntEl.querySelector(".mi-odo-col")) {
+                } else if (totalOd > 0 && cntRaw) {
                   pctVal = (bucketVal / totalOd) * 100;
                 } else {
                   var pm = (pctEl.textContent || "").match(/(\d+(?:\.\d+)?)\s*%/);
