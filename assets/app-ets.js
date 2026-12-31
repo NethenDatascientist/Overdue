@@ -1349,6 +1349,46 @@
     renderMultiSelect("ets-modal-ms-cost", costOpts, etsState.modalCost, "All Amounts");
   }
 
+  const SOUTH_SS_ID = "13W04z-fdU3RhuVJ5vQFRpK4BBSQRJWfscPqpr7Oj2Y8";
+  const SHEET_GID_MAP = {
+    "4702-new tanks": 630926002,
+    "4702_mot": 270221191,
+    "4702_a&p": 896434223,
+    "sdmf": 653259021,
+    "pmksy-smi-rrr": 285664095,
+    "4702_paschima vahini": 827401766,
+    "4711__other flood control": 1475909455,
+    "4702-lis": 760222655,
+    "nabard - new tank": 1645864311,
+    "kmerc": 1472119270,
+    "other dept funds": 502063697,
+    "4702-kharland": 1055199869,
+    "nabard - a&p": 1311298112,
+    "nabard - lis": 1620259859,
+    "atal bhujal": 1762100203,
+    "nabard_mot": 2097090714,
+    "nabard - other flood control": 672743696,
+    "scp (checkdam)": 94881673,
+    "scp (borewell)": 1307310781,
+    "scp (lis)": 122503970,
+    "tsp (lis)": 1756668719,
+    "tsp (borewell)": 866360517,
+    "tsp (checkdam)": 714855800,
+    "est not submitted": 118390710
+  };
+
+  function getSheetRowUrl(row) {
+    if (!row) return "";
+    const key = normName(row.sheet_name).toLowerCase();
+    const gid = SHEET_GID_MAP[key];
+    if (gid === undefined) return "";
+    const rowNo = Number(row.sheet_row) || 0;
+    if (rowNo > 0) {
+      return `https://docs.google.com/spreadsheets/d/${SOUTH_SS_ID}/edit#gid=${gid}&range=${rowNo}:${rowNo}`;
+    }
+    return `https://docs.google.com/spreadsheets/d/${SOUTH_SS_ID}/edit#gid=${gid}`;
+  }
+
   function renderModalRows() {
     const tbody = document.getElementById("ets-modal-tbody");
     const tfoot = document.getElementById("ets-modal-tfoot");
@@ -1406,6 +1446,12 @@
       const sub = isValidFilterValue(subRaw) ? subRaw : "—";
       const hoa = normName(r.hoa || r.sheet_name) || "—";
       const work = normName(r.work_name) || "—";
+      const sheetUrl = getSheetRowUrl(r);
+      const rowNo = Number(r.sheet_row) || 0;
+      const sheetTitle = rowNo > 0 ? `Open row ${rowNo} in Google Sheets (${normName(r.sheet_name)})` : `Open sheet tab (${normName(r.sheet_name)})`;
+      const sheetBtn = sheetUrl
+        ? ` <a class="ets-sheet-link" href="${esc(sheetUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(sheetTitle)}">Show in Spreadsheet ↗</a>`
+        : "";
       const rowAnim = idx < 14 ? ` class="ets-row-anim" style="animation-delay:${idx * 18}ms;"` : "";
       return (
         `<tr${rowAnim}>` +
@@ -1413,7 +1459,7 @@
           `<td class="col-div">${esc(div)}</td>` +
           `<td class="col-sub">${esc(sub)}</td>` +
           `<td class="col-hoa"><span class="ets-hoa-chip">${esc(hoa)}</span></td>` +
-          `<td class="col-work">${esc(work)}</td>` +
+          `<td class="col-work">${esc(work)}${sheetBtn}</td>` +
           `<td class="col-cost">${fmtLakhsCell(r.est_cost)}</td>` +
         `</tr>`
       );
