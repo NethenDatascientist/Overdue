@@ -1883,7 +1883,7 @@
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
-  <link rel="preload" href="assets/app-ets.js?v=20261231g" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261231h" as="script" />
 
   <script>
     (function () {
@@ -8096,7 +8096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
        ========================================================================= -->
-  <script defer src="assets/app-ets.js?v=20261231g"></script>
+  <script defer src="assets/app-ets.js?v=20261231h"></script>
   <style id="mi-ets-report-css">
     /* GPU-composited entrance & hover animations, smooth for Chrome */
     @keyframes etsFadeSlideUp {
@@ -8233,8 +8233,22 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       z-index: 1;
       display: flex;
       align-items: center;
-      gap: 0.9rem;
+      gap: 2.2rem;
       flex-wrap: wrap;
+    }
+    .ets-unit-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.28rem;
+      flex-shrink: 0;
+    }
+    .ets-unit-lbl {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(219, 234, 254, 0.85);
     }
     .ets-unit-switch {
       display: inline-flex;
@@ -8249,13 +8263,14 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       appearance: none;
       border: none;
       background: transparent;
-      color: rgba(255, 255, 255, 0.84);
+      color: rgba(255, 255, 255, 0.86);
       font-family: 'Inter', sans-serif;
-      font-size: 0.82rem;
-      font-weight: 800;
-      padding: 0.42rem 0.78rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.4rem 0.72rem;
       border-radius: 8px;
       cursor: pointer;
+      white-space: nowrap;
       transition: background-color 0.15s ease, color 0.15s ease;
     }
     .ets-unit-btn:hover {
@@ -8288,6 +8303,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       border-color: rgba(251, 191, 36, 0.42);
     }
     .ets-kpi-chip.is-emerald {
+      min-width: 210px;
       background: rgba(16, 185, 129, 0.18);
       border-color: rgba(52, 211, 153, 0.42);
     }
