@@ -571,9 +571,6 @@
         if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
         return compareAlpha(a.name, b.name);
       }
-      if (etsState.sortBy === "name_asc") {
-        return compareAlpha(a.name, b.name);
-      }
       if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
       if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
       return compareAlpha(a.name, b.name);
@@ -678,7 +675,6 @@
             `<div class="ets-sort-pills" role="group" aria-label="Sort cards">` +
               `<button type="button" class="ets-sort-btn is-active" data-ets-sort="ets_desc">ETS ↓</button>` +
               `<button type="button" class="ets-sort-btn" data-ets-sort="amt_desc">Cost ↓</button>` +
-              `<button type="button" class="ets-sort-btn" data-ets-sort="name_asc">A–Z</button>` +
             `</div>` +
             `<span class="ets-click-tip">Click any card to view ETS works</span>` +
           `</div>` +
@@ -1071,7 +1067,7 @@
         `border-color:hsl(${hue}, 58%, 85%);`;
       const barStyle =
         `transform:scaleX(${(barPct / 100).toFixed(3)});` +
-        `background:hsl(${hue}, 65%, 62%);` +
+        `background:hsl(${hue}, 78%, 42%);` +
         `animation-delay:${delayMs + 100}ms;`;
       const divList = Array.from(entry.divisions);
       const divSummary = divList.length === 0
