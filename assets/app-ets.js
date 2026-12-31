@@ -168,6 +168,10 @@
     modalRows: [],
     modalFilteredRows: [],
     modalSearch: "",
+    modalDiv: [],
+    modalSubdiv: [],
+    modalHoa: [],
+    modalCost: [],
     shellBuilt: false,
     rolesAnimated: false
   };
@@ -1125,9 +1129,11 @@
         `</div>` +
 
         `<div class="ets-modal-subbar">` +
-          `<div class="ets-modal-stat-chips">` +
-            `<span class="ets-stat-chip">ETS Works: <strong id="ets-modal-count">0</strong></span>` +
-            `<span class="ets-stat-chip is-emerald">Grand Total Moola Andaju Mottha: <strong id="ets-modal-total">₹ 0.00 Lakhs</strong></span>` +
+          `<div class="ets-modal-filters-bar">` +
+            buildMultiSelectShell("ets-modal-ms-div", "All Division") +
+            buildMultiSelectShell("ets-modal-ms-subdiv", "All Sub-Division") +
+            buildMultiSelectShell("ets-modal-ms-hoa", "All H.O.A") +
+            buildMultiSelectShell("ets-modal-ms-cost", "All Amounts") +
           `</div>` +
           `<input type="search" id="ets-modal-search" class="ets-modal-search" placeholder="Filter works inside popup…" autocomplete="off" />` +
         `</div>` +
@@ -1155,10 +1161,70 @@
     document.body.appendChild(modalEl);
 
     modalEl.addEventListener("click", (e) => {
-      if (e.target === modalEl) closeEtsModal();
+      if (e.target === modalEl) {
+        closeEtsModal();
+        return;
+      }
+      if (!e.target.closest(".ets-ms")) {
+        modalEl.querySelectorAll(".ets-ms.is-open").forEach((el) => {
+          el.classList.remove("is-open");
+          el.querySelector(".ets-ms-trigger")?.setAttribute("aria-expanded", "false");
+        });
+      }
     });
     document.getElementById("ets-modal-close-btn").addEventListener("click", closeEtsModal);
     document.getElementById("ets-modal-export-btn").addEventListener("click", exportModalPdf);
+
+    function bindModalMultiSelect(id, stateKey, onChange) {
+      const root = document.getElementById(id);
+      if (!root) return;
+      const trigger = root.querySelector(".ets-ms-trigger");
+      const menu = root.querySelector(".ets-ms-menu");
+      trigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = !root.classList.contains("is-open");
+        modalEl.querySelectorAll(".ets-ms.is-open").forEach((el) => {
+          el.classList.remove("is-open");
+          el.querySelector(".ets-ms-trigger")?.setAttribute("aria-expanded", "false");
+        });
+        if (willOpen) {
+          root.classList.add("is-open");
+          trigger.setAttribute("aria-expanded", "true");
+        }
+      });
+      menu.addEventListener("change", (e) => {
+        const chk = e.target;
+        if (!chk || chk.tagName !== "INPUT") return;
+        if (chk.hasAttribute("data-ms-all")) {
+          etsState[stateKey] = [];
+        } else {
+          const val = chk.value;
+          const set = new Set(etsState[stateKey]);
+          if (chk.checked) set.add(val);
+          else set.delete(val);
+          etsState[stateKey] = Array.from(set);
+        }
+        onChange();
+      });
+      menu.addEventListener("click", (e) => e.stopPropagation());
+    }
+
+    bindModalMultiSelect("ets-modal-ms-div", "modalDiv", () => {
+      syncModalFilterOptions();
+      renderModalRows();
+    });
+    bindModalMultiSelect("ets-modal-ms-subdiv", "modalSubdiv", () => {
+      syncModalFilterOptions();
+      renderModalRows();
+    });
+    bindModalMultiSelect("ets-modal-ms-hoa", "modalHoa", () => {
+      syncModalFilterOptions();
+      renderModalRows();
+    });
+    bindModalMultiSelect("ets-modal-ms-cost", "modalCost", () => {
+      syncModalFilterOptions();
+      renderModalRows();
+    });
 
     let modalSearchTimer = 0;
     document.getElementById("ets-modal-search").addEventListener("input", (e) => {
@@ -1204,6 +1270,10 @@
     etsState.modalName = clickedName;
     etsState.modalRows = etsMatches;
     etsState.modalSearch = "";
+    etsState.modalDiv = [];
+    etsState.modalSubdiv = [];
+    etsState.modalHoa = [];
+    etsState.modalCost = [];
 
     document.getElementById("ets-modal-role-pill").textContent = roleMeta.label;
     document.getElementById("ets-modal-title").textContent = clickedName;
@@ -1214,7 +1284,8 @@
       `Division: ${etsState.vibhaga.length ? etsState.vibhaga.join(", ") : "All"}`,
       `Sub-Division: ${etsState.upvibhaga.length ? etsState.upvibhaga.join(", ") : "All"}`,
       `H.O.A.: ${etsState.hoa.length ? etsState.hoa.join(", ") : "All"}`,
-      `Amount: ${etsState.costRange.length ? etsState.costRange.map((id) => costMap[id] || id).join(", ") : "All"}`
+      `Amount: ${etsState.costRange.length ? etsState.costRange.map((id) => costMap[id] || id).join(", ") : "All"}`,
+      `Mouse wheel scroll only`
     ];
     document.getElementById("ets-modal-filters").innerHTML = chips
       .map((c) => `<span class="ets-filter-pill">${esc(c)}</span>`)
@@ -1223,6 +1294,7 @@
     const searchInput = document.getElementById("ets-modal-search");
     if (searchInput) searchInput.value = "";
 
+    syncModalFilterOptions();
     renderModalRows();
 
     prevBodyOverflow = document.body.style.overflow;
@@ -1241,25 +1313,67 @@
     }
   }
 
+  function syncModalFilterOptions() {
+    const base = etsState.modalRows || [];
+    const divs = getUniqueDivisions(base);
+    const validDivSet = new Set(divs);
+    etsState.modalDiv = etsState.modalDiv.filter((d) => validDivSet.has(d));
+    renderMultiSelect(
+      "ets-modal-ms-div",
+      divs.map((d) => ({ value: d, label: d })),
+      etsState.modalDiv,
+      "All Division"
+    );
+
+    const subs = getUniqueSubdivisions(base, etsState.modalDiv);
+    const validSubSet = new Set(subs);
+    etsState.modalSubdiv = etsState.modalSubdiv.filter((s) => validSubSet.has(s));
+    renderMultiSelect(
+      "ets-modal-ms-subdiv",
+      subs.map((s) => ({ value: s, label: s })),
+      etsState.modalSubdiv,
+      "All Sub-Division"
+    );
+
+    const hoas = getUniqueHoas(base, etsState.modalDiv, etsState.modalSubdiv);
+    const validHoaSet = new Set(hoas);
+    etsState.modalHoa = etsState.modalHoa.filter((h) => validHoaSet.has(h));
+    renderMultiSelect(
+      "ets-modal-ms-hoa",
+      hoas.map((h) => ({ value: h, label: h })),
+      etsState.modalHoa,
+      "All H.O.A"
+    );
+
+    const costOpts = COST_RANGES.filter((c) => c.id !== "ALL").map((c) => ({ value: c.id, label: c.label }));
+    renderMultiSelect("ets-modal-ms-cost", costOpts, etsState.modalCost, "All Amounts");
+  }
+
   function renderModalRows() {
     const tbody = document.getElementById("ets-modal-tbody");
     const tfoot = document.getElementById("ets-modal-tfoot");
-    const countEl = document.getElementById("ets-modal-count");
-    const totalEl = document.getElementById("ets-modal-total");
     const exportBtn = document.getElementById("ets-modal-export-btn");
     if (!tbody || !tfoot) return;
 
+    const wantDivs = etsState.modalDiv.length ? new Set(etsState.modalDiv.map((v) => normName(v).toLowerCase())) : null;
+    const wantSubs = etsState.modalSubdiv.length ? new Set(etsState.modalSubdiv.map((v) => normName(v).toLowerCase())) : null;
+    const wantHoas = etsState.modalHoa.length ? new Set(etsState.modalHoa.map((v) => normName(v).toLowerCase())) : null;
+    const costIds = etsState.modalCost;
+
     const q = normName(etsState.modalSearch).toLowerCase();
-    const visible = q
-      ? etsState.modalRows.filter((r) => {
-          return (
-            normName(r.division_name).toLowerCase().includes(q) ||
-            normName(r.subdivision_name).toLowerCase().includes(q) ||
-            normName(r.hoa).toLowerCase().includes(q) ||
-            normName(r.work_name).toLowerCase().includes(q)
-          );
-        })
-      : etsState.modalRows;
+    const visible = etsState.modalRows.filter((r) => {
+      if (wantDivs && !wantDivs.has(normName(r.division_name).toLowerCase())) return false;
+      if (wantSubs && !wantSubs.has(normName(r.subdivision_name).toLowerCase())) return false;
+      if (wantHoas && !wantHoas.has(getHoaDropdownLabel(r).toLowerCase())) return false;
+      if (!matchesCostRange(r, costIds)) return false;
+      if (!q) return true;
+      return (
+        normName(r.division_name).toLowerCase().includes(q) ||
+        normName(r.subdivision_name).toLowerCase().includes(q) ||
+        normName(r.hoa).toLowerCase().includes(q) ||
+        normName(r.work_name).toLowerCase().includes(q)
+      );
+    });
 
     etsState.modalFilteredRows = visible;
 
@@ -1269,8 +1383,6 @@
       if (!Number.isNaN(n)) grandTotal += n;
     }
 
-    animateValue(countEl, "modalCount", visible.length, (v) => Math.round(v).toLocaleString("en-IN"), 320);
-    animateValue(totalEl, "modalTotal", grandTotal, (v) => `₹ ${fmtLakhs(v)} Lakhs`, 380);
     if (exportBtn) exportBtn.disabled = visible.length === 0;
 
     if (!visible.length) {
