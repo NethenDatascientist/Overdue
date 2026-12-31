@@ -1883,7 +1883,7 @@
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
-  <link rel="preload" href="assets/app-ets.js?v=20261231e" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261231f" as="script" />
 
   <script>
     (function () {
@@ -8096,7 +8096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
        ========================================================================= -->
-  <script defer src="assets/app-ets.js?v=20261231e"></script>
+  <script defer src="assets/app-ets.js?v=20261231f"></script>
   <style id="mi-ets-report-css">
     /* GPU-composited entrance & hover animations, smooth for Chrome */
     @keyframes etsFadeSlideUp {
@@ -8161,7 +8161,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       flex-direction: column;
       gap: 1rem;
       padding: 0.2rem 0 2.5rem 0;
-      animation: etsPageReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     /* Hero Banner */
@@ -8240,20 +8239,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       min-width: 118px;
       padding: 0.65rem 0.9rem;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       display: flex;
       flex-direction: column;
       gap: 0.15rem;
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
-    }
-    .ets-kpi-chip:hover {
-      transform: translate3d(0, -2px, 0);
-    }
-    .ets-kpi-chip.is-pop,
-    .ets-stat-chip.is-pop {
-      animation: etsKpiPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .ets-kpi-chip.is-amber {
       background: rgba(245, 158, 11, 0.18);
@@ -8821,12 +8811,18 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       justify-content: space-between;
       gap: 0.65rem;
       min-height: 106px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-      content-visibility: auto;
-      contain-intrinsic-size: 106px;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.16s ease;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      contain: layout style;
+      transition: transform 0.16s ease-out, border-color 0.14s ease;
+    }
+    .ets-name-card:hover {
+      transform: scale(1.04);
+      border-color: #2563EB !important;
+      z-index: 2;
+      will-change: transform;
+    }
+    .ets-name-card:active {
+      transform: scale(1.015);
     }
     .ets-card-meter {
       position: absolute;
@@ -8842,21 +8838,6 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       width: 100%;
       height: 100%;
       transform-origin: left center;
-    }
-    .ets-card-meter-fill.is-anim {
-      animation: etsMeterGrow 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .ets-name-card.ets-card-anim {
-      animation: etsFadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .ets-name-card:hover {
-      transform: scale(1.06);
-      border-color: #2563EB !important;
-      box-shadow: 0 12px 26px rgba(30, 58, 138, 0.14);
-      z-index: 2;
-    }
-    .ets-name-card:active {
-      transform: scale(1.02);
     }
     .ets-name-card:focus-visible {
       outline: 2.5px solid #2563EB;
@@ -8966,12 +8947,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       align-items: center;
       justify-content: center;
       padding: clamp(0.6rem, 2vw, 1.4rem);
-      background: rgba(15, 23, 42, 0.62);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.68);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.22s ease, visibility 0.22s ease;
+      transition: opacity 0.16s ease, visibility 0.16s ease;
       font-family: 'Noto Sans Kannada', 'Inter', 'MI Portal KN', 'Nirmala UI', system-ui, sans-serif;
     }
     .ets-modal-overlay.is-open {
@@ -8987,11 +8967,11 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       flex-direction: column;
       border-radius: 18px;
       background: #FFFFFF;
-      box-shadow: 0 28px 65px rgba(15, 23, 42, 0.38);
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.32);
       overflow: hidden;
-      transform: translate3d(0, 18px, 0) scale(0.97);
+      transform: translate3d(0, 10px, 0);
       opacity: 0;
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      transition: transform 0.18s ease-out, opacity 0.16s ease;
     }
     .ets-modal-overlay.is-open .ets-modal-dialog {
       transform: translate3d(0, 0, 0) scale(1);
