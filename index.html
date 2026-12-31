@@ -1878,12 +1878,12 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20261230e" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261231a" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
-  <link rel="preload" href="assets/app-ets.js?v=20261231c" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261231d" as="script" />
 
   <script>
     (function () {
@@ -8078,7 +8078,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20261230e" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261230e&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261231a" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261231a&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
@@ -8096,7 +8096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
        ========================================================================= -->
-  <script defer src="assets/app-ets.js?v=20261231c"></script>
+  <script defer src="assets/app-ets.js?v=20261231d"></script>
   <style id="mi-ets-report-css">
     /* GPU-composited entrance & hover animations, smooth for Chrome */
     @keyframes etsFadeSlideUp {
@@ -9268,6 +9268,30 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       color: #1E40AF;
       font-size: 0.76rem;
       font-weight: 700;
+    }
+    .ets-sheet-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      margin-left: 0.45rem;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background: #ECFDF5;
+      border: 1px solid #6EE7B7;
+      color: #047857;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      vertical-align: middle;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .ets-sheet-link:hover {
+      background: #059669;
+      border-color: #047857;
+      color: #FFFFFF;
+      transform: translateY(-1px);
     }
     .ets-table-empty {
       text-align: center !important;
