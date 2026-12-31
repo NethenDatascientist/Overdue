@@ -17071,10 +17071,64 @@
         typingRow.className = "mi-ai-msg-row bot";
         typingRow.innerHTML = `
           <div class="mi-ai-avatar">${BOT_SVG.replace('class="mi-ai-bot-svg"', 'width="16" height="16"')}</div>
-          <div class="mi-ai-bubble" style="color:#64748B;">${useUploadedDoc ? `Analyzing ${esc(uploadedDocState.fileName)}...` : "Planning & extracting live MI data..."}</div>
+          <div class="mi-ai-bubble mi-ai-progress">
+            <div class="mi-ai-prog-head">
+              <span class="mi-ai-prog-dot" aria-hidden="true"></span>
+              <span class="mi-ai-prog-label"></span>
+              <span class="mi-ai-prog-time">0.0s</span>
+            </div>
+            <div class="mi-ai-prog-track" aria-hidden="true"><div class="mi-ai-prog-bar"></div></div>
+            <div class="mi-ai-prog-steps"></div>
+          </div>
         `;
         bodyEl.appendChild(typingRow);
         bodyEl.scrollTop = bodyEl.scrollHeight;
+
+        const progLabelEl = typingRow.querySelector(".mi-ai-prog-label");
+        const progTimeEl = typingRow.querySelector(".mi-ai-prog-time");
+        const progStepsEl = typingRow.querySelector(".mi-ai-prog-steps");
+        const progStartAt = performance.now();
+        const doneSteps = [];
+        let curStageText = "";
+        const subStageTimers = [];
+
+        const renderProgress = () => {
+          if (progLabelEl) progLabelEl.textContent = curStageText;
+          if (progStepsEl) {
+            progStepsEl.innerHTML = doneSteps
+              .slice(-3)
+              .map((s) => `<div class="mi-ai-prog-done">✓ ${esc(s)}</div>`)
+              .join("");
+          }
+          bodyEl.scrollTop = bodyEl.scrollHeight;
+        };
+
+        const setStage = (nextLabel, completedLabel = "") => {
+          if (completedLabel) doneSteps.push(completedLabel);
+          else if (curStageText && curStageText !== nextLabel) doneSteps.push(curStageText.replace(/…$/, ""));
+          curStageText = nextLabel;
+          renderProgress();
+        };
+
+        const progTick = setInterval(() => {
+          if (!progTimeEl || !typingRow.isConnected) return;
+          progTimeEl.textContent = ((performance.now() - progStartAt) / 1000).toFixed(1) + "s";
+        }, 200);
+
+        const stopProgress = () => {
+          clearInterval(progTick);
+          while (subStageTimers.length) clearTimeout(subStageTimers.pop());
+          typingRow.remove();
+        };
+
+        if (useUploadedDoc) {
+          setStage(`Reading ${uploadedDocState.fileName}…`);
+          subStageTimers.push(setTimeout(() => {
+            if (curStageText.startsWith("Reading ")) setStage("Extracting tables & checking totals…");
+          }, 900));
+        } else {
+          setStage("Understanding your question & context…");
+        }
 
         const ds = getAiDataset();
         const recentHistory = chatHistory.slice(-8).map((m) => ({
@@ -17084,7 +17138,7 @@
 
         // Instant reply ONLY for plain greetings ("hi", "hello", "thanks")
         if (!useUploadedDoc && isSimpleGreeting) {
-          typingRow.remove();
+          stopProgress();
           const greetHtml = `Hello! Ask any question about divisions, AE/AEE, overdue works, Moola Andaju, BESCOM, DABS, or CABS.`;
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: greetHtml });
           appendMessage("bot", greetHtml);
@@ -17098,8 +17152,18 @@
         const wantsLegacyBescom = /\b(bescom|rr\s*no|rr\s*number|rr\s*pending)\b|ಬೆಸ್ಕಾಂ|ಆರ್\.?\s*ಆರ್/i.test(q);
 
         if (!useUploadedDoc && !wantsLegacyBescom) {
+          subStageTimers.push(setTimeout(() => {
+            if (!plannedResult && !mmr && typingRow.isConnected) {
+              setStage("Building smart query plan (AI reasoning)…");
+            }
+          }, 700));
+
           const planResp = await fetchAiQueryPlan(q, recentHistory, ds);
+          while (subStageTimers.length) clearTimeout(subStageTimers.pop());
+
           if (planResp.plan && planResp.plan.usePlanner) {
+            const shortPlan = String(planResp.plan.title || planResp.plan.understood || "Query plan ready").slice(0, 56);
+            setStage("Filtering live works & calculating exact totals…", `Plan ready (${planResp.model}): ${shortPlan}`);
             plannedResult = executeAiQueryPlan(planResp.plan, ds, q);
             if (plannedResult) {
               plannedResult.plan = planResp.plan;
@@ -17107,6 +17171,7 @@
             }
           } else if (planResp.error) {
             console.warn("AI Query Planner fallback:", planResp.error);
+            setStage("Switching to local live-data filter…", "Smart planner unavailable — using local engine");
             plannerNote = `<div style="margin-top:6px;font-size:0.66rem;color:#B45309;font-weight:700;">⚠️ Fallback mode (${esc(planResp.error)})</div>`;
           }
         }
@@ -17115,6 +17180,7 @@
 
         // Build local context whenever Planner wasn't used or couldn't run
         if (!useUploadedDoc && !plannedResult) {
+          setStage("Scanning live dashboard records & HOAs…");
           mmr = parseMmrQueryFilters(q, ds);
         }
 
@@ -17123,6 +17189,14 @@
           const context = useUploadedDoc
             ? buildUploadedFileContext(q, uploadedDocState)
             : (plannedResult ? plannedResult.context : buildLiveContextForGemini(q, mmr));
+
+          setStage(
+            useUploadedDoc ? "Analyzing uploaded file with AI…" : "Writing concise summary & verifying figures…",
+            useUploadedDoc ? `Prepared context for ${uploadedDocState.fileName}` : (plannedResult ? "Exact totals & Excel/PDF buttons ready" : "Live dashboard figures ready")
+          );
+          subStageTimers.push(setTimeout(() => {
+            if (typingRow.isConnected) setStage("Double-checking numbers & formatting reply…");
+          }, 4200));
 
           const aiAbort = new AbortController();
           const aiTimer = setTimeout(() => aiAbort.abort(), useUploadedDoc ? 42000 : 37000);
@@ -17142,7 +17216,7 @@
           if (!resp.ok || !data.reply) throw new Error(data?.error || "API unavailable");
           data.reply = fixStrayDevanagariInKannada(data.reply);
 
-          typingRow.remove();
+          stopProgress();
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: data.reply });
           const actionBtns = useUploadedDoc
             ? ""
@@ -17150,7 +17224,7 @@
           appendMessage("bot", formatAiMarkdown(data.reply) + actionBtns + plannerNote);
         } catch (err) {
           console.warn("Gemini API fallback to local engine:", err);
-          typingRow.remove();
+          stopProgress();
           chatHistory.push({ role: "user", text: q }, { role: "assistant", text: "Showed results from local data." });
           if (useUploadedDoc) {
             appendMessage("bot", `Gemini API is temporarily unavailable to analyze <b>${esc(uploadedDocState.fileName)}</b>. Please try again in a few seconds.`);
