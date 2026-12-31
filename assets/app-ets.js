@@ -1450,7 +1450,7 @@
       const rowNo = Number(r.sheet_row) || 0;
       const sheetTitle = rowNo > 0 ? `Open row ${rowNo} in Google Sheets (${normName(r.sheet_name)})` : `Open sheet tab (${normName(r.sheet_name)})`;
       const sheetBtn = sheetUrl
-        ? ` <a class="ets-sheet-link" href="${esc(sheetUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(sheetTitle)}">Show in Spreadsheet ↗</a>`
+        ? ` <a class="ets-sheet-link" href="${esc(sheetUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(sheetTitle)}">Show exact work/row in spreadsheet ↗</a>`
         : "";
       const rowAnim = idx < 14 ? ` class="ets-row-anim" style="animation-delay:${idx * 18}ms;"` : "";
       return (
