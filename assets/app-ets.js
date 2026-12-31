@@ -635,10 +635,13 @@
             `<p class="ets-hero-sub">Select an office role below to list all names under the active filters. Click any name to open its full-screen ETS works statement with Grand Total.</p>` +
           `</div>` +
           `<div class="ets-hero-right">` +
-            `<div class="ets-unit-switch" role="group" aria-label="Currency display unit">` +
-              `<button type="button" class="ets-unit-btn" data-ets-unit="K" aria-pressed="false" title="Show values in Thousands (₹ K)">K</button>` +
-              `<button type="button" class="ets-unit-btn is-active" data-ets-unit="L" aria-pressed="true" title="Show values in Lakhs (₹ L)">L</button>` +
-              `<button type="button" class="ets-unit-btn" data-ets-unit="Cr" aria-pressed="false" title="Show values in Crores (₹ Cr.)">Cr.</button>` +
+            `<div class="ets-unit-wrap">` +
+              `<span class="ets-unit-lbl">Values in</span>` +
+              `<div class="ets-unit-switch" role="group" aria-label="Currency display unit">` +
+                `<button type="button" class="ets-unit-btn" data-ets-unit="K" aria-pressed="false" title="Show values in Thousands (₹ K)">Thsd.</button>` +
+                `<button type="button" class="ets-unit-btn is-active" data-ets-unit="L" aria-pressed="true" title="Show values in Lakhs (₹ L)">Lakh</button>` +
+                `<button type="button" class="ets-unit-btn" data-ets-unit="Cr" aria-pressed="false" title="Show values in Crores (₹ Cr.)">Crore</button>` +
+              `</div>` +
             `</div>` +
             `<div class="ets-hero-kpis">` +
               `<div class="ets-kpi-chip">` +
