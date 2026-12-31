@@ -252,6 +252,9 @@
     "ದೀಪಾ ಡಿ.ಬಿ.": "ದೀಪಾ"
   };
 
+  const ETS_UNASSIGNED_KEY = "__ets_unassigned__";
+  const ETS_UNASSIGNED_LABEL = "Unassigned (Empty)";
+
   function canonicalName(val) {
     const cleaned = normName(val);
     return NAME_ALIASES[cleaned] || cleaned;
@@ -538,7 +541,7 @@
     );
   }
 
-  function buildRoleSummary(filteredRows, roleKey) {
+  function buildRoleSummary(filteredRows, roleKey, includeUnassigned = true) {
     const groups = new Map();
     let totalEtsWorks = 0;
     let totalEtsAmt = 0;
@@ -546,15 +549,18 @@
     for (let i = 0; i < filteredRows.length; i++) {
       const r = filteredRows[i];
       const rawName = r[roleKey];
-      if (!isValidDisplayValue(rawName, roleKey)) continue;
-      const displayName = canonicalName(rawName);
-      const mapKey = displayName.toLowerCase();
+      const isValid = isValidDisplayValue(rawName, roleKey);
+      if (!isValid && !includeUnassigned) continue;
+
+      const displayName = isValid ? canonicalName(rawName) : ETS_UNASSIGNED_LABEL;
+      const mapKey = isValid ? displayName.toLowerCase() : ETS_UNASSIGNED_KEY;
 
       let entry = groups.get(mapKey);
       if (!entry) {
         entry = {
           key: mapKey,
           name: displayName,
+          isUnassigned: !isValid,
           totalWorks: 0,
           etsCount: 0,
           etsAmt: 0,
@@ -591,6 +597,7 @@
     });
 
     list.sort((a, b) => {
+      if (a.isUnassigned !== b.isUnassigned) return a.isUnassigned ? 1 : -1;
       if (etsState.sortBy === "amt_desc") {
         if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
         if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
@@ -823,7 +830,8 @@
       if (!card) return;
       lastTriggerEl = card;
       const clickedName = card.getAttribute("data-ets-name") || "";
-      openEtsModal(etsState.roleKey, clickedName);
+      const isUnassigned = card.getAttribute("data-ets-unassigned") === "1";
+      openEtsModal(etsState.roleKey, clickedName, isUnassigned);
     });
 
     const unitSwitch = container.querySelector(".ets-unit-switch");
@@ -1063,7 +1071,7 @@
     }
 
     const filteredRows = getFilteredRows(rows);
-    const { list, totalNames, totalEtsWorks, totalEtsAmt } = buildRoleSummary(filteredRows, roleMeta.key);
+    const { list, totalNames, totalEtsWorks, totalEtsAmt } = buildRoleSummary(filteredRows, roleMeta.key, hasSnapshotColData);
 
     const curUnit = etsState.unit;
     const curSfx = unitSuffix(curUnit);
@@ -1071,8 +1079,14 @@
     animateValue(kpiWorksEl, "works", totalEtsWorks, (v) => Math.round(v).toLocaleString("en-IN"), 420);
     animateValue(kpiAmtEl, "amt", convertFromLakhs(totalEtsAmt, curUnit), (v) => `₹ ${fmtLakhs(v)} ${curSfx}`, 460);
 
+    const hasUnassignedCard = list.some((e) => e.isUnassigned);
+    const namedCount = hasUnassignedCard ? totalNames - 1 : totalNames;
     const costMap = getCostLabelMap();
-    const parts = [`${totalNames} name${totalNames === 1 ? "" : "s"}`];
+    const parts = [
+      hasUnassignedCard
+        ? `${namedCount} name${namedCount === 1 ? "" : "s"} + Unassigned`
+        : `${totalNames} name${totalNames === 1 ? "" : "s"}`
+    ];
     if (etsState.vibhaga.length) parts.push(etsState.vibhaga.join(", "));
     if (etsState.upvibhaga.length) parts.push(etsState.upvibhaga.join(", "));
     if (etsState.hoa.length) parts.push(etsState.hoa.join(", "));
@@ -1088,13 +1102,14 @@
       return;
     }
 
+    const assignedList = list.filter((e) => !e.isUnassigned);
     const maxMetric = list.reduce((m, e) => {
       const v = etsState.sortBy === "amt_desc" ? e.etsAmt : e.etsCount;
       return v > m ? v : m;
     }, 0);
 
-    // Subtle color gradient strictly aligned to ETS count order (highest -> red, lowest -> green)
-    const sortedByEts = list.slice().sort((a, b) => {
+    // Subtle color gradient strictly aligned to ETS count order for named officers (highest -> red, lowest -> green)
+    const sortedByEts = assignedList.slice().sort((a, b) => {
       if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
       if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
       return compareAlpha(a.name, b.name);
@@ -1102,19 +1117,28 @@
     const etsPosMap = new Map();
     sortedByEts.forEach((e, i) => etsPosMap.set(e.key, i));
 
-    const totalCards = list.length;
+    const totalAssignedCards = sortedByEts.length;
     gridEl.innerHTML = list.map((entry, idx) => {
-      const etsRankIdx = etsPosMap.has(entry.key) ? etsPosMap.get(entry.key) : idx;
-      const ratio = totalCards <= 1 ? 0 : etsRankIdx / (totalCards - 1);
-      const hue = Math.round(6 + ratio * 134); // 6° (soft red) -> 73° (warm yellow) -> 140° (soft green)
+      const isUnassigned = !!entry.isUnassigned;
       const metricVal = etsState.sortBy === "amt_desc" ? entry.etsAmt : entry.etsCount;
       const barPct = maxMetric > 0 && metricVal > 0 ? Math.max(6, Math.round((metricVal / maxMetric) * 100)) : 0;
-      const cardStyle =
-        `background:linear-gradient(135deg, hsl(${hue}, 82%, 97%) 0%, hsl(${hue}, 70%, 94%) 100%);` +
-        `border-color:hsl(${hue}, 58%, 85%);`;
-      const barStyle =
-        `transform:scaleX(${(barPct / 100).toFixed(3)});` +
-        `background:hsl(${hue}, 78%, 42%);`;
+
+      let cardStyle = "";
+      let barStyle = "";
+      if (isUnassigned) {
+        barStyle = `transform:scaleX(${(barPct / 100).toFixed(3)});background:#64748B;`;
+      } else {
+        const etsRankIdx = etsPosMap.has(entry.key) ? etsPosMap.get(entry.key) : idx;
+        const ratio = totalAssignedCards <= 1 ? 0 : etsRankIdx / (totalAssignedCards - 1);
+        const hue = Math.round(6 + ratio * 134); // 6° (soft red) -> 73° (warm yellow) -> 140° (soft green)
+        cardStyle =
+          `background:linear-gradient(135deg, hsl(${hue}, 82%, 97%) 0%, hsl(${hue}, 70%, 94%) 100%);` +
+          `border-color:hsl(${hue}, 58%, 85%);`;
+        barStyle =
+          `transform:scaleX(${(barPct / 100).toFixed(3)});` +
+          `background:hsl(${hue}, 78%, 42%);`;
+      }
+
       const divList = Array.from(entry.divisions);
       const divSummary = divList.length === 0
         ? ""
@@ -1122,13 +1146,15 @@
           ? divList.join(", ")
           : `${divList.slice(0, 2).join(", ")} +${divList.length - 2}`;
 
-      const badgeClass = entry.etsCount > 0 ? "is-hot" : "is-zero";
+      const badgeClass = isUnassigned ? (entry.etsCount > 0 ? "is-unassigned" : "is-zero") : (entry.etsCount > 0 ? "is-hot" : "is-zero");
       const amtLine = entry.etsCount > 0
         ? `<span class="ets-card-amt">₹ ${fmtMoney(entry.etsAmt, curUnit)} ${curSfx}</span>`
         : `<span class="ets-card-amt is-muted">No ETS works</span>`;
+      const extraClass = isUnassigned ? " is-unassigned" : "";
+      const extraAttr = isUnassigned ? ` data-ets-unassigned="1"` : "";
 
       return (
-        `<button type="button" class="ets-name-card" data-ets-name="${esc(entry.name)}" style="${cardStyle}">` +
+        `<button type="button" class="ets-name-card${extraClass}" data-ets-name="${esc(entry.name)}"${extraAttr}${cardStyle ? ` style="${cardStyle}"` : ""}>` +
           `<div class="ets-card-top">` +
             `<span class="ets-card-name">${esc(entry.name)}</span>` +
             `<span class="ets-count-badge ${badgeClass}">${entry.etsCount} ETS</span>` +
@@ -1281,9 +1307,10 @@
     return modalEl;
   }
 
-  function openEtsModal(roleKey, clickedName) {
+  function openEtsModal(roleKey, clickedName, isUnassigned = false) {
     const overlay = ensureModal();
     const roleMeta = getRoleMeta(roleKey);
+    const wantUnassigned = isUnassigned || clickedName === ETS_UNASSIGNED_LABEL;
     const wantKey = canonicalName(clickedName).toLowerCase();
 
     const baseRows = getFilteredRows(getMasterRows());
@@ -1291,7 +1318,11 @@
     for (let i = 0; i < baseRows.length; i++) {
       const r = baseRows[i];
       if (!isEtsRow(r)) continue;
-      if (canonicalName(r[roleKey]).toLowerCase() !== wantKey) continue;
+      if (wantUnassigned) {
+        if (isValidDisplayValue(r[roleKey], roleKey)) continue;
+      } else {
+        if (canonicalName(r[roleKey]).toLowerCase() !== wantKey) continue;
+      }
       etsMatches.push(r);
     }
 
