@@ -9154,25 +9154,13 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       flex: 1;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(15, 23, 42, 0.24) transparent;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
     .ets-table-wrap::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .ets-table-wrap::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .ets-table-wrap::-webkit-scrollbar-thumb {
-      background: rgba(15, 23, 42, 0.22);
-      border-radius: 999px;
-    }
-    .ets-table-wrap::-webkit-scrollbar-thumb:hover {
-      background: rgba(30, 58, 138, 0.48);
-    }
-    .ets-table-wrap::-webkit-scrollbar-corner {
-      background: transparent;
+      display: none;
+      width: 0;
+      height: 0;
     }
     .ets-table {
       width: 100%;
