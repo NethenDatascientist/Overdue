@@ -1883,7 +1883,7 @@
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part4.js?v=20261221c" as="script" />
-  <link rel="preload" href="assets/app-ets.js?v=20261231f" as="script" />
+  <link rel="preload" href="assets/app-ets.js?v=20261231g" as="script" />
 
   <script>
     (function () {
@@ -8096,7 +8096,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        ETS REPORT — ROLE & OFFICE WISE ETS WORKS + FULL-SCREEN MODAL
        ========================================================================= -->
-  <script defer src="assets/app-ets.js?v=20261231f"></script>
+  <script defer src="assets/app-ets.js?v=20261231g"></script>
   <style id="mi-ets-report-css">
     /* GPU-composited entrance & hover animations, smooth for Chrome */
     @keyframes etsFadeSlideUp {
@@ -8227,6 +8227,44 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
       font-size: 0.86rem;
       line-height: 1.48;
       color: #E2E8F0;
+    }
+    .ets-hero-right {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+    .ets-unit-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      gap: 4px;
+    }
+    .ets-unit-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.84);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 0.42rem 0.78rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .ets-unit-btn:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .ets-unit-btn.is-active {
+      background: rgba(255, 255, 255, 0.95);
+      color: #1E3A8A;
     }
     .ets-hero-kpis {
       position: relative;
