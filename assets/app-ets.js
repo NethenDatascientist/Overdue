@@ -779,6 +779,8 @@
     });
 
     document.addEventListener("click", () => {
+      const pageEl = document.getElementById("page-ets");
+      if (!etsState.modalOpen && (!pageEl || pageEl.style.display === "none")) return;
       document.querySelectorAll(".ets-ms.is-open").forEach((el) => {
         el.classList.remove("is-open");
         el.querySelector(".ets-ms-trigger")?.setAttribute("aria-expanded", "false");
