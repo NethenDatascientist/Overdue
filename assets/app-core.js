@@ -4447,8 +4447,9 @@
       }
 
       if (isPhonePortrait) maxX = maxX * 1.24;
-      const chartHeight = Math.max(isPhonePortrait ? 400 : 460, plotArr.length * (isPhonePortrait ? 38 : 36) + (isPhonePortrait ? 72 : 90));
+      const chartHeight = plotArr.length ? (plotArr.length * (isPhonePortrait ? 38 : 36) + (isPhonePortrait ? 62 : 76)) : 160;
       const chartEl = document.getElementById("p1-bar-chart");
+      chartEl.style.minHeight = "0";
       chartEl.style.height = chartHeight + "px";
 
       const namedChartEntries = chartSource.filter((r) => !r.is_unassigned);
@@ -4491,7 +4492,8 @@
       }];
 
       if (typeof Plotly !== "undefined" && typeof Plotly.newPlot === "function") {
-     window.__miLastPlotPromise = Promise.resolve(Plotly.newPlot(chartEl, traces, {
+        chartEl.innerHTML = "";
+        window.__miLastPlotPromise = Promise.resolve(Plotly.newPlot(chartEl, traces, {
        barmode: "overlay",
        dragmode: false,
        hovermode: document.documentElement.classList.contains("is-mobile-device") ? false : "closest",
