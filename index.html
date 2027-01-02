@@ -1877,7 +1877,7 @@
   </script>
 
   <!-- Background asset fetches & full dashboard CSS placed AFTER the instant-painted portal screen -->
-  <link rel="preload" href="assets/app-core.js?v=20270102a" as="script" fetchpriority="high" />
+  <link rel="preload" href="assets/app-core.js?v=20261231g" as="script" fetchpriority="high" />
   <link rel="preload" href="assets/app-compare.js?v=20261222d" as="script" />
   <link rel="preload" href="assets/app-part2.js?v=20261221c" as="script" />
   <link rel="preload" href="assets/app-part3.js?v=20261221c" as="script" />
@@ -7354,39 +7354,16 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
            PAGE 1: MAIN OVERDUE WORKS DASHBOARD
            ===================================================================== -->
       <section id="page-dashboard">
-        <div class="sub-controls-row" style="grid-template-columns:1fr;gap:8px;">
+        <div class="sub-controls-row">
           <div class="inline-radio-bar">
             <span>Officer View:</span>
-            <label><input type="radio" name="p1-view" value="so_name" checked /> SDO AE</label>
-            <label><input type="radio" name="p1-view" value="aee_name" /> SDO AEE</label>
-            <label><input type="radio" name="p1-view" value="div_ae_name" /> Div. AE</label>
-            <label><input type="radio" name="p1-view" value="div_aee_name" /> Div. AEE</label>
-            <label><input type="radio" name="p1-view" value="ta_name" /> Div. TA</label>
-            <label><input type="radio" name="p1-view" value="ee_name" /> Div. EE</label>
-            <label><input type="radio" name="p1-view" value="se_name" /> SE</label>
-            <label><input type="radio" name="p1-view" value="se_ae_name" /> SE AE</label>
-            <label><input type="radio" name="p1-view" value="se_aee_name" /> SE AEE</label>
-            <label><input type="radio" name="p1-view" value="se_ta_name" /> SE TA</label>
-            <label><input type="radio" name="p1-view" value="ce_ae_name" /> CE AE</label>
-            <label><input type="radio" name="p1-view" value="ce_ta_name" /> CE TA</label>
-            <label><input type="radio" name="p1-view" value="office_pending" /> Office Concerned</label>
+            <label><input type="radio" name="p1-view" value="Assistant Engineer" checked /> Assistant Engineer</label>
+            <label><input type="radio" name="p1-view" value="Assistant Executive Engineer" /> Assistant Executive Engineer</label>
           </div>
           <div class="inline-radio-bar">
             <span>Sort Order:</span>
-            <label><input type="radio" name="p1-sort" value="count" checked /> Overdue Count</label>
-            <label><input type="radio" name="p1-sort" value="pct" /> Overdue %</label>
-            <label><input type="radio" name="p1-sort" value="ets_sub_cnt" /> ETS Count (subm.)</label>
-            <label><input type="radio" name="p1-sort" value="ets_sub_amt" /> ETS Est. Cost (subm.)</label>
-            <label><input type="radio" name="p1-sort" value="ets_non_cnt" /> ETS Count (Non-Subm.)</label>
-            <label><input type="radio" name="p1-sort" value="ets_non_amt" /> ETS Est. Cost (Non-Subm.)</label>
-          </div>
-          <div class="inline-radio-bar">
-            <span>Estimated Cost:</span>
-            <label><input type="radio" name="p1-cost" value="ALL" checked /> All</label>
-            <label><input type="radio" name="p1-cost" value="0_10" /> 0 to &lt;10L</label>
-            <label><input type="radio" name="p1-cost" value="10_100" /> &gt;=10L to &lt;1Cr.</label>
-            <label><input type="radio" name="p1-cost" value="100_200" /> &gt;=1Cr. to &lt;2Cr.</label>
-            <label><input type="radio" name="p1-cost" value="200_UP" /> &gt;=2Cr. and above</label>
+            <label><input type="radio" name="p1-sort" value="count" checked /> Highest Overdue Count at Top</label>
+            <label><input type="radio" name="p1-sort" value="pct" /> Highest Overdue Percentage (%) at Top</label>
           </div>
         </div>
 
@@ -8097,7 +8074,7 @@ html:not(.is-mobile-phone) #page-allworks:not(.aw-filters-hidden) #p4-allworks-t
   <!-- =========================================================================
        APPLICATION LOGIC
        ========================================================================= -->
-  <script defer src="assets/app-core.js?v=20270102a" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20270102a&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
+  <script defer src="assets/app-core.js?v=20261231g" onerror="if(!window.__miCoreRetried){window.__miCoreRetried=true;var rs=document.createElement('script');rs.async=false;rs.src='assets/app-core.js?v=20261231g&r=1';rs.onload=function(){try{if(window.__miCoreLoaded&&typeof window.renderProgressComparePage !== 'function'){var c=document.createElement('script');c.async=false;c.src='assets/app-compare.js?v=20261222d&r=1';document.body.appendChild(c);}}catch(_){}};rs.onerror=function(){window.__miShowReloadBtn&&window.__miShowReloadBtn('Could not load dashboard script.');};document.body.appendChild(rs);}"></script>
   <!-- PROGRESS COMPARISON (12-08-2026 vs LIVE • READ-ONLY STACKED FORMAT) -->
   <script defer src="assets/app-compare.js?v=20261222d"></script>
   <!-- =========================================================================
