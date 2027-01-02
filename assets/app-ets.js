@@ -1221,6 +1221,41 @@
     const chartHeight = Math.max(isPhone ? 360 : 420, plotArr.length * (isPhone ? 38 : 36) + (isPhone ? 68 : 82));
     gridEl.style.height = chartHeight + "px";
 
+    // Build #1, #2, #3... rank badges on the far left (Red -> Yellow -> Green)
+    const namedEntries = list.filter((e) => !e.isUnassigned);
+    const totalNamed = namedEntries.length;
+    const rankIndexMap = new Map();
+    namedEntries.forEach((e, i) => rankIndexMap.set(e.key, i));
+
+    const rankAnnotations = plotArr.map((e) => {
+      const isUn = !!e.isUnassigned;
+      const rankIdx = rankIndexMap.has(e.key) ? rankIndexMap.get(e.key) : 0;
+      const ratio = totalNamed <= 1 ? 0 : rankIdx / (totalNamed - 1);
+      const hue = Math.round(4 + ratio * 136); // 4° (red) -> 72° (yellow) -> 140° (green)
+      const bgColor = isUn ? "#64748B" : `hsl(${hue}, 78%, 42%)`;
+      const txt = isUn ? " — " : ` #${rankIdx + 1} `;
+      return {
+        xref: "paper",
+        x: 0,
+        xshift: isPhone ? -136 : -248,
+        yref: "y",
+        y: e.name,
+        xanchor: "center",
+        yanchor: "middle",
+        showarrow: false,
+        text: `<b>${txt}</b>`,
+        bgcolor: bgColor,
+        bordercolor: bgColor,
+        borderwidth: 1,
+        borderpad: isPhone ? 2 : 3,
+        font: {
+          color: "#FFFFFF",
+          size: isPhone ? 9.5 : 11,
+          family: "Inter, sans-serif"
+        }
+      };
+    });
+
     if (typeof window.Plotly !== "undefined" && typeof window.Plotly.newPlot === "function") {
       window.Plotly.newPlot(gridEl, traces, {
         barmode: "overlay",
@@ -1231,6 +1266,7 @@
         paper_bgcolor: isWarm ? "#EFECE3" : "#E8EEF5",
         plot_bgcolor: isWarm ? "#F7F4EC" : "#EDF2F7",
         font: { color: "#0F172A", family: "Inter, 'Noto Sans Kannada', sans-serif" },
+        annotations: rankAnnotations,
         xaxis: { title: "Number of Works", range: [0, maxX], gridcolor: "#CBD5E1", fixedrange: true },
         yaxis: {
           fixedrange: true,
@@ -1243,7 +1279,7 @@
           tickfont: { size: isPhone ? 10.5 : 12, color: "#0F172A" }
         },
         showlegend: false,
-        margin: isPhone ? { l: 122, r: 10, t: 8, b: 44 } : { l: 245, r: 24, t: 8, b: 54 }
+        margin: isPhone ? { l: 158, r: 10, t: 8, b: 44 } : { l: 278, r: 24, t: 8, b: 54 }
       }, {
         responsive: true,
         scrollZoom: false,
