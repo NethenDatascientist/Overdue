@@ -4451,6 +4451,45 @@
       const chartEl = document.getElementById("p1-bar-chart");
       chartEl.style.height = chartHeight + "px";
 
+      const namedChartEntries = chartSource.filter((r) => !r.is_unassigned);
+      const totalNamedP1 = namedChartEntries.length;
+      const p1RankMap = new Map();
+      namedChartEntries.forEach((r, i) => p1RankMap.set(r.name, i));
+
+      const p1RankAnnotations = plotArr.length ? plotArr.map((r) => {
+        const isUn = !!r.is_unassigned;
+        const rankIdx = p1RankMap.has(r.name) ? p1RankMap.get(r.name) : 0;
+        const ratio = totalNamedP1 <= 1 ? 0 : rankIdx / (totalNamedP1 - 1);
+        const hue = Math.round(4 + ratio * 136); // 4° (red) -> 72° (yellow) -> 140° (green)
+        const bgColor = isUn ? "#64748B" : `hsl(${hue}, 78%, 42%)`;
+        const txt = isUn ? " — " : ` #${rankIdx + 1} `;
+        return {
+          xref: "paper",
+          x: 0,
+          xshift: isPhonePortrait ? -136 : -248,
+          yref: "y",
+          y: r.name,
+          xanchor: "center",
+          yanchor: "middle",
+          showarrow: false,
+          text: `<b>${txt}</b>`,
+          bgcolor: bgColor,
+          bordercolor: bgColor,
+          borderwidth: 1,
+          borderpad: isPhonePortrait ? 2 : 3,
+          font: {
+            color: "#FFFFFF",
+            size: isPhonePortrait ? 9.5 : 11,
+            family: "Inter, sans-serif"
+          }
+        };
+      }) : [{
+        text: "No matching officer found",
+        xref: "paper", yref: "paper", x: 0.5, y: 0.5,
+        showarrow: false,
+        font: { size: 15, color: "#475569" }
+      }];
+
       if (typeof Plotly !== "undefined" && typeof Plotly.newPlot === "function") {
      window.__miLastPlotPromise = Promise.resolve(Plotly.newPlot(chartEl, traces, {
        barmode: "overlay",
@@ -4473,13 +4512,8 @@
          tickfont: { size: isPhonePortrait ? 10.5 : 12, color: "#0F172A" }
        },
        showlegend: false,
-       annotations: plotArr.length ? [] : [{
-         text: "No matching officer found",
-         xref: "paper", yref: "paper", x: 0.5, y: 0.5,
-         showarrow: false,
-         font: { size: 15, color: "#475569" }
-       }],
-       margin: isPhonePortrait ? { l: 122, r: 8, t: 8, b: 44 } : { l: 245, r: 20, t: 8, b: 58 }
+       annotations: p1RankAnnotations,
+       margin: isPhonePortrait ? { l: 158, r: 8, t: 8, b: 44 } : { l: 278, r: 20, t: 8, b: 58 }
      }, {
        responsive: true,
        scrollZoom: false,
