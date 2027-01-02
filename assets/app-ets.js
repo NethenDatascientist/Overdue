@@ -310,6 +310,12 @@
     return String(row.status_raw ?? "").trim().toUpperCase() === "ETS";
   }
 
+  function isEstNotSubRow(row) {
+    if (!row) return false;
+    if (row.is_est_not_sub === 1 || row.is_est_not_sub === true) return true;
+    return String(row.sheet_name ?? "").trim().toUpperCase() === "EST NOT SUBMITTED";
+  }
+
   function fmtLakhs(num) {
     const n = Number(num);
     if (!Number.isFinite(n)) return "0.00";
@@ -545,6 +551,8 @@
     const groups = new Map();
     let totalEtsWorks = 0;
     let totalEtsAmt = 0;
+    let totalNonSubWorks = 0;
+    let totalNonSubAmt = 0;
 
     for (let i = 0; i < filteredRows.length; i++) {
       const r = filteredRows[i];
@@ -564,26 +572,34 @@
           totalWorks: 0,
           etsCount: 0,
           etsAmt: 0,
+          nonSubCount: 0,
+          nonSubAmt: 0,
           divisions: new Set()
         };
         groups.set(mapKey, entry);
       }
 
-      entry.totalWorks += 1;
       const div = normName(r.division_name);
       if (isValidFilterValue(div)) entry.divisions.add(div);
 
-      if (isEtsRow(r)) {
-        entry.etsCount += 1;
+      if (isEstNotSubRow(r)) {
+        entry.nonSubCount += 1;
         const c = parseCostLakhs(r.est_cost);
-        if (!Number.isNaN(c)) entry.etsAmt += c;
+        if (!Number.isNaN(c)) entry.nonSubAmt += c;
+      } else {
+        entry.totalWorks += 1;
+        if (isEtsRow(r)) {
+          entry.etsCount += 1;
+          const c = parseCostLakhs(r.est_cost);
+          if (!Number.isNaN(c)) entry.etsAmt += c;
+        }
       }
     }
 
     const searchQ = normName(etsState.searchName).toLowerCase();
     const list = [];
     groups.forEach((entry) => {
-      if (etsState.onlyWithEts && entry.etsCount === 0) return;
+      if (etsState.onlyWithEts && (entry.etsCount + entry.nonSubCount) === 0) return;
       if (searchQ && !entry.name.toLowerCase().includes(searchQ)) {
         let divMatch = false;
         entry.divisions.forEach((d) => {
@@ -593,22 +609,28 @@
       }
       totalEtsWorks += entry.etsCount;
       totalEtsAmt += entry.etsAmt;
+      totalNonSubWorks += entry.nonSubCount;
+      totalNonSubAmt += entry.nonSubAmt;
       list.push(entry);
     });
 
     list.sort((a, b) => {
       if (a.isUnassigned !== b.isUnassigned) return a.isUnassigned ? 1 : -1;
+      const aCombCnt = a.etsCount + a.nonSubCount;
+      const bCombCnt = b.etsCount + b.nonSubCount;
+      const aCombAmt = a.etsAmt + a.nonSubAmt;
+      const bCombAmt = b.etsAmt + b.nonSubAmt;
       if (etsState.sortBy === "amt_desc") {
-        if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
-        if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
+        if (bCombAmt !== aCombAmt) return bCombAmt - aCombAmt;
+        if (bCombCnt !== aCombCnt) return bCombCnt - aCombCnt;
         return compareAlpha(a.name, b.name);
       }
-      if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
-      if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
+      if (bCombCnt !== aCombCnt) return bCombCnt - aCombCnt;
+      if (bCombAmt !== aCombAmt) return bCombAmt - aCombAmt;
       return compareAlpha(a.name, b.name);
     });
 
-    return { list, totalNames: list.length, totalEtsWorks, totalEtsAmt };
+    return { list, totalNames: list.length, totalEtsWorks, totalEtsAmt, totalNonSubWorks, totalNonSubAmt };
   }
 
   function ensureShell(container) {
@@ -713,15 +735,25 @@
             `<span id="ets-results-meta" class="ets-results-meta"></span>` +
           `</div>` +
           `<div class="ets-results-controls">` +
-            `<div class="ets-sort-pills" role="group" aria-label="Sort cards">` +
+            `<div class="ets-sort-pills" role="group" aria-label="Sort bars">` +
               `<button type="button" class="ets-sort-btn is-active" data-ets-sort="ets_desc">ETS ↓</button>` +
               `<button type="button" class="ets-sort-btn" data-ets-sort="amt_desc">Cost ↓</button>` +
             `</div>` +
-            `<span class="ets-click-tip">Click any card to view ETS works</span>` +
+            `<span class="ets-click-tip">Click any bar to view ETS works</span>` +
           `</div>` +
         `</div>` +
 
-        `<div id="ets-names-grid" class="ets-names-grid"></div>` +
+        `<div class="chart-box" style="margin-top:0.2rem;">` +
+          `<div class="odm-chart-topbar" id="ets-chart-topbar" style="margin-bottom:6px;">` +
+            `<div class="odm-click-hint tip-eye-catch">💡 Tip: Click any bar below to view their full ETS works list</div>` +
+            `<div class="odm-custom-legend" id="ets-chart-legend">` +
+              `<span class="odm-legend-item"><span class="odm-legend-swatch" style="background:#059669;border:none;"></span><span>ETS Works (Subm.)</span></span>` +
+              `<span class="odm-legend-item" id="ets-legend-nonsub" style="display:none;"><span class="odm-legend-swatch" style="background:#0284C7;border:none;"></span><span>EST Not Subm.</span></span>` +
+              `<span class="odm-legend-item"><span class="odm-legend-swatch" style="background:#CBD5E1;border:1.5px solid #64748B;"></span><span>Rest of Works (Other Statuses)</span></span>` +
+            `</div>` +
+          `</div>` +
+          `<div id="ets-names-grid" style="width:100%;min-height:420px;"></div>` +
+        `</div>` +
       `</div>`;
 
     // Bind events once
@@ -1071,13 +1103,16 @@
     }
 
     const filteredRows = getFilteredRows(rows);
-    const { list, totalNames, totalEtsWorks, totalEtsAmt } = buildRoleSummary(filteredRows, roleMeta.key, hasSnapshotColData);
+    const { list, totalNames, totalEtsWorks, totalEtsAmt, totalNonSubWorks, totalNonSubAmt } = buildRoleSummary(filteredRows, roleMeta.key, hasSnapshotColData);
 
     const curUnit = etsState.unit;
     const curSfx = unitSuffix(curUnit);
     animateValue(kpiNamesEl, "names", totalNames, (v) => Math.round(v).toLocaleString("en-IN"), 400);
-    animateValue(kpiWorksEl, "works", totalEtsWorks, (v) => Math.round(v).toLocaleString("en-IN"), 420);
-    animateValue(kpiAmtEl, "amt", convertFromLakhs(totalEtsAmt, curUnit), (v) => `₹ ${fmtLakhs(v)} ${curSfx}`, 460);
+    animateValue(kpiWorksEl, "works", totalEtsWorks + totalNonSubWorks, (v) => Math.round(v).toLocaleString("en-IN"), 420);
+    animateValue(kpiAmtEl, "amt", convertFromLakhs(totalEtsAmt + totalNonSubAmt, curUnit), (v) => `₹ ${fmtLakhs(v)} ${curSfx}`, 460);
+
+    const nsLegend = document.getElementById("ets-legend-nonsub");
+    if (nsLegend) nsLegend.style.display = totalNonSubWorks > 0 ? "" : "none";
 
     const hasUnassignedCard = list.some((e) => e.isUnassigned);
     const namedCount = hasUnassignedCard ? totalNames - 1 : totalNames;
@@ -1087,6 +1122,7 @@
         ? `${namedCount} name${namedCount === 1 ? "" : "s"} + Unassigned`
         : `${totalNames} name${totalNames === 1 ? "" : "s"}`
     ];
+    if (totalNonSubWorks > 0) parts.push(`${totalEtsWorks} Subm. + ${totalNonSubWorks} Non-Subm.`);
     if (etsState.vibhaga.length) parts.push(etsState.vibhaga.join(", "));
     if (etsState.upvibhaga.length) parts.push(etsState.upvibhaga.join(", "));
     if (etsState.hoa.length) parts.push(etsState.hoa.join(", "));
@@ -1094,6 +1130,7 @@
     if (metaEl) metaEl.textContent = parts.join(" • ");
 
     if (!list.length) {
+      gridEl.style.height = "auto";
       gridEl.innerHTML =
         `<div class="ets-empty-state">` +
           `<div class="ets-empty-title">No matching names found</div>` +
@@ -1102,74 +1139,165 @@
       return;
     }
 
-    const assignedList = list.filter((e) => !e.isUnassigned);
-    const maxMetric = list.reduce((m, e) => {
-      const v = etsState.sortBy === "amt_desc" ? e.etsAmt : e.etsCount;
-      return v > m ? v : m;
-    }, 0);
+    // Build Plotly horizontal stacked/overlay bar chart (same design as Main Page)
+    const isPhone = document.documentElement.classList.contains("is-mobile-phone");
+    const plotArr = list.slice().reverse();
+    const yNames = plotArr.map((e) => e.name);
+    const yMaxChars = isPhone ? 15 : 36;
+    const yShort = plotArr.map((e) =>
+      (e.name.length <= yMaxChars ? e.name : e.name.slice(0, yMaxChars - 1) + "…") +
+      (isPhone ? "\u00A0" : "\u00A0\u00A0\u00A0")
+    );
 
-    // Subtle color gradient strictly aligned to ETS count order for named officers (highest -> red, lowest -> green)
-    const sortedByEts = assignedList.slice().sort((a, b) => {
-      if (b.etsCount !== a.etsCount) return b.etsCount - a.etsCount;
-      if (b.etsAmt !== a.etsAmt) return b.etsAmt - a.etsAmt;
-      return compareAlpha(a.name, b.name);
-    });
-    const etsPosMap = new Map();
-    sortedByEts.forEach((e, i) => etsPosMap.set(e.key, i));
-
-    const totalAssignedCards = sortedByEts.length;
-    gridEl.innerHTML = list.map((entry, idx) => {
-      const isUnassigned = !!entry.isUnassigned;
-      const metricVal = etsState.sortBy === "amt_desc" ? entry.etsAmt : entry.etsCount;
-      const barPct = maxMetric > 0 && metricVal > 0 ? Math.max(6, Math.round((metricVal / maxMetric) * 100)) : 0;
-
-      let cardStyle = "";
-      let barStyle = "";
-      if (isUnassigned) {
-        barStyle = `transform:scaleX(${(barPct / 100).toFixed(3)});background:#64748B;`;
-      } else {
-        const etsRankIdx = etsPosMap.has(entry.key) ? etsPosMap.get(entry.key) : idx;
-        const ratio = totalAssignedCards <= 1 ? 0 : etsRankIdx / (totalAssignedCards - 1);
-        const hue = Math.round(6 + ratio * 134); // 6° (soft red) -> 73° (warm yellow) -> 140° (soft green)
-        cardStyle =
-          `background:linear-gradient(135deg, hsl(${hue}, 82%, 97%) 0%, hsl(${hue}, 70%, 94%) 100%);` +
-          `border-color:hsl(${hue}, 58%, 85%);`;
-        barStyle =
-          `transform:scaleX(${(barPct / 100).toFixed(3)});` +
-          `background:hsl(${hue}, 78%, 42%);`;
+    const hasAnyNonSub = plotArr.some((e) => e.nonSubCount > 0);
+    const barLabels = plotArr.map((e) => {
+      const combTot = e.totalWorks + e.nonSubCount;
+      const totAmt = e.etsAmt + e.nonSubAmt;
+      if (isPhone) {
+        return hasAnyNonSub && e.nonSubCount > 0
+          ? ` <b>${e.etsCount} ETS</b> + ${e.nonSubCount} NS | ₹${fmtMoney(totAmt, curUnit)}${curSfx}`
+          : ` <b>${e.etsCount} ETS</b> / ${e.totalWorks} | ₹${fmtMoney(totAmt, curUnit)}${curSfx}`;
       }
+      if (hasAnyNonSub && e.nonSubCount > 0) {
+        return `  <b>${e.etsCount} ETS</b> | <b style="color:#0369A1;">${e.nonSubCount} Non-Subm.</b> / ${combTot} Total • <b>₹${fmtMoney(totAmt, curUnit)} ${curSfx}</b>`;
+      }
+      return `  <b>${e.etsCount} ETS</b> / ${e.totalWorks} Total • <b>₹${fmtMoney(e.etsAmt, curUnit)} ${curSfx}</b>`;
+    });
 
-      const divList = Array.from(entry.divisions);
-      const divSummary = divList.length === 0
-        ? ""
-        : divList.length <= 2
-          ? divList.join(", ")
-          : `${divList.slice(0, 2).join(", ")} +${divList.length - 2}`;
-
-      const badgeClass = isUnassigned ? (entry.etsCount > 0 ? "is-unassigned" : "is-zero") : (entry.etsCount > 0 ? "is-hot" : "is-zero");
-      const amtLine = entry.etsCount > 0
-        ? `<span class="ets-card-amt">₹ ${fmtMoney(entry.etsAmt, curUnit)} ${curSfx}</span>`
-        : `<span class="ets-card-amt is-muted">No ETS works</span>`;
-      const extraClass = isUnassigned ? " is-unassigned" : "";
-      const extraAttr = isUnassigned ? ` data-ets-unassigned="1"` : "";
-
+    const hoverHtml = plotArr.map((e) => {
+      const divList = Array.from(e.divisions);
+      const divStr = divList.length ? divList.slice(0, 3).join(", ") + (divList.length > 3 ? ` +${divList.length - 3}` : "") : "-";
+      const rest = Math.max(0, e.totalWorks - e.etsCount);
       return (
-        `<button type="button" class="ets-name-card${extraClass}" data-ets-name="${esc(entry.name)}"${extraAttr}${cardStyle ? ` style="${cardStyle}"` : ""}>` +
-          `<div class="ets-card-top">` +
-            `<span class="ets-card-name">${esc(entry.name)}</span>` +
-            `<span class="ets-count-badge ${badgeClass}">${entry.etsCount} ETS</span>` +
-          `</div>` +
-          `<div class="ets-card-bottom">` +
-            `<div class="ets-card-sub">` +
-              (divSummary ? `<span class="ets-card-div" title="${esc(divList.join(", "))}">${esc(divSummary)}</span>` : "") +
-              `<span class="ets-card-total">${entry.totalWorks} total work${entry.totalWorks === 1 ? "" : "s"}</span>` +
-            `</div>` +
-            `${amtLine}` +
-          `</div>` +
-          (barPct > 0 ? `<span class="ets-card-meter" aria-hidden="true"><span class="ets-card-meter-fill" style="${barStyle}"></span></span>` : "") +
-        `</button>`
+        `<b>${esc(e.name)}</b><br>` +
+        `Division: ${esc(divStr)}<br>` +
+        `<span style="color:#6EE7B7;">ETS (Subm.):</span> <b>${e.etsCount}</b> (₹${fmtMoney(e.etsAmt, curUnit)} ${curSfx})<br>` +
+        (e.nonSubCount > 0 ? `<span style="color:#38BDF8;">EST Not Subm.:</span> <b>${e.nonSubCount}</b> (₹${fmtMoney(e.nonSubAmt, curUnit)} ${curSfx})<br>` : "") +
+        `Rest of Works: <b>${rest}</b> | Total HOA: <b>${e.totalWorks}</b><br>` +
+        `<span style="color:#93C5FD;">Click bar to view full ETS works list</span>`
       );
-    }).join("");
+    });
+
+    const customData = plotArr.map((e, i) => [e.name, e.isUnassigned ? 1 : 0, hoverHtml[i]]);
+    const hoverTpl = "%{customdata[2]}<extra></extra>";
+    const hoverLbl = {
+      bgcolor: "#0F172A",
+      bordercolor: "#334155",
+      align: "left",
+      namelength: 0,
+      font: { color: "#FFFFFF", size: 12, family: "Inter, 'Noto Sans Kannada', sans-serif" }
+    };
+
+    const visTot = plotArr.map((e) => e.totalWorks + e.nonSubCount);
+    const visNon = plotArr.map((e) => e.etsCount + e.nonSubCount);
+    const visEts = plotArr.map((e) => e.etsCount);
+    const maxX = Math.max(...visTot, 1) * (isPhone ? 1.5 : 1.32);
+
+    const traces = [
+      {
+        type: "bar", orientation: "h", y: yNames, x: visTot,
+        name: "Rest of Works (Other Statuses)",
+        marker: { color: "rgba(100, 116, 139, 0.28)", line: { color: "#64748B", width: 1 } },
+        text: barLabels, textposition: "outside", cliponaxis: false,
+        customdata: customData, hovertemplate: hoverTpl, hoverlabel: hoverLbl
+      }
+    ];
+    if (hasAnyNonSub) {
+      traces.push({
+        type: "bar", orientation: "h", y: yNames, x: visNon,
+        name: "EST Not Subm.",
+        marker: { color: "#0284C7" },
+        customdata: customData, hovertemplate: hoverTpl, hoverlabel: hoverLbl
+      });
+    }
+    traces.push({
+      type: "bar", orientation: "h", y: yNames, x: visEts,
+      name: "ETS Works (Subm.)",
+      marker: { color: "#059669" },
+      customdata: customData, hovertemplate: hoverTpl, hoverlabel: hoverLbl
+    });
+
+    const isWarm = document.documentElement.classList.contains("theme-warm-paper");
+    const chartHeight = Math.max(isPhone ? 360 : 420, plotArr.length * (isPhone ? 38 : 36) + (isPhone ? 68 : 82));
+    gridEl.style.height = chartHeight + "px";
+
+    if (typeof window.Plotly !== "undefined" && typeof window.Plotly.newPlot === "function") {
+      window.Plotly.newPlot(gridEl, traces, {
+        barmode: "overlay",
+        dragmode: false,
+        hovermode: document.documentElement.classList.contains("is-mobile-device") ? false : "closest",
+        height: chartHeight,
+        bargap: 0.22,
+        paper_bgcolor: isWarm ? "#EFECE3" : "#E8EEF5",
+        plot_bgcolor: isWarm ? "#F7F4EC" : "#EDF2F7",
+        font: { color: "#0F172A", family: "Inter, 'Noto Sans Kannada', sans-serif" },
+        xaxis: { title: "Number of Works", range: [0, maxX], gridcolor: "#CBD5E1", fixedrange: true },
+        yaxis: {
+          fixedrange: true,
+          tickmode: "array",
+          tickvals: yNames,
+          ticktext: yShort,
+          ticks: "outside",
+          ticklen: isPhone ? 5 : 14,
+          tickcolor: isWarm ? "#EFECE3" : "#E8EEF5",
+          tickfont: { size: isPhone ? 10.5 : 12, color: "#0F172A" }
+        },
+        showlegend: false,
+        margin: isPhone ? { l: 122, r: 10, t: 8, b: 44 } : { l: 245, r: 24, t: 8, b: 54 }
+      }, {
+        responsive: true,
+        scrollZoom: false,
+        displayModeBar: !document.documentElement.classList.contains("is-mobile-device")
+      }).then(() => {
+        if (gridEl.__etsClickBound && typeof gridEl.removeListener === "function") {
+          gridEl.removeListener("plotly_click", gridEl.__etsClickBound);
+        }
+        gridEl.__etsClickBound = (ev) => {
+          const pt = ev && ev.points && ev.points[0];
+          const cd = pt && pt.customdata;
+          if (!Array.isArray(cd) || !cd[0]) return;
+          openEtsModal(etsState.roleKey, String(cd[0]), Boolean(cd[1]));
+        };
+        gridEl.on("plotly_click", gridEl.__etsClickBound);
+      }).catch(() => {});
+
+      if (document.documentElement.classList.contains("is-mobile-device") && !gridEl._etsMobileTapReady) {
+        gridEl._etsMobileTapReady = true;
+        let tX = 0, tY = 0, tStart = 0, tMoved = false;
+        gridEl.addEventListener("touchstart", (e) => {
+          if (e.touches.length !== 1) { tMoved = true; return; }
+          tX = e.touches[0].clientX; tY = e.touches[0].clientY; tStart = Date.now(); tMoved = false;
+        }, { passive: true });
+        gridEl.addEventListener("touchmove", (e) => {
+          if (tMoved || e.touches.length !== 1) { tMoved = true; return; }
+          if (Math.abs(e.touches[0].clientX - tX) > 10 || Math.abs(e.touches[0].clientY - tY) > 10) tMoved = true;
+        }, { passive: true });
+        gridEl.addEventListener("touchend", () => {
+          if (tMoved || Date.now() - tStart > 450) return;
+          const fl = gridEl._fullLayout;
+          const ya = fl && fl.yaxis;
+          if (!ya || !ya._length) return;
+          const rect = gridEl.getBoundingClientRect();
+          const scaleY = (fl.height || rect.height) / (rect.height || 1);
+          const plotY = (tY - rect.top) * scaleY - ya._offset;
+          if (plotY < 0 || plotY > ya._length) return;
+          const tr = (gridEl.data && gridEl.data[0]) || {};
+          const cats = (ya._categories && ya._categories.length) ? ya._categories : (tr.y || []);
+          const rawIdx = typeof ya.p2l === "function" ? Math.round(ya.p2l(plotY)) : Math.floor((1 - plotY / ya._length) * cats.length);
+          const idx = Math.max(0, Math.min(cats.length - 1, rawIdx));
+          const cd = tr.customdata ? tr.customdata[idx] : null;
+          if (Array.isArray(cd) && cd[0]) openEtsModal(etsState.roleKey, String(cd[0]), Boolean(cd[1]));
+        }, { passive: true });
+      }
+    } else {
+      gridEl.innerHTML = `<div style="padding:28px;text-align:center;font-weight:700;color:#475569;">Loading interactive chart...</div>`;
+      if (!window.__etsPlotlyRetryBound) {
+        window.__etsPlotlyRetryBound = true;
+        window.addEventListener("load", () => {
+          if (typeof window.Plotly !== "undefined") renderNamesSection(false);
+        }, { once: true });
+      }
+    }
   }
 
   function ensureModal() {
@@ -1317,7 +1445,7 @@
     const etsMatches = [];
     for (let i = 0; i < baseRows.length; i++) {
       const r = baseRows[i];
-      if (!isEtsRow(r)) continue;
+      if (!isEtsRow(r) && !isEstNotSubRow(r)) continue;
       if (wantUnassigned) {
         if (isValidDisplayValue(r[roleKey], roleKey)) continue;
       } else {
