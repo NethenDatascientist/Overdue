@@ -872,6 +872,7 @@
         else if ((dotClean === "CETA" || dotClean === "CEOFFICETA" || dotClean === "CHIEFENGINEERTA") && map.ce_ta === undefined) map.ce_ta = idx;
         else if ((dotClean === "SE" || dotClean === "SUPERINTENDINGENGINEER") && map.se === undefined) map.se = idx;
         else if ((dotClean.startsWith("OFFICECONCERNED") || upper.includes("OFFICE CONCERNED")) && map.office_pending === undefined) map.office_pending = idx;
+        else if ((norm.includes("ಪ್ರಸ್ತುತ ಹಂತ") || norm.includes("ಪ್ರಸ್ತುತಹಂತ") || compact.includes("ಪ್ರಸ್ತುತಹಂತ") || upper.includes("CURRENT STAGE") || upper.includes("PRESENT STAGE")) && map.current_stage === undefined) map.current_stage = idx;
         else if (["ಕಾಮಗಾರಿ ಹೆಸರು", "ಕಾಮಗಾರಿಯ ಹೆಸರು", "ಕಾಮಗಾರಿಗಳ ಹೆಸರು", "WORK NAME", "NAME OF WORK"].includes(norm) && map.work_name === undefined) map.work_name = idx;
         else if ((compact === "ಲೆಕ್ಕಶೀರ್ಷಿಕೆ" || compact === "ಲೆಕ್ಕಶೀರ್ಷಿಕೆಹೆಸರು") && map.hoa === undefined) map.hoa = idx;
         else if ((norm === "ಜಿಲ್ಲೆ" || norm === "ಜಿಲ್ಲೆಯ ಹೆಸರು" || upper === "DISTRICT") && map.district === undefined) map.district = idx;
@@ -1171,6 +1172,7 @@
           const ceAeMapped = mapNewOfficerField(colMap.ce_ae !== undefined ? normalizeText(r[colMap.ce_ae]) : "", false);
           const ceTaMapped = mapNewOfficerField(colMap.ce_ta !== undefined ? normalizeText(r[colMap.ce_ta]) : "", false);
           const officePendingMapped = mapNewOfficerField(colMap.office_pending !== undefined ? normalizeText(r[colMap.office_pending]) : "", true);
+          const currentStageMapped = mapOptionalField(colMap.current_stage !== undefined ? normalizeText(r[colMap.current_stage]) : "");
           const workName = colMap.work_name !== undefined ? normalizeText(r[colMap.work_name]) : "";
           const startDateStr = colMap.start_date !== undefined ? (formatDateObj(parseIndianDate(r[colMap.start_date])) || normalizeText(r[colMap.start_date])) : "";
           const hoaRaw = colMap.hoa !== undefined ? normalizeText(r[colMap.hoa]) : "";
@@ -1271,6 +1273,7 @@
             ce_ae_name: ceAeMapped,
             ce_ta_name: ceTaMapped,
             office_pending: officePendingMapped,
+            current_stage: currentStageMapped,
             so_name: soMapped,
             aee_name: aeeMapped,
             status_raw: statusRaw,
@@ -1629,7 +1632,8 @@
         getStrId(row.ce_ae_name),
         getStrId(row.ce_ta_name),
         getStrId(row.office_pending),
-        Number(row.sheet_row) || 0
+        Number(row.sheet_row) || 0,
+        getStrId(row.current_stage)
       ]);
 
       const rawJson = JSON.stringify({
@@ -1715,6 +1719,7 @@
           ce_ta_name: arr[51] !== undefined ? (s[arr[51]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           office_pending: arr[52] !== undefined ? (s[arr[52]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           sheet_row: arr[53] !== undefined ? (Number(arr[53]) || 0) : 0,
+          current_stage: arr[54] !== undefined ? (s[arr[54]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           is_est_not_sub: String(s[arr[0]] || "").toUpperCase().trim() === "EST NOT SUBMITTED" ? 1 : 0
         };
         if (!rowObj.od_period && rowObj.is_overdue) {
@@ -5806,6 +5811,7 @@
       "ಬಾಕಿ ಬಿಲ್ಲಿನ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
       "ಕಾಮಗಾರಿಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಬೇಕಾಗುವ ಬಾಕಿ ಮೊತ್ತ (ರೂ.ಲಕ್ಷಗಳಲ್ಲಿ)",
       "Progress status (cp/cf/p)",
+      "ಕಾಮಗಾರಿಯ ಪ್ರಸ್ತುತ ಹಂತ",
       "ಅನುಮೋದನೆಯಾದ ವರ್ಷ",
       "ಶಾಖಾಧಿಕಾರಿಯ ಹೆಸರು",
       "ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ ಇಂಜಿನಿಯರ್ ಹೆಸರು"
@@ -5869,9 +5875,10 @@
         case 24: return fmtAwCabsAmt(r.pending_bill);
         case 25: return fmtAwCabsAmt(r.bal_to_complete);
         case 26: return cleanAwCabsCell(r.status_raw);
-        case 27: return cleanAwCabsCell(r.approved_year || r.go_fy);
-        case 28: return cleanAwCabsCell(r.so_name);
-        case 29: return cleanAwCabsCell(r.aee_name);
+        case 27: return cleanAwCabsCell(r.current_stage);
+        case 28: return cleanAwCabsCell(r.approved_year || r.go_fy);
+        case 29: return cleanAwCabsCell(r.so_name);
+        case 30: return cleanAwCabsCell(r.aee_name);
         default: return "-";
       }
     }
@@ -5888,7 +5895,7 @@
       if (cIdx === 26) {
         return `<td><b>${escapeHtml(disp)}</b></td>`;
       }
-      if ([1, 2, 3, 4, 5, 15, 28, 29].includes(cIdx)) {
+      if ([1, 2, 3, 4, 5, 15, 27, 29, 30].includes(cIdx)) {
         return `<td class="aw-wrap-td">${escapeHtml(disp)}</td>`;
       }
       return `<td>${escapeHtml(disp)}</td>`;
@@ -6097,7 +6104,7 @@
         const val = getAwCabsCellVal(r, idx, cIdx);
         const disp = (typeof val === "number" && AW_CABS_NUM_COLS.has(cIdx)) ? val.toFixed(2) : String(val);
         if (cIdx === 6) return `<td class="aw-work-td">${escapeHtml(disp)}</td>`;
-        return `<td class="${[1, 2, 3, 4, 5, 15, 28, 29].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
+        return `<td class="${[1, 2, 3, 4, 5, 15, 27, 29, 30].includes(cIdx) ? "aw-wrap-td" : ""}">${escapeHtml(disp)}</td>`;
       }).join("")}</tr>`).join("");
 
       const printDocHtml = `<!DOCTYPE html>
