@@ -4492,7 +4492,7 @@
       }];
 
       if (typeof Plotly !== "undefined" && typeof Plotly.newPlot === "function") {
-        chartEl.innerHTML = "";
+        if (!chartEl.classList.contains("js-plotly-plot")) chartEl.innerHTML = "";
         window.__miLastPlotPromise = Promise.resolve(Plotly.newPlot(chartEl, traces, {
        barmode: "overlay",
        dragmode: false,
