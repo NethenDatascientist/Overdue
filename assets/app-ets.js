@@ -1258,7 +1258,7 @@
     });
 
     if (typeof window.Plotly !== "undefined" && typeof window.Plotly.newPlot === "function") {
-      gridEl.innerHTML = "";
+      if (!gridEl.classList.contains("js-plotly-plot")) gridEl.innerHTML = "";
       window.Plotly.newPlot(gridEl, traces, {
         barmode: "overlay",
         dragmode: false,
