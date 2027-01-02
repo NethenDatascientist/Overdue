@@ -752,7 +752,7 @@
               `<span class="odm-legend-item"><span class="odm-legend-swatch" style="background:#CBD5E1;border:1.5px solid #64748B;"></span><span>Rest of Works (Other Statuses)</span></span>` +
             `</div>` +
           `</div>` +
-          `<div id="ets-names-grid" style="width:100%;min-height:420px;"></div>` +
+          `<div id="ets-names-grid" style="width:100%;min-height:0;"></div>` +
         `</div>` +
       `</div>`;
 
@@ -1218,7 +1218,8 @@
     });
 
     const isWarm = document.documentElement.classList.contains("theme-warm-paper");
-    const chartHeight = Math.max(isPhone ? 360 : 420, plotArr.length * (isPhone ? 38 : 36) + (isPhone ? 68 : 82));
+    const chartHeight = plotArr.length ? (plotArr.length * (isPhone ? 38 : 36) + (isPhone ? 62 : 76)) : 160;
+    gridEl.style.minHeight = "0";
     gridEl.style.height = chartHeight + "px";
 
     // Build #1, #2, #3... rank badges on the far left (Red -> Yellow -> Green)
@@ -1257,6 +1258,7 @@
     });
 
     if (typeof window.Plotly !== "undefined" && typeof window.Plotly.newPlot === "function") {
+      gridEl.innerHTML = "";
       window.Plotly.newPlot(gridEl, traces, {
         barmode: "overlay",
         dragmode: false,
