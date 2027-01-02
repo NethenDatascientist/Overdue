@@ -866,9 +866,7 @@
         else if (upper === "TECHNICAL ASSISTANT" && map.ta === undefined) map.ta = idx;
         else if ((upper === "ACCOUNT SUPERINTENDENT" || upper === "ACCOUNTS SUPERINTENDENT") && map.as_off === undefined) map.as_off = idx;
         else if ((dotClean === "DIVAE" || dotClean === "DIVISIONAE" || dotClean === "DIVNASSISTANTENGINEER") && map.div_ae === undefined) map.div_ae = idx;
-        else if ((dotClean === "DIVAEE" || dotClean === "DIVISIONAEE" || dotClean === "DIVNASSISTANTEXECUTIVEENGINEER") && map.div_aee === undefined) map.div_aee = idx;
         else if ((dotClean === "SEAE" || dotClean === "SEOFFICEAE" || dotClean === "SUPERINTENDINGENGINEERAE") && map.se_ae === undefined) map.se_ae = idx;
-        else if ((dotClean === "SEAEE" || dotClean === "SEOFFICEAEE" || dotClean === "SUPERINTENDINGENGINEERAEE") && map.se_aee === undefined) map.se_aee = idx;
         else if ((dotClean === "SETA" || dotClean === "SEOFFICETA" || dotClean === "SUPERINTENDINGENGINEERTA") && map.se_ta === undefined) map.se_ta = idx;
         else if ((dotClean === "CEAE" || dotClean === "CEOFFICEAE" || dotClean === "CHIEFENGINEERAE") && map.ce_ae === undefined) map.ce_ae = idx;
         else if ((dotClean === "CETA" || dotClean === "CEOFFICETA" || dotClean === "CHIEFENGINEERTA") && map.ce_ta === undefined) map.ce_ta = idx;
@@ -977,7 +975,6 @@
        });
        const sheetsData = {};
        const lowerTargets = new Set(TARGET_SHEETS.map((t) => normalizeText(t).toLowerCase()));
-       lowerTargets.add("est not submitted");
        wb.SheetNames.forEach((name) => {
          const low = normalizeText(name).toLowerCase();
          if (lowerTargets.has(low) || low === "division_wise abstract" || (low.includes("division") && low.includes("abstract"))) {
@@ -1056,7 +1053,7 @@
        };
 
        const copyBuf = arrayBuffer.slice(0);
-       worker.postMessage({ buffer: copyBuf, targetSheets: [...TARGET_SHEETS, "EST NOT SUBMITTED"] }, [copyBuf]);
+       worker.postMessage({ buffer: copyBuf, targetSheets: TARGET_SHEETS }, [copyBuf]);
      } catch (_) {
        finishFallback();
      }
@@ -1167,10 +1164,8 @@
             return mapped;
           };
           const divAeMapped = mapNewOfficerField(colMap.div_ae !== undefined ? normalizeText(r[colMap.div_ae]) : "", false);
-          const divAeeMapped = mapNewOfficerField(colMap.div_aee !== undefined ? normalizeText(r[colMap.div_aee]) : "", false);
           const seMapped = mapNewOfficerField(colMap.se !== undefined ? normalizeText(r[colMap.se]) : "", false);
           const seAeMapped = mapNewOfficerField(colMap.se_ae !== undefined ? normalizeText(r[colMap.se_ae]) : "", false);
-          const seAeeMapped = mapNewOfficerField(colMap.se_aee !== undefined ? normalizeText(r[colMap.se_aee]) : "", false);
           const seTaMapped = mapNewOfficerField(colMap.se_ta !== undefined ? normalizeText(r[colMap.se_ta]) : "", false);
           const ceAeMapped = mapNewOfficerField(colMap.ce_ae !== undefined ? normalizeText(r[colMap.ce_ae]) : "", false);
           const ceTaMapped = mapNewOfficerField(colMap.ce_ta !== undefined ? normalizeText(r[colMap.ce_ta]) : "", false);
@@ -1269,10 +1264,8 @@
             ta_name: taMapped,
             as_name: asMapped,
             div_ae_name: divAeMapped,
-            div_aee_name: divAeeMapped,
             se_name: seMapped,
             se_ae_name: seAeMapped,
-            se_aee_name: seAeeMapped,
             se_ta_name: seTaMapped,
             ce_ae_name: ceAeMapped,
             ce_ta_name: ceTaMapped,
@@ -1327,102 +1320,6 @@
  for (let sIdx = 0; sIdx < TARGET_SHEETS.length; sIdx++) {
    processSheet(TARGET_SHEETS[sIdx]);
    await new Promise((r) => setTimeout(r, 0));
- }
-
- // Also parse "EST NOT SUBMITTED" sheet (tagged is_est_not_sub: 1 so it never mixes into 21-sheet Overdue / ETS Subm. / Progress Report totals)
- {
-   const estNsActual = availableMap["est not submitted"];
-   const estNsRows = estNsActual ? (extracted.sheetsData[estNsActual] || []) : [];
-   if (estNsRows.length) {
-     let nsHdrIdx = null;
-     for (let i = 0; i < Math.min(25, estNsRows.length); i++) {
-       const rowText = (estNsRows[i] || []).map(normalizeText).join(" | ");
-       const up = rowText.toUpperCase();
-       if (rowText.includes("ಶಾಖಾಧಿಕಾರಿ") || rowText.includes("ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ") || (rowText.includes("ವಿಭಾಗ") && (rowText.includes("ಕಾಮಗಾರಿ") || up.includes("WORK")))) {
-         nsHdrIdx = i;
-         break;
-       }
-     }
-     if (nsHdrIdx !== null) {
-       const rawH = estNsRows[nsHdrIdx].map(normalizeText);
-       const cMap = findMatchingColumnIndices(rawH);
-       if (nsHdrIdx + 1 < estNsRows.length) {
-         const nxt = estNsRows[nsHdrIdx + 1].map(normalizeText);
-         const alt = findMatchingColumnIndices(rawH.map((h, i) => `${h} ${nxt[i] || ""}`.trim()));
-         Object.keys(alt).forEach((k) => { if (cMap[k] === undefined) cMap[k] = alt[k]; });
-       }
-       if (nsHdrIdx > 0) {
-         const prv = estNsRows[nsHdrIdx - 1].map(normalizeText);
-         const altP = findMatchingColumnIndices(rawH.map((h, i) => `${prv[i] || ""} ${h}`.trim()));
-         Object.keys(altP).forEach((k) => { if (cMap[k] === undefined) cMap[k] = altP[k]; });
-       }
-       const mapNsNew = (val, allowSe) => {
-         const mapped = mapOptionalField(val);
-         if (mapped === UNSPECIFIED_LABEL) return mapped;
-         const u = mapped.toUpperCase().replace(/\s+/g, " ").trim();
-         const blocked = ["DIV A.E.", "DIV AE", "DIV A.E.E.", "DIV AEE", "S.E. A.E.", "SE AE", "S.E. A.E.E.", "SE AEE", "S.E. T.A.", "SE TA", "C.E. A.E.", "CE AE", "C.E. T.A.", "CE TA", "OFFICE CONCERNED (PENDING)", "OFFICE CONCERNED"];
-         if (blocked.includes(u) || (!allowSe && (u === "S.E." || u === "SE"))) return UNSPECIFIED_LABEL;
-         return mapped;
-       };
-       if (cMap.division !== undefined) {
-         for (let rIdx = nsHdrIdx + 1; rIdx < estNsRows.length; rIdx++) {
-           const r = estNsRows[rIdx] || [];
-           const divRaw = normalizeText(r[cMap.division]);
-           if (!isValidDivisionText(divRaw)) continue;
-           const estCostVal = cMap.est_cost !== undefined ? parseCostNumber(r[cMap.est_cost]) : NaN;
-           masterRows.push({
-             sheet_name: "EST NOT SUBMITTED",
-             sheet_row: rIdx + 1,
-             is_est_not_sub: 1,
-             work_name: cMap.work_name !== undefined ? normalizeText(r[cMap.work_name]) : "",
-             division_name: divRaw,
-             subdivision_name: mapOptionalField(cMap.subdivision !== undefined ? normalizeText(r[cMap.subdivision]) : ""),
-             district_name: mapOptionalField(cMap.district !== undefined ? normalizeText(r[cMap.district]) : ""),
-             taluk_name: mapOptionalField(cMap.taluk !== undefined ? normalizeText(r[cMap.taluk]) : ""),
-             constituency_name: mapOptionalField(cMap.constituency !== undefined ? normalizeText(r[cMap.constituency]) : ""),
-             ee_name: mapOptionalField(cMap.ee !== undefined ? normalizeText(r[cMap.ee]) : ""),
-             ta_name: mapOptionalField(cMap.ta !== undefined ? normalizeText(r[cMap.ta]) : ""),
-             as_name: mapOptionalField(cMap.as_off !== undefined ? normalizeText(r[cMap.as_off]) : ""),
-             div_ae_name: mapNsNew(cMap.div_ae !== undefined ? normalizeText(r[cMap.div_ae]) : "", false),
-             div_aee_name: mapNsNew(cMap.div_aee !== undefined ? normalizeText(r[cMap.div_aee]) : "", false),
-             se_name: mapNsNew(cMap.se !== undefined ? normalizeText(r[cMap.se]) : "", false),
-             se_ae_name: mapNsNew(cMap.se_ae !== undefined ? normalizeText(r[cMap.se_ae]) : "", false),
-             se_aee_name: mapNsNew(cMap.se_aee !== undefined ? normalizeText(r[cMap.se_aee]) : "", false),
-             se_ta_name: mapNsNew(cMap.se_ta !== undefined ? normalizeText(r[cMap.se_ta]) : "", false),
-             ce_ae_name: mapNsNew(cMap.ce_ae !== undefined ? normalizeText(r[cMap.ce_ae]) : "", false),
-             ce_ta_name: mapNsNew(cMap.ce_ta !== undefined ? normalizeText(r[cMap.ce_ta]) : "", false),
-             office_pending: mapNsNew(cMap.office_pending !== undefined ? normalizeText(r[cMap.office_pending]) : "", true),
-             so_name: cMap.so !== undefined ? mapOfficerOrUnassigned(normalizeText(r[cMap.so])) : UNASSIGNED_LABEL,
-             aee_name: cMap.aee !== undefined ? mapOfficerOrUnassigned(normalizeText(r[cMap.aee])) : UNASSIGNED_LABEL,
-             status_raw: "EST NOT SUBMITTED",
-             start_date: "",
-             target_date: "",
-             actual_date: "",
-             overdue_by: "-",
-             hoa: (cMap.hoa !== undefined ? normalizeText(r[cMap.hoa]) : "") || "EST NOT SUBMITTED",
-             age_bucket: "Unknown",
-             tree_bucket: "Unknown",
-             od_period: "",
-             go_fy: "",
-             wo_fy: "",
-             est_cost: isNaN(estCostVal) ? "" : String(estCostVal),
-             contract_amt: 0,
-             revised_est: 0,
-             exp_mar26: 0,
-             exp_2627: 0,
-             total_exp: 0,
-             pending_bill: 0,
-             bal_to_complete: 0,
-             is_new_work: 0,
-             is_status_p: 0,
-             is_status_ets: 0,
-             is_overdue: 0,
-             is_rrr: 0
-           });
-         }
-       }
-     }
-   }
  }
 
  const grantMap = parseDivisionWiseAbstractGrants(extracted);
@@ -1637,9 +1534,7 @@
         getStrId(row.ce_ae_name),
         getStrId(row.ce_ta_name),
         getStrId(row.office_pending),
-        Number(row.sheet_row) || 0,
-        getStrId(row.div_aee_name),
-        getStrId(row.se_aee_name)
+        Number(row.sheet_row) || 0
       ]);
 
       const rawJson = JSON.stringify({
@@ -1724,10 +1619,7 @@
           ce_ae_name: arr[50] !== undefined ? (s[arr[50]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           ce_ta_name: arr[51] !== undefined ? (s[arr[51]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           office_pending: arr[52] !== undefined ? (s[arr[52]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
-          sheet_row: arr[53] !== undefined ? (Number(arr[53]) || 0) : 0,
-          div_aee_name: arr[54] !== undefined ? (s[arr[54]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
-          se_aee_name: arr[55] !== undefined ? (s[arr[55]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
-          is_est_not_sub: String(s[arr[0]] || "").toUpperCase().trim() === "EST NOT SUBMITTED" ? 1 : 0
+          sheet_row: arr[53] !== undefined ? (Number(arr[53]) || 0) : 0
         };
         if (!rowObj.od_period && rowObj.is_overdue) {
           rowObj.od_period = deriveOverduePeriodFromRow(rowObj, todayDt);
@@ -3152,48 +3044,6 @@
       setSelectOptions(selAs, buildOptionsList(s4, "as_name"), prevAs);
     }
 
-    const P1_ROLE_META = {
-      so_name:        { key: "so_name",        label: "SDO AE",           isAee: false },
-      aee_name:       { key: "aee_name",       label: "SDO AEE",          isAee: true  },
-      div_ae_name:    { key: "div_ae_name",    label: "Div. AE",          isAee: false },
-      div_aee_name:   { key: "div_aee_name",   label: "Div. AEE",         isAee: false },
-      ta_name:        { key: "ta_name",        label: "Div. TA",          isAee: false },
-      ee_name:        { key: "ee_name",        label: "Div. EE",          isAee: false },
-      se_name:        { key: "se_name",        label: "SE",               isAee: false },
-      se_ae_name:     { key: "se_ae_name",     label: "SE AE",            isAee: false },
-      se_aee_name:    { key: "se_aee_name",    label: "SE AEE",           isAee: false },
-      se_ta_name:     { key: "se_ta_name",     label: "SE TA",            isAee: false },
-      ce_ae_name:     { key: "ce_ae_name",     label: "CE AE",            isAee: false },
-      ce_ta_name:     { key: "ce_ta_name",     label: "CE TA",            isAee: false },
-      office_pending: { key: "office_pending", label: "Office Concerned", isAee: false },
-      "Assistant Engineer":           { key: "so_name",  label: "SDO AE",  isAee: false },
-      "Assistant Executive Engineer": { key: "aee_name", label: "SDO AEE", isAee: true  }
-    };
-
-    const P1_COST_LABELS = {
-      ALL: "All",
-      "0_10": "0 to <10L",
-      "10_100": ">=10L to <1Cr.",
-      "100_200": ">=1Cr. to <2Cr.",
-      "200_UP": ">=2Cr. and above"
-    };
-
-    function matchesP1CostBracket(estCostRaw, bracket) {
-      if (!bracket || bracket === "ALL") return true;
-      const n = parseFloat(String(estCostRaw ?? "").replace(/,/g, "").replace(/[^\d.\-]/g, "").trim());
-      if (isNaN(n)) return false;
-      if (bracket === "0_10") return n >= 0 && n < 10;
-      if (bracket === "10_100") return n >= 10 && n < 100;
-      if (bracket === "100_200") return n >= 100 && n < 200;
-      if (bracket === "200_UP") return n >= 200;
-      return true;
-    }
-
-    function getP1SelectedRoleMeta() {
-      const val = document.querySelector('input[name="p1-view"]:checked')?.value || "so_name";
-      return P1_ROLE_META[val] || P1_ROLE_META.so_name;
-    }
-
     function getFilteredScopeRows() {
       const d = document.getElementById("f-div")?.value || ALL_OPTION;
       const s = document.getElementById("f-subdiv")?.value || ALL_OPTION;
@@ -3203,32 +3053,12 @@
       const denomMode = document.querySelector('input[name="denom-mode"]:checked')?.value || "all";
 
       return STATE.masterRows.filter((r) => {
-        if (r.is_est_not_sub || String(r.sheet_name || "").toUpperCase().trim() === "EST NOT SUBMITTED") return false;
         if (d !== ALL_OPTION && r.division_name !== d) return false;
         if (s !== ALL_OPTION && r.subdivision_name !== s) return false;
         if (ee !== ALL_OPTION && r.ee_name !== ee) return false;
         if (ta !== ALL_OPTION && r.ta_name !== ta) return false;
         if (asOff !== ALL_OPTION && r.as_name !== asOff) return false;
         if (denomMode === "ongoing" && !r.is_status_p) return false;
-        return true;
-      });
-    }
-
-    function getFilteredEstNotSubRows(costBracket = "ALL") {
-      const d = document.getElementById("f-div")?.value || ALL_OPTION;
-      const s = document.getElementById("f-subdiv")?.value || ALL_OPTION;
-      const ee = document.getElementById("f-ee")?.value || ALL_OPTION;
-      const ta = document.getElementById("f-ta")?.value || ALL_OPTION;
-      const asOff = document.getElementById("f-as")?.value || ALL_OPTION;
-
-      return STATE.masterRows.filter((r) => {
-        if (!r.is_est_not_sub && String(r.sheet_name || "").toUpperCase().trim() !== "EST NOT SUBMITTED") return false;
-        if (d !== ALL_OPTION && r.division_name !== d) return false;
-        if (s !== ALL_OPTION && r.subdivision_name !== s) return false;
-        if (ee !== ALL_OPTION && r.ee_name !== ee) return false;
-        if (ta !== ALL_OPTION && r.ta_name !== ta) return false;
-        if (asOff !== ALL_OPTION && r.as_name !== asOff) return false;
-        if (!matchesP1CostBracket(r.est_cost, costBracket)) return false;
         return true;
       });
     }
@@ -3411,32 +3241,21 @@
       return ODM_STATE.odRows;
     }
 
-    function openOfficerDetailsModal(officerName, isAeeMode, explicitRoleKey = "") {
-      const roleKey = explicitRoleKey || (isAeeMode ? "aee_name" : "so_name");
-      const roleMeta = P1_ROLE_META[roleKey] || (isAeeMode ? P1_ROLE_META.aee_name : P1_ROLE_META.so_name);
-      const costChoice = document.querySelector('input[name="p1-cost"]:checked')?.value || "ALL";
-      const baseScope = typeof getFilteredScopeRows === "function" ? getFilteredScopeRows() : (STATE.masterRows || []);
-      const scopeRows = explicitRoleKey ? baseScope.filter((r) => matchesP1CostBracket(r.est_cost, costChoice)) : baseScope;
-      const estNsRows = explicitRoleKey ? getFilteredEstNotSubRows(costChoice) : [];
+    function openOfficerDetailsModal(officerName, isAeeMode) {
+      const scopeRows = typeof getFilteredScopeRows === "function" ? getFilteredScopeRows() : (STATE.masterRows || []);
       const targetName = String(officerName || "").trim();
-      const isUnassignedTarget = targetName === UNASSIGNED_LABEL || targetName === UNSPECIFIED_LABEL;
-      const matchesRole = (r) => {
-        const val = String(r[roleKey] || "").trim();
-        if (isUnassignedTarget) return !val || val === UNASSIGNED_LABEL || val === UNSPECIFIED_LABEL;
+      const matched = scopeRows.filter((r) => {
+        const val = String((isAeeMode ? r.aee_name : r.so_name) || "").trim();
         return val === targetName;
-      };
-      const matched = scopeRows.filter(matchesRole);
-      const matchedNs = estNsRows.filter(matchesRole);
+      });
 
       ODM_STATE = {
         officerName: targetName,
         isAeeMode: Boolean(isAeeMode),
-        roleKey,
-        roleLabel: roleMeta.label,
         activeTab: "overdue",
-        allRows: [...matched, ...matchedNs],
+        allRows: matched,
         odRows: matched.filter((r) => r.is_overdue),
-        etsRows: [...matched.filter((r) => r.is_status_ets), ...matchedNs]
+        etsRows: matched.filter((r) => r.is_status_ets)
       };
 
       const modal = document.getElementById("officer-detail-modal");
@@ -3456,8 +3275,8 @@
     }
 
     function renderOfficerDetailsModal() {
-      const { officerName, isAeeMode, roleLabel: customRoleLabel, activeTab, allRows, odRows, etsRows } = ODM_STATE;
-      const roleLabel = customRoleLabel || (isAeeMode ? "Assistant Executive Engineer" : "Assistant Engineer");
+      const { officerName, isAeeMode, activeTab, allRows, odRows, etsRows } = ODM_STATE;
+      const roleLabel = isAeeMode ? "Assistant Executive Engineer" : "Assistant Engineer";
       const rows = getOdmActiveRows();
 
       const titleEl = document.getElementById("odm-title");
@@ -3768,37 +3587,31 @@
         const firstTrace = Array.isArray(gd.data) ? gd.data[0] : null;
         const firstCd = firstTrace && Array.isArray(firstTrace.customdata) ? firstTrace.customdata[0] : null;
         const isOfficerChart = Array.isArray(firstCd) && typeof firstCd[6] === "string" &&
-          (firstCd[6].includes("<b>AE:</b>") || firstCd[6].includes("<b>AEE:</b>") || firstCd[6].includes("data-p1-role") || firstCd[6].includes("Overdue ('P'):"));
+          (firstCd[6].includes("<b>AE:</b>") || firstCd[6].includes("<b>AEE:</b>"));
         if (!isOfficerChart) return;
 
-        // Add subtle tip pill once right above the chart (rebuild legend if trace count changed, e.g. 3 -> 4)
+        // Add subtle tip pill once right above the chart
         if (gd.parentElement) {
-          const traces = Array.isArray(gd.data) && gd.data.length ? gd.data : [];
           let topBar = gd.parentElement.querySelector(".odm-chart-topbar");
-          if (topBar && topBar.dataset.traceCount && Number(topBar.dataset.traceCount) !== traces.length) {
-            topBar.remove();
-            topBar = null;
-          }
           if (!topBar) {
             topBar = document.createElement("div");
             topBar.className = "odm-chart-topbar";
-            topBar.dataset.traceCount = String(traces.length);
 
             const hint = document.createElement("div");
             hint.className = "odm-click-hint tip-eye-catch";
-            hint.textContent = "💡 Tip: Click any officer's bar below to view their full works list";
+            hint.textContent = "💡 Tip: Click any officer's bar below to view their full overdue works list";
 
             const legend = document.createElement("div");
             legend.className = "odm-custom-legend";
 
             const fallbackItems = [
               { name: "Overdue Works ('P')", bg: "#DC2626", border: "none" },
-              { name: "ETS Works (Subm.)", bg: "#059669", border: "none" },
-              { name: "EST Not Subm.", bg: "#0284C7", border: "none" },
+              { name: "ETS Works ('ETS')", bg: "#059669", border: "none" },
               { name: "Rest of Works (Other Statuses)", bg: "#CBD5E1", border: "1.5px solid #64748B" }
             ];
 
-            (traces.length ? traces : fallbackItems).forEach((tr, idx) => {
+            const traces = Array.isArray(gd.data) && gd.data.length ? gd.data : fallbackItems;
+            traces.forEach((tr, idx) => {
               if (tr.showlegend === false) return;
               const fb = fallbackItems[idx] || { name: tr.name || `Series ${idx + 1}`, bg: "#64748B", border: "none" };
               const fill = typeof tr?.marker?.color === "string" ? tr.marker.color : fb.bg;
@@ -3862,8 +3675,8 @@
           const cd = pt.customdata;
           if (!Array.isArray(cd) || !cd[0]) return;
           const officerName = String(cd[0]).trim();
-          const activeRole = getP1SelectedRoleMeta();
-          openOfficerDetailsModal(officerName, activeRole.isAee, activeRole.key);
+          const isAeeMode = typeof cd[6] === "string" && cd[6].startsWith("<b>AEE:</b>");
+          openOfficerDetailsModal(officerName, isAeeMode);
         };
 
         gd.on("plotly_click", gd.__officerClickHandler);
@@ -4271,85 +4084,44 @@
       }
     }
     function renderDashboardPage() {
-      const roleMeta = getP1SelectedRoleMeta();
-      const viewChoice = roleMeta.label;
-      const groupKey = roleMeta.key;
-      const sortChoice = document.querySelector('input[name="p1-sort"]:checked')?.value || "count";
-      const costChoice = document.querySelector('input[name="p1-cost"]:checked')?.value || "ALL";
-      const costLabel = P1_COST_LABELS[costChoice] || "All";
+      const scopeRows = getFilteredScopeRows();
+      const viewChoice = document.querySelector('input[name="p1-view"]:checked').value;
+      const sortChoice = document.querySelector('input[name="p1-sort"]:checked').value;
       const barMode = document.querySelector('input[name="bar-mode"]:checked').value;
       const shrinkOutliers = document.getElementById("chk-shrink").checked;
       const hideZero = document.getElementById("chk-hide-zero").checked;
       const includeUnassigned = document.getElementById("chk-unassigned").checked;
 
-      const scopeRows = getFilteredScopeRows().filter((r) => matchesP1CostBracket(r.est_cost, costChoice));
-      const estNotSubRows = getFilteredEstNotSubRows(costChoice);
-
-      const parseAmtL = (v) => {
-        const n = parseFloat(String(v ?? "").replace(/,/g, "").replace(/[^\d.\-]/g, "").trim());
-        return isNaN(n) ? 0 : n;
-      };
-      const isEmptyName = (v) => !v || v === UNSPECIFIED_LABEL || v === UNASSIGNED_LABEL || v === "-";
-      const map = new Map();
-      const ensureBucket = (rawName) => {
-        const name = isEmptyName(rawName) ? UNASSIGNED_LABEL : String(rawName).trim();
-        if (!includeUnassigned && name === UNASSIGNED_LABEL) return null;
-        if (!map.has(name)) {
-          map.set(name, {
-            name, total_works: 0, ongoing_p_works: 0,
-            ets_works: 0, ets_sub_amt: 0,
-            ets_non_works: 0, ets_non_amt: 0,
-            overdue_works: 0
-          });
-        }
-        return map.get(name);
-      };
-
-      const validRows = [];
-      scopeRows.forEach((r) => {
-        const g = ensureBucket(r[groupKey]);
-        if (!g) return;
-        validRows.push(r);
-        g.total_works += 1;
-        g.ongoing_p_works += r.is_status_p;
-        if (r.is_status_ets) {
-          g.ets_works += 1;
-          g.ets_sub_amt += parseAmtL(r.est_cost);
-        }
-        g.overdue_works += r.is_overdue;
+      const groupKey = viewChoice === "Assistant Engineer" ? "so_name" : "aee_name";
+      const validRows = scopeRows.filter((r) => {
+        if (!r[groupKey]) return false;
+        if (!includeUnassigned && r[groupKey] === UNASSIGNED_LABEL) return false;
+        return true;
       });
 
-      estNotSubRows.forEach((r) => {
-        const g = ensureBucket(r[groupKey]);
-        if (!g) return;
-        g.ets_non_works += 1;
-        g.ets_non_amt += parseAmtL(r.est_cost);
+      const map = new Map();
+      validRows.forEach((r) => {
+        const name = r[groupKey];
+        if (!map.has(name)) {
+          map.set(name, { name, total_works: 0, ongoing_p_works: 0, ets_works: 0, overdue_works: 0 });
+        }
+        const g = map.get(name);
+        g.total_works += 1;
+        g.ongoing_p_works += r.is_status_p;
+        g.ets_works += r.is_status_ets;
+        g.overdue_works += r.is_overdue;
       });
 
       const summaryList = Array.from(map.values()).map((g) => {
         const rest_works = Math.max(0, g.total_works - g.overdue_works - g.ets_works);
-        const combined_total = g.total_works + g.ets_non_works;
         const overdue_pct = g.total_works > 0 ? Number(((g.overdue_works / g.total_works) * 100).toFixed(1)) : 0.0;
-        return { ...g, rest_works, combined_total, overdue_pct, is_unassigned: g.name === UNASSIGNED_LABEL };
+        return { ...g, rest_works, overdue_pct, is_unassigned: g.name === UNASSIGNED_LABEL };
       });
 
-      const isEtsSort = sortChoice.startsWith("ets_");
       summaryList.sort((a, b) => {
         if (a.is_unassigned !== b.is_unassigned) return a.is_unassigned ? 1 : -1;
         if (sortChoice === "pct") {
           return (b.overdue_pct - a.overdue_pct) || (b.overdue_works - a.overdue_works) || (b.total_works - a.total_works);
-        }
-        if (sortChoice === "ets_sub_cnt") {
-          return (b.ets_works - a.ets_works) || (b.ets_sub_amt - a.ets_sub_amt) || (b.total_works - a.total_works);
-        }
-        if (sortChoice === "ets_sub_amt") {
-          return (b.ets_sub_amt - a.ets_sub_amt) || (b.ets_works - a.ets_works) || (b.total_works - a.total_works);
-        }
-        if (sortChoice === "ets_non_cnt") {
-          return (b.ets_non_works - a.ets_non_works) || (b.ets_non_amt - a.ets_non_amt) || (b.total_works - a.total_works);
-        }
-        if (sortChoice === "ets_non_amt") {
-          return (b.ets_non_amt - a.ets_non_amt) || (b.ets_non_works - a.ets_non_works) || (b.total_works - a.total_works);
         }
         return (b.overdue_works - a.overdue_works) || (b.overdue_pct - a.overdue_pct) || (b.total_works - a.total_works);
       });
@@ -4359,7 +4131,7 @@
       const totalEtsAll = summaryList.reduce((acc, r) => acc + r.ets_works, 0);
       const overallOdPct = totalAssignedAll > 0 ? ((totalOverdueAll / totalAssignedAll) * 100).toFixed(1) : "0.0";
 
-      const namedOfficersCount = summaryList.filter((r) => !r.is_unassigned && (!hideZero || (isEtsSort ? (r.ets_works + r.ets_non_works) > 0 : r.overdue_works > 0))).length;
+      const namedOfficersCount = summaryList.filter((r) => !r.is_unassigned && (!hideZero || r.overdue_works > 0)).length;
 
       const odRows = validRows.filter((r) => r.is_overdue);
       const chronicCount = odRows.filter((r) => r.age_bucket === "4. 2 – 5 Years" || r.age_bucket === "5. > 5 Years (Chronic)").length;
@@ -4447,29 +4219,15 @@
 
       if (window.miOdoApply) window.miOdoApply(document.getElementById("p1-ageing-tree"), "[data-odo]", "age");
 
-      const sortLabels = {
-        count: "Overdue Count",
-        pct: "Overdue %",
-        ets_sub_cnt: "ETS Count (subm.)",
-        ets_sub_amt: "ETS Est. Cost (subm.)",
-        ets_non_cnt: "ETS Count (Non-Subm.)",
-        ets_non_amt: "ETS Est. Cost (Non-Subm.)"
-      };
-      const baseScopeLabel = getFilterScopeLabel();
-      const scopeLabel = costChoice === "ALL" ? baseScopeLabel : `${baseScopeLabel} | Cost: ${costLabel}`;
+      const scopeLabel = getFilterScopeLabel();
       document.getElementById("p1-chart-title").textContent =
-        `Overdue & ETS Works by ${viewChoice} (${sortLabels[sortChoice] || "Overdue Count"} at Top)`;
+        `Overdue & ETS Works by ${viewChoice} (${sortChoice === "pct" ? "Highest Overdue Percentage (%) at Top" : "Highest Overdue Count at Top"})`;
       document.getElementById("p1-scope-badge-1").textContent = scopeLabel;
       document.getElementById("p1-scope-badge-3").textContent = scopeLabel;
 
       const rawChartSource = hideZero
-        ? summaryList.filter((r) => {
-            if (r.is_unassigned) return (r.overdue_works + r.ets_works + r.ets_non_works) > 0;
-            if (sortChoice === "ets_sub_cnt" || sortChoice === "ets_sub_amt") return r.ets_works > 0;
-            if (sortChoice === "ets_non_cnt" || sortChoice === "ets_non_amt") return r.ets_non_works > 0;
-            return r.overdue_works > 0;
-          })
-        : summaryList;
+     ? summaryList.filter((r) => r.overdue_works > 0 || r.is_unassigned)
+     : summaryList;
 
    const searchQuery = (document.getElementById("p1-officer-search")?.value || "").trim().toLowerCase();
    const chartSource = searchQuery
@@ -4486,44 +4244,20 @@
      (isPhonePortrait ? "\u00A0" : "\u00A0\u00A0\u00A0")
    );
 
-   const fmtL = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
    const barLabels = plotArr.map((r) => {
-     const isShrunk = shrinkOutliers && r.combined_total > BAR_SHRINK_THRESHOLD && barMode === "overlay";
+     const isShrunk = shrinkOutliers && r.total_works > BAR_SHRINK_THRESHOLD && barMode === "overlay";
      const shrinkTag = isShrunk ? ` [>${BAR_SHRINK_THRESHOLD}]` : "";
-     if (sortChoice === "ets_sub_cnt") {
-       return `  <b>${r.ets_works} ETS (Subm.)</b> | ${r.ets_non_works} Non-Subm. | ${r.overdue_works} OD / ${r.total_works} Total${shrinkTag}`;
-     }
-     if (sortChoice === "ets_sub_amt") {
-       return `  <b>₹${fmtL(r.ets_sub_amt)} L</b> (${r.ets_works} Subm.) | ${r.ets_non_works} Non-Subm. | ${r.overdue_works} OD${shrinkTag}`;
-     }
-     if (sortChoice === "ets_non_cnt") {
-       return `  <b>${r.ets_non_works} Non-Subm.</b> | ${r.ets_works} Subm. | ${r.overdue_works} OD / ${r.combined_total} Total${shrinkTag}`;
-     }
-     if (sortChoice === "ets_non_amt") {
-       return `  <b>₹${fmtL(r.ets_non_amt)} L</b> (${r.ets_non_works} Non-Subm.) | ${r.ets_works} Subm. | ${r.overdue_works} OD${shrinkTag}`;
+     if (isPhonePortrait) {
+       if (sortChoice === "pct") {
+         return ` <b>${r.overdue_pct.toFixed(1)}%</b> (${r.overdue_works}/${r.total_works})`;
+       }
+       return ` <b>${r.overdue_works} OD</b> | ${r.ets_works} ETS / ${r.total_works} (${r.overdue_pct.toFixed(1)}%)`;
      }
      if (sortChoice === "pct") {
-       return `  <b>${r.overdue_pct.toFixed(1)}% Overdue</b> (${r.overdue_works} OD | ${r.ets_works} Subm. | ${r.ets_non_works} Non-Subm. / ${r.total_works} Total)${shrinkTag}`;
+       return `  <b>${r.overdue_pct.toFixed(1)}% Overdue</b> (${r.overdue_works} Overdue | ${r.ets_works} ETS / ${r.total_works} Total)${shrinkTag}`;
      }
-     return `  <b>${r.overdue_works} Overdue</b> | ${r.ets_works} Subm. | ${r.ets_non_works} Non-Subm. / ${r.total_works} Total (${r.overdue_pct.toFixed(1)}%)${shrinkTag}`;
+     return `  <b>${r.overdue_works} Overdue</b> | ${r.ets_works} ETS / ${r.total_works} Total (${r.overdue_pct.toFixed(1)}%)${shrinkTag}`;
    });
-
-      const buildRichHover = (r) => {
-        if (groupKey === "so_name" || groupKey === "aee_name") {
-          const base = getOfficerHoverHtml(r, viewChoice);
-          return r.ets_non_works > 0
-            ? `${base}<br><span style="color:#38BDF8;">EST Not Subm.:</span> <b>${r.ets_non_works}</b> (₹${fmtL(r.ets_non_amt)} L)`
-            : base;
-        }
-        return (
-          `<b>${escapeHtml(viewChoice)}:</b> ${escapeHtml(r.name)}<br>` +
-          `<span style="color:#FCA5A5;">Overdue ('P'):</span> <b>${r.overdue_works}</b> (${r.overdue_pct.toFixed(1)}%)<br>` +
-          `<span style="color:#6EE7B7;">ETS (Subm.):</span> <b>${r.ets_works}</b> (₹${fmtL(r.ets_sub_amt)} L)<br>` +
-          `<span style="color:#38BDF8;">EST Not Subm.:</span> <b>${r.ets_non_works}</b> (₹${fmtL(r.ets_non_amt)} L)<br>` +
-          `Rest of Works: <b>${r.rest_works}</b><br>` +
-          `Total HOA Works: <b>${r.total_works}</b>`
-        );
-      };
 
       const customHoverData = plotArr.map((r) => [
         r.name,
@@ -4532,7 +4266,7 @@
         r.rest_works,
         r.total_works,
         r.overdue_pct.toFixed(1),
-        buildRichHover(r)
+        getOfficerHoverHtml(r, viewChoice)
       ]);
 
       const cleanHoverTemplate = "%{customdata[6]}<extra></extra>";
@@ -4576,11 +4310,10 @@
           hoverlabel: cleanHoverLabel
         });
       } else {
-        const visTot = plotArr.map((r) => shrinkOutliers ? compressBarLength(r.combined_total) : r.combined_total);
-        const visNon = plotArr.map((r) => shrinkOutliers ? compressBarLength(r.overdue_works + r.ets_works + r.ets_non_works) : (r.overdue_works + r.ets_works + r.ets_non_works));
+        const visTot = plotArr.map((r) => shrinkOutliers ? compressBarLength(r.total_works) : r.total_works);
         const visOdEts = plotArr.map((r) => shrinkOutliers ? compressBarLength(r.overdue_works + r.ets_works) : (r.overdue_works + r.ets_works));
         const visOd = plotArr.map((r) => shrinkOutliers ? compressBarLength(r.overdue_works) : r.overdue_works);
-        maxX = Math.max(...visTot, 1) * 1.32;
+        maxX = Math.max(...visTot, 1) * 1.28;
 
         traces.push(
           {
@@ -4593,16 +4326,8 @@
             hoverlabel: cleanHoverLabel
           },
           {
-            type: "bar", orientation: "h", y: yNames, x: visNon,
-            name: "EST Not Subm.",
-            marker: { color: "#0284C7" },
-            customdata: customHoverData,
-            hovertemplate: cleanHoverTemplate,
-            hoverlabel: cleanHoverLabel
-          },
-          {
             type: "bar", orientation: "h", y: yNames, x: visOdEts,
-            name: "ETS Works (Subm.)",
+            name: "ETS Works ('ETS')",
             marker: { color: "#059669" },
             customdata: customHoverData,
             hovertemplate: cleanHoverTemplate,
@@ -4725,19 +4450,14 @@
         }, { passive: true });
       }
     }
-      const sumCols = ["Sl. No.", viewChoice, "Total Works Assigned", "Overdue Works ('P')", "ETS Works (Subm.)", "EST Not Subm.", "Rest of Works", "Overdue %"];
-   const activeSummaryList = summaryList.filter((r) => {
-     if (sortChoice === "ets_sub_cnt" || sortChoice === "ets_sub_amt") return (Number(r.ets_works) || 0) > 0;
-     if (sortChoice === "ets_non_cnt" || sortChoice === "ets_non_amt") return (Number(r.ets_non_works) || 0) > 0;
-     return (Number(r.overdue_works) || 0) > 0;
-   });
+      const sumCols = ["Sl. No.", viewChoice, "Total Works Assigned", "Overdue Works ('P')", "ETS Works ('ETS')", "Rest of Works", "Overdue %"];
+   const activeSummaryList = summaryList.filter((r) => (Number(r.overdue_works) || 0) > 0);
    const sumRows = activeSummaryList.map((r, i) => ({
      "Sl. No.": i + 1,
      [viewChoice]: r.name,
      "Total Works Assigned": r.total_works,
      "Overdue Works ('P')": r.overdue_works,
-     "ETS Works (Subm.)": r.ets_works,
-     "EST Not Subm.": r.ets_non_works,
+     "ETS Works ('ETS')": r.ets_works,
      "Rest of Works": r.rest_works,
      "Overdue %": `${r.overdue_pct.toFixed(1)}%`
    }));
@@ -7053,7 +6773,7 @@
       });
     });
 
-    document.querySelectorAll('input[name="denom-mode"], input[name="bar-mode"], input[name="p1-view"], input[name="p1-sort"], input[name="p1-cost"], #chk-shrink, #chk-hide-zero, #chk-unassigned').forEach((el) => {
+    document.querySelectorAll('input[name="denom-mode"], input[name="bar-mode"], input[name="p1-view"], input[name="p1-sort"], #chk-shrink, #chk-hide-zero, #chk-unassigned').forEach((el) => {
       el.addEventListener("change", renderActivePage);
     });
 
