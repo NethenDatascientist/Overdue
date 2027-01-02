@@ -975,6 +975,7 @@
        });
        const sheetsData = {};
        const lowerTargets = new Set(TARGET_SHEETS.map((t) => normalizeText(t).toLowerCase()));
+       lowerTargets.add("est not submitted");
        wb.SheetNames.forEach((name) => {
          const low = normalizeText(name).toLowerCase();
          if (lowerTargets.has(low) || low === "division_wise abstract" || (low.includes("division") && low.includes("abstract"))) {
@@ -1053,7 +1054,7 @@
        };
 
        const copyBuf = arrayBuffer.slice(0);
-       worker.postMessage({ buffer: copyBuf, targetSheets: TARGET_SHEETS }, [copyBuf]);
+       worker.postMessage({ buffer: copyBuf, targetSheets: [...TARGET_SHEETS, "EST NOT SUBMITTED"] }, [copyBuf]);
      } catch (_) {
        finishFallback();
      }
@@ -1320,6 +1321,100 @@
  for (let sIdx = 0; sIdx < TARGET_SHEETS.length; sIdx++) {
    processSheet(TARGET_SHEETS[sIdx]);
    await new Promise((r) => setTimeout(r, 0));
+ }
+
+ // Also parse "EST NOT SUBMITTED" sheet strictly for ETS Report (never mixes into Main Page / Progress Report / OD totals)
+ {
+   const estNsActual = availableMap["est not submitted"];
+   const estNsRows = estNsActual ? (extracted.sheetsData[estNsActual] || []) : [];
+   if (estNsRows.length) {
+     let nsHdrIdx = null;
+     for (let i = 0; i < Math.min(25, estNsRows.length); i++) {
+       const rowText = (estNsRows[i] || []).map(normalizeText).join(" | ");
+       const up = rowText.toUpperCase();
+       if (rowText.includes("ಶಾಖಾಧಿಕಾರಿ") || rowText.includes("ಸಹಾಯಕ ಕಾರ್ಯಪಾಲಕ") || (rowText.includes("ವಿಭಾಗ") && (rowText.includes("ಕಾಮಗಾರಿ") || up.includes("WORK")))) {
+         nsHdrIdx = i;
+         break;
+       }
+     }
+     if (nsHdrIdx !== null) {
+       const rawH = estNsRows[nsHdrIdx].map(normalizeText);
+       const cMap = findMatchingColumnIndices(rawH);
+       if (nsHdrIdx + 1 < estNsRows.length) {
+         const nxt = estNsRows[nsHdrIdx + 1].map(normalizeText);
+         const alt = findMatchingColumnIndices(rawH.map((h, i) => `${h} ${nxt[i] || ""}`.trim()));
+         Object.keys(alt).forEach((k) => { if (cMap[k] === undefined) cMap[k] = alt[k]; });
+       }
+       if (nsHdrIdx > 0) {
+         const prv = estNsRows[nsHdrIdx - 1].map(normalizeText);
+         const altP = findMatchingColumnIndices(rawH.map((h, i) => `${prv[i] || ""} ${h}`.trim()));
+         Object.keys(altP).forEach((k) => { if (cMap[k] === undefined) cMap[k] = altP[k]; });
+       }
+       const mapNsNew = (val, allowSe) => {
+         const mapped = mapOptionalField(val);
+         if (mapped === UNSPECIFIED_LABEL) return mapped;
+         const u = mapped.toUpperCase().replace(/\s+/g, " ").trim();
+         const blocked = ["DIV A.E.", "DIV AE", "S.E. A.E.", "SE AE", "S.E. T.A.", "SE TA", "C.E. A.E.", "CE AE", "C.E. T.A.", "CE TA", "OFFICE CONCERNED (PENDING)", "OFFICE CONCERNED"];
+         if (blocked.includes(u) || (!allowSe && (u === "S.E." || u === "SE"))) return UNSPECIFIED_LABEL;
+         return mapped;
+       };
+       if (cMap.division !== undefined) {
+         for (let rIdx = nsHdrIdx + 1; rIdx < estNsRows.length; rIdx++) {
+           const r = estNsRows[rIdx] || [];
+           const divRaw = normalizeText(r[cMap.division]);
+           if (!isValidDivisionText(divRaw)) continue;
+           const estCostVal = cMap.est_cost !== undefined ? parseCostNumber(r[cMap.est_cost]) : NaN;
+           masterRows.push({
+             sheet_name: "EST NOT SUBMITTED",
+             sheet_row: rIdx + 1,
+             is_est_not_sub: 1,
+             work_name: cMap.work_name !== undefined ? normalizeText(r[cMap.work_name]) : "",
+             division_name: divRaw,
+             subdivision_name: mapOptionalField(cMap.subdivision !== undefined ? normalizeText(r[cMap.subdivision]) : ""),
+             district_name: mapOptionalField(cMap.district !== undefined ? normalizeText(r[cMap.district]) : ""),
+             taluk_name: mapOptionalField(cMap.taluk !== undefined ? normalizeText(r[cMap.taluk]) : ""),
+             constituency_name: mapOptionalField(cMap.constituency !== undefined ? normalizeText(r[cMap.constituency]) : ""),
+             ee_name: mapOptionalField(cMap.ee !== undefined ? normalizeText(r[cMap.ee]) : ""),
+             ta_name: mapOptionalField(cMap.ta !== undefined ? normalizeText(r[cMap.ta]) : ""),
+             as_name: mapOptionalField(cMap.as_off !== undefined ? normalizeText(r[cMap.as_off]) : ""),
+             div_ae_name: mapNsNew(cMap.div_ae !== undefined ? normalizeText(r[cMap.div_ae]) : "", false),
+             se_name: mapNsNew(cMap.se !== undefined ? normalizeText(r[cMap.se]) : "", false),
+             se_ae_name: mapNsNew(cMap.se_ae !== undefined ? normalizeText(r[cMap.se_ae]) : "", false),
+             se_ta_name: mapNsNew(cMap.se_ta !== undefined ? normalizeText(r[cMap.se_ta]) : "", false),
+             ce_ae_name: mapNsNew(cMap.ce_ae !== undefined ? normalizeText(r[cMap.ce_ae]) : "", false),
+             ce_ta_name: mapNsNew(cMap.ce_ta !== undefined ? normalizeText(r[cMap.ce_ta]) : "", false),
+             office_pending: mapNsNew(cMap.office_pending !== undefined ? normalizeText(r[cMap.office_pending]) : "", true),
+             so_name: cMap.so !== undefined ? mapOfficerOrUnassigned(normalizeText(r[cMap.so])) : UNASSIGNED_LABEL,
+             aee_name: cMap.aee !== undefined ? mapOfficerOrUnassigned(normalizeText(r[cMap.aee])) : UNASSIGNED_LABEL,
+             status_raw: "EST NOT SUBMITTED",
+             start_date: "",
+             target_date: "",
+             actual_date: "",
+             overdue_by: "-",
+             hoa: (cMap.hoa !== undefined ? normalizeText(r[cMap.hoa]) : "") || "EST NOT SUBMITTED",
+             age_bucket: "Unknown",
+             tree_bucket: "Unknown",
+             od_period: "",
+             go_fy: "",
+             wo_fy: "",
+             est_cost: isNaN(estCostVal) ? "" : String(estCostVal),
+             contract_amt: 0,
+             revised_est: 0,
+             exp_mar26: 0,
+             exp_2627: 0,
+             total_exp: 0,
+             pending_bill: 0,
+             bal_to_complete: 0,
+             is_new_work: 0,
+             is_status_p: 0,
+             is_status_ets: 0,
+             is_overdue: 0,
+             is_rrr: 0
+           });
+         }
+       }
+     }
+   }
  }
 
  const grantMap = parseDivisionWiseAbstractGrants(extracted);
@@ -1619,7 +1714,8 @@
           ce_ae_name: arr[50] !== undefined ? (s[arr[50]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           ce_ta_name: arr[51] !== undefined ? (s[arr[51]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
           office_pending: arr[52] !== undefined ? (s[arr[52]] || UNSPECIFIED_LABEL) : UNSPECIFIED_LABEL,
-          sheet_row: arr[53] !== undefined ? (Number(arr[53]) || 0) : 0
+          sheet_row: arr[53] !== undefined ? (Number(arr[53]) || 0) : 0,
+          is_est_not_sub: String(s[arr[0]] || "").toUpperCase().trim() === "EST NOT SUBMITTED" ? 1 : 0
         };
         if (!rowObj.od_period && rowObj.is_overdue) {
           rowObj.od_period = deriveOverduePeriodFromRow(rowObj, todayDt);
@@ -3053,6 +3149,7 @@
       const denomMode = document.querySelector('input[name="denom-mode"]:checked')?.value || "all";
 
       return STATE.masterRows.filter((r) => {
+        if (r.is_est_not_sub || String(r.sheet_name || "").toUpperCase().trim() === "EST NOT SUBMITTED") return false;
         if (d !== ALL_OPTION && r.division_name !== d) return false;
         if (s !== ALL_OPTION && r.subdivision_name !== s) return false;
         if (ee !== ALL_OPTION && r.ee_name !== ee) return false;
